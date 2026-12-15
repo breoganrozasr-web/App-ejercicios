@@ -7,13 +7,15 @@ import { BUDGET_REGIONS } from './contribution'
  */
 
 /**
+ * 2.4.0 (app 1.8): 38 plantillas; la propuesta automática lleva tres ejercicios por día, no pasa del tiempo, completa el que
+ * sobra y no deja fuera ningún grupo grande (balance.ts).
  * 2.3.1 (app 1.6): la fuerza con poco tiempo ya no deja fuera la espalda; 18 ejercicios clasificados que faltaban.
  * 2.3.0 (encargo 4): objetivos por serie con progresión por grupo, vuelta gradual manual y sin carga calculada por
  * porcentaje tras una pausa; experiencia y situación actual separadas (nivel efectivo).
  * 2.2.0: 26 recetas editoriales con dosis propia, mapa muscular 2 (anexo B), contexto de prescripción y modelo de tiempo
  * con aproximaciones por básico (encargo del 15/11/2026). 2.1.0: días válidos, fases y técnicas registrables.
  */
-export const ENGINE_VERSION = '2.3.1'
+export const ENGINE_VERSION = '2.4.0'
 
 export type SlotRole = 'main' | 'secondary' | 'accessory'
 

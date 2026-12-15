@@ -1,5 +1,5 @@
 import { ArrowLeft, HeartPulse, Info, ShieldCheck } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { saveProfile } from '../../data/repo'
@@ -56,6 +56,8 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
   const confirm = useConfirm()
   const toast = useToast()
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((x) => ({ ...x, [k]: v }))
+  // Cada paso empieza arriba, aunque el anterior se dejara a medio bajar.
+  useEffect(() => { window.scrollTo(0, 0) }, [step])
 
   const save = async () => {
     const days = [...new Set(p.days)].sort((a, b) => a - b)

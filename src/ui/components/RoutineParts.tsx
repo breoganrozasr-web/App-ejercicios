@@ -1,16 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Clock, Dumbbell, Info, TriangleAlert } from 'lucide-react'
+import { ChevronRight, Clock, Dumbbell, Repeat, Timer } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { getExercise } from '../../domain/catalog'
 import { mediaForExercise, assetUrl } from '../../domain/catalog/media'
 import { durationText, recoveryOverlaps, weeklyRegionVolume, type VersionLike } from '../../domain/engine/analysis'
 import { whySets } from '../../domain/explain'
 import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
-import { familiarizationPreview, type FrequencyRow } from '../../domain/engine/generator'
-import { weeklyBudget } from '../../domain/engine/params'
-import { describePrescription, describeRir } from '../../domain/engine/prescription'
-import type { Level, Profile, Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
-import { WEEKDAY_NAME, formatDuration } from '../../domain/util'
+import type { FrequencyRow } from '../../domain/engine/generator'
+import { applyFamiliarization, shortDose } from '../../domain/engine/prescription'
+import type { Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
+import { WEEKDAY_NAME, formatDuration, listText, upperFirst } from '../../domain/util'
 import { techniqueBeforeAfter } from '../../domain/techniques'
 import { ownImage } from './DemoPlayer'
 
@@ -33,121 +32,120 @@ export function Thumb({ exerciseId }: { exerciseId: string }) {
   )
 }
 
-export function DayView({ day, weekdays, onOpenExercise, familiarization, version }: { day: RoutineDay; weekdays?: number[]; onOpenExercise?: (id: string) => void; familiarization?: { sessions: number } | null; version?: VersionLike }) {
+export interface DayViewProps {
+  day: RoutineDay
+  weekdays?: number[]
+  onOpenExercise?: (id: string) => void
+  /** Solo en la vista previa de una plantilla: cambiar este ejercicio antes de usarla. */
+  onChange?: (uid: string) => void
+  familiarization?: { sessions: number } | null
+  version?: VersionLike
+}
+
+export function DayView({ day, weekdays, onOpenExercise, onChange, familiarization, version }: DayViewProps) {
+  // Una nota igual en todos (p. ej. la supervisión de menores) se dice una vez, arriba.
+  const notes = new Set(day.exercises.map((e) => e.prescription.note ?? ''))
+  const common = day.exercises.length > 1 && notes.size === 1 ? [...notes][0] : ''
   return (
     <section className="card stack-sm" aria-label={day.name}>
       <div className="row between">
         <h3>{day.name}</h3>
         <span className="badge"><Clock size={13} aria-hidden /> {durationText(day)}</span>
       </div>
-      {weekdays && weekdays.length > 0 && <span className="small muted">{weekdays.map((w) => WEEKDAY_NAME[w]).join(', ')}</span>}
+      {weekdays && weekdays.length > 0 && <span className="small muted">{upperFirst(listText(weekdays.map((w) => WEEKDAY_NAME[w])))}</span>}
+      {common && <span className="tiny muted">{common}</span>}
       {day.exercises.length === 0 && <p className="small muted">Sin ejercicios todavía.</p>}
       <div className="list">
         {day.exercises.map((re) => {
           const ex = getExercise(re.exerciseId)
-          const fam = familiarization ? familiarizationPreview(re) : null
+          const t = re.technique ? techniqueBeforeAfter(re.prescription, re.technique) : null
           return (
-            <div key={re.uid} className="stack-sm" style={{ gap: 0 }}>
-            <button className="list-item" onClick={() => onOpenExercise?.(re.exerciseId)} disabled={!onOpenExercise}>
-              <Thumb exerciseId={re.exerciseId} />
-              <span className="grow stack-sm" style={{ gap: 2 }}>
-                <span style={{ fontWeight: 650 }}>
-                  {ex?.name ?? re.exerciseId}
-                  {re.superset && day.exercises.filter((x) => x.superset === re.superset).length === 2 && <span className="badge accent" style={{ marginLeft: 6 }}>Superserie</span>}
-                  {re.technique && <span className="badge suggest" style={{ marginLeft: 6 }}>{re.technique.method === 'drop' ? 'Descendente' : 'Rest-pause'}</span>}
-                  {re.prescription.reference && <span className="badge accent" style={{ marginLeft: 6 }}>Referencia</span>}
-                  {re.optional && <span className="badge" style={{ marginLeft: 6 }}>Opcional</span>}
-                </span>
-                {fam ? (
-                  <span className="small">
-                    <span className="muted">Hoy (adaptación):</span> {fam.today}
-                    <br />
-                    <span className="muted">Plan base después:</span> {fam.after} · desc. {formatDuration(re.prescription.restSec)}
+            <div key={re.uid} className="row" style={{ gap: 0 }}>
+              <button className="list-item grow" onClick={() => onOpenExercise?.(re.exerciseId)} disabled={!onOpenExercise}>
+                <Thumb exerciseId={re.exerciseId} />
+                <span className="grow stack-sm" style={{ gap: 2 }}>
+                  <span style={{ fontWeight: 650 }}>
+                    {ex?.name ?? re.exerciseId}
+                    {re.superset && day.exercises.filter((x) => x.superset === re.superset).length === 2 && <span className="badge accent" style={{ marginLeft: 6 }}>Superserie</span>}
+                    {re.technique && <span className="badge suggest" style={{ marginLeft: 6 }}>{re.technique.method === 'drop' ? 'Descendente' : 'Rest-pause'}</span>}
                   </span>
-                ) : (
                   <span className="small muted">
-                    {describePrescription(re.prescription, ex)} · {describeRir(re.prescription, ex)} · desc. {formatDuration(re.prescription.restSec)}
-                    {re.prescription.warmupSets > 0 && ` · ${re.prescription.warmupSets} aprox.`}
+                    {shortDose(re.prescription, ex, false)} · <span style={{ whiteSpace: 'nowrap' }}><Timer size={13} aria-hidden /><span className="sr-only">descanso</span> {formatDuration(re.prescription.restSec)}</span>
+                    {re.optional && ' · opcional'}
                   </span>
-                )}
-                {re.technique && (() => { const t = techniqueBeforeAfter(re.prescription, re.technique); return <span className="tiny">{t.after} · {re.technique.mode === 'reorganize' ? 'reorganiza 2 series normales' : 'trabajo añadido'}{fam ? ' · no se aplica durante la familiarización' : ''}</span> })()}
-                {re.prescription.note && <span className="tiny muted">{re.prescription.note}</span>}
-              </span>
-              {onOpenExercise && <ChevronRight size={18} className="faint" aria-hidden />}
-            </button>
-            {version && <WhySetsDetails re={re} dayId={day.id} version={version} adaptationToday={familiarization ? Math.max(1, Math.ceil(re.prescription.sets / 2)) : null} />}
+                  {familiarization && <span className="tiny muted">Al principio: {shortDose(applyFamiliarization(re.prescription, ex), ex, false)}</span>}
+                  {t && <span className="tiny">{t.after}</span>}
+                  {re.prescription.note && !common && <span className="tiny muted">{re.prescription.note}</span>}
+                </span>
+                {onOpenExercise && !onChange && <ChevronRight size={18} className="faint" aria-hidden />}
+              </button>
+              {onChange && <button className="icon-btn" aria-label={`Cambiar ${ex?.name ?? 'ejercicio'}`} onClick={() => onChange(re.uid)}><Repeat size={20} /></button>}
             </div>
           )
         })}
       </div>
+      {version && day.exercises.length > 0 && (
+        <details className="more">
+          <summary>Por qué estas series</summary>
+          <div className="stack" style={{ paddingTop: 8 }}>
+            {day.exercises.map((re) => <WhySetsDetails key={re.uid} re={re} dayId={day.id} version={version} adaptationToday={familiarization ? Math.max(1, Math.ceil(re.prescription.sets / 2)) : null} />)}
+          </div>
+        </details>
+      )}
     </section>
   )
 }
 
-export function RoutineDaysView({ version, onOpenExercise }: { version: VersionLike & { familiarization?: RoutineVersion['familiarization'] }; onOpenExercise?: (id: string) => void }) {
+export function RoutineDaysView({ version, onOpenExercise, onChange }: { version: VersionLike & { familiarization?: RoutineVersion['familiarization'] }; onOpenExercise?: (id: string) => void; onChange?: (uid: string) => void }) {
   return (
     <div className="stack">
-      {version.familiarization && (
-        <div className="note info">
-          <Info aria-hidden />
-          <span className="small">
-            {version.familiarization.reason === 'returning' ? 'Adaptación tras la pausa' : 'Aprendizaje'}: los primeros {version.familiarization.sessions} días válidos (al menos el 70 % de las series; como máximo uno por fecha) llevan max(1, mitad de series), rangos de aprendizaje y RIR 3–4, sin subidas automáticas. Debajo ves la dosis de hoy y la del plan base.
-          </span>
-        </div>
-      )}
+      {version.familiarization && <p className="small muted">Los primeros {version.familiarization.sessions} días válidos llevan la mitad de las series.</p>}
       {version.days.map((d) => (
-        <DayView key={d.id} day={d} weekdays={version.schedule.filter((s) => s.dayId === d.id).map((s) => s.weekday)} onOpenExercise={onOpenExercise} familiarization={version.familiarization} version={version} />
+        <DayView key={d.id} day={d} weekdays={version.schedule.filter((s) => s.dayId === d.id).map((s) => s.weekday)} onOpenExercise={onOpenExercise} onChange={onChange} familiarization={version.familiarization} version={version} />
       ))}
     </div>
   )
 }
 
-const ROLE_TXT: Record<string, string> = { principal: 'directa (1)', secundario: 'indirecta (0,5)', estabilizador: 'estabilizador (0, no se cuenta)' }
-
 /**
- * Volumen y frecuencia REALES de la propuesta: directas + indirectas estimadas por separado, con el origen de cada cifra.
- * No mezcla unidades (el tronco por tiempo va aparte) ni dibuja objetivos dentro de la barra.
+ * Series por músculo y semana, calculadas de la rutina. Una sola sección: la barra y la cifra siempre a la vista; al tocar un
+ * músculo salen los ejercicios que suman. El tronco por tiempo va aparte y los días seguidos se avisan una vez.
  */
-export function VolumePanel({ version, level, goal, priority = [], targets }: { version: Pick<RoutineVersion, 'days' | 'schedule'>; level: Level; goal: Profile['goal']; priority?: Region[]; targets?: Region[] }) {
+export function VolumePanel({ version, targets, wanted = null }: { version: Pick<RoutineVersion, 'days' | 'schedule'>; targets?: Region[]; wanted?: number | null }) {
+  const tgt = targets ?? DEFAULT_TARGET_REGIONS
   const vol = useMemo(() => weeklyRegionVolume(version), [version])
   const rec = useMemo(() => recoveryOverlaps(version, targets ?? DEFAULT_TARGET_REGIONS), [version, targets])
   const [open, setOpen] = useState<Region | null>(null)
-  const maxScale = Math.max(8, ...vol.filter((v) => v.region !== 'core_iso').map((v) => v.estimated))
-  const tgt = targets ?? DEFAULT_TARGET_REGIONS
+  const rows = vol.filter((v) => v.direct + v.secondary + v.blocks > 0 || tgt.includes(v.region))
+  const maxScale = Math.max(8, ...rows.filter((v) => v.region !== 'core_iso').map((v) => v.estimated))
   return (
-    <section className="card stack" aria-label="Volumen y frecuencia semanal">
+    <section className="card stack" aria-label="Series por músculo y semana">
+      <h3>Series por músculo y semana</h3>
       <div className="stack-sm">
-        <h3>Series semanales por grupo</h3>
-        <p className="small muted">Barra oscura: series <strong>directas</strong>. Parte clara: <strong>indirectas estimadas</strong> (media serie cada una). Estimación: el trabajo indirecto no equivale exactamente al directo. «Días» = días con trabajo directo; entre paréntesis, días solo con trabajo indirecto (no se suman). Toca un grupo para ver de dónde sale cada cifra.</p>
-      </div>
-      <div className="stack-sm">
-        {vol.map((v) => {
+        {rows.map((v) => {
           const time = v.region === 'core_iso'
-          const b = weeklyBudget(v.region, level, goal, priority.includes(v.region))
-          const isTarget = tgt.includes(v.region)
-          const legacy = v.sources.some((s) => s.legacy && s.weight > 0)
+          const short = wanted !== null && tgt.includes(v.region) && v.directDays < wanted
           return (
             <div key={v.region} className="stack-sm" style={{ gap: 4 }}>
               <button className="vol-row" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer' }} aria-expanded={open === v.region} onClick={() => setOpen(open === v.region ? null : v.region)}>
-                <span>{REGION_LABEL[v.region]}{isTarget && <span className="tiny muted"> ·obj.</span>}</span>
+                <span>{REGION_LABEL[v.region]}</span>
                 {time ? (
                   <span className="small muted">{v.direct} {v.direct === 1 ? 'serie' : 'series'} por tiempo</span>
                 ) : (
-                  <span className="vol-track" role="img" aria-label={`${REGION_LABEL[v.region]}: ${fmt(v.direct)} directas + ${fmt(v.secondary * 0.5)} indirectas estimadas; ${v.directDays} días directos`}>
+                  <span className="vol-track" role="img" aria-label={`${REGION_LABEL[v.region]}: ${fmt(v.direct)} directas y ${fmt(v.secondary * 0.5)} indirectas`}>
                     <span className="vol-fill ind" style={{ width: `${(v.estimated / maxScale) * 100}%` }} />
                     <span className="vol-fill" style={{ width: `${(v.direct / maxScale) * 100}%` }} />
                   </span>
                 )}
-                <span className="small num" style={{ textAlign: 'right' }}>{time ? '' : `${fmt(v.direct)} + ${fmt(v.secondary * 0.5)}`}<br /><span className="tiny muted">{v.directDays} d{v.secondaryOnlyDays ? ` (+${v.secondaryOnlyDays})` : ''}</span></span>
+                <span className="small num" style={{ textAlign: 'right' }}>{time ? '' : `${fmt(v.direct)}${v.secondary ? ` + ${fmt(v.secondary * 0.5)}` : ''}`}<br /><span className="tiny muted">{short ? `${v.directDays} de ${wanted} días` : v.directDays ? `${v.directDays} ${v.directDays === 1 ? 'día' : 'días'}` : v.secondary ? 'solo ayuda' : '0 días'}</span></span>
               </button>
-              {v.blocks > 0 && <span className="tiny" style={{ paddingLeft: 2 }}>Además: {v.blocks} {v.blocks === 1 ? 'bloque especial' : 'bloques especiales'} por semana, aparte (no equivalen a un número de series).</span>}
-              {(b || legacy) && <span className="tiny muted" style={{ paddingLeft: 2 }}>{b ? `Presupuesto inicial de directas: ${b.min}–${b.max} (no es un mínimo)` : ''}{b && legacy ? ' · ' : ''}{legacy ? 'incluye clasificación heredada' : ''}</span>}
+              {v.blocks > 0 && <span className="tiny">Y {v.blocks} {v.blocks === 1 ? 'bloque especial' : 'bloques especiales'}, aparte.</span>}
               {open === v.region && (
                 <ul className="tiny" style={{ margin: 0, paddingLeft: 18 }}>
-                  {v.sources.length === 0 && <li className="muted">Ningún ejercicio de la propuesta lo trabaja.</li>}
-                  {v.sources.map((s, i) => (
+                  {v.sources.filter((s) => s.weight > 0 && s.sets + s.blocks > 0).length === 0 && <li className="muted">Ningún ejercicio lo trabaja de forma directa.</li>}
+                  {v.sources.filter((s) => s.weight > 0 && s.sets + s.blocks > 0).map((s, i) => (
                     <li key={i}>
-                      {getExercise(s.exerciseId)?.name ?? s.exerciseId} · {s.dayName}{s.weekday !== null ? ` (${WEEKDAY_NAME[s.weekday]})` : ''}: {s.sets} {s.sets === 1 ? 'serie' : 'series'}{s.blocks ? ` + ${s.blocks} bloque ${s.blockMethod === 'drop' ? 'descendente' : 'rest-pause'}` : ''} · {ROLE_TXT[s.role]}{s.legacy ? ' · clasificación heredada' : ''}
+                      {getExercise(s.exerciseId)?.name ?? s.exerciseId}, {s.weekday !== null ? WEEKDAY_NAME[s.weekday] : s.dayName}: {s.sets} {s.sets === 1 ? 'serie' : 'series'}{s.blocks ? ` y ${s.blocks} bloque ${s.blockMethod === 'drop' ? 'descendente' : 'rest-pause'}` : ''}{s.weight === 1 ? '' : ' (cuentan la mitad)'}
                     </li>
                   ))}
                 </ul>
@@ -156,15 +154,13 @@ export function VolumePanel({ version, level, goal, priority = [], targets }: { 
           )
         })}
       </div>
-      <p className="tiny muted">«·obj.» = grupo al que se aplica la frecuencia pedida. Las dos series por pierna de un ejercicio unilateral cuentan como 2 series para cada pierna, no 4. Contabilidad conservadora, no porcentajes de crecimiento: «no lo contamos» no significa «no recibe estímulo».</p>
       {rec.length > 0 && (
-        <div className="note warn">
-          <TriangleAlert aria-hidden />
-          <div className="stack-sm small">
-            {rec.map((o) => <span key={`${o.a}-${o.b}`}>{WEEKDAY_NAME[o.a]} y {WEEKDAY_NAME[o.b]} son días seguidos y ambos trabajan directamente {o.regions.map((r) => REGION_LABEL[r].toLowerCase()).join(', ')}. No es peligroso en sí; si llegas cargado, reparte grupos o deja un día entre medias.</span>)}
-          </div>
-        </div>
+        <p className="small muted">{upperFirst(listText(rec.map((o) => `${WEEKDAY_NAME[o.a]} y ${WEEKDAY_NAME[o.b]} repiten ${listText(o.regions.map((r) => REGION_LABEL[r].toLowerCase()))}`)))} en días seguidos. Si llegas cargado, deja un día entre medias.</p>
       )}
+      <details className="more">
+        <summary>Cómo se cuenta</summary>
+        <p className="small muted">La barra oscura son series directas. La clara, los ejercicios en los que ese músculo ayuda: cuentan la mitad. Las series por lado no cuentan doble.</p>
+      </details>
     </section>
   )
 }
@@ -173,25 +169,20 @@ function fmt(n: number): string {
   return String(Math.round(n * 10) / 10).replace('.', ',')
 }
 
-/** Tabla real de frecuencia (días con trabajo directo; aparte, días solo indirectos). */
-export function FrequencyTable({ rows, compact = false }: { rows: FrequencyRow[]; compact?: boolean }) {
-  const shown = compact ? rows.filter((r) => r.target) : rows.filter((r) => r.target || r.direct > 0 || r.secondaryOnlyDays > 0)
+/** Días con trabajo directo por grupo, para comparar alternativas cuando la frecuencia pedida no sale. */
+export function FrequencyTable({ rows }: { rows: FrequencyRow[] }) {
   return (
     <table className="freq-table small">
-      <thead>
-        <tr><th scope="col">Grupo</th><th scope="col">Pedida</th><th scope="col" title="Días con trabajo directo">Días dir.</th><th scope="col" title="Días solo con trabajo indirecto (no se suman)">Solo ind.</th></tr>
-      </thead>
+      <thead><tr><th scope="col">Grupo</th><th scope="col">Pides</th><th scope="col">Sale</th></tr></thead>
       <tbody>
-        {shown.map((r) => (
+        {rows.filter((r) => r.target).map((r) => (
           <tr key={r.region} className={r.desired !== null && r.directDays < r.desired ? 'short' : ''}>
             <th scope="row">{REGION_LABEL[r.region]}</th>
-            <td className="num">{r.desired ?? (r.target ? 'auto' : '—')}</td>
-            <td className="num">{r.directDays}</td>
-            <td className="num">{r.secondaryOnlyDays || '—'}</td>
+            <td className="num">{r.desired ?? '—'}</td>
+            <td className="num">{r.directDays} {r.directDays === 1 ? 'día' : 'días'}</td>
           </tr>
         ))}
       </tbody>
-      <caption className="tiny muted" style={{ captionSide: 'bottom', textAlign: 'left', paddingTop: 4 }}>«Pedida» vacía: grupo sin objetivo de frecuencia (se muestra el resultado real). Las columnas no se suman.</caption>
     </table>
   )
 }
@@ -201,7 +192,6 @@ export function ScheduleEditor({ days, schedule, onChange }: { days: RoutineDay[
   return (
     <section className="card stack-sm">
       <h3>Días de la semana</h3>
-      <p className="small muted">Elige qué día de la semana va cada sesión. Puedes empezar cualquier día: la app te propone la siguiente sesión en orden.</p>
       {days.map((d) => (
         <label key={d.id} className="row between" style={{ minHeight: 48 }}>
           <span className="grow">{d.name}</span>
@@ -225,26 +215,17 @@ export function ScheduleEditor({ days, schedule, onChange }: { days: RoutineDay[
 }
 
 
-/** «Por qué estas series»: explicación calculada y vista previa de añadir una serie (no se aplica sola). */
+/** Por qué lleva esas series, y qué cambiaría con una más (solo se compara; no se aplica). */
 export function WhySetsDetails({ re, dayId, version, adaptationToday }: { re: RoutineExercise; dayId: string; version: VersionLike; adaptationToday?: number | null }) {
-  const [open, setOpen] = useState(false)
   const [cmp, setCmp] = useState(false)
-  const w = useMemo(() => (open ? whySets(re, dayId, version, { adaptationToday }) : null), [open, re, dayId, version, adaptationToday])
-  if (getExercise(re.exerciseId)?.loadType === 'time' && !re.prescription.sets) return null
+  const w = useMemo(() => whySets(re, dayId, version, { adaptationToday }), [re, dayId, version, adaptationToday])
   return (
-    <div className="stack-sm" style={{ gap: 4, paddingBottom: 8 }}>
-      <button className="btn ghost small" style={{ alignSelf: 'flex-start', minHeight: 44, padding: '0 6px' }} aria-expanded={open} onClick={() => setOpen(!open)}>Por qué estas series</button>
-      {w && (
-        <div className="note info small stack-sm" style={{ display: 'block' }}>
-          <p style={{ margin: 0 }}>{w.text}</p>
-          {w.plusOne && (
-            <>
-              <button className="btn soft small" style={{ marginTop: 6 }} aria-expanded={cmp} onClick={() => setCmp(!cmp)}>Comparar añadir una serie</button>
-              {cmp && <p className="small" style={{ margin: '6px 0 0' }}>Con una serie más: {w.plusOne.weeklyDirect} directas semanales para {w.regionLabel} (ahora {String(w.weeklyDirect).replace('.', ',')}); esta sesión ≈{w.plusOne.dayMinutesBefore} → ≈{w.plusOne.dayMinutesAfter} min. Es solo una comparación: para aplicarla, edita la rutina. Más series no son mejores por sí mismas.</p>}
-            </>
-          )}
-        </div>
-      )}
+    <div className="stack-sm small" style={{ gap: 4 }}>
+      <strong>{getExercise(re.exerciseId)?.name ?? re.exerciseId}</strong>
+      <span className="muted">{w.text}</span>
+      {w.plusOne && (cmp
+        ? <span>Con una serie más: {fmt(w.plusOne.weeklyDirect)} directas por semana (ahora {fmt(w.weeklyDirect)}) y la sesión pasaría de unos {w.plusOne.dayMinutesBefore} a {w.plusOne.dayMinutesAfter} min.</span>
+        : <button className="btn ghost small" style={{ alignSelf: 'flex-start', minHeight: 44, padding: '0 6px' }} onClick={() => setCmp(true)}>¿Y con una serie más?</button>)}
     </div>
   )
 }

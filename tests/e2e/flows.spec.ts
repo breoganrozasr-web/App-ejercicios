@@ -4,11 +4,14 @@ import { acceptProposal, collectErrors, countSessions, onboard, markDone } from 
 test('Caso 1/8 · perfil → rutina → entrenar con coma decimal → recargar → reanudar → terminar parcial', async ({ page }) => {
   const errors = collectErrors(page)
   await onboard(page)
-  await expect(page.getByText('Propuesta (aún no guardada)')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Series semanales por grupo' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Frecuencia real de esta propuesta' })).toBeVisible()
+  // Arriba, una plantilla que encaja con todo para decidir; debajo, la propuesta a medida. Nada se ha guardado.
+  const best = page.getByRole('region', { name: 'Plantilla que encaja contigo' })
+  await expect(best.getByRole('button', { name: 'Usar', exact: true })).toBeEnabled()
+  await expect(best).toContainText(/\d+–\d+ min/)
+  await expect(page.getByRole('heading', { name: 'Series por músculo y semana' })).toBeVisible()
   // A07: la familiarización se ve ANTES de empezar, con la dosis de hoy y la posterior
-  await expect(page.getByText(/Hoy \(adaptación\):/).first()).toBeVisible()
+  await expect(page.getByText('Los primeros 4 días válidos llevan la mitad de las series.')).toBeVisible()
+  await expect(page.getByText(/^Al principio: \d × /).first()).toBeVisible()
   await acceptProposal(page)
   // Doble toque en Empezar: una sola sesión
   const start = page.getByRole('button', { name: /^Empezar$/ })
@@ -59,17 +62,16 @@ test('Caso 1/8 · perfil → rutina → entrenar con coma decimal → recargar �
 
 test('Caso 3 · dos días con frecuencia 3: conflicto explicado en la interfaz', async ({ page }) => {
   await onboard(page, { days: ['lunes', 'jueves'], freq: '3×' })
-  await expect(page.getByText('Hay que decidir algo')).toBeVisible()
-  await expect(page.getByText(/solo hay 2 sesiones/)).toBeVisible()
-  await expect(page.getByText(/imposible por definición/)).toBeVisible()
-  await page.getByRole('button', { name: /Frecuencia 2/ }).click()
-  await expect(page.getByText('Propuesta (aún no guardada)')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Frecuencia real de esta propuesta' })).toBeVisible()
+  await expect(page.getByText('Pediste entrenar cada grupo 3 días, pero solo hay 2 sesiones por semana. ¿Cómo seguimos?')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Usar esta rutina' })).toHaveCount(0)
+  await page.getByRole('button', { name: /^2 días por grupo/ }).click()
+  await expect(page.getByRole('heading', { name: 'Series por músculo y semana' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Usar esta rutina' })).toBeEnabled()
 })
 
 test('Caso 2 · casa sin material: sin máquinas y con la carencia de tirón visible', async ({ page }) => {
   await onboard(page, { home: true })
-  await expect(page.getByText(/Falta tirón de espalda con resistencia progresable/)).toBeVisible()
+  await expect(page.getByText(/Falta tirón para la espalda: con tu material no hay remo ni dominada/)).toBeVisible()
   await expect(page.getByText(/máquina|polea/i)).toHaveCount(0)
 })
 
@@ -142,19 +144,24 @@ test('Caso 11 · editar rutina crea versión nueva y las sesiones pasadas no cam
   await page.getByRole('button', { name: 'Quitar' }).first().click()
   await page.getByRole('button', { name: 'Guardar versión' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText('v2', { exact: true })).toBeVisible()
+  await page.getByText('Versiones guardadas (2)').click()
+  await expect(page.getByText('En uso', { exact: true })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Volver a esta' })).toHaveCount(1)
   await page.goto(sessionUrl)
   await expect(page.getByRole('link', { name: original!.replace(/^1\.\s*/, '') })).toBeVisible()
 })
 
-test('Plantillas: las 26 se abren, se pueden revisar y una se activa sin errores', async ({ page }) => {
+test('Plantillas: todas se abren, se pueden revisar y una se activa sin errores', async ({ page }) => {
   const errors = collectErrors(page)
   await onboard(page)
   await page.goto('/#/rutinas/plantillas')
-  await expect(page.getByRole('heading', { name: /Encajan con tu perfil/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Ver todas (26)' }).click()
-  const links = [...new Set(await page.getByRole('link', { name: 'Elegir y revisar' }).evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute('href'))))]
-  expect(links).toHaveLength(26)
+  await expect(page.getByRole('heading', { name: /Encajan contigo/ })).toBeVisible()
+  const all = page.getByRole('button', { name: /^Ver todas \(\d+\)$/ })
+  const total = Number((await all.textContent())!.match(/\d+/)![0])
+  expect(total).toBe(38)
+  await all.click()
+  const links = [...new Set(await page.locator('section.card').getByRole('link', { name: 'Ver', exact: true }).evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute('href'))))]
+  expect(links).toHaveLength(total)
   for (const l of links) {
     await page.goto(`/${l}`)
     await expect(page.getByRole('button', { name: 'Usar esta plantilla' })).toBeVisible()

@@ -28,30 +28,31 @@ function prof(p: Partial<Profile> = {}): Profile {
   return { ...defaultProfile(0), ...p }
 }
 const R = (code: string) => RECIPE_BY_CODE[code]
-const GROUP: Record<string, string> = { pecho: 'chest', espalda: 'back', 'cuádriceps': 'quads', isquios: 'hamstrings', 'glúteos': 'glutes' }
+const GROUP: Record<string, string> = { pecho: 'chest', espalda: 'back', 'cuádriceps': 'quads', isquios: 'hamstrings', 'glúteos': 'glutes', lateral: 'delt_side', 'bíceps': 'biceps', 'tríceps': 'triceps' }
 
 function st(p: Partial<SetEntry> = {}): SetEntry {
   return { id: `x${Math.random().toString(36).slice(2)}`, kind: 'work', weightKg: 40, reps: 10, rir: null, durationSec: null, distanceM: null, assistKg: null, addedKg: null, bandLabel: null, side: 'both', completed: true, completedAt: 1, ...p }
 }
 
-describe('C01 · catálogo de 26 recetas completas y búsqueda', () => {
-  it('26 recetas con ids y códigos únicos, ejercicios existentes y sesiones no vacías', () => {
-    expect(RECIPES).toHaveLength(26)
-    expect(new Set(RECIPES.map((r) => r.id)).size).toBe(26)
-    expect(new Set(RECIPES.map((r) => r.code)).size).toBe(26)
-    expect(new Set(RECIPES.map((r) => r.name)).size).toBe(26)
+describe('C01 · catálogo de recetas completas y búsqueda', () => {
+  it('38 recetas con ids y códigos únicos, ejercicios existentes y sesiones no vacías', () => {
+    expect(RECIPES).toHaveLength(38)
+    expect(new Set(RECIPES.map((r) => r.id)).size).toBe(38)
+    expect(new Set(RECIPES.map((r) => r.code)).size).toBe(38)
+    expect(new Set(RECIPES.map((r) => r.name)).size).toBe(38)
     for (const r of RECIPES) {
       expect(r.sessions.length).toBeGreaterThan(0)
       for (const s of r.sessions) for (const it of s.items) expect(getExercise(it[0]), `${r.code} ${it[0]}`).toBeTruthy()
       expect(r.sessions.map((s) => s.items.reduce((a, i) => a + i[1], 0))).toEqual(r.perSession)
     }
-    // Las retiradas no se cuentan como novedades ni duplican la cifra de 26.
+    // Las retiradas no se cuentan como novedades ni duplican la cifra.
     for (const id of Object.keys(RETIRED_TEMPLATES)) expect(RECIPE_BY_ID[id]).toBeUndefined()
   })
   it('busca por PPL, powerbuilding, anterior/posterior, SBD y alias', () => {
     const find = (q: string) => RECIPES.filter((r) => recipeMatches(r, q)).map((r) => r.code)
-    expect(find('PPL')).toEqual(['A09', 'A10', 'A11'])
-    expect(find('push pull legs')).toEqual(['A09', 'A10', 'A11'])
+    // A36 es empuje, tirón y pierna más torso y pierna, como A11.
+    expect(find('PPL')).toEqual(['A09', 'A10', 'A11', 'A36'])
+    expect(find('push pull legs')).toEqual(['A09', 'A10', 'A11', 'A36'])
     expect(find('powerbuilding')).toEqual(['A14', 'A15', 'A16'])
     expect(find('SBD')).toEqual(['A14', 'A15', 'A16', 'A17', 'A18'])
     expect(find('anterior posterior')).toEqual(expect.arrayContaining(['A12', 'A13']))
@@ -85,7 +86,7 @@ describe('C02 · la dosis estándar no se aplana por el perfil', () => {
     expect(today.sets).toBe(2)
     expect([today.repMin, today.repMax, today.rirMin, today.rirMax]).toEqual([8, 12, 3, 4])
     const w = whySets(squat, 'd1', b.draft, { adaptationToday: today.sets })
-    expect(w.text).toMatch(/dosis base de la plantilla A02/)
+    expect(w.text).toMatch(/Son las series que trae la plantilla «Cuerpo completo · 3 días»/)
     expect(w.text).toMatch(/Hoy es adaptación: 2 en lugar de 3/)
   })
   it('las referencias 4–6/6–8 aprenden con 6–8; las planchas conservan segundos y no tienen RIR', () => {
@@ -126,7 +127,7 @@ describe('C04 · frecuencia real de PPL', () => {
     const fits = rankRecipes(prof({ level: 'intermediate', frequency: 2, days: [0, 2, 4] }))
     const ppl3 = fits.find((f) => f.recipe.code === 'A09')!
     expect(ppl3).toBeTruthy()
-    expect(ppl3.conflicts.find((c) => c.kind === 'frequency')?.text).toMatch(/No encaja con frecuencia 2: pecho 1 día/)
+    expect(ppl3.conflicts.find((c) => c.kind === 'frequency')?.text).toMatch(/Pediste 2 días por grupo y sale: pecho 1/)
     expect(ppl3.conflicts.find((c) => c.kind === 'frequency')?.hard).toBe(false)
   })
 })
@@ -193,7 +194,7 @@ describe('C10 · material', () => {
     const none = buildFromRecipe(R('A24'), prof({ locations: ['home'], equipment: ['chair'] }))
     expect(none.volume.find((v) => v.region === 'back')!.direct).toBe(0)
     expect(none.volume.find((v) => v.region === 'hamstrings')!.direct).toBe(0)
-    expect(none.draft.warnings.join(' ')).toMatch(/Sin tirón cargado para la espalda ni trabajo específico de isquios/)
+    expect(none.draft.warnings.join(' ')).toMatch(/Sin tirón para la espalda ni trabajo específico de isquios/)
   })
 })
 

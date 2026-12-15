@@ -4,14 +4,15 @@ import { hasExternalDemo } from '../catalog/external'
 import type {
   EquipmentId, Exercise, FrequencyPref, Goal, Level, Location, Pattern, Prescription, Profile, Region, RoutineDay, RoutineExercise, RoutinePlanInfo, RoutineVersion, SessionFocus,
 } from '../types'
-import { WEEKDAY_NAME, stableHash } from '../util'
-import { dayDuration, durationText, exercisePractice, weeklyRegionVolume, type RegionVolume } from './analysis'
+import { WEEKDAY_NAME, listText, stableHash } from '../util'
+import { dayDuration, exercisePractice, weeklyRegionVolume, type RegionVolume } from './analysis'
 import { BUDGET_REGIONS, DEFAULT_TARGET_REGIONS, REGION_LABEL, contributionOf, directRegions, regionsFromMuscles } from './contribution'
 import {
   AUTO_SESSION_CAP, ENGINE_VERSION, FAMILIARIZATION_SESSIONS, PRIORITY_CEILING, maxSetsPerExercise, optionalAim, weeklyBudget, type SlotRole,
 } from './params'
 import { applyFamiliarization, buildPrescription, describePrescription, describeRir, type PrescriptionContext } from './prescription'
 import { checkScope } from './scope'
+import { MIN_EXERCISES, balanceWeek } from './balance'
 import { wantsReturnAdaptation } from '../profile'
 
 // ───────────────────────── Tipos públicos ─────────────────────────
@@ -120,6 +121,11 @@ export const PATTERN_PREFS: Record<Pattern, string[]> = {
   cardio: [],
 }
 
+/** Piden mucha fuerza, práctica o un anclaje: la propuesta automática no los elige sola. Se añaden a mano o vienen en una plantilla. */
+const BY_HAND = new Set(['curl_nordico', 'buenos_dias', 'peso_muerto_convencional', 'peso_muerto_sumo', 'fondos_paralelas', 'fondos_entre_bancos', 'elevacion_piernas_colgado', 'rueda_abdominal', 'rueda_abdominal_barra'])
+/** Variantes para aprender el gesto. */
+const EASIER = new Set(['sentadilla_banco_mancuernas', 'sentadilla_banco_barra', 'sentadilla_silla', 'zancada_apoyo', 'subida_escalon', 'flexiones_rodillas', 'flexiones_inclinadas'])
+
 interface Slot {
   pattern: Pattern
   role: SlotRole
@@ -174,7 +180,9 @@ export function candidatesFor(pattern: Pattern, ctx: Pick<Ctx, 'youth' | 'level'
     if (ex) list.push(ex)
   }
   for (const ex of [...allExercises()].sort((a, b) => a.id.localeCompare(b.id))) if (ex.pattern === pattern && !seen.has(ex.id) && !ex.custom) list.push(ex)
-  const ok = list.filter((ex) => ex.pattern === pattern && !ex.archived && (allowPending || hasDemo(ex)) && !ctx.excluded.has(ex.id) && levelOk(ex, ctx) && hasEquipment(ctx.equipment, ex))
+  const all = list.filter((ex) => ex.pattern === pattern && !ex.archived && (allowPending || hasDemo(ex)) && !ctx.excluded.has(ex.id) && levelOk(ex, ctx) && hasEquipment(ctx.equipment, ex) && (!BY_HAND.has(ex.id) || !!prefer?.includes(ex.id)))
+  // Con experiencia, las variantes para empezar (a banco, con rodillas, con apoyo) quedan para cuando no hay otra.
+  const ok = ctx.level === 'intermediate' && !ctx.youth && !prefer?.length ? [...all.filter((e) => !EASIER.has(e.id)), ...all.filter((e) => EASIER.has(e.id))] : all
   // Fuerza o mixto: en el principal se prioriza la barra si existe (cargas altas), salvo en menores.
   if (!ctx.youth && role === 'main' && (ctx.goal === 'strength' || ctx.goal === 'mixed') && !prefer?.length) {
     return [...ok.filter((e) => e.loadType === 'barbell_total'), ...ok.filter((e) => e.loadType !== 'barbell_total')]
@@ -299,6 +307,12 @@ function clean(re: BuiltExercise): RoutineExercise {
 
 function toDay(b: BuiltDay, name: string, focus: SessionFocus): RoutineDay {
   return { id: b.id, name, focus, exercises: b.exercises.map(clean) }
+}
+
+/** Orden dentro del día: referencias y principales, secundarios, accesorios y, al final, tronco. Cambia el tiempo: las aproximaciones dependen de qué va primero. */
+function inOrder(exercises: BuiltExercise[]): BuiltExercise[] {
+  const rank = (e: BuiltExercise) => (e.prescription.reference ? 0 : e.role === 'main' ? 1 : e.role === 'secondary' ? 2 : directRegions(e.exerciseId).some((r) => r === 'core' || r === 'core_iso') ? 4 : 3)
+  return exercises.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i).map((x) => x.e)
 }
 
 const dayMinutes = (b: BuiltDay) => dayDuration({ id: b.id, name: '', focus: 'custom', exercises: b.exercises }).minutes
@@ -597,13 +611,11 @@ function buildStrengthDays(n: number, weekdays: number[], ids: string[], ctx: Ct
     }
   }
   // Accesorios para cubrir bloques sin referencia (equilibrio básico). No se rellenan dianas de hipertrofia.
-  // 1.6: ningún grupo grande se queda a cero por falta de tiempo. Antes se quita una serie que un grupo, y si aun así
-  // la sesión se pasa un poco, se dice (antes, con 30 minutos, la espalda desaparecía sin avisar).
-  const covered = new Set(refs.flatMap((id) => directRegions(id)))
+  // Ningún grupo grande se queda a cero por falta de tiempo: antes se quita una serie que un grupo (y balanceWeek lo remata).
+  const covered = new Set(days.flatMap((d) => d.exercises.flatMap((e) => directRegions(e.exerciseId))))
   const missing = BLOCKS.filter((b) => !covered.has(BLOCK_REGION[b]))
   const occ: Record<Block, number> = { knee: 0, hip: 0, push: 0, pull: 0 }
   const daysWith: Record<Block, number> = { knee: 0, hip: 0, push: 0, pull: 0 }
-  let trimmed = false
   for (const d of days) {
     const used = new Set(d.exercises.map((e) => e.exerciseId))
     for (const block of missing) {
@@ -620,7 +632,7 @@ function buildStrengthDays(n: number, weekdays: number[], ids: string[], ctx: Ct
       const re = mk(d.id, d.exercises.length, ex, 'accessory', pctx, { sets: 2, optional: true, block, region: BLOCK_REGION[block] })
       const before = d.exercises.map((e) => e.prescription.sets)
       d.exercises.push(re)
-      if (trimSets(d, ctx.minutes)) trimmed = true
+      trimSets(d, ctx.minutes)
       // Con el grupo ya cubierto dos días, uno que se pase de tiempo sí se puede dejar fuera.
       if (dayMinutes(d) > ctx.minutes && daysWith[block] >= 2) {
         d.exercises.pop()
@@ -632,32 +644,23 @@ function buildStrengthDays(n: number, weekdays: number[], ids: string[], ctx: Ct
     }
     d.blocks = BLOCKS.filter((b) => d.exercises.some((e) => directRegions(e.exerciseId).includes(BLOCK_REGION[b])))
   }
-  const names = missing.filter((b) => daysWith[b] > 0).map((b) => REGION_LABEL[BLOCK_REGION[b]].toLowerCase()).join(' y ')
-  const longest = Math.round(Math.max(0, ...days.map(dayMinutes)))
-  if (names && (trimmed || longest > ctx.minutes)) {
-    st.alerts.push(`Para no dejar fuera ${names} en ${ctx.minutes} min, ${trimmed ? 'los básicos llevan 2 series' : 'se ajustan las series'}${longest > ctx.minutes ? ` y la sesión más larga dura unos ${longest} min` : ''}.`)
-  }
   return days
 }
 
-/** Quita series (nunca por debajo de 2) hasta que el día quepa en el tiempo. Devuelve si quitó alguna. */
-function trimSets(d: BuiltDay, minutes: number): boolean {
-  let changed = false
+/** Quita series (nunca por debajo de 2) hasta que el día quepa en el tiempo. */
+function trimSets(d: BuiltDay, minutes: number): void {
   while (dayMinutes(d) > minutes) {
     const top = Math.max(...d.exercises.map((e) => e.prescription.sets))
     if (top <= 2) break
     const last = [...d.exercises].reverse().find((e) => e.prescription.sets === top)
     if (!last) break
     last.prescription.sets--
-    changed = true
   }
-  return changed
 }
 
 // ───────────────────────── API principal ─────────────────────────
 
-const GOAL_TEXT: Record<Goal, string> = { hypertrophy: 'ganar músculo', strength: 'ganar fuerza', mixed: 'fuerza y músculo', general: 'condición física general' }
-const LEVEL_TEXT: Record<Level, string> = { beginner: 'tu experiencia es de principiante', returning: 'tu experiencia está sin confirmar (vuelta tras una pausa)', intermediate: 'tienes experiencia (intermedio o avanzado)' }
+const GOAL_TEXT: Record<Goal, string> = { hypertrophy: 'ganar músculo', strength: 'ganar fuerza', mixed: 'ganar fuerza y músculo', general: 'estar en forma' }
 
 function frequencyTable(days: RoutineDay[], schedule: { weekday: number; dayId: string }[], targets: Region[], desired: FrequencyPref): FrequencyRow[] {
   const vol = new Map(weeklyRegionVolume({ days, schedule }).map((v) => [v.region, v]))
@@ -673,6 +676,11 @@ function frequencyTable(days: RoutineDay[], schedule: { weekday: number; dayId: 
 
 function maxMinutesOf(days: RoutineDay[]): number {
   return Math.max(0, ...days.map((d) => dayDuration(d).minutes))
+}
+
+/** Sesiones que se pueden pedir a mano: los días marcados, con un tope según la experiencia. */
+export function maxSessionsFor(profile: Pick<Profile, 'days' | 'level'>, youth: boolean): number {
+  return Math.min(youth ? 3 : profile.level === 'beginner' ? 4 : 6, new Set(profile.days).size)
 }
 
 /**
@@ -694,15 +702,11 @@ export function generateRoutine(profile: Profile, options: GenerateOptions = {})
   const levelCap = youth ? 3 : AUTO_SESSION_CAP[ctx.level]
   const hardCap = Math.min(6, available.length)
   let n: number
-  if (options.sessionsOverride) n = Math.min(hardCap, Math.max(1, options.sessionsOverride))
-  else if (options.acceptManyDays) n = Math.min(hardCap, youth ? 3 : ctx.level === 'beginner' ? 4 : 6)
+  if (options.sessionsOverride) n = Math.min(maxSessionsFor(profile, youth), Math.max(1, options.sessionsOverride))
+  else if (options.acceptManyDays) n = maxSessionsFor(profile, youth)
   else n = Math.min(hardCap, levelCap)
   if (available.length > n && !options.sessionsOverride) {
-    notices.push(
-      available.length === 7
-        ? `Usamos ${n} de tus 7 días: siempre conviene al menos un día sin entrenamiento de fuerza.`
-        : `Usamos ${n} de tus ${available.length} días disponibles: como ${youth ? 'menor de edad' : LEVEL_TEXT[ctx.level]}, ${n} sesiones bastan para empezar. Puedes cambiarlo.`,
-    )
+    notices.push(`Usamos ${n} de tus ${available.length} días: ${youth || ctx.level === 'beginner' ? 'al empezar bastan' : 'el resto es descanso'}.`)
   }
 
   // 2) Frecuencia pedida y grupos a los que se aplica
@@ -750,13 +754,29 @@ export function generateRoutine(profile: Profile, options: GenerateOptions = {})
     built = buildBlockDays(plan, weekdays, ids, ctx, pctx, st, options)
     if (ctx.goal === 'mixed') refs = built.flatMap((d) => d.exercises.filter((e) => e.prescription.reference).map((e) => e.exerciseId)).filter((v, i, a) => a.indexOf(v) === i)
   }
-  if (!youth) addOptional(built, ctx, pctx, options)
-  else addYouthCore(built, ctx, pctx)
+  if (youth) addYouthCore(built, ctx, pctx)
+  else {
+    addOptional(built, ctx, pctx, options)
+    const b = balanceWeek({
+      days: built, level: ctx.level, goal: ctx.goal, minutes: ctx.minutes, priority: ctx.priority, minutesOf: (d) => dayMinutes({ ...d, exercises: inOrder(d.exercises) }), fill: !options.reduceSets,
+      asked: Object.fromEntries(BUDGET_REGIONS.map((r) => [r, (weeklyBudget(r, ctx.level, ctx.goal, ctx.priority.has(r))?.start ?? 0) + (options.extraSets?.[r] ?? 0)])),
+      candidates: (pattern) => candidatesFor(pattern, ctx),
+      add: (d, ex, sets, optional) => mk(d.id, d.exercises.length, ex, optional ? 'accessory' : 'secondary', pctx, { sets, optional, region: directRegions(ex.id)[0] }),
+    })
+    // Mejor un día menos que una sesión de dos ejercicios (salvo que se haya pedido ese número de días o esa frecuencia).
+    if (b.tooShort && n > 1 && !options.sessionsOverride && (requested ?? 1) < n) {
+      const fewer = generateRoutine(profile, { ...options, sessionsOverride: n - 1 })
+      if (fewer.status === 'ok' && fewer.draft.days.every((d) => d.exercises.length >= MIN_EXERCISES)) {
+        return { ...fewer, notices: dedupe([`Te proponemos ${n - 1} ${n - 1 === 1 ? 'día' : 'días'} en vez de ${n}: así cada sesión tiene al menos tres ejercicios.`, ...fewer.notices]) }
+      }
+    }
+    for (const block of BLOCKS) if (built.some((d) => d.exercises.some((e) => directRegions(e.exerciseId).includes(BLOCK_REGION[block])))) st.gaps.delete(block)
+    if (b.tooShort) st.alerts.push('Algún día se queda con menos de tres ejercicios. Prueba con menos días o marca más material.')
+    st.alerts.push(...b.notices)
+  }
 
-  // Orden dentro del día: referencias/principales → secundarios → accesorios; tronco al final.
   for (const d of built) {
-    const rank = (e: BuiltExercise) => (e.prescription.reference ? 0 : e.role === 'main' ? 1 : e.role === 'secondary' ? 2 : directRegions(e.exerciseId).some((r) => r === 'core' || r === 'core_iso') ? 4 : 3)
-    d.exercises = d.exercises.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i).map((x) => x.e)
+    d.exercises = inOrder(d.exercises)
     d.exercises.forEach((e, i) => (e.uid = `${d.id}-${i}-${e.exerciseId}`))
   }
 
@@ -774,19 +794,19 @@ export function generateRoutine(profile: Profile, options: GenerateOptions = {})
     const short = table.filter((r) => r.target && r.directDays < requested)
     if (short.length) {
       const realAlt: ConflictAlternative = {
-        label: 'Usar este plan con la frecuencia real',
-        explanation: `No se consigue ${requested} días por semana en: ${short.map((r) => `${REGION_LABEL[r.region].toLowerCase()} (${r.directDays})`).join(', ')}. La tabla muestra lo que de verdad incluye.`,
+        label: 'Seguir con lo que sale',
+        explanation: `Se quedan por debajo: ${listText(short.map((r) => `${REGION_LABEL[r.region].toLowerCase()} (${r.directDays})`))}.`,
         options: { ...options, acceptRealFrequency: true },
         table,
         maxMinutes: maxMinutesOf(days),
       }
       const alts: ConflictAlternative[] = [realAlt]
       if (requested > 1) alts.push(previewAlternative(profile, { ...options, frequencyOverride: (requested - 1) as 1 | 2 | 3 }, requested - 1, targets))
-      alts.push({ label: 'Revisar material o días en el perfil', explanation: 'Por ejemplo, marcar material que sí tienes (banda con anclaje apto, barra de parque) o más días.', profileAction: 'edit_profile' })
+      alts.push({ label: 'Revisar mi material o mis días', explanation: 'Quizá falte marcar algo que sí tienes.', profileAction: 'edit_profile' })
       return {
         status: 'conflict',
         code: 'frequency_not_met',
-        message: `Has pedido frecuencia ${requested} para ${targets.map((r) => REGION_LABEL[r].toLowerCase()).join(', ')}, pero con tu material y tiempo hay grupos que no llegan. No cambiamos tu elección sin preguntarte.`,
+        message: `Pediste entrenar cada grupo ${requested} días, pero con tu material y tu tiempo no todos llegan. ¿Cómo seguimos?`,
         alternatives: alts,
       }
     }
@@ -796,7 +816,7 @@ export function generateRoutine(profile: Profile, options: GenerateOptions = {})
   // Menores: su itinerario ya es de aprendizaje (1–2 series, RIR 3–4); no se le aplican reglas adultas de familiarización.
   const famReason: 'beginner' | 'returning' | null = youth || options.learningDone ? null : ctx.level === 'beginner' ? 'beginner' : !options.skipAdaptation && wantsReturnAdaptation(profile) ? 'returning' : null
   const familiarization = famReason ? { sessions: FAMILIARIZATION_SESSIONS, reason: famReason } : null
-  if (options.learningDone && !youth && (ctx.level === 'beginner' || ctx.level === 'returning')) st.notes.push('Ya completaste la fase de Aprendizaje: esta propuesta empieza con la dosis base, sin otra familiarización. Los ejercicios nuevos para ti conservan su propio aprendizaje (primera vez: carga cómoda y margen).')
+  if (options.learningDone && !youth && (ctx.level === 'beginner' || ctx.level === 'returning')) st.notes.push('Ya pasaste el aprendizaje: empiezas con todas las series. En un ejercicio nuevo, la primera vez usa una carga cómoda.')
 
   const plan: RoutinePlanInfo = { engineVersion: ENGINE_VERSION, goal: ctx.goal, level: ctx.level, desiredFrequency: desired, targetRegions: targets, references: refs, minutes: ctx.minutes }
   const draft = finalizeDraft({ days, schedule, ctx, youth, n, f, desired, table, st, refs, refsProvisional, familiarization, plan, homeBodyweight, location: profile.locations })
@@ -805,10 +825,7 @@ export function generateRoutine(profile: Profile, options: GenerateOptions = {})
   const maxMin = maxMinutesOf(days)
   const overBudget = maxMin > ctx.minutes * 1.05
   const timeAdjustments: TimeAdjustment[] = overBudget ? computeTimeAdjustments(profile, options, available.length > n) : []
-  if (overBudget) {
-    const longest = days.reduce((a, b) => (dayDuration(b).minutes > dayDuration(a).minutes ? b : a))
-    notices.push(`La sesión más larga se estima en ${durationText(longest)} y has indicado ${ctx.minutes} min. Abajo tienes opciones (primero menos series, después otro reparto); no aplicamos ninguna sin tu permiso y no acortamos descansos.`)
-  }
+  if (youth && maxMin > ctx.minutes) notices.push(`La sesión más larga sale en unos ${Math.round(maxMin)} min y tienes ${ctx.minutes}.`)
   return { status: 'ok', draft, notices: dedupe(notices), timeAdjustments, overBudget, frequency: table }
 }
 
@@ -828,14 +845,13 @@ function dedupe(list: string[]): string[] {
 
 function previewAlternative(profile: Profile, options: GenerateOptions, f: number, targets: Region[]): ConflictAlternative {
   const r = generateRoutine(profile, { ...options, acceptRealFrequency: true })
-  if (r.status !== 'ok') return { label: `Frecuencia ${f}`, explanation: 'No se pudo calcular esta alternativa.', options }
+  const times = `${f} ${f === 1 ? 'día' : 'días'} por grupo`
+  if (r.status !== 'ok') return { label: times, explanation: 'No se pudo calcular.', options }
   const short = r.frequency.filter((x) => x.target && x.directDays < f)
   const achieved = short.length === 0
   return {
-    label: achieved ? `Frecuencia ${f} (conseguida en todos los grupos objetivo)` : `Probar frecuencia ${f} (real en la tabla)`,
-    explanation: achieved
-      ? `Cada grupo objetivo (${targets.map((t) => REGION_LABEL[t].toLowerCase()).join(', ')}) tiene trabajo directo ${f} días por semana.`
-      : `Aun así quedan por debajo: ${short.map((x) => `${REGION_LABEL[x.region].toLowerCase()} (${x.directDays})`).join(', ')}.`,
+    label: achieved ? times : `Probar con ${times}`,
+    explanation: achieved ? `Sale en ${listText(targets.map((t) => REGION_LABEL[t].toLowerCase()))}.` : `Se quedan por debajo: ${listText(short.map((x) => `${REGION_LABEL[x.region].toLowerCase()} (${x.directDays})`))}.`,
     options: { ...options, acceptRealFrequency: !achieved || options.acceptRealFrequency },
     table: r.frequency,
     maxMinutes: maxMinutesOf(r.draft.days),
@@ -848,17 +864,17 @@ function frequencyConflict(profile: Profile, options: GenerateOptions, f: number
     const r = generateRoutine(profile, { ...options, sessionsOverride: f })
     alts.push({
       label: `Usar ${f} de tus días disponibles`,
-      explanation: `Tienes ${availableCount} días marcados: con ${f} sesiones puede haber trabajo directo ${f} días por semana.`,
+      explanation: `Tienes ${availableCount} marcados: con ${f} sesiones, cada grupo puede tener sus ${f} días.`,
       options: { ...options, sessionsOverride: f },
       ...(r.status === 'ok' ? { table: r.frequency, maxMinutes: maxMinutesOf(r.draft.days) } : {}),
     })
   }
   if (n >= 1) alts.push(previewAlternative(profile, { ...options, frequencyOverride: Math.min(3, n) as 1 | 2 | 3 }, Math.min(3, n), targets))
-  if (availableCount < f) alts.push({ label: 'Añadir días a mi disponibilidad', explanation: `Hacen falta al menos ${f} sesiones por semana para trabajar cada grupo ${f} veces.`, profileAction: 'add_days' })
+  if (availableCount < f) alts.push({ label: 'Añadir días a mi disponibilidad', explanation: `Hacen falta al menos ${f} sesiones por semana.`, profileAction: 'add_days' })
   return {
     status: 'conflict',
     code: 'frequency_exceeds_sessions',
-    message: `Has pedido frecuencia ${f}, pero solo hay ${n} ${n === 1 ? 'sesión' : 'sesiones'}: con ${n} ${n === 1 ? 'sesión' : 'sesiones'} es imposible por definición. No cambiamos tu elección sin preguntarte.`,
+    message: `Pediste entrenar cada grupo ${f} días, pero solo hay ${n} ${n === 1 ? 'sesión' : 'sesiones'} por semana. ¿Cómo seguimos?`,
     alternatives: alts,
   }
 }
@@ -867,11 +883,11 @@ function computeTimeAdjustments(profile: Profile, base: GenerateOptions, canAddD
   const out: TimeAdjustment[] = []
   if (!base.reduceSets) {
     const r = generateRoutine(profile, { ...base, reduceSets: true, acceptRealFrequency: base.acceptRealFrequency })
-    if (r.status === 'ok') out.push({ id: 'reduce_sets', label: 'Una serie menos por ejercicio', explanation: 'Se quita una serie (mínimo 2 por ejercicio) y no se añaden accesorios opcionales. Baja el volumen semanal; los descansos no se tocan.', options: { ...base, reduceSets: true }, maxMinutesAfter: maxMinutesOf(r.draft.days) })
+    if (r.status === 'ok') out.push({ id: 'reduce_sets', label: 'Una serie menos por ejercicio', explanation: 'Y sin ejercicios opcionales. Los descansos no se tocan.', options: { ...base, reduceSets: true }, maxMinutesAfter: maxMinutesOf(r.draft.days) })
   }
   if (canAddDay && !base.acceptManyDays) {
     const r = generateRoutine(profile, { ...base, acceptManyDays: true })
-    if (r.status === 'ok') out.push({ id: 'add_day', label: 'Otro reparto: más días', explanation: `Usa más de tus días disponibles (${r.draft.days.length} sesiones) para que cada una sea más corta.`, options: { ...base, acceptManyDays: true }, maxMinutesAfter: maxMinutesOf(r.draft.days) })
+    if (r.status === 'ok') out.push({ id: 'add_day', label: 'Más días', explanation: `${r.draft.days.length} sesiones más cortas.`, options: { ...base, acceptManyDays: true }, maxMinutesAfter: maxMinutesOf(r.draft.days) })
   }
   return out
 }
@@ -899,42 +915,30 @@ function finalizeDraft(i: FinalizeInput): RoutineDraft {
   const rationale: string[] = []
   const warnings: string[] = []
   const splitDesc = describeSplit(days, i.homeBodyweight, ctx.goal === 'strength' && !youth)
-  rationale.push(`${n} ${n === 1 ? 'sesión' : 'sesiones'} por semana (${schedule.map((s) => WEEKDAY_NAME[s.weekday]).join(', ')}): ${splitDesc.toLowerCase()}. Objetivo: ${GOAL_TEXT[ctx.goal]}${youth ? ' (programa para menores)' : `; ${LEVEL_TEXT[ctx.level]}`}.`)
-  // Frecuencia: SIEMPRE calculada de la propuesta final (A02).
-  const targetRows = table.filter((r) => r.target)
-  const freqTxt = targetRows.map((r) => `${REGION_LABEL[r.region].toLowerCase()} ${r.directDays}`).join(', ')
+  rationale.push(`${n} ${n === 1 ? 'día' : 'días'} (${listText(schedule.map((s) => WEEKDAY_NAME[s.weekday]))}), ${splitDesc.toLowerCase()}, para ${GOAL_TEXT[ctx.goal]}${youth ? ', con un programa para menores' : ''}.`)
   if (ctx.goal === 'strength' && !youth) {
     const practice = exercisePractice({ days, schedule })
-    rationale.push(`Fuerza: se practican primero tus ejercicios de referencia: ${refs.map((id) => `${getExercise(id)?.name ?? id} (${practice.get(id) ?? 0} ${practice.get(id) === 1 ? 'día' : 'días'}/semana)`).join(', ')}. No se alargan las sesiones para completar barras de hipertrofia.`)
-    if (i.refsProvisional) warnings.push('Referencias provisionales: las hemos elegido por tu material. Ser intermedio no implica dominar cualquier levantamiento: cámbialas en tu perfil (hasta 3) si no las conoces o prefieres otras.')
+    rationale.push(`Primero van tus básicos: ${refs.map((id) => `${getExercise(id)?.name ?? id} (${practice.get(id) ?? 0} ${practice.get(id) === 1 ? 'día' : 'días'})`).join(', ')}.`)
+    if (i.refsProvisional) warnings.push('Hemos elegido los básicos por tu material. Si prefieres otros, cámbialos en tu perfil.')
   }
-  rationale.push(`Frecuencia directa conseguida (días con al menos una serie de trabajo directa): ${freqTxt}. ${i.desired === 'auto' ? 'Elegida automáticamente según tus días.' : `Pedida: ${i.desired} en ${targetRows.map((r) => REGION_LABEL[r.region].toLowerCase()).join(', ')}.`} Los días con solo trabajo indirecto se muestran aparte y no se suman.`)
-  if (ctx.goal !== 'strength' && !youth) {
-    const budgetTxt = BUDGET_REGIONS.map((r) => {
-      const b = weeklyBudget(r, ctx.level, ctx.goal, ctx.priority.has(r))
-      const row = table.find((x) => x.region === r)
-      return b ? `${REGION_LABEL[r].toLowerCase()} ${row?.direct ?? 0} (orientativo ${b.min}–${b.max})` : ''
-    }).filter(Boolean).join(', ')
-    rationale.push(`Volumen: series directas semanales ${budgetTxt}. Es un presupuesto inicial, no un mínimo; los glúteos se cuentan con los patrones que ya los trabajan. El trabajo indirecto cuenta como media serie (estimación aproximada).`)
-  }
-  rationale.push(youth ? 'Repeticiones de 8–15 dejando 3–4 en reserva: técnica primero, sin fallo y sin máximos.' : 'Repeticiones, esfuerzo y descansos: valores iniciales de Forja (editables). Margen moderado (RIR), sin ir al fallo por defecto. Isométricos por tiempo, sin RIR.')
-  rationale.push('Progresión: doble progresión. Cuando completes todas las series en el máximo del rango con el margen objetivo, la app te propondrá el siguiente incremento disponible. Tú decides.')
-  if (i.familiarization) {
-    rationale.push(i.familiarization.reason === 'beginner'
-      ? `Aprendizaje: tus primeros ${i.familiarization.sessions} días válidos (al menos el 70 % de las series; como máximo uno por fecha) llevan max(1, mitad de series), rangos de aprendizaje y RIR 3–4, sin subidas automáticas. Se ve la dosis de hoy y la del plan base.`
-      : `Adaptación tras la pausa: ${i.familiarization.sessions} días válidos con max(1, mitad de series) y RIR 3–4. No te reclasifica como «desde cero»; puedes quitarla si prefieres empezar directamente.`)
-  }
+  // Frecuencia: SIEMPRE calculada de la propuesta final (A02).
+  const targetRows = table.filter((r) => r.target)
+  rationale.push(`Días con trabajo directo: ${targetRows.map((r) => `${REGION_LABEL[r.region].toLowerCase()} ${r.directDays}`).join(', ')}.${i.desired === 'auto' ? '' : ` Pediste ${i.desired}.`}`)
+  if (!youth) rationale.push(`Series directas por semana: ${BUDGET_REGIONS.map((r) => `${REGION_LABEL[r].toLowerCase()} ${table.find((x) => x.region === r)?.direct ?? 0}`).join(', ')}. Es un punto de partida, no un mínimo.`)
+  rationale.push(youth ? 'De 8 a 15 repeticiones dejando 3 o 4 en reserva: primero la técnica, sin fallo y sin máximos.' : 'Cada serie termina con alguna repetición en reserva y los descansos no se recortan.')
+  rationale.push('Cuando completes todas las series en lo alto del rango, la app te propone el siguiente peso. Tú decides.')
+  if (i.familiarization) rationale.push(`${i.familiarization.reason === 'beginner' ? 'Tus primeros' : 'Para volver,'} ${i.familiarization.sessions} días válidos llevan la mitad de las series, dejando 3–4 repeticiones en reserva.`)
   if (st.notes.length) rationale.push(...st.notes)
-  if (youth) warnings.push('Programa para menores: debe hacerse con supervisión de un adulto cualificado. Sin fallo, sin máximos y priorizando la técnica.')
-  if (st.gaps.has('pull')) {
-    warnings.push(i.homeBodyweight
-      ? 'Falta tirón de espalda con resistencia progresable: sin material no hay remo ni dominada. El superman no lo sustituye. Si dispones de una banda con anclaje apto o de una barra de parque, márcalo en tu perfil; no hace falta comprar nada para empezar.'
-      : 'Con tu material no hay ningún ejercicio de tirón (remo o dominada). Los ejercicios sin resistencia no lo sustituyen. Si dispones de una banda con anclaje apto o una barra, márcalo en tu perfil.')
-  }
-  if (st.gaps.has('hip_hams') || (st.gaps.has('hip') && !st.gaps.has('hip_hams'))) warnings.push('Hay límites para entrenar los isquiosurales de forma completa: sin bisagra con carga ni curl femoral, el puente trabaja glúteos pero no cubre la flexión de rodilla.')
-  if (st.gaps.has('push')) warnings.push('Sin ejercicio de empuje horizontal disponible con tu material o nivel. Revisa el material marcado.')
-  if (st.gaps.has('knee')) warnings.push('Sin ejercicio de sentadilla o zancada disponible con tu material o nivel. Revisa el material marcado.')
-  const name = youth ? 'Programa supervisado para menores' : i.homeBodyweight ? 'Casa sin material' : `${splitDesc} · ${n} ${n === 1 ? 'día' : 'días'}`
+  if (youth) warnings.push('Programa para menores: con un adulto cualificado delante, sin llegar al fallo y sin máximos.')
+  // Si el hueco lo dejan los ejercicios excluidos y no el material, se dice.
+  const excluded = (patterns: Pattern[]) => ctx.excluded.size > 0 && patterns.some((p) => candidatesFor(p, { ...ctx, excluded: new Set() }).length > 0)
+  const gap = (patterns: Pattern[], group: string, text: string) => warnings.push(excluded(patterns) ? `Has excluido todos los ejercicios que trabajan ${group}. Vuelve a permitir alguno en tu perfil.` : text)
+  if (st.gaps.has('pull')) gap(['pull_h', 'pull_v'], 'la espalda', 'Falta tirón para la espalda: con tu material no hay remo ni dominada. Una banda con anclaje o una barra lo arregla; márcalo en tu perfil.')
+  if (st.gaps.has('hip_hams') || st.gaps.has('hip')) gap(['hinge', 'knee_flex'], 'los isquiosurales', 'Los isquiosurales quedan a medias: sin peso muerto rumano ni curl femoral, el puente trabaja sobre todo glúteos.')
+  if (st.gaps.has('push')) gap(['push_h', 'chest_iso'], 'el pecho', 'Falta un empuje para el pecho con tu material o nivel.')
+  if (st.gaps.has('knee')) gap(['squat', 'lunge', 'knee_ext'], 'los cuádriceps', 'Falta una sentadilla o zancada con tu material o nivel.')
+  // «A medida» la distingue de la plantilla del mismo reparto en «Mis rutinas».
+  const name = youth ? 'Programa supervisado para menores' : i.homeBodyweight ? 'Casa sin material' : `${splitDesc} a medida · ${n} ${n === 1 ? 'día' : 'días'}`
   const id = stableHash(JSON.stringify(days.map((d) => d.exercises.map((e) => e.exerciseId))))
   return {
     name,
@@ -954,7 +958,7 @@ function finalizeDraft(i: FinalizeInput): RoutineDraft {
 
 function describeSplit(days: RoutineDay[], home: boolean, strength = false): string {
   if (home) return 'Casa sin material'
-  if (strength) return 'Fuerza con referencias'
+  if (strength) return 'Fuerza'
   const f = days.map((d) => d.focus)
   if (f.every((x) => x === 'full')) return 'Cuerpo completo'
   if (f.every((x) => x === 'upper' || x === 'legs')) return 'Torso / pierna'
@@ -1014,8 +1018,8 @@ export function buildFromTemplate(t: TemplateDef, profile: Profile, opts: { lear
   const targets = targetRegionsFor(profile)
   const table = frequencyTable(days, schedule, targets, 'auto')
   const warnings: string[] = [...t.notes.filter((x) => x.startsWith('⚠')).map((x) => x.slice(1).trim())]
-  if (!youth && LEVEL_RANK[profile.level] < LEVEL_RANK[t.minLevel]) warnings.push(`Esta plantilla está pensada para nivel ${t.minLevel === 'intermediate' ? 'intermedio' : 'de vuelta tras pausa'} y tu perfil indica que ${LEVEL_TEXT[profile.level]}. Puedes usarla, pero no es la recomendación inicial.`)
-  if (youth) warnings.push('Programa para menores: debe hacerse con supervisión de un adulto cualificado, sin fallo y sin pruebas de máximos.')
+  if (!youth && LEVEL_RANK[profile.level] < LEVEL_RANK[t.minLevel]) warnings.push(`Pensada para nivel ${t.minLevel === 'intermediate' ? 'intermedio' : 'de vuelta tras una pausa'}.`)
+  if (youth) warnings.push('Programa para menores: con un adulto cualificado delante, sin llegar al fallo y sin máximos.')
   const gaps = table.filter((r) => r.target && r.direct === 0)
   const noteText = t.notes.join(' ').toLowerCase()
   const explained = (r: Region) => (r === 'back' && /tirón|espalda/.test(noteText)) || (r === 'hamstrings' && /isquio/.test(noteText))
@@ -1023,8 +1027,8 @@ export function buildFromTemplate(t: TemplateDef, profile: Profile, opts: { lear
   const famReason: 'beginner' | 'returning' | null = youth || opts.learningDone ? null : ctx.level === 'beginner' ? 'beginner' : wantsReturnAdaptation(profile) ? 'returning' : null
   const familiarization = famReason ? { sessions: FAMILIARIZATION_SESSIONS, reason: famReason } : null
   const freq = table.filter((r) => r.target).map((r) => `${REGION_LABEL[r.region].toLowerCase()} ${r.directDays}`).join(', ')
-  const rationale = dedupe([t.description, ...t.notes.filter((x) => !x.startsWith('⚠')), `Frecuencia directa con el calendario de la plantilla: ${freq}.`])
-  if (familiarization) rationale.push(`Aprendizaje: los primeros ${familiarization.sessions} días válidos llevan max(1, mitad de series) y RIR 3–4.`)
+  const rationale = dedupe([t.description, ...t.notes.filter((x) => !x.startsWith('⚠')), `Días con trabajo directo: ${freq}.`])
+  if (familiarization) rationale.push(`Tus primeros ${familiarization.sessions} días válidos llevan la mitad de las series, dejando 3–4 repeticiones en reserva.`)
   const plan: RoutinePlanInfo = { engineVersion: ENGINE_VERSION, goal: ctx.goal, level: ctx.level, desiredFrequency: 'auto', targetRegions: targets, references: [], minutes: ctx.minutes }
   return {
     draft: { name: t.name, kind: 'template', templateId: t.id, days, schedule, rampWeeks: 0, familiarization, plan, rationale, warnings: dedupe(warnings), engineVersion: ENGINE_VERSION, youth },

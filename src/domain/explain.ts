@@ -36,21 +36,21 @@ export function whySets(re: RoutineExercise, dayId: string, version: VersionLike
   let reason: string
   if (base) {
     const r = RECIPE_BY_ID[base.templateId]
-    const name = r ? `${r.code} «${r.name}»` : 'de origen'
+    const name = r ? `la plantilla «${r.name}»` : 'la plantilla de origen'
     reason = base.sets === re.prescription.sets
-      ? `Es la dosis base de la plantilla ${name} (versión editorial ${base.templateVersion}).`
-      : `La plantilla ${name} propone ${base.sets}; tu rutina guarda ${re.prescription.sets} por un cambio que aceptaste.`
+      ? `Son las series que trae ${name}.`
+      : `${name.charAt(0).toUpperCase()}${name.slice(1)} trae ${base.sets}; tú guardaste ${re.prescription.sets}.`
   } else if (version.plan?.template) {
-    reason = 'Dosis guardada en tu rutina.'
+    reason = 'Son las series que guardaste en tu rutina.'
   } else if (version.plan && !re.origin) {
-    reason = 'Reparto del presupuesto semanal del generador entre los días de tu calendario (o un cambio que guardaste después).'
+    reason = 'Es su parte del trabajo de la semana, repartido entre tus días.'
   } else {
-    reason = 'Dosis guardada en tu rutina; no consta una receta de origen (rutina manual o de una versión anterior).'
+    reason = 'Son las series que guardaste en tu rutina.'
   }
   const adapt = (re.origin?.adaptations ?? []).map((a) => a.text)
   if (adapt.length) reason += ` ${adapt.join(' ')}`
   if (opts.adaptationToday != null && opts.adaptationToday !== sets) reason += ` Hoy es adaptación: ${opts.adaptationToday} en lugar de ${sets}.`
-  if (rows.blocks) reason += ' Además lleva un bloque especial, que se cuenta aparte.'
+  if (rows.blocks) reason += ' El bloque especial se cuenta aparte.'
   const regionLabel = main ? REGION_LABEL[main].toLowerCase() : 'ningún grupo contabilizado'
   const weeklyDirect = vol?.direct ?? 0
   const weeklyIndirect = (vol?.secondary ?? 0) * 0.5
@@ -61,7 +61,9 @@ export function whySets(re: RoutineExercise, dayId: string, version: VersionLike
     const bumped = { ...day, exercises: day.exercises.map((e) => (e.uid === re.uid ? { ...e, prescription: { ...e.prescription, sets: e.prescription.sets + 1 } } : e)) }
     plusOne = { weeklyDirect: weeklyDirect + timesPerWeek, dayMinutesBefore: dayDuration(day).minutes, dayMinutesAfter: dayDuration(bumped).minutes }
   }
-  const unil = getExercise(re.exerciseId)?.unilateral ? ' (por lado: no cuentan el doble)' : ''
-  const text = `Este ejercicio aporta ${sets} ${sets === 1 ? 'serie' : 'series'}${unil} esta sesión. En tu calendario hay ${fmt(weeklyDirect)} directas semanales para ${regionLabel}, más ${fmt(weeklyIndirect)} indirectas estimadas. ${reason}`
+  const unil = getExercise(re.exerciseId)?.unilateral ? ' Las series por lado no cuentan doble.' : ''
+  const text = main
+    ? `${regionLabel.charAt(0).toUpperCase()}${regionLabel.slice(1)}: ${fmt(weeklyDirect)} series directas por semana${weeklyIndirect ? ` y unas ${fmt(weeklyIndirect)} indirectas` : ''}, contando las ${sets} de aquí.${unil} ${reason}`
+    : reason
   return { sets, region: main, regionLabel, weeklyDirect, weeklyIndirect, reason, text, plusOne }
 }

@@ -262,7 +262,7 @@ export type Experience = 'beginner' | 'intermediate' | 'advanced' | 'unconfirmed
 export type Continuity = 'regular' | 'returning' | 'not_started' | 'unconfirmed'
 
 /** Reparto preferido. «none» = sin preferencia. Son criterios de interfaz, no una clasificación científica. */
-export type SplitPref = 'none' | 'full' | 'upper_lower' | 'ppl' | 'ant_post' | 'strength'
+export type SplitPref = 'none' | 'full' | 'upper_lower' | 'ppl' | 'ant_post' | 'strength' | 'groups' | 'paired'
 
 // ───────────────────────── Rutinas ─────────────────────────
 

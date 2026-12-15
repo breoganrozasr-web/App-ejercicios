@@ -77,7 +77,7 @@ const ROWS: Record<string, Row> = {
   curl_muneca_mancuernas: ['El antebrazo dobla la muñeca hacia arriba.', 'En la cara interior del antebrazo.', 'Con las palmas hacia abajo trabaja la otra cara.'],
   extension_triceps_cuerda: ['El tríceps estira el codo con el brazo pegado al cuerpo.', 'En la parte de atrás del brazo.', 'Separar la cuerda abajo es cuestión de comodidad.'],
   extension_triceps_polea: ['El tríceps estira el codo con el brazo pegado al cuerpo.', 'En la parte de atrás del brazo.', 'Da igual barra o cuerda: usa la que no moleste a las muñecas.'],
-  extension_triceps_sobre_cabeza: ['El tríceps estira el codo con el brazo en alto, donde su parte larga está más estirada.', 'En la parte de atrás del brazo, cerca de la axila.', 'En un ensayo de 12 semanas creció más que con el brazo abajo.'],
+  extension_triceps_sobre_cabeza: ['El tríceps estira el codo con el brazo en alto, donde su parte larga está más estirada.', 'En la parte de atrás del brazo, cerca de la axila.', 'En un ensayo de 12 semanas creció más que con el brazo abajo; en otro, igual.'],
   press_frances: ['El tríceps estira el codo con el brazo por delante de la cara.', 'En la parte de atrás del brazo.', 'Llevar la barra un poco por detrás de la cabeza lo estira más.'],
   patada_triceps: ['El tríceps estira el codo con el brazo pegado al costado.', 'En la parte de atrás del brazo, al estirar del todo.'],
 

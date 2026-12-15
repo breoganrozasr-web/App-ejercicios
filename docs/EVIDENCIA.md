@@ -1,7 +1,105 @@
 # Evidencia científica y decisiones del motor de rutinas
 
-Versión vigente del motor: **2.3.0** (15 de noviembre de 2026, `src/domain/engine/params.ts`). App 1.5.0.
+Versión vigente del motor: **2.4.0** (15 de diciembre de 2026, `src/domain/engine/params.ts`). App 1.8.
 Las rutinas guardadas conservan la versión del motor con la que se crearon (`engineVersion` y `plan` en cada versión de rutina): las reglas nuevas solo se aplican a propuestas y versiones nuevas aceptadas; las sesiones pasadas no cambian.
+
+## Revisión del 15 de diciembre de 2026: cómo crece el músculo
+
+Síntesis preparada por ChatGPT (S1–S12) y contrastada por Claude el mismo día con los textos que se pudieron abrir. «Leído» quiere decir que la herramienta de lectura recorrió el texto de la página (hasta 100 000 caracteres por artículo, sin la lista final de referencias) y extrajo las cifras que se citan; **no** es una revisión sistemática propia, ni por pares, ni de un entrenador, ni clínica. La certeza es una valoración para decidir en la app, no un GRADE formal.
+
+### Fuentes
+
+| Código | Publicación | Acceso el 15/12/2026 | Coincide con |
+|---|---|---|---|
+| S1 | Currier et al., posición del ACSM. *Med Sci Sports Exerc* 2026;58(4):851–872. [10.1249/MSS.0000000000003897](https://doi.org/10.1249/MSS.0000000000003897). 137 revisiones, más de 30 000 adultos sanos | Leído (copia en PDF) | E1, F01, S01 de 1.5 |
+| S2 | Pelland et al., *Sports Med* 2025. [10.1007/s40279-025-02344-w](https://doi.org/10.1007/s40279-025-02344-w). 67 estudios, 2058 personas (79 % hombres, 25 años de media) | Leído (copia en PDF) | Nueva lectura completa |
+| S3 | Schoenfeld et al., *Sports* 2021;9(2):32. [10.3390/sports9020032](https://doi.org/10.3390/sports9020032). Revisión narrativa | Leído | — |
+| S4 | Refalo et al., *J Sports Sci* 2024. [10.1080/02640414.2024.2321021](https://doi.org/10.1080/02640414.2024.2321021). 18 personas entrenadas (12 hombres y 6 mujeres), 8 semanas, cada pierna con un método | Leído (copia en PDF) | E5, F06 |
+| S5 | Singer et al., *Front Sports Act Living* 2024. [10.3389/fspor.2024.1429789](https://doi.org/10.3389/fspor.2024.1429789). 9 estudios | Leído | E6 |
+| S6 | Pedrosa, Pereira y Kassiano, *Sports Med Int Open* 2026;10:a27337605. [10.1055/a-2733-7605](https://doi.org/10.1055/a-2733-7605). Revisión narrativa | Leído (PMC12951042) | — |
+| S7 | Kinoshita et al., *Front Physiol* 2023. [10.3389/fphys.2023.1272106](https://doi.org/10.3389/fphys.2023.1272106). 14 no entrenados, 12 semanas, resonancia | Leído | F19 |
+| S8 | Mecanismos moleculares, *Front Physiol* 2016. [10.3389/fphys.2016.00547](https://doi.org/10.3389/fphys.2016.00547) | Leído hasta 100 000 de 140 434 caracteres. Minirrevisión con mucho trabajo en células y animales: solo contexto | — |
+| S9 | Morton et al., *Br J Sports Med* 2018;52(6):376–384. [10.1136/bjsports-2017-097608](https://doi.org/10.1136/bjsports-2017-097608). 49 ensayos, 1863 personas | Leído hasta 100 000 de 124 668 caracteres (PMC5867436) | — |
+| S10 | Helms et al., *Sports Med Open* 2023;9:102. [10.1186/s40798-023-00651-y](https://doi.org/10.1186/s40798-023-00651-y). 17 entrenados terminaron (15 hombres), 8 semanas | Leído (PMC10620361) | — |
+| S11 | CDC, *About Sleep* (revisada el 20/11/2023) | Leído | — |
+| S12 | Remmert et al. 2025, series por sesión. Figura como PubMed 43155272 | **Solo la versión previa a la revisión (SportRxiv)**; la ficha de PubMed no se pudo abrir. Pista, sin regla en la app | — |
+| M1 | Maeo et al., *Med Sci Sports Exerc* 2021. PMC7969179. Curl femoral sentado frente a tumbado, 20 adultos, 12 semanas | Resumen y S6 | — |
+| M2 | Maeo et al., *Eur J Sport Sci* 2023. [10.1080/17461391.2022.2100279](https://doi.org/10.1080/17461391.2022.2100279). Tríceps sobre la cabeza frente a brazo abajo, 21 adultos, 12 semanas | Resumen y S6 | — |
+
+### Respuestas
+
+| Pregunta | Respuesta en una frase | Para quién | Certeza | Fuente |
+|---|---|---|---|---|
+| ¿Cuántas series por músculo a la semana? | Más series dan más músculo, cada vez menos: con unas 4 ya hay efecto medible, 10 o más suelen dar más y la posición del ACSM sitúa el freno hacia 18–20 | Adultos sanos, la mayoría jóvenes | Media para la tendencia; baja para una cifra por músculo | S1 (tabla 4), S2 (3.6.1 y tabla 3) |
+| ¿Cómo se cuentan? | Contar 1 si el músculo es el que mueve y 0,5 si ayuda es el modelo que mejor ajusta, pero el 0,5 es un supuesto | Igual | Media | S2 (2.5 y 4.6) |
+| ¿Cuántos días por músculo? | Con las mismas series, repartirlas en más días cambia poco el músculo; para la fuerza, repetir el gesto sí ayuda | Igual | Media | S1, S2 (3.5) |
+| ¿Cuánto peso? | Para músculo sirve casi cualquier peso desde ~30 % del máximo si la serie acaba cerca del límite; para fuerza máxima, pesado (≥ 80 %) | Entrenados y no entrenados | Media en músculo, alta en fuerza | S1, S3 |
+| ¿Hay que llegar al fallo? | No: parar a 1–2 repeticiones del límite dio el mismo crecimiento de cuádriceps (+6,98 % frente a +6,96 %) con menos caída de repeticiones entre series (prensa −16 % frente a −20 %; extensión −21 % frente a −30 %) | 18 entrenados; prensa y extensión a 8–12, un solo punto de medida | Media | S1, S4 |
+| ¿Cuánto descanso? | Más de 60 s parece algo mejor que menos; por encima de 90 s no se ve más músculo, aunque sí puede hacer falta para rendir | Casi todos jóvenes y no entrenados; nada de torso | Baja-media | S5 |
+| ¿Qué ejercicios? | Máquinas y pesos libres dan resultados parecidos: manda poder progresar sin molestias | Igual | Media | S1 |
+| ¿Importa entrenar estirado? | A menudo sí, cuando el músculo está largo **y** además soporta carga; no en todos los casos | Muestras pequeñas, 5–15 semanas | Baja-media | S6 |
+| ¿En qué orden? | Primero lo que más te interesa mejorar, sobre todo si es fuerza; en músculo influye menos | Igual | Alta en fuerza, baja en músculo | S1 |
+| ¿Un avanzado necesita otra cosa? | La experiencia cambió poco los resultados: no se le dan más series por antigüedad | La mayoría de los datos son de novatos | Media | S1 (Discusión) |
+| ¿Cuándo subir peso? | Subir al completar el rango con margen es una forma práctica de sobrecarga; ningún ensayo valida este algoritmo exacto | — | Baja para la regla concreta | S1 |
+| ¿Cuántas series en una sesión? | Una versión previa a revisión deja de ver mejoras claras hacia 11 series fraccionadas por músculo y sesión; sus umbrales son arbitrarios | Metarregresión sin revisar | Baja: no se convierte en regla | S12 |
+| ¿Cuánta proteína? | Tomar más suma un poco (unos 0,3 kg de masa sin grasa) y el efecto se aplana hacia 1,6 g/kg al día, con un margen amplio (1,0–2,2) y un modelo que no llegó a ser significativo | Adultos sanos que entrenan; un autor recibe fondos del sector lácteo | Media en que ayuda; baja en la cifra exacta | S9 |
+| ¿Hay que comer mucho de más? | No para crecer: ganar peso más deprisa aumentó sobre todo la grasa; los autores sugieren un 0,25–0,5 % del peso corporal por semana | 17 entrenados, 8 semanas | Baja: muestra pequeña | S10 |
+| ¿Y el sueño? | 7 h o más de 18 a 60 años; 8–10 h de 13 a 17 | Población general | Alta como guía general, no como medida de músculo | S11 |
+
+### Biomecánica: qué se usa en las fichas
+
+Medido en ensayos de 12 semanas o en S6 (muestras pequeñas, casi siempre no entrenados):
+
+| Músculo | Comparación | Resultado | Qué hace la app |
+|---|---|---|---|
+| Gemelo | De pie frente a sentado | Gemelo lateral +12,4 % frente a +1,7 %; medial +9,2 % frente a +0,6 %; sóleo parecido (S7) | Las plantillas nuevas llevan siempre la elevación de pie y añaden la sentada |
+| Isquios | Curl sentado frente a tumbado | +14 % frente a +9 % en conjunto (M1) | El curl sentado va primero cuando hay los dos |
+| Tríceps | Sobre la cabeza frente a brazo abajo | +20 % frente a +14 %; cabeza larga +29 % frente a +20 % (M2). Otro ensayo no vio diferencia en la cabeza larga (S6) | Las plantillas con trabajo de brazo combinan los dos |
+| Bíceps | Predicador frente a inclinado | Igual en conjunto y mejor el predicador cerca del codo (~10 % frente a ~3 %) (S6) | Los dos están en el catálogo; el predicador aparece en las plantillas nuevas |
+| Cuádriceps | Extensión con la cadera más abierta | El recto femoral creció más (~12 % frente a ~5 %); el vasto lateral, igual (S6) | Se explica en la ficha, sin obligar a reclinar el respaldo |
+| Hombro lateral | Polea frente a mancuerna | Parecido (3–5 %) (S6) | Se ofrecen como equivalentes |
+
+La propia revisión S6 dice que pecho, dorsal y trapecio **no se han estudiado** así. El resto de las fichas (pecho, espalda, glúteo, agarres, posición de los pies) es **anatomía e inferencia práctica**, no ensayos: por eso dicen «suele» y no prometen aislar una parte.
+
+### Reglas de la app
+
+| Regla | Antes | Ahora | Por qué | Fuente | Prueba |
+|---|---|---|---|---|---|
+| Series semanales por grupo grande | 6–8 principiante; 8–12 intermedio | **Se mantiene**, con tope de 8 y 12 en la propuesta automática | Dentro de lo que da resultado medible; más solo si se elige | S1, S2; el tope es decisión de producto | `generador18.test.ts` |
+| Plantillas de más volumen | No había | A35 y A36, hasta 12 por grupo y brazos 6–7, solo para intermedios o avanzados que las eligen | Hay margen por encima de 10, con rendimiento decreciente | S2 | `plantillas18.test.ts` |
+| Días por músculo | 2 si se puede | **Se mantiene** y se avisa una vez cuando es 1 | Reparto práctico; a igual volumen cambia poco | S1, S2 | `plantillas18.test.ts` |
+| Margen (RIR) | 3–4 aprendiendo, 2–3 básicos, 1–3 accesorios | **Se mantiene** | El fallo no aporta más y cansa más | S1, S4 | existentes |
+| Descansos | 180 s fuerza, 150 compuestos, 90 accesorios | **Se mantiene**; nunca se acortan para meter series | Por debajo de 60 s puede perderse algo | S5 | existentes |
+| Subir de peso | Doble progresión | **Se mantiene** | Sobrecarga progresiva | S1 | existentes |
+| Avanzado | Igual que intermedio | **Se mantiene**; puede elegir las plantillas de volumen y seis días | No hay base para darle más series por antigüedad | S1 | existentes |
+| Gemelos, isquios y tríceps | Una variante | De pie + sentado, sentado + tumbado, sobre la cabeza + polea cuando hay sitio | Variantes con el músculo largo y cargado | S6, S7, M1, M2 | `plantillas18.test.ts` |
+| Espalda en fuerza corta | Podía faltar | Se quita una serie antes que el único remo o jalón | Cobertura: decisión de producto | — | `arreglos16.test.ts` |
+| Mínimo de ejercicios por día | 2 posibles | 3; si el material no da para tres, se proponen menos días o se dice | Decisión de producto, no biológica | — | `generador18.test.ts` |
+| Tiempo libre en la propuesta | Se quedaba como estaba | Con más de 30 min se completa hasta el 90 % con básicos y, con experiencia, trabajo pequeño; por debajo del 80 % se dice cuánto sobra | Decisión de producto: disponer de tiempo no obliga a llenarlo | — | `generador18.test.ts` |
+| Movimientos que no se proponen solos | Podían salir | Curl nórdico, buenos días, peso muerto convencional y sumo, fondos y rueda abdominal, solo a mano o en una plantilla | Piden fuerza, práctica o un anclaje: decisión de producto | — | `generador18.test.ts` |
+
+### Propuesta automática: medida antes y después
+
+Con `npx vite-node scripts/medir-generador.ts` (mismos perfiles, `scripts/perfiles.ts`, en todas las versiones). Matriz: 4 objetivos × 3 niveles × 1–6 días × 7 duraciones, gimnasio con material estándar.
+
+| 504 perfiles de gimnasio | 1.5.0 | 1.6–1.7 | Parche 1.5.4 | 1.8 |
+|---|---|---|---|---|
+| Falta un grupo grande | 46 | 21 | 0 | 0 |
+| Algún día con menos de 3 ejercicios | 82 | 70 | 0 | 0 |
+| Algún día se pasa del tiempo, aunque sea un minuto | 115 | 121 | 25 | 4 |
+| Algún día se pasa más del 5 % | 98 | 104 | 8 | 0 |
+| Algún día usa menos del 60 % del tiempo | 178 | 178 | 111 | 85 |
+| Algún día usa menos del 80 % | 279 | 279 | 221 | 198 |
+| Más de 8 o 12 series directas de un grupo | 21 | 18 | 0 | 0 |
+
+| 196 perfiles difíciles (avanzado, vuelta, frecuencia pedida, fin de semana, 7 días, casa, parque, exclusiones, prioridades) | 1.5.0 | 1.6–1.7 | Parche 1.5.4 | 1.8 |
+|---|---|---|---|---|
+| Falta un grupo grande y no lo dice | 7 | 0 | 0 | 0 |
+| Algún día con menos de 3 ejercicios | 31 | 30 | 0 | 0 |
+| Algún día se pasa más del 5 % | 54 | 55 | 5 | 0 |
+| Algún día usa menos del 60 % del tiempo | 75 | 75 | 50 | 37 |
+
+Los que siguen por debajo del 60 % son sobre todo principiantes y objetivo general con 75–90 min: no se añade trabajo para ocupar el rato. Los cuatro que se pasan lo hacen en un minuto, con una serie por ejercicio, y se dice qué día. No son comparables con otras muestras de perfiles.
 
 ## Ampliación 1.5 (motor 2.3.0): experiencia, vuelta tras una pausa, esquema muscular y comodidad
 

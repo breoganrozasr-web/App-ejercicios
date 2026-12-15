@@ -1,14 +1,14 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **15 de diciembre de 2026** (versión 1.7). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md).
+Última actualización: **15 de diciembre de 2026** (versión 1.8). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md).
 
-## Versiones 1.6 y 1.7 (15/12/2026)
+## Versiones 1.6, 1.7 y 1.8 (15/12/2026)
 
 1. **Errores** — hecha (1.6). Detalle en [CAMBIOS.md](CAMBIOS.md).
 2. **Anotar más rápido** — hecha (1.6).
 3. **Ejercicios nuevos, vídeos y unión con la versión de ChatGPT** — hecha (1.7).
-4. Investigación, 38 plantillas y generador — en curso.
-5. Menos texto — pendiente.
+4. **Investigación, 38 plantillas y propuesta a medida** — hecha (1.8).
+5. Menos texto — en curso.
 6. Añadidos (peso con un toque, últimas tres sesiones, estado sin conexión, tiempo real) — pendiente.
 
 No se ha probado en un iPhone físico: las pruebas usan Chromium y WebKit para Linux con tamaño de iPhone.

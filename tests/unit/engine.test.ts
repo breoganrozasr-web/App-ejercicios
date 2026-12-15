@@ -51,7 +51,7 @@ describe('A02 · la explicación de frecuencia coincide con la propuesta', () =>
       const r = generateRoutine(profile(patch))
       if (r.status !== 'ok') throw new Error(r.status)
       const { days, schedule } = r.draft
-      const line = r.draft.rationale.find((x) => x.startsWith('Frecuencia directa conseguida'))!
+      const line = r.draft.rationale.find((x) => x.startsWith('Días con trabajo directo'))!
       for (const row of r.frequency.filter((x) => x.target)) {
         const manual = manualDirectDays(days, schedule, row.region)
         expect(row.directDays).toBe(manual)
@@ -76,23 +76,24 @@ describe('A03 · dos días y frecuencia 3', () => {
     expect(r.status).toBe('conflict')
     if (r.status !== 'conflict') return
     expect(r.code).toBe('frequency_exceeds_sessions')
-    expect(r.message).toMatch(/imposible por definición/)
+    expect(r.message).toMatch(/solo hay 2 sesiones por semana/)
     const alt = r.alternatives.find((a) => a.options?.frequencyOverride === 2)!
     expect(alt.table).toBeTruthy()
     const achieved = alt.table!.filter((x) => x.target).every((x) => x.directDays >= 2)
-    expect(alt.label.includes('conseguida')).toBe(achieved)
+    expect(alt.label.startsWith('Probar')).toBe(!achieved)
     const ok = generateRoutine(p, alt.options)
     expect(ok.status).toBe('ok')
     if (ok.status !== 'ok') return
     expect(JSON.stringify(ok.frequency)).toBe(JSON.stringify(alt.table))
     expect(r.alternatives.some((a) => a.profileAction === 'add_days')).toBe(true)
   })
-  it('sin material para tirón, la alternativa NO se llama «conseguida» y la tabla real lo muestra', () => {
+  it('sin material para tirón, la alternativa no promete lo que no consigue y la tabla real lo muestra', () => {
     const p = profile({ days: [0, 3], frequency: 3, locations: ['home'], equipment: [] })
     const r = generateRoutine(p)
     if (r.status !== 'conflict') throw new Error()
     const alt = r.alternatives.find((a) => a.options?.frequencyOverride === 2)!
-    expect(alt.label).not.toMatch(/conseguida/)
+    expect(alt.label).toMatch(/^Probar con 2 días por grupo/)
+    expect(alt.explanation).toMatch(/Se quedan por debajo: .*espalda \(0\)/)
     expect(alt.table!.find((x) => x.region === 'back')!.directDays).toBe(0)
   })
   it('frecuencia pedida no conseguible con el material → conflicto con tabla real, nunca en silencio', () => {
@@ -138,8 +139,8 @@ describe('A04 · casa sin material, 3 días, 30 min (apartado 6)', () => {
   it('avisa de la falta de tirón progresable y del límite en isquios; el superman no se usa como sustituto', () => {
     if (r.status !== 'ok') throw new Error()
     const w = r.draft.warnings.join(' ')
-    expect(w).toMatch(/Falta tirón de espalda con resistencia progresable/)
-    expect(w).toMatch(/isquiosurales/)
+    expect(w).toMatch(/Falta tirón para la espalda/)
+    expect(w).toMatch(/isquiosurales quedan a medias/)
     expect(r.draft.days.flatMap((x) => x.exercises).some((e) => e.exerciseId === 'superman')).toBe(false)
   })
   it('no supone banco ni silla, y la plantilla equivalente coincide', () => {
@@ -219,7 +220,10 @@ describe('A08 · fuerza prioriza referencias y no alarga para completar dianas d
       expect(dayDuration(d).minutes).toBeLessThanOrEqual(p.minutesPerSession)
     }
     expect(r.timeAdjustments.every((t) => !String(t.id).includes('fill'))).toBe(true)
-    expect(r.draft.rationale.join(' ')).toMatch(/No se alargan las sesiones/)
+    expect(r.draft.rationale.join(' ')).toMatch(/Primero van tus básicos/)
+    // El tiempo libre de una propuesta de fuerza no se rellena con aislamiento de hombros o brazos.
+    const arms = ['biceps', 'triceps', 'delt_side', 'delt_rear']
+    expect(r.draft.days.flatMap((d) => d.exercises).filter((e) => contributionOf(e.exerciseId).items.some((i) => i.role === 'principal' && arms.includes(i.region)) && getExercise(e.exerciseId)?.category === 'isolation')).toEqual([])
     // La referencia prioritaria se practica más o igual que las demás
     const count = (id: string) => r.draft.days.filter((d) => d.exercises.some((e) => e.exerciseId === id)).length
     expect(count('sentadilla_barra')).toBeGreaterThanOrEqual(count('peso_muerto_rumano'))
@@ -227,7 +231,7 @@ describe('A08 · fuerza prioriza referencias y no alarga para completar dianas d
   it('sin referencias elegidas: provisionales y avisadas', () => {
     const r = generateRoutine(profile({ level: 'intermediate', goal: 'strength' }))
     if (r.status !== 'ok') throw new Error()
-    expect(r.draft.warnings.join(' ')).toMatch(/Referencias provisionales/)
+    expect(r.draft.warnings.join(' ')).toMatch(/Hemos elegido los básicos por tu material/)
   })
 })
 
@@ -345,7 +349,7 @@ describe('Plantillas incluidas (motor 2)', () => {
         expect(d.exercises.length).toBeGreaterThanOrEqual(3)
         for (const e of d.exercises) expect(hasEquipment(t.equipment, getExercise(e.exerciseId)!)).toBe(true)
       }
-      const line = draft.rationale.find((x) => x.startsWith('Frecuencia directa con el calendario'))!
+      const line = draft.rationale.find((x) => x.startsWith('Días con trabajo directo'))!
       for (const r of ['chest', 'back', 'quads'] as Region[]) {
         const n = manualDirectDays(draft.days, draft.schedule, r)
         expect(line).toContain(`${{ chest: 'pecho', back: 'espalda', quads: 'cuádriceps' }[r as 'chest']} ${n}`)

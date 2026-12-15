@@ -140,7 +140,7 @@ export function TodayScreen() {
             <span className="small muted">{isFirst ? 'Primera sesión de la rutina' : todayPlanned ? 'Hoy está planificado' : 'Siguiente sesión'}</span>
             <div className="hero-day">{next.name}</div>
             <a className="small" href={href(`rutinas/${bundle.routine.id}`)} style={{ alignSelf: 'flex-start' }}>{bundle.routine.name}</a>
-            {adoptPending && <a className="tiny" href={href(`rutinas/${bundle.routine.id}`)} style={{ alignSelf: 'flex-start' }}>Hay nuevas opciones para revisar tu rutina</a>}
+            {adoptPending && <a className="tiny" href={href(`rutinas/${bundle.routine.id}`)} style={{ alignSelf: 'flex-start' }}>Hay una propuesta más nueva para tu rutina</a>}
             <span className="small muted">
               {next.exercises.length} ejercicios · {famShown || extended || readapt ? `hoy ${durationText({ ...next, exercises: next.exercises.map((e) => ({ ...e, technique: undefined, prescription: applyFamiliarization(e.prescription, getExercise(e.exerciseId)) })) })} (adaptación) · plan base ${durationText(next)}` : durationText(next)}
               {!todayPlanned && nextPlannedDate ? ` · planificada el ${WEEKDAY_NAME[weekdayMon0(nextPlannedDate)]}, pero puedes hacerla hoy` : ''}

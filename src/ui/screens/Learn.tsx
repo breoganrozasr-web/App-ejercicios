@@ -1,74 +1,85 @@
-import { ArrowLeft, BookOpen, ExternalLink, Library } from 'lucide-react'
+import { ArrowLeft, ChevronRight, ExternalLink, Library } from 'lucide-react'
 import { useEffect } from 'react'
-import { ARTICLES, SCOPE_NOTE, SOURCES, SOURCES_CHECKED, SOURCES_CHECKED_F, SOURCE_BY_CODE } from '../../domain/content/learn'
+import { useApp } from '../../App'
+import { ARTICLES, ARTICLE_ALIAS, ARTICLE_GROUPS, SCOPE_NOTE, SOURCES, SOURCE_BY_CODE, type Article, type SourceEntry } from '../../domain/content/learn'
 import { back, href } from '../router'
 
-/** «Aprender»: artículos breves y biblioteca de fuentes (disponible sin conexión; los enlaces requieren internet). */
+const BY_ID: Record<string, Article> = Object.fromEntries(ARTICLES.map((a) => [a.id, a]))
+
+/** «Aprender»: textos cortos y biblioteca de fuentes. Se lee sin conexión; los enlaces necesitan internet. */
 export function LearnScreen({ section, focus }: { section?: string; focus?: string | null }) {
+  const { profile } = useApp()
   if (section === 'fuentes') return <SourcesScreen focus={focus ?? null} />
-  const article = ARTICLES.find((a) => a.id === section)
+  const article = section ? BY_ID[ARTICLE_ALIAS[section] ?? section] : undefined
+  const minor = profile?.ageBand === '14to17' || profile?.ageBand === 'under14'
   return (
     <>
       <header className="topbar">
-        <button className="icon-btn" onClick={() => back('ajustes')} aria-label="Volver"><ArrowLeft /></button>
-        <span className="title grow">{article ? article.title : 'Aprender'}</span>
+        <button className="icon-btn" onClick={() => back(article ? 'aprender' : 'ajustes')} aria-label="Volver"><ArrowLeft /></button>
+        <span className="title grow">Aprender</span>
       </header>
       <main className="page">
         {article ? (
-          <section className="card stack">
-            <h1 style={{ fontSize: '1.5rem' }}>{article.title}</h1>
-            <p>{article.body}</p>
-            {article.certainty && <p className="small muted" style={{ margin: 0 }}><strong>Certeza:</strong> {article.certainty}</p>}
-            <SourceChips codes={article.sources} />
-            <a className="btn ghost small" style={{ alignSelf: 'flex-start' }} href={href('aprender')}>Todos los artículos</a>
-          </section>
+          <>
+            <section className="card stack">
+              <h1 style={{ fontSize: '1.5rem' }}>{article.title}</h1>
+              <p>{minor && article.youth ? article.youth : article.body}</p>
+              <details className="more">
+                <summary>De dónde sale</summary>
+                <div className="stack-sm" style={{ paddingTop: 8 }}>
+                  {article.certainty && <p className="small">Seguridad: {article.certainty.charAt(0).toLowerCase() + article.certainty.slice(1)}</p>}
+                  <SourceLinks codes={article.sources} />
+                </div>
+              </details>
+            </section>
+            <a className="btn ghost small" style={{ alignSelf: 'flex-start' }} href={href('aprender')}>Todos los textos</a>
+          </>
         ) : (
           <>
-            <p className="small muted">Textos breves para entender cómo funciona Forja. Funcionan sin conexión.</p>
-            <div className="card flat list" style={{ padding: '0 12px' }}>
-              {ARTICLES.map((a) => (
-                <a key={a.id} className="list-item" href={href(`aprender/${a.id}`)}>
-                  <BookOpen size={18} aria-hidden />
-                  <span className="grow stack-sm" style={{ gap: 2 }}>
-                    <span style={{ fontWeight: 650 }}>{a.title}</span>
-                    <span className="tiny muted">{a.body.slice(0, 90)}…</span>
-                  </span>
-                </a>
-              ))}
-            </div>
-            <a className="btn soft" href={href('aprender/fuentes')}><Library size={18} /> Biblioteca de fuentes</a>
+            {ARTICLE_GROUPS.map((g) => (
+              <section key={g.title} className="stack-sm">
+                <h2 className="section-title">{g.title}</h2>
+                <div className="card flat list" style={{ padding: '0 12px' }}>
+                  {g.ids.map((id) => BY_ID[id]).map((a) => (
+                    <a key={a.id} className="list-item" href={href(`aprender/${a.id}`)}>
+                      <span className="grow" style={{ fontWeight: 650 }}>{a.title}</span>
+                      <ChevronRight size={18} className="faint" aria-hidden />
+                    </a>
+                  ))}
+                </div>
+              </section>
+            ))}
+            <a className="btn soft" href={href('aprender/fuentes')}><Library size={18} aria-hidden /> Biblioteca de fuentes</a>
           </>
         )}
-        <p className="tiny muted">{SCOPE_NOTE}</p>
       </main>
     </>
   )
 }
 
-export function SourceChips({ codes }: { codes: string[] }) {
+function SourceLinks({ codes }: { codes: string[] }) {
   return (
-    <div className="row wrap" style={{ gap: 6 }}>
-      <span className="tiny muted">Fuentes:</span>
-      {codes.map((c) => (
-        <a key={c} className="badge" href={href(`aprender/fuentes?f=${c}`)} title={SOURCE_BY_CODE[c]?.title}>{c === 'FORJA' ? 'Decisión práctica de Forja' : c}</a>
-      ))}
-    </div>
+    <ul className="small stack-sm" style={{ margin: 0, paddingLeft: 18 }}>
+      {codes.map((c) => <li key={c}>{c === 'FORJA' ? 'Es una regla práctica de la app, no sale de un estudio.' : <a href={href(`aprender/fuentes?f=${c}`)}>{SOURCE_BY_CODE[c]?.title ?? c}</a>}</li>)}
+    </ul>
   )
 }
 
+const KINDS: { title: string; kinds: SourceEntry['kind'][] }[] = [
+  { title: 'Estudios y guías', kinds: ['cientifica', 'f2026'] },
+  { title: 'Superseries, descendentes y rest-pause', kinds: ['avanzada'] },
+  { title: 'Vuelta tras una pausa, anatomía y técnica', kinds: ['s2026', 'tecnica'] },
+]
+
 function SourcesScreen({ focus }: { focus: string | null }) {
+  // Varias fichas antiguas son la misma publicación: se enseña una vez y los enlaces llevan a ella.
+  const root = (c: string | null): string | null => (c && SOURCE_BY_CODE[c]?.sameAs ? root(SOURCE_BY_CODE[c].sameAs) : c)
+  const target = root(focus)
   useEffect(() => {
-    if (!focus) return
-    const t = window.setTimeout(() => document.getElementById(`src-${focus}`)?.scrollIntoView({ block: 'start' }), 120)
+    if (!target) return
+    const t = window.setTimeout(() => document.getElementById(`src-${target}`)?.scrollIntoView({ block: 'start' }), 120)
     return () => window.clearTimeout(t)
-  }, [focus])
-  const groups: { title: string; kind: 'cientifica' | 'tecnica' | 'forja' | 'avanzada' | 'f2026' | 's2026' }[] = [
-    { title: `Experiencia, vuelta tras una pausa y anatomía (S01–S04, T01–T02, consulta ${SOURCES_CHECKED_F})`, kind: 's2026' },
-    { title: `Investigación de plantillas y dosis (F01–F21, consulta ${SOURCES_CHECKED_F})`, kind: 'f2026' },
-    { title: 'Fuentes científicas (E1–E14)', kind: 'cientifica' },
-    { title: 'Técnicas avanzadas: descendentes, rest-pause y superseries (R1–R5)', kind: 'avanzada' },
-    { title: 'Fuentes técnicas de las fichas (T1–T9)', kind: 'tecnica' },
-  ]
+  }, [target])
   return (
     <>
       <header className="topbar">
@@ -76,27 +87,27 @@ function SourcesScreen({ focus }: { focus: string | null }) {
         <span className="title grow">Biblioteca de fuentes</span>
       </header>
       <main className="page">
-        <p className="small">Fecha de consulta: <strong>{SOURCES_CHECKED}</strong>. Cada ficha indica el tipo de fuente y el <strong>alcance real de la consulta</strong> (resumen, fragmentos o texto completo). Forja no ha hecho una investigación científica propia: estas fuentes justifican principios generales, no validan su algoritmo ni las cifras concretas de Forja (por ejemplo, los umbrales de las fases o el tamaño de una bajada).</p>
-        {groups.map((g) => (
-          <section key={g.kind} className="stack-sm">
+        <p className="small muted">{SCOPE_NOTE}</p>
+        {KINDS.map((g) => (
+          <section key={g.title} className="stack-sm">
             <h2 className="section-title">{g.title}</h2>
-            {SOURCES.filter((s) => s.kind === g.kind).map((s) => (
-              <article key={s.code} id={`src-${s.code}`} className={`card stack-sm ${focus === s.code ? 'accent-border' : ''}`} style={{ scrollMarginTop: 70 }}>
-                <div className="row"><span className="badge accent">{s.code}</span><strong className="grow small">{s.title}</strong></div>
-                <span className="tiny muted">{s.scope}</span>
-                {s.sameAs && <span className="tiny">Misma publicación que <a href={href(`aprender/fuentes?f=${s.sameAs}`)}>{s.sameAs}</a> (equivalencia; no es una fuente nueva).</span>}
-                {(s.kind === 'f2026' || s.kind === 's2026') && <span className="tiny muted">Consulta hecha por la investigación entregada con el encargo; Forja no ha abierto estos textos desde su entorno.</span>}
-                {s.synthesis && <p className="small" style={{ margin: 0 }}><strong>Síntesis:</strong> {s.synthesis}</p>}
-                {s.decision && <p className="small" style={{ margin: 0 }}><strong>Decisión en Forja:</strong> {s.decision}</p>}
-                <div className="row wrap" style={{ gap: 6 }}>
-                  {s.urls.map((u) => <a key={u} className="btn small ghost" href={u} target="_blank" rel="noreferrer"><ExternalLink size={14} /> {u.includes('youtube') ? 'Vídeo' : u.includes('doi.org') ? 'DOI' : 'Abrir'}</a>)}
-                </div>
-              </article>
-            ))}
+            <div className="card flat list" style={{ padding: '0 12px' }}>
+              {SOURCES.filter((s) => g.kinds.includes(s.kind) && !s.sameAs).map((s) => (
+                <details key={s.code} id={`src-${s.code}`} className="more" open={target === s.code} style={{ scrollMarginTop: 70 }}>
+                  <summary>{s.title}</summary>
+                  <div className="stack-sm small" style={{ padding: '4px 0 12px' }}>
+                    {s.synthesis && <p>{s.synthesis}</p>}
+                    {s.decision && <p><strong>En la app:</strong> {s.decision}</p>}
+                    <p className="tiny muted">{s.scope}</p>
+                    <div className="row wrap" style={{ gap: 6 }}>
+                      {s.urls.map((u) => <a key={u} className="btn small ghost" href={u} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden /> {u.includes('youtube') ? 'Vídeo' : u.includes('doi.org') ? 'DOI' : 'Abrir'}</a>)}
+                    </div>
+                  </div>
+                </details>
+              ))}
+            </div>
           </section>
         ))}
-        <p className="tiny muted">El registro completo, con las fuentes anteriores de Forja (versiones 1.0 y 1.1) y su nivel de verificación, está en docs/EVIDENCIA.md del proyecto. Los enlaces externos requieren conexión.</p>
-        <p className="tiny muted">{SCOPE_NOTE}</p>
       </main>
     </>
   )

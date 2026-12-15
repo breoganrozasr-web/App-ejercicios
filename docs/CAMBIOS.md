@@ -1,5 +1,20 @@
 # Registro de cambios
 
+## 1.8.0 · motor 2.4.0 · copia formato 4 · esquema 3 (15/12/2026) · investigación, 38 plantillas y propuesta a medida
+
+Pruebas en `tests/unit/generador18.test.ts`, `tests/unit/plantillas18.test.ts`, `tests/unit/aprender18.test.ts` y `tests/e2e/plantillas18.spec.ts`.
+
+- **38 plantillas** (12 nuevas): cuerpo completo de 4 y 5 días, por grupos de 4 y 5, pecho y espalda / hombros y brazos / pierna de 6, prioridad de pecho, de espalda y de hombros y brazos, más volumen de 4 y 5, y máquinas y poleas de 2 y 4. A19 pasa a su versión 2 (más cuádriceps e isquios). Las otras 25 no cambian.
+- Por grupos y la de seis días solo se recomiendan si eliges ese reparto; las de más volumen, solo a mano; las de prioridad salen antes si marcas ese músculo. Nada de adultos para menores ni con señales de salud, tampoco por enlace directo.
+- **Cambiar ejercicios antes de usar una plantilla**: recalcula tiempo, series y material. Si sales sin usarla, no se guarda nada. El original no cambia.
+- **Botón «Usar» siempre a la vista** en la vista previa. En «Proponerme una» sale primero la plantilla que mejor encaja, con días, duración, material y un solo botón. Los días son los tuyos, no los de la plantilla. «Deshacer» vuelve a la rutina anterior.
+- **Propuesta a medida**: tres ejercicios o más cada día, ningún grupo grande a cero, dentro del tiempo y con el rato que sobra aprovechado hasta el 90 % (o dicho: «Te sobran unos 20 min el lunes»). Con poco tiempo quita antes lo repetido que un grupo, y nunca acorta los descansos. Se puede pedir otro número de días. Medido en 504 + 196 perfiles: tabla en [EVIDENCIA.md](EVIDENCIA.md).
+- Ya no propone sola movimientos que piden mucha fuerza, práctica o un anclaje (curl nórdico, buenos días, peso muerto convencional, fondos…).
+- **Series por músculo** en una sola sección, con los ejercicios que suman al tocar cada músculo. Las explicaciones guardadas por versiones anteriores se leen en lenguaje llano; lo guardado no se toca.
+- **Versiones guardadas** de cada rutina con «Volver a esta».
+- Cada paso del alta y la propuesta empiezan arriba (en Safari salían a medio bajar), y la app ya no se queda en la pantalla anterior si la dirección cambia mientras arranca.
+- **Aprender**: 18 textos de cinco frases en vez de 20 largos; fuentes leídas hoy (S1–S7, S9, S10 y CDC) y qué parte se leyó de cada una.
+
 ## 1.7.0 · motor 2.3.1 · copia formato 4 · esquema 3 (15/12/2026) · ejercicios, vídeos y unión con la versión de ChatGPT
 
 Pruebas en `tests/unit/catalogo17.test.ts`, `tests/unit/entreno17.test.ts` y `tests/e2e/catalogo17.spec.ts`.

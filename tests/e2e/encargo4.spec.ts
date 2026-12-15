@@ -137,7 +137,7 @@ test('D16 · «Personalizar series»: principal 1×4–6 + complementarias 2×6�
   await expect(card).toContainText('1×4–6 principal + 2×6–8 complementaria')
   await page.getByRole('button', { name: 'Guardar versión' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText('v2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Versiones guardadas (2)')).toBeVisible()
   await page.goto('/#/hoy')
   await page.getByRole('button', { name: /^Empezar$/ }).click()
   const s = await readActive(page)

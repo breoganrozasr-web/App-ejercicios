@@ -1,9 +1,9 @@
 /**
- * Recetas editoriales del anexo A (encargo del 15/11/2026): 26 plantillas con su dosis base adulta.
- * ARCHIVO GENERADO a partir del texto del anexo (scripts/recipes_from_annex.py): no editar a mano.
+ * Plantillas de Forja: 38 recetas con su dosis base adulta.
+ * ARCHIVO GENERADO desde scripts/plantillas.txt (scripts/recipes_from_annex.py): no editar a mano.
  * Cada fila: [id del ejercicio, series, mínimo, máximo, unidad ('rep' | 's')]. Unilaterales: series POR LADO.
  * Días: 0 = lunes … 6 = domingo. «controls»: control editorial de referencia (directas/semana y días), que las pruebas
- * comparan con el cálculo real; no sustituye al cálculo.
+ * comparan con el cálculo real; no sustituye al cálculo. «minutes»: intervalo por sesión previsto al diseñarla.
  */
 
 export type RecipeItem = [exerciseId: string, sets: number, min: number, max: number, unit: 'rep' | 's']
@@ -16,9 +16,10 @@ export interface RecipeData {
   material: string
   editorialNotes: string[]
   sessions: { weekday: number; name: string; items: RecipeItem[] }[]
-  controls: Record<'pecho' | 'espalda' | 'cuádriceps' | 'isquios' | 'glúteos', [number, number]>
+  controls: Record<'pecho' | 'espalda' | 'cuádriceps' | 'isquios' | 'glúteos', [number, number]> & Partial<Record<'lateral' | 'bíceps' | 'tríceps', [number, number]>>
   secondary?: { quads: number; hamstrings: number }
   perSession: number[]
+  minutes?: [number, number][]
 }
 
 export const RECIPE_DATA: RecipeData[] = [
@@ -30,7 +31,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 0, name: "Cuerpo completo A", items: [["sentadilla_barra", 3, 6, 10, 'rep'], ["press_banca_barra", 3, 6, 10, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["gemelos_maquina_pie", 2, 10, 20, 'rep']] },
       { weekday: 3, name: "Cuerpo completo B", items: [["peso_muerto_rumano", 3, 6, 10, 'rep'], ["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["prensa", 3, 10, 15, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [6, 2], espalda: [6, 2], "cuádriceps": [6, 2], isquios: [6, 2], "glúteos": [9, 2] },
+    controls: { pecho: [6, 2], espalda: [6, 2], cuádriceps: [6, 2], isquios: [6, 2], glúteos: [9, 2] },
     perSession: [16, 16],
   },
   {
@@ -42,7 +43,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Cuerpo completo B", items: [["peso_muerto_rumano", 3, 6, 10, 'rep'], ["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["prensa", 3, 10, 15, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Cuerpo completo C", items: [["prensa", 3, 8, 12, 'rep'], ["press_banca_mancuernas", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [9, 3], espalda: [9, 3], "cuádriceps": [9, 3], isquios: [9, 3], "glúteos": [12, 3] },
+    controls: { pecho: [9, 3], espalda: [9, 3], cuádriceps: [9, 3], isquios: [9, 3], glúteos: [12, 3] },
     perSession: [16, 16, 16],
   },
   {
@@ -53,7 +54,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 0, name: "Cuerpo completo breve A", items: [["prensa", 2, 8, 12, 'rep'], ["press_pecho_maquina", 2, 8, 12, 'rep'], ["remo_polea_baja", 2, 8, 12, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep']] },
       { weekday: 3, name: "Cuerpo completo breve B", items: [["peso_muerto_rumano_mancuernas", 2, 8, 12, 'rep'], ["press_banca_mancuernas", 2, 8, 12, 'rep'], ["jalon_pecho", 2, 8, 12, 'rep'], ["sentadilla_mancuernas", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [4, 2], espalda: [4, 2], "cuádriceps": [4, 2], isquios: [4, 2], "glúteos": [6, 2] },
+    controls: { pecho: [4, 2], espalda: [4, 2], cuádriceps: [4, 2], isquios: [4, 2], glúteos: [6, 2] },
     perSession: [8, 8],
   },
   {
@@ -65,7 +66,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Cuerpo completo breve B", items: [["peso_muerto_rumano_mancuernas", 2, 8, 12, 'rep'], ["press_banca_mancuernas", 2, 8, 12, 'rep'], ["jalon_pecho", 2, 8, 12, 'rep'], ["sentadilla_mancuernas", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Cuerpo completo breve C", items: [["prensa", 2, 8, 12, 'rep'], ["press_pecho_maquina", 2, 8, 12, 'rep'], ["jalon_estrecho", 2, 8, 12, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [6, 3], espalda: [6, 3], "cuádriceps": [6, 3], isquios: [6, 3], "glúteos": [8, 3] },
+    controls: { pecho: [6, 3], espalda: [6, 3], cuádriceps: [6, 3], isquios: [6, 3], glúteos: [8, 3] },
     perSession: [8, 8, 8],
   },
   {
@@ -77,7 +78,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Máquinas B", items: [["extension_cuadriceps", 3, 10, 15, 'rep'], ["contractor_pecho", 3, 10, 15, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["curl_femoral_tumbado", 3, 10, 15, 'rep'], ["press_hombro_maquina", 2, 8, 12, 'rep']] },
       { weekday: 4, name: "Máquinas C", items: [["prensa", 3, 10, 15, 'rep'], ["press_pecho_maquina", 3, 8, 12, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["gemelos_maquina_pie", 2, 10, 20, 'rep']] },
     ],
-    controls: { pecho: [9, 3], espalda: [9, 3], "cuádriceps": [9, 3], isquios: [7, 3], "glúteos": [6, 2] },
+    controls: { pecho: [9, 3], espalda: [9, 3], cuádriceps: [9, 3], isquios: [7, 3], glúteos: [6, 2] },
     perSession: [13, 14, 13],
   },
   {
@@ -90,7 +91,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 3, name: "Torso B", items: [["press_banca_mancuernas", 3, 8, 12, 'rep'], ["jalon_estrecho", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 2, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["pajaros_tumbado", 2, 12, 20, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Pierna B", items: [["prensa", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["zancadas_mancuernas", 2, 8, 12, 'rep'], ["hip_thrust_barra", 2, 8, 12, 'rep'], ["gemelos_sentado_maquina", 3, 10, 20, 'rep'], ["plancha_lateral", 2, 15, 30, 's']] },
     ],
-    controls: { pecho: [10, 2], espalda: [10, 2], "cuádriceps": [10, 2], isquios: [8, 2], "glúteos": [13, 2] },
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [8, 2], glúteos: [13, 2] },
     perSession: [16, 15, 18, 15],
   },
   {
@@ -103,7 +104,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 3, name: "Torso breve B", items: [["press_banca_mancuernas", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["press_hombro_mancuernas", 2, 8, 12, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Pierna breve B", items: [["peso_muerto_rumano", 3, 8, 12, 'rep'], ["prensa", 3, 8, 12, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [6, 2], espalda: [6, 2], "cuádriceps": [6, 2], isquios: [6, 2], "glúteos": [9, 2] },
+    controls: { pecho: [6, 2], espalda: [6, 2], cuádriceps: [6, 2], isquios: [6, 2], glúteos: [9, 2] },
     perSession: [10, 8, 10, 8],
   },
   {
@@ -115,7 +116,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Pierna A", items: [["sentadilla_barra", 3, 6, 10, 'rep'], ["peso_muerto_rumano", 3, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 10, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Cuerpo completo C", items: [["prensa", 3, 8, 12, 'rep'], ["press_banca_mancuernas", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [8, 2], espalda: [8, 2], "cuádriceps": [8, 2], isquios: [8, 2], "glúteos": [9, 2] },
+    controls: { pecho: [8, 2], espalda: [8, 2], cuádriceps: [8, 2], isquios: [8, 2], glúteos: [9, 2] },
     perSession: [16, 15, 16],
   },
   {
@@ -127,7 +128,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Tirón concentrado", items: [["jalon_pecho", 3, 8, 12, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 2, 10, 15, 'rep'], ["pajaros_tumbado", 3, 12, 20, 'rep'], ["curl_mancuernas", 3, 10, 15, 'rep']] },
       { weekday: 4, name: "Pierna completa", items: [["sentadilla_barra", 3, 6, 10, 'rep'], ["peso_muerto_rumano", 3, 8, 12, 'rep'], ["extension_cuadriceps", 3, 10, 15, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 10, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [8, 1], espalda: [8, 1], "cuádriceps": [6, 1], isquios: [6, 1], "glúteos": [6, 1] },
+    controls: { pecho: [8, 1], espalda: [8, 1], cuádriceps: [6, 1], isquios: [6, 1], glúteos: [6, 1] },
     perSession: [16, 14, 17],
   },
   {
@@ -142,7 +143,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 4, name: "Tirón B", items: [["jalon_estrecho", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 2, 8, 12, 'rep'], ["pajaros_tumbado", 2, 12, 20, 'rep'], ["curl_martillo", 2, 10, 15, 'rep']] },
       { weekday: 5, name: "Pierna B", items: [["prensa", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["zancadas_mancuernas", 2, 8, 12, 'rep'], ["hip_thrust_barra", 2, 8, 12, 'rep'], ["gemelos_sentado_maquina", 3, 10, 20, 'rep'], ["plancha_lateral", 2, 15, 30, 's']] },
     ],
-    controls: { pecho: [10, 2], espalda: [10, 2], "cuádriceps": [10, 2], isquios: [8, 2], "glúteos": [13, 2] },
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [8, 2], glúteos: [13, 2] },
     perSession: [11, 9, 15, 11, 9, 15],
   },
   {
@@ -156,7 +157,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 4, name: "Torso B", items: [["press_banca_mancuernas", 3, 8, 12, 'rep'], ["jalon_estrecho", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 2, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["pajaros_tumbado", 2, 12, 20, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
       { weekday: 5, name: "Pierna B", items: [["prensa", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["zancadas_mancuernas", 2, 8, 12, 'rep'], ["hip_thrust_barra", 2, 8, 12, 'rep'], ["gemelos_sentado_maquina", 3, 10, 20, 'rep'], ["plancha_lateral", 2, 15, 30, 's']] },
     ],
-    controls: { pecho: [10, 2], espalda: [10, 2], "cuádriceps": [10, 2], isquios: [8, 2], "glúteos": [13, 2] },
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [8, 2], glúteos: [13, 2] },
     perSession: [11, 9, 15, 18, 15],
   },
   {
@@ -169,7 +170,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 3, name: "Anterior B", items: [["prensa", 3, 8, 12, 'rep'], ["press_banca_mancuernas", 3, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["press_hombro_mancuernas", 2, 8, 12, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep'], ["gemelos_maquina_pie", 2, 10, 20, 'rep']] },
       { weekday: 4, name: "Posterior B", items: [["hip_thrust_barra", 3, 8, 12, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["jalon_estrecho", 2, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["pajaros_tumbado", 2, 12, 20, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [6, 2], espalda: [10, 2], "cuádriceps": [10, 2], isquios: [8, 2], "glúteos": [12, 4] },
+    controls: { pecho: [6, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [8, 2], glúteos: [12, 4] },
     perSession: [14, 14, 14, 15],
   },
   {
@@ -182,7 +183,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 3, name: "Torso B", items: [["press_banca_mancuernas", 3, 8, 12, 'rep'], ["jalon_estrecho", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 2, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["pajaros_tumbado", 2, 12, 20, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Pierna con énfasis posterior", items: [["peso_muerto_rumano", 3, 6, 10, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["hip_thrust_barra", 2, 8, 12, 'rep'], ["zancadas_mancuernas", 2, 8, 12, 'rep'], ["gemelos_sentado_maquina", 3, 10, 20, 'rep'], ["plancha_lateral", 2, 15, 30, 's']] },
     ],
-    controls: { pecho: [10, 2], espalda: [10, 2], "cuádriceps": [9, 2], isquios: [8, 2], "glúteos": [12, 2] },
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [9, 2], isquios: [8, 2], glúteos: [12, 2] },
     perSession: [16, 14, 18, 15],
   },
   {
@@ -194,7 +195,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Peso muerto y torso", items: [["peso_muerto_convencional", 2, 4, 6, 'rep'], ["press_hombro_mancuernas", 3, 6, 8, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["prensa", 3, 10, 12, 'rep'], ["press_inclinado_mancuernas", 2, 8, 12, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Banca y pierna de apoyo", items: [["press_banca_barra", 3, 4, 6, 'rep'], ["sentadilla_barra", 2, 6, 8, 'rep'], ["peso_muerto_rumano", 2, 8, 10, 'rep'], ["remo_polea_baja", 2, 8, 12, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep'], ["gemelos_maquina_pie", 2, 10, 20, 'rep']] },
     ],
-    controls: { pecho: [8, 3], espalda: [8, 3], "cuádriceps": [8, 3], isquios: [6, 2], "glúteos": [12, 3] },
+    controls: { pecho: [8, 3], espalda: [8, 3], cuádriceps: [8, 3], isquios: [6, 2], glúteos: [12, 3] },
     secondary: { quads: 1.0, hamstrings: 1.0 },
     perSession: [15, 15, 15],
   },
@@ -208,7 +209,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 3, name: "Torso: banca y volumen", items: [["press_banca_barra", 3, 8, 10, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["press_inclinado_mancuernas", 2, 10, 12, 'rep'], ["remo_pecho_apoyado", 2, 10, 12, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Pierna: peso muerto y volumen", items: [["peso_muerto_convencional", 2, 4, 6, 'rep'], ["prensa", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["extension_cuadriceps", 2, 12, 15, 'rep'], ["gemelos_maquina_pie", 3, 10, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [10, 2], espalda: [10, 2], "cuádriceps": [10, 2], isquios: [7, 2], "glúteos": [10, 2] },
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [7, 2], glúteos: [10, 2] },
     secondary: { quads: 1.0, hamstrings: 1.0 },
     perSession: [16, 14, 16, 15],
   },
@@ -223,7 +224,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 4, name: "Pierna: peso muerto y volumen", items: [["peso_muerto_convencional", 2, 4, 6, 'rep'], ["prensa", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["extension_cuadriceps", 2, 12, 15, 'rep'], ["gemelos_maquina_pie", 3, 10, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
       { weekday: 5, name: "Hombros y brazos", items: [["elevaciones_laterales", 4, 12, 20, 'rep'], ["curl_mancuernas", 4, 10, 15, 'rep'], ["extension_triceps_cuerda", 4, 10, 15, 'rep'], ["pajaros_tumbado", 2, 12, 20, 'rep']] },
     ],
-    controls: { pecho: [10, 2], espalda: [10, 2], "cuádriceps": [10, 2], isquios: [7, 2], "glúteos": [10, 2] },
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [7, 2], glúteos: [10, 2] },
     secondary: { quads: 1.0, hamstrings: 1.0 },
     perSession: [10, 14, 10, 15, 14],
   },
@@ -236,7 +237,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Peso muerto y banca de apoyo", items: [["peso_muerto_convencional", 3, 4, 6, 'rep'], ["press_banca_barra", 3, 6, 8, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["zancadas_mancuernas", 2, 8, 12, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep']] },
       { weekday: 4, name: "Sentadilla de apoyo y banca", items: [["sentadilla_barra", 3, 6, 8, 'rep'], ["press_banca_barra", 3, 4, 6, 'rep'], ["peso_muerto_rumano", 2, 8, 10, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["gemelos_maquina_pie", 2, 10, 20, 'rep']] },
     ],
-    controls: { pecho: [9, 3], espalda: [9, 3], "cuádriceps": [8, 3], isquios: [4, 2], "glúteos": [13, 3] },
+    controls: { pecho: [9, 3], espalda: [9, 3], cuádriceps: [8, 3], isquios: [4, 2], glúteos: [13, 3] },
     secondary: { quads: 1.5, hamstrings: 1.5 },
     perSession: [13, 13, 13],
   },
@@ -250,23 +251,24 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 3, name: "Banca B", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["press_banca_mancuernas", 2, 8, 12, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep']] },
       { weekday: 4, name: "Peso muerto principal", items: [["peso_muerto_convencional", 3, 4, 6, 'rep'], ["sentadilla_barra", 2, 6, 8, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [8, 2], espalda: [8, 2], "cuádriceps": [5, 2], isquios: [6, 2], "glúteos": [10, 2] },
+    controls: { pecho: [8, 2], espalda: [8, 2], cuádriceps: [5, 2], isquios: [6, 2], glúteos: [10, 2] },
     secondary: { quads: 1.5, hamstrings: 1.5 },
     perSession: [10, 9, 12, 9],
   },
   {
     code: "A19", title: "Torso / pierna con prioridad de tren inferior · 5 días",
     context: "intermedio", goalText: "músculo; prioridad explícita de pierna/glúteos", material: "gimnasio completo",
-    editorialNotes: ["Tres sesiones inferiores con dosis repartida. No añadir automáticamente a otra rutina ni prescribir por sexo."],
+    editorialNotes: ["Alterna pierna, torso, pierna, torso y pierna para aumentar cuádriceps e isquios sin añadir otro día."],
     sessions: [
-      { weekday: 0, name: "Pierna: cuádriceps", items: [["sentadilla_barra", 3, 6, 10, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["gemelos_maquina_pie", 2, 10, 20, 'rep']] },
-      { weekday: 1, name: "Torso A", items: [["press_banca_barra", 3, 6, 10, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["press_inclinado_mancuernas", 2, 8, 12, 'rep'], ["jalon_pecho", 2, 8, 12, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
-      { weekday: 2, name: "Pierna: bisagra", items: [["peso_muerto_rumano", 3, 8, 12, 'rep'], ["prensa", 3, 10, 15, 'rep'], ["gemelos_maquina_pie", 2, 10, 20, 'rep'], ["plancha_lateral", 2, 15, 30, 's']] },
-      { weekday: 4, name: "Torso B", items: [["press_banca_mancuernas", 3, 8, 12, 'rep'], ["jalon_estrecho", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 2, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["pajaros_tumbado", 2, 12, 20, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
-      { weekday: 5, name: "Pierna: glúteos y curl", items: [["hip_thrust_barra", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["abductores_maquina", 2, 12, 20, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
+      { weekday: 0, name: "Pierna A", items: [["sentadilla_barra", 3, 6, 8, 'rep'], ["extension_cuadriceps", 1, 10, 15, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep']] },
+      { weekday: 1, name: "Torso A", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["jalon_pecho", 2, 8, 12, 'rep'], ["press_inclinado_maquina", 2, 8, 12, 'rep'], ["elevacion_lateral_polea", 2, 12, 20, 'rep'], ["curl_predicador", 2, 10, 15, 'rep']] },
+      { weekday: 2, name: "Pierna B", items: [["peso_muerto_rumano", 3, 8, 10, 'rep'], ["prensa", 2, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["gemelos_sentado_maquina", 2, 12, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
+      { weekday: 4, name: "Torso B", items: [["press_inclinado_mancuernas", 3, 8, 10, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["jalon_estrecho", 2, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["pajaros_maquina", 2, 12, 20, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
+      { weekday: 5, name: "Pierna C", items: [["sentadilla_hack", 2, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_tumbado", 4, 10, 15, 'rep'], ["hip_thrust_maquina", 2, 8, 12, 'rep'], ["gemelos_maquina_pie", 2, 12, 20, 'rep']] },
     ],
-    controls: { pecho: [10, 2], espalda: [10, 2], "cuádriceps": [10, 3], isquios: [8, 3], "glúteos": [12, 3] },
-    perSession: [9, 16, 10, 18, 12],
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [12, 3], isquios: [10, 3], glúteos: [12, 3], lateral: [2, 1], bíceps: [2, 1], tríceps: [2, 1] },
+    perSession: [10, 14, 11, 14, 12],
+    minutes: [[30, 40], [50, 65], [35, 45], [40, 50], [35, 40]],
   },
   {
     code: "A20", title: "Casa con mancuernas y banco · 2 días",
@@ -276,7 +278,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 0, name: "Mancuernas A", items: [["sentadilla_mancuernas", 3, 8, 12, 'rep'], ["press_banca_mancuernas", 3, 8, 12, 'rep'], ["remo_mancuerna", 3, 8, 12, 'rep'], ["peso_muerto_rumano_mancuernas", 2, 8, 12, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["gemelos_peso_corporal", 2, 12, 20, 'rep']] },
       { weekday: 3, name: "Mancuernas B", items: [["peso_muerto_rumano_mancuernas", 3, 8, 12, 'rep'], ["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 3, 8, 12, 'rep'], ["zancadas_mancuernas", 3, 8, 12, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_sobre_cabeza", 2, 10, 15, 'rep']] },
     ],
-    controls: { pecho: [6, 2], espalda: [6, 2], "cuádriceps": [6, 2], isquios: [5, 2], "glúteos": [11, 2] },
+    controls: { pecho: [6, 2], espalda: [6, 2], cuádriceps: [6, 2], isquios: [5, 2], glúteos: [11, 2] },
     perSession: [15, 16],
   },
   {
@@ -288,7 +290,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Mancuernas B", items: [["peso_muerto_rumano_mancuernas", 3, 8, 12, 'rep'], ["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 3, 8, 12, 'rep'], ["zancadas_mancuernas", 3, 8, 12, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_sobre_cabeza", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Mancuernas C", items: [["sentadilla_mancuernas", 3, 10, 15, 'rep'], ["press_banca_mancuernas", 3, 10, 15, 'rep'], ["remo_mancuerna", 3, 10, 15, 'rep'], ["peso_muerto_rumano_mancuernas", 2, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["elevacion_cadera_rodillas", 2, 10, 20, 'rep']] },
     ],
-    controls: { pecho: [9, 3], espalda: [9, 3], "cuádriceps": [9, 3], isquios: [7, 3], "glúteos": [16, 3] },
+    controls: { pecho: [9, 3], espalda: [9, 3], cuádriceps: [9, 3], isquios: [7, 3], glúteos: [16, 3] },
     perSession: [15, 16, 15],
   },
   {
@@ -301,7 +303,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 3, name: "Torso con mancuernas B", items: [["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["remo_pecho_apoyado", 3, 8, 12, 'rep'], ["flexiones", 2, 6, 15, 'rep'], ["pajaros_tumbado", 2, 12, 20, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_sobre_cabeza", 2, 10, 15, 'rep']] },
       { weekday: 4, name: "Pierna con mancuernas B", items: [["peso_muerto_rumano_mancuernas", 3, 8, 12, 'rep'], ["zancadas_mancuernas", 3, 8, 12, 'rep'], ["sentadilla_mancuernas", 2, 10, 15, 'rep'], ["gemelos_peso_corporal", 3, 12, 20, 'rep'], ["elevacion_cadera_rodillas", 2, 10, 20, 'rep']] },
     ],
-    controls: { pecho: [8, 2], espalda: [6, 2], "cuádriceps": [10, 2], isquios: [6, 2], "glúteos": [16, 2] },
+    controls: { pecho: [8, 2], espalda: [6, 2], cuádriceps: [10, 2], isquios: [6, 2], glúteos: [16, 2] },
     perSession: [14, 13, 14, 13],
   },
   {
@@ -313,7 +315,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Casa mixta B", items: [["peso_muerto_rumano_mancuernas", 3, 8, 12, 'rep'], ["dominadas", 3, 6, 10, 'rep'], ["zancadas_mancuernas", 3, 8, 12, 'rep'], ["press_hombro_unilateral", 2, 8, 12, 'rep'], ["flexiones", 2, 6, 15, 'rep'], ["plancha_frontal", 2, 20, 40, 's']] },
       { weekday: 4, name: "Casa mixta C", items: [["sentadilla_mancuernas", 3, 10, 15, 'rep'], ["flexiones", 3, 6, 15, 'rep'], ["remo_banda_anclaje", 3, 10, 15, 'rep'], ["peso_muerto_rumano_mancuernas", 2, 10, 15, 'rep'], ["aperturas_posteriores_banda", 2, 12, 20, 'rep'], ["gemelos_peso_corporal", 2, 12, 20, 'rep']] },
     ],
-    controls: { pecho: [8, 3], espalda: [9, 3], "cuádriceps": [9, 3], isquios: [7, 3], "glúteos": [16, 3] },
+    controls: { pecho: [8, 3], espalda: [9, 3], cuádriceps: [9, 3], isquios: [7, 3], glúteos: [16, 3] },
     perSession: [13, 15, 15],
   },
   {
@@ -325,7 +327,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Sin material B", items: [["zancada_atras_peso_corporal", 3, 8, 15, 'rep'], ["flexiones", 3, 6, 15, 'rep'], ["puente_gluteo", 3, 10, 20, 'rep'], ["plancha_lateral", 2, 15, 30, 's'], ["gemelos_peso_corporal", 2, 12, 20, 'rep']] },
       { weekday: 4, name: "Sin material C", items: [["sentadilla_peso_corporal", 3, 10, 20, 'rep'], ["flexiones", 3, 6, 15, 'rep'], ["puente_gluteo", 3, 10, 20, 'rep'], ["elevacion_cadera_rodillas", 2, 10, 20, 'rep'], ["gemelos_peso_corporal", 2, 12, 20, 'rep']] },
     ],
-    controls: { pecho: [9, 3], espalda: [0, 0], "cuádriceps": [9, 3], isquios: [0, 0], "glúteos": [18, 3] },
+    controls: { pecho: [9, 3], espalda: [0, 0], cuádriceps: [9, 3], isquios: [0, 0], glúteos: [18, 3] },
     perSession: [13, 13, 13],
   },
   {
@@ -336,7 +338,7 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 0, name: "Parque A", items: [["dominadas", 3, 6, 10, 'rep'], ["flexiones", 3, 6, 15, 'rep'], ["zancada_atras_peso_corporal", 3, 8, 15, 'rep'], ["remo_invertido", 2, 8, 15, 'rep'], ["puente_gluteo", 2, 10, 20, 'rep'], ["plancha_frontal", 2, 20, 40, 's']] },
       { weekday: 3, name: "Parque B", items: [["remo_invertido", 3, 8, 15, 'rep'], ["flexiones_inclinadas", 3, 8, 15, 'rep'], ["subida_escalon", 3, 8, 15, 'rep'], ["dominadas", 2, 6, 10, 'rep'], ["puente_gluteo", 2, 10, 20, 'rep'], ["gemelos_peso_corporal", 2, 12, 20, 'rep']] },
     ],
-    controls: { pecho: [6, 2], espalda: [10, 2], "cuádriceps": [6, 2], isquios: [0, 0], "glúteos": [10, 2] },
+    controls: { pecho: [6, 2], espalda: [10, 2], cuádriceps: [6, 2], isquios: [0, 0], glúteos: [10, 2] },
     perSession: [15, 15],
   },
   {
@@ -348,7 +350,178 @@ export const RECIPE_DATA: RecipeData[] = [
       { weekday: 2, name: "Parque B", items: [["remo_invertido", 3, 8, 15, 'rep'], ["flexiones_inclinadas", 3, 8, 15, 'rep'], ["subida_escalon", 3, 8, 15, 'rep'], ["dominadas", 2, 6, 10, 'rep'], ["puente_gluteo", 2, 10, 20, 'rep'], ["gemelos_peso_corporal", 2, 12, 20, 'rep']] },
       { weekday: 4, name: "Parque C", items: [["dominadas", 2, 6, 10, 'rep'], ["flexiones", 3, 6, 15, 'rep'], ["sentadilla_peso_corporal", 3, 10, 20, 'rep'], ["remo_invertido", 2, 8, 15, 'rep'], ["puente_gluteo", 2, 10, 20, 'rep'], ["plancha_lateral", 2, 15, 30, 's']] },
     ],
-    controls: { pecho: [9, 3], espalda: [14, 3], "cuádriceps": [9, 3], isquios: [0, 0], "glúteos": [15, 3] },
+    controls: { pecho: [9, 3], espalda: [14, 3], cuádriceps: [9, 3], isquios: [0, 0], glúteos: [15, 3] },
     perSession: [15, 15, 14],
+  },
+  {
+    code: "A27", title: "Cuerpo completo · 4 días",
+    context: "retorno/intermedio", goalText: "músculo", material: "gimnasio completo",
+    editorialNotes: ["Cuatro sesiones mixtas con énfasis alterno para quien prefiere repartir el trabajo."],
+    sessions: [
+      { weekday: 0, name: "Cuerpo completo A", items: [["sentadilla_barra", 3, 6, 8, 'rep'], ["press_banca_barra", 3, 6, 8, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["elevacion_lateral_polea", 2, 12, 20, 'rep']] },
+      { weekday: 1, name: "Cuerpo completo B", items: [["curl_femoral_sentado", 3, 10, 15, 'rep'], ["curl_polea", 2, 10, 15, 'rep'], ["press_hombro_maquina", 2, 8, 12, 'rep'], ["gemelos_maquina_pie", 2, 12, 20, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
+      { weekday: 3, name: "Cuerpo completo C", items: [["sentadilla_hack", 3, 8, 12, 'rep'], ["press_inclinado_maquina", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["curl_predicador", 2, 10, 15, 'rep']] },
+      { weekday: 4, name: "Cuerpo completo D", items: [["peso_muerto_rumano", 3, 8, 10, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["pajaros_maquina", 2, 12, 20, 'rep'], ["gemelos_sentado_maquina", 2, 12, 20, 'rep']] },
+    ],
+    controls: { pecho: [8, 3], espalda: [6, 2], cuádriceps: [6, 2], isquios: [6, 2], glúteos: [9, 3], lateral: [2, 1], bíceps: [4, 2], tríceps: [4, 2] },
+    perSession: [11, 11, 11, 11],
+    minutes: [[45, 55], [30, 35], [35, 45], [35, 40]],
+  },
+  {
+    code: "A28", title: "Cuerpo completo breve · 5 días",
+    context: "retorno/intermedio con poco tiempo", goalText: "músculo con poco tiempo", material: "gimnasio completo",
+    editorialNotes: ["Bloques breves de torso y pierna para quien puede ir a menudo y dispone de poco tiempo."],
+    sessions: [
+      { weekday: 0, name: "Cuerpo completo A", items: [["prensa", 2, 8, 12, 'rep'], ["press_pecho_maquina", 2, 8, 12, 'rep'], ["remo_maquina", 2, 8, 12, 'rep']] },
+      { weekday: 1, name: "Cuerpo completo B", items: [["curl_femoral_sentado", 2, 10, 15, 'rep'], ["press_hombro_maquina", 2, 8, 12, 'rep'], ["curl_polea", 2, 10, 15, 'rep']] },
+      { weekday: 2, name: "Cuerpo completo C", items: [["extension_cuadriceps", 2, 10, 15, 'rep'], ["jalon_pecho", 2, 8, 12, 'rep'], ["press_inclinado_maquina", 2, 8, 12, 'rep']] },
+      { weekday: 4, name: "Cuerpo completo D", items: [["peso_muerto_rumano", 2, 8, 10, 'rep'], ["remo_polea_baja", 2, 8, 12, 'rep'], ["elevacion_lateral_polea", 2, 12, 20, 'rep']] },
+      { weekday: 5, name: "Cuerpo completo E", items: [["sentadilla_hack", 2, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep'], ["gemelos_maquina_pie", 2, 12, 20, 'rep']] },
+    ],
+    controls: { pecho: [6, 3], espalda: [6, 3], cuádriceps: [6, 3], isquios: [4, 2], glúteos: [6, 3], lateral: [2, 1], bíceps: [2, 1], tríceps: [2, 1] },
+    perSession: [6, 6, 6, 6, 8],
+    minutes: [[25, 30], [20, 20], [20, 25], [30, 35], [20, 25]],
+  },
+  {
+    code: "A29", title: "Por grupos · 4 días",
+    context: "intermedio que elige este reparto", goalText: "músculo", material: "gimnasio completo",
+    editorialNotes: ["Para quien disfruta de un grupo dominante cada día y acepta una sola sesión de pierna."],
+    sessions: [
+      { weekday: 0, name: "Pecho y tríceps", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["press_inclinado_maquina", 3, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 3, 10, 15, 'rep'], ["extension_triceps_sobre_cabeza", 2, 10, 15, 'rep']] },
+      { weekday: 1, name: "Espalda y bíceps", items: [["jalon_pecho", 3, 8, 12, 'rep'], ["remo_t", 3, 8, 10, 'rep'], ["remo_polea_baja", 2, 8, 12, 'rep'], ["curl_predicador", 3, 10, 15, 'rep'], ["curl_martillo", 2, 10, 15, 'rep']] },
+      { weekday: 3, name: "Pierna", items: [["sentadilla_hack", 3, 8, 12, 'rep'], ["prensa", 2, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["peso_muerto_rumano", 3, 8, 10, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep']] },
+      { weekday: 5, name: "Hombros y brazos", items: [["press_hombro_maquina", 3, 8, 12, 'rep'], ["elevacion_lateral_polea", 3, 12, 20, 'rep'], ["pajaros_maquina", 3, 12, 20, 'rep'], ["curl_inclinado", 3, 10, 15, 'rep'], ["extension_triceps_polea", 3, 10, 15, 'rep']] },
+    ],
+    controls: { pecho: [8, 1], espalda: [8, 1], cuádriceps: [7, 1], isquios: [6, 1], glúteos: [8, 1], lateral: [3, 1], bíceps: [8, 2], tríceps: [8, 2] },
+    perSession: [13, 13, 16, 15],
+    minutes: [[40, 50], [45, 55], [50, 65], [40, 50]],
+  },
+  {
+    code: "A30", title: "Por grupos · 5 días",
+    context: "intermedio que elige este reparto", goalText: "músculo", material: "gimnasio completo",
+    editorialNotes: ["Pecho, espalda, pierna, hombros y brazos con un recordatorio de torso e inferior."],
+    sessions: [
+      { weekday: 0, name: "Pecho", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["press_inclinado_multipower", 3, 8, 10, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
+      { weekday: 1, name: "Espalda", items: [["jalon_pecho", 3, 8, 12, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["pullover_polea", 2, 10, 15, 'rep'], ["curl_predicador", 2, 10, 15, 'rep']] },
+      { weekday: 2, name: "Pierna", items: [["sentadilla_barra", 3, 6, 8, 'rep'], ["prensa", 2, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["peso_muerto_rumano", 2, 8, 10, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep']] },
+      { weekday: 4, name: "Hombros y repaso de torso", items: [["press_hombro_maquina", 3, 8, 12, 'rep'], ["elevacion_lateral_maquina", 3, 12, 20, 'rep'], ["pajaros_maquina", 3, 12, 20, 'rep'], ["press_inclinado_maquina", 2, 8, 12, 'rep'], ["remo_polea_baja", 2, 8, 12, 'rep']] },
+      { weekday: 5, name: "Brazos y repaso de pierna", items: [["curl_barra_z", 3, 10, 15, 'rep'], ["extension_triceps_sobre_cabeza", 3, 10, 15, 'rep'], ["curl_martillo", 2, 10, 15, 'rep'], ["extension_triceps_polea", 2, 10, 15, 'rep'], ["prensa", 3, 8, 12, 'rep'], ["curl_femoral_tumbado", 3, 10, 15, 'rep']] },
+    ],
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [8, 2], isquios: [8, 2], glúteos: [10, 2], lateral: [3, 1], bíceps: [7, 2], tríceps: [7, 2] },
+    perSession: [10, 10, 13, 13, 16],
+    minutes: [[35, 45], [30, 35], [45, 55], [40, 50], [40, 45]],
+  },
+  {
+    code: "A31", title: "Pecho y espalda / hombros y brazos / pierna · 6 días",
+    context: "intermedio constante, solo elección explícita", goalText: "músculo", material: "gimnasio completo",
+    editorialNotes: ["Reparto conocido como Arnold para usuarios constantes que eligen seis días y toleran el solapamiento."],
+    sessions: [
+      { weekday: 0, name: "Pecho y espalda A", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["press_inclinado_maquina", 2, 8, 12, 'rep'], ["jalon_pecho", 2, 8, 12, 'rep']] },
+      { weekday: 1, name: "Hombros y brazos A", items: [["press_hombro_maquina", 2, 8, 12, 'rep'], ["elevacion_lateral_polea", 3, 12, 20, 'rep'], ["pajaros_maquina", 2, 12, 20, 'rep'], ["curl_predicador", 3, 10, 15, 'rep'], ["extension_triceps_cuerda", 3, 10, 15, 'rep']] },
+      { weekday: 2, name: "Pierna A", items: [["sentadilla_barra", 3, 6, 8, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_sentado", 4, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep']] },
+      { weekday: 3, name: "Pecho y espalda B", items: [["remo_t", 3, 8, 10, 'rep'], ["press_inclinado_mancuernas", 3, 8, 10, 'rep'], ["jalon_estrecho", 2, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep']] },
+      { weekday: 4, name: "Hombros y brazos B", items: [["elevacion_lateral_maquina", 3, 12, 20, 'rep'], ["face_pull", 2, 12, 20, 'rep'], ["curl_inclinado", 3, 10, 15, 'rep'], ["extension_triceps_sobre_cabeza", 3, 10, 15, 'rep']] },
+      { weekday: 5, name: "Pierna B", items: [["peso_muerto_rumano", 3, 8, 10, 'rep'], ["sentadilla_hack", 3, 8, 12, 'rep'], ["curl_femoral_tumbado", 2, 10, 15, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["gemelos_sentado_maquina", 3, 12, 20, 'rep']] },
+    ],
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [9, 2], glúteos: [9, 2], lateral: [6, 2], bíceps: [6, 2], tríceps: [6, 2] },
+    perSession: [10, 13, 12, 10, 11, 13],
+    minutes: [[40, 50], [35, 45], [35, 45], [40, 45], [25, 30], [40, 50]],
+  },
+  {
+    code: "A32", title: "Prioridad de pecho · 4 días",
+    context: "intermedio", goalText: "músculo; prioridad de pecho", material: "gimnasio completo",
+    editorialNotes: ["Abre los dos días de torso con presses diferentes para priorizar el pectoral."],
+    sessions: [
+      { weekday: 0, name: "Torso A", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["press_inclinado_maquina", 3, 8, 12, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["jalon_pecho", 2, 8, 12, 'rep'], ["elevacion_lateral_polea", 2, 12, 20, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
+      { weekday: 1, name: "Pierna A", items: [["sentadilla_barra", 3, 6, 8, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_sentado", 4, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
+      { weekday: 3, name: "Torso B", items: [["press_inclinado_mancuernas", 3, 8, 10, 'rep'], ["contractor_pecho", 3, 10, 15, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["jalon_estrecho", 2, 8, 12, 'rep'], ["pajaros_maquina", 2, 12, 20, 'rep'], ["curl_predicador", 2, 10, 15, 'rep']] },
+      { weekday: 4, name: "Pierna B", items: [["peso_muerto_rumano", 3, 8, 10, 'rep'], ["prensa", 3, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_tumbado", 1, 10, 15, 'rep'], ["gemelos_sentado_maquina", 3, 12, 20, 'rep']] },
+    ],
+    controls: { pecho: [12, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [8, 2], glúteos: [9, 2], lateral: [2, 1], bíceps: [2, 1], tríceps: [2, 1] },
+    perSession: [15, 14, 15, 12],
+    minutes: [[55, 65], [40, 45], [45, 55], [40, 50]],
+  },
+  {
+    code: "A33", title: "Prioridad de espalda · 4 días",
+    context: "intermedio", goalText: "músculo; prioridad de espalda", material: "gimnasio completo",
+    editorialNotes: ["Combina tirones verticales y remos al inicio de las dos sesiones de torso."],
+    sessions: [
+      { weekday: 0, name: "Torso A", items: [["jalon_pecho", 3, 8, 12, 'rep'], ["remo_t", 3, 8, 10, 'rep'], ["press_banca_barra", 3, 6, 8, 'rep'], ["contractor_pecho", 1, 10, 15, 'rep'], ["elevacion_lateral_polea", 2, 12, 20, 'rep'], ["curl_predicador", 2, 10, 15, 'rep']] },
+      { weekday: 1, name: "Pierna A", items: [["sentadilla_barra", 3, 6, 8, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_sentado", 4, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep']] },
+      { weekday: 3, name: "Torso B", items: [["remo_maquina", 3, 8, 12, 'rep'], ["jalon_estrecho", 3, 8, 12, 'rep'], ["press_inclinado_maquina", 3, 8, 12, 'rep'], ["press_pecho_maquina", 1, 8, 12, 'rep'], ["pajaros_maquina", 2, 12, 20, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
+      { weekday: 4, name: "Pierna B", items: [["peso_muerto_rumano", 3, 8, 10, 'rep'], ["prensa", 3, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_tumbado", 1, 10, 15, 'rep'], ["gemelos_sentado_maquina", 3, 12, 20, 'rep']] },
+    ],
+    controls: { pecho: [8, 2], espalda: [12, 2], cuádriceps: [10, 2], isquios: [8, 2], glúteos: [9, 2], lateral: [2, 1], bíceps: [2, 1], tríceps: [2, 1] },
+    perSession: [14, 12, 14, 12],
+    minutes: [[50, 65], [35, 45], [45, 55], [40, 50]],
+  },
+  {
+    code: "A34", title: "Hombros y brazos · 4 días",
+    context: "intermedio", goalText: "músculo; prioridad de hombro lateral y brazos", material: "gimnasio completo",
+    editorialNotes: ["Reserva trabajo directo de deltoides lateral, bíceps y tríceps en ambos días de torso."],
+    sessions: [
+      { weekday: 0, name: "Torso A", items: [["elevacion_lateral_polea", 3, 12, 20, 'rep'], ["press_banca_barra", 3, 6, 8, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["curl_predicador", 3, 10, 15, 'rep'], ["extension_triceps_cuerda", 3, 10, 15, 'rep'], ["pajaros_maquina", 2, 12, 20, 'rep']] },
+      { weekday: 1, name: "Pierna A", items: [["sentadilla_hack", 3, 8, 12, 'rep'], ["extension_cuadriceps", 1, 10, 15, 'rep'], ["curl_femoral_sentado", 4, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
+      { weekday: 3, name: "Torso B", items: [["curl_inclinado", 3, 10, 15, 'rep'], ["extension_triceps_sobre_cabeza", 3, 10, 15, 'rep'], ["elevacion_lateral_maquina", 3, 12, 20, 'rep'], ["press_inclinado_maquina", 3, 8, 12, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["face_pull", 2, 12, 20, 'rep']] },
+      { weekday: 4, name: "Pierna B", items: [["peso_muerto_rumano", 3, 8, 10, 'rep'], ["prensa", 3, 8, 12, 'rep'], ["extension_cuadriceps", 1, 10, 15, 'rep'], ["curl_femoral_tumbado", 1, 10, 15, 'rep'], ["gemelos_sentado_maquina", 3, 12, 20, 'rep']] },
+    ],
+    controls: { pecho: [6, 2], espalda: [6, 2], cuádriceps: [8, 2], isquios: [8, 2], glúteos: [9, 2], lateral: [6, 2], bíceps: [6, 2], tríceps: [6, 2] },
+    perSession: [17, 13, 17, 11],
+    minutes: [[50, 65], [30, 40], [45, 55], [35, 45]],
+  },
+  {
+    code: "A35", title: "Más volumen · 4 días",
+    context: "intermedio que ya tolera mucho volumen, solo elección explícita", goalText: "músculo", material: "gimnasio completo",
+    editorialNotes: ["Dos sesiones largas de torso y dos de pierna para quien ya tolera una carga semanal alta."],
+    sessions: [
+      { weekday: 0, name: "Torso A", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["press_inclinado_multipower", 3, 8, 10, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["elevacion_lateral_polea", 3, 12, 20, 'rep'], ["curl_predicador", 3, 10, 15, 'rep'], ["extension_triceps_cuerda", 3, 10, 15, 'rep']] },
+      { weekday: 1, name: "Pierna A", items: [["sentadilla_barra", 3, 6, 8, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["extension_cuadriceps", 3, 10, 15, 'rep'], ["curl_femoral_tumbado", 2, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
+      { weekday: 3, name: "Torso B", items: [["remo_t", 3, 8, 10, 'rep'], ["press_inclinado_mancuernas", 3, 8, 10, 'rep'], ["jalon_estrecho", 3, 8, 12, 'rep'], ["contractor_pecho", 3, 10, 15, 'rep'], ["elevacion_lateral_maquina", 3, 12, 20, 'rep'], ["curl_inclinado", 3, 10, 15, 'rep'], ["extension_triceps_sobre_cabeza", 3, 10, 15, 'rep']] },
+      { weekday: 4, name: "Pierna B", items: [["peso_muerto_rumano", 3, 8, 10, 'rep'], ["sentadilla_hack", 3, 8, 12, 'rep'], ["extension_cuadriceps", 3, 10, 15, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["gemelos_sentado_maquina", 3, 12, 20, 'rep'], ["pajaros_maquina", 2, 12, 20, 'rep']] },
+    ],
+    controls: { pecho: [12, 2], espalda: [12, 2], cuádriceps: [12, 2], isquios: [10, 2], glúteos: [9, 2], lateral: [6, 2], bíceps: [6, 2], tríceps: [6, 2] },
+    perSession: [21, 16, 21, 16],
+    minutes: [[70, 85], [40, 50], [60, 75], [45, 60]],
+  },
+  {
+    code: "A36", title: "Más volumen · 5 días",
+    context: "intermedio que ya tolera mucho volumen, solo elección explícita", goalText: "músculo", material: "gimnasio completo",
+    editorialNotes: ["Reparte la carga de torso entre tres días sin alargar tanto cada sesión."],
+    sessions: [
+      { weekday: 0, name: "Empuje", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["press_inclinado_maquina", 3, 8, 12, 'rep'], ["press_hombro_maquina", 2, 8, 12, 'rep'], ["elevacion_lateral_polea", 3, 12, 20, 'rep'], ["extension_triceps_cuerda", 3, 10, 15, 'rep']] },
+      { weekday: 1, name: "Tirón", items: [["jalon_pecho", 3, 8, 12, 'rep'], ["remo_t", 3, 8, 10, 'rep'], ["pajaros_maquina", 3, 12, 20, 'rep'], ["curl_predicador", 3, 10, 15, 'rep'], ["curl_martillo", 2, 10, 15, 'rep']] },
+      { weekday: 2, name: "Pierna A", items: [["sentadilla_barra", 3, 6, 8, 'rep'], ["extension_cuadriceps", 3, 10, 15, 'rep'], ["curl_femoral_sentado", 4, 10, 15, 'rep'], ["curl_femoral_tumbado", 1, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep']] },
+      { weekday: 4, name: "Torso", items: [["press_inclinado_mancuernas", 3, 8, 10, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["contractor_pecho", 3, 10, 15, 'rep'], ["jalon_estrecho", 3, 8, 12, 'rep'], ["elevacion_lateral_maquina", 3, 12, 20, 'rep'], ["extension_triceps_sobre_cabeza", 3, 10, 15, 'rep'], ["curl_polea", 2, 10, 15, 'rep']] },
+      { weekday: 5, name: "Pierna B", items: [["peso_muerto_rumano", 3, 8, 10, 'rep'], ["sentadilla_hack", 3, 8, 12, 'rep'], ["extension_cuadriceps", 3, 10, 15, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["gemelos_sentado_maquina", 3, 12, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
+    ],
+    controls: { pecho: [12, 2], espalda: [12, 2], cuádriceps: [12, 2], isquios: [10, 2], glúteos: [9, 2], lateral: [6, 2], bíceps: [7, 2], tríceps: [6, 2] },
+    perSession: [14, 14, 14, 20, 16],
+    minutes: [[50, 60], [45, 55], [40, 45], [55, 65], [45, 55]],
+  },
+  {
+    code: "A37", title: "Máquinas y poleas · 2 días",
+    context: "inicio/retorno/intermedio", goalText: "músculo", material: "máquinas y poleas",
+    editorialNotes: ["Dos sesiones completas sin necesitar barra, rack ni mancuernas."],
+    sessions: [
+      { weekday: 0, name: "Cuerpo completo A", items: [["prensa", 3, 8, 12, 'rep'], ["press_pecho_maquina", 3, 8, 12, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["elevacion_lateral_maquina", 2, 12, 20, 'rep'], ["gemelos_maquina_pie", 2, 12, 20, 'rep']] },
+      { weekday: 3, name: "Cuerpo completo B", items: [["sentadilla_hack", 3, 8, 12, 'rep'], ["press_inclinado_maquina", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["curl_femoral_tumbado", 3, 10, 15, 'rep'], ["hip_thrust_maquina", 2, 8, 12, 'rep'], ["extension_triceps_polea", 2, 10, 15, 'rep']] },
+    ],
+    controls: { pecho: [6, 2], espalda: [6, 2], cuádriceps: [6, 2], isquios: [6, 2], glúteos: [8, 2], lateral: [2, 1], bíceps: [0, 0], tríceps: [2, 1] },
+    perSession: [16, 16],
+    minutes: [[45, 55], [50, 60]],
+  },
+  {
+    code: "A38", title: "Máquinas y poleas · 4 días",
+    context: "inicio/retorno/intermedio", goalText: "músculo", material: "máquinas y poleas",
+    editorialNotes: ["Torso y pierna con ejercicios guiados y ajustes fáciles de repetir."],
+    sessions: [
+      { weekday: 0, name: "Torso A", items: [["press_pecho_maquina", 3, 8, 12, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["jalon_pecho", 2, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["elevacion_lateral_polea", 2, 12, 20, 'rep'], ["curl_polea", 2, 10, 15, 'rep']] },
+      { weekday: 1, name: "Pierna A", items: [["sentadilla_hack", 3, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_sentado", 4, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 12, 20, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
+      { weekday: 3, name: "Torso B", items: [["press_inclinado_maquina", 3, 8, 12, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["jalon_estrecho", 2, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["pajaros_maquina", 2, 12, 20, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
+      { weekday: 4, name: "Pierna B", items: [["prensa", 3, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["curl_femoral_tumbado", 4, 10, 15, 'rep'], ["hip_thrust_maquina", 2, 8, 12, 'rep'], ["gemelos_sentado_maquina", 3, 12, 20, 'rep']] },
+    ],
+    controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [8, 2], glúteos: [8, 2], lateral: [2, 1], bíceps: [2, 1], tríceps: [2, 1] },
+    perSession: [14, 14, 14, 14],
+    minutes: [[45, 55], [35, 40], [40, 50], [40, 45]],
   },
 ]

@@ -114,11 +114,11 @@ describe('5 · Fuerza con poco tiempo', () => {
       }
     }
   })
-  it('si para cubrirlo hace falta quitar series o pasarse un poco, se avisa', () => {
+  it('si para cubrirlo hace falta quitar series se avisa, y cabe en el tiempo', () => {
     const r = generateRoutine(prof({ level: 'intermediate', experience: 'intermediate', days: [0, 2, 4], minutesPerSession: 30 }))
     if (r.status !== 'ok') throw new Error(r.status)
-    expect(r.notices.join(' ')).toMatch(/Para no dejar fuera .*espalda/)
-    expect(Math.max(...r.draft.days.map((d) => dayDuration(d).minutes))).toBeLessThan(40)
+    expect(r.notices.join(' ')).toMatch(/Hay menos series para que quepa todo/)
+    expect(Math.max(...r.draft.days.map((d) => dayDuration(d).minutes))).toBeLessThanOrEqual(30)
   })
 })
 

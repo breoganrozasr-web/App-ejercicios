@@ -1,152 +1,119 @@
 /**
- * Contenido de «Aprender» y biblioteca de fuentes (especificación de mejoras del 14/11/2026, apartados 2, 7.1 y 8).
- * Los artículos usan el texto original de la especificación. Las fichas de fuentes indican el ALCANCE REAL de la consulta
- * declarado en la especificación (resumen, fragmentos o texto completo): no se afirma haber leído textos completos
- * cuando no fue así. Todo esto viaja con la app y está disponible sin conexión; los enlaces externos requieren internet.
+ * «Aprender»: textos cortos (máximo cinco frases) y biblioteca de fuentes. Viajan con la app y se leen sin conexión; los
+ * enlaces externos necesitan internet. Cada fuente dice qué parte se leyó de verdad: lo que solo se conoce por su resumen se
+ * dice. El detalle (población, cifras y límites) está en docs/EVIDENCIA.md.
  */
 
 export interface Article {
   id: string
   title: string
   body: string
+  /** Texto para menores de 18 cuando el de adultos no les sirve. */
+  youth?: string
   sources: string[]
-  /** Nivel de certeza declarado (1.4): qué tipo de evidencia lo respalda y qué no permite afirmar. */
+  /** Cuánta seguridad hay y de qué depende, en una o dos frases. */
   certainty?: string
 }
 
 export const ARTICLES: Article[] = [
   {
-    id: 'fuerza-musculo',
-    title: 'Fuerza y músculo',
-    body: 'Ganar fuerza y ganar músculo se relacionan, pero no son lo mismo. Para mejorar una marca importa practicar ese movimiento y manejar cargas progresivamente exigentes. Para ganar músculo sirven distintas cargas y rangos de repeticiones. Forja cambia el énfasis según tu objetivo, sin presentar un único rango como obligatorio.',
-    sources: ['E1', 'E2', 'E8'],
+    id: 'primera-carga', title: 'Con qué peso empezar', sources: ['FORJA'],
+    body: 'Empieza ligero. Elige un peso con el que llegues a la parte baja del rango y te sobren dos o tres repeticiones. Si no llegas, baja. Si te sobra mucho, sube un poco en la siguiente serie. No hace falta que pruebes tu máximo.',
   },
   {
-    id: 'volumen-frecuencia',
-    title: 'Volumen y frecuencia',
-    body: 'Volumen es cuánto trabajo haces; frecuencia, en cuántos días lo repartes. Entrenar más días no garantiza crecer más si haces el mismo trabajo total. Repartirlo puede hacer las sesiones más manejables. Empieza con una cantidad sostenible: más series pueden ayudar, pero también añaden tiempo y fatiga.',
-    sources: ['E3', 'E7'],
+    id: 'rir', title: 'Qué es el RIR', sources: ['E5', 'E4', 'E1'],
+    body: 'Son las repeticiones que aún podrías hacer cuando paras. RIR 2: crees que te quedaban dos. Es una estimación y al principio falla bastante, así que puedes dejarlo vacío. Parar a una o dos del límite hace crecer lo mismo que agotarse y te deja más fresco para la siguiente serie.',
+    certainty: 'Media. El ensayo más claro tuvo 18 personas entrenadas y solo midió el cuádriceps.',
   },
   {
-    id: 'rir',
-    title: 'RIR',
-    body: 'RIR significa repeticiones que crees que aún podrías hacer con una técnica parecida. RIR 2 significa que estimas unas dos más. Es una orientación, especialmente imprecisa mientras aprendes. Puedes dejarlo vacío. No necesitas llegar al fallo para que una serie sea útil.',
-    sources: ['E4', 'E5'],
+    id: 'descanso', title: 'Cuánto descansar', sources: ['E6', 'E1'],
+    body: 'Más de un minuto suele ir algo mejor que menos. En los básicos pesados, dos o tres minutos ayudan a repetir igual de bien. El reloj orienta, no obliga: si te falta el aire o te caen mucho las repeticiones, espera más.',
+    certainty: 'Media-baja: pocos estudios y casi todos con gente que empezaba.',
   },
   {
-    id: 'descanso',
-    title: 'Descanso',
-    body: 'El cronómetro orienta; no te obliga a empezar. Descansa lo suficiente para repetir con control. Si todavía te falta el aire o cae mucho tu rendimiento, puedes añadir tiempo. Forja usa descansos iniciales distintos según el ejercicio.',
-    sources: ['E6'],
+    id: 'dos-o-tres-series', title: '¿Dos o tres series?', sources: ['E1', 'E3'],
+    body: 'Cuenta las series que recibe cada músculo en la semana, no las de un ejercicio. Con unas 4 ya se nota; de 6 a 12 es un buen sitio para la mayoría, y por encima cada serie extra da menos. Tres de banca, tres de inclinado y dos de aperturas son ocho de pecho. Dos o tres por ejercicio valen: elige tres en lo que más te importa y dos en lo demás.',
+    certainty: 'Media en que más series ayudan; baja en la cifra exacta. De 6 a 12 es el punto de partida de esta app.',
   },
   {
-    id: 'progreso',
-    title: 'Progreso',
-    body: 'Progresar puede ser hacer más repeticiones con la misma carga, mover más peso con control o necesitar menos ayuda. Una sesión peor no borra el progreso. Compara el mismo ejercicio y material; los kilos de máquinas distintas no son equivalentes.',
-    sources: ['E8', 'E10'],
+    id: 'rangos-repeticiones', title: '¿Cuántas repeticiones?', sources: ['E1', 'E15', 'E2'],
+    body: 'No hay una frontera entre fuerza y músculo. De 4 a 6 con mucho peso practicas levantar pesado, y es lo que más sube tu fuerza. De 8 a 15 acumulas trabajo con menos desgaste. Para ganar músculo sirve casi cualquier rango si la serie acaba cerca del límite.',
+    certainty: 'Alta para la fuerza; media para el músculo.',
   },
   {
-    id: 'recorrido-variantes',
-    title: 'Recorrido y variantes',
-    body: 'Busca un recorrido que puedas controlar y que sea adecuado para el ejercicio. Más profundidad no es una obligación a cualquier precio. Las variantes pueden estimular regiones distintas o facilitar la técnica; ninguna gana siempre. Mantener algunas estables ayuda a saber si progresas.',
-    sources: ['E9', 'E11', 'E12', 'E13'],
+    id: 'que-cuenta-mejora', title: 'Qué cuenta como mejora', sources: ['E1', 'E10'],
+    body: 'Más repeticiones con el mismo peso, más peso con las mismas repeticiones o lo mismo con más margen. Compara siempre el mismo ejercicio, en la misma máquina y con un rango parecido. Un día malo no significa nada. Si en tres sesiones seguidas no mejoras, mira primero el descanso, el sueño y si el peso es demasiado; después, cambia una sola cosa.',
+    certainty: 'Ir subiendo poco a poco está bien respaldado. La regla exacta que usa esta app para proponerte más peso, no: es práctica.',
   },
   {
-    id: 'descendentes',
-    title: 'Series descendentes',
-    body: 'Haces un tramo, bajas el peso y continúas el mismo ejercicio. Puede ahorrar tiempo, pero no garantiza más crecimiento. Cada bajada tiene su propio peso y repeticiones. Puedes terminar el bloque cuando lo necesites. En los estudios disponibles, las series descendentes produjeron una hipertrofia parecida a la de las series convencionales y pueden ahorrar tiempo; no se ha demostrado una superioridad universal y la evidencia inicial era pequeña. Forja usa una variante conservadora (un tramo inicial de 8–12 repeticiones y una bajada de alrededor del 20 %, sin llegar al fallo por defecto): no reproduce exactamente los protocolos estudiados, que a menudo llegan al fallo.',
-    sources: ['R1', 'R3'],
+    id: 'como-crece', title: 'Cómo crece un músculo', sources: ['E1', 'F11', 'F12'],
+    body: 'Cuando una serie te cuesta de verdad, las fibras del músculo aguantan mucha tensión. El cuerpo responde fabricando más proteína dentro de ellas. Si lo repites durante semanas y descansas, las fibras engordan y el músculo crece. Las agujetas, el sudor o la hinchazón no lo miden. Al principio también ganas fuerza porque aprendes el gesto.',
+    certainty: 'Alta en que entrenar con peso hace crecer; media en los detalles de por qué.',
   },
   {
-    id: 'rest-pause',
-    title: 'Rest-pause',
-    body: 'Mantienes el peso y haces una pausa breve antes de continuar con unas pocas repeticiones. Registra cada tramo por separado. No necesitas usar esta técnica para seguir progresando. Algunos ensayos y subgrupos muestran resultados favorables, pero eso no justifica presentarla como superior para todo el mundo. En Forja: tramo inicial de 10–15 repeticiones, pausa de unos 20 s ampliable y una miniserie de 3–5; el objetivo es comprimir trabajo, no demostrar más tolerancia al sufrimiento.',
-    sources: ['R4', 'R5', 'R3'],
+    id: 'comer-dormir', title: 'Comer y dormir', sources: ['E20', 'E18', 'E19'],
+    body: 'Si eres adulto, duerme siete horas o más. De proteína, alrededor de 1,6 gramos por kilo y día es la referencia de los estudios: ni un mínimo ni un máximo. Comer mucho de más para subir rápido aumenta sobre todo la grasa. Los suplementos no son necesarios. Si tienes una enfermedad o dudas, pregunta a un profesional.',
+    youth: 'Con tu edad se recomienda dormir de ocho a diez horas. Para entrenar no hace falta comer nada especial: si tienes dudas, háblalo en casa o con tu médico.',
+    certainty: 'Alta en el sueño como consejo general; media en la proteína; baja en cuánto comer de más.',
   },
   {
-    id: 'superseries',
-    title: 'Superseries',
-    body: 'Alternas dos ejercicios y descansas después de completar ambos. Puede acortar la sesión. Si falta equipo o necesitas más descanso, puedes separarlos sin perder el registro. Pueden ahorrar tiempo con adaptaciones parecidas, aunque se perciben más exigentes. Emparejar músculos diferentes (por ejemplo, bíceps y tríceps) suele preservar mejor el trabajo que encadenar dos ejercicios del mismo músculo; esas parejas solo se hacen si las eliges tú.',
-    sources: ['R2'],
+    id: 'elegir-reparto', title: 'Elegir el reparto', sources: ['E3', 'E7', 'E1'],
+    body: 'Cuerpo completo, torso y pierna, PPL o por grupos son maneras de repartir el trabajo. Con las mismas series, ninguna gana claramente. Elige la que puedas cumplir y mira cuántos días trabaja cada músculo: dos por semana es un buen punto de partida.',
+    certainty: 'Media para el músculo. En fuerza, practicar el gesto más días sí ayuda.',
   },
   {
-    id: 'fases',
-    title: 'Fases del programa',
-    body: 'Forja adapta sus propuestas a tu práctica. La fase indica cómo organizamos tu programa; no certifica tu nivel físico. La constancia, tu rendimiento y cómo manejas los ejercicios importan más que una fecha. Aprendizaje: las primeras sesiones válidas con menos series y más margen. Consolidación: mantener tus ejercicios de referencia y progresar con calma. Cuando reúnes constancia suficiente (días válidos, semanas y sesiones completas en tus referencias), Forja te propone revisar el programa; puedes seguir como estás o dejarlo para más adelante. Son reglas de producto: ningún estudio valida que un número de sesiones o semanas convierta a alguien en intermedio, y aceptar Progresión no cambia tu experiencia declarada ni activa técnicas.',
-    sources: ['FORJA', 'R3'],
+    id: 'fuerza-y-musculo-misma-rutina', title: 'Fuerza y músculo a la vez', sources: ['E1', 'E2', 'F10'],
+    body: 'Se pueden ganar las dos cosas con la misma rutina. Haz primero uno o dos básicos con peso alto y pocas repeticiones, y después el resto con más repeticiones. Los básicos ya cuentan como trabajo para sus músculos: no hace falta otra rutina encima ni probar máximos.',
+    certainty: 'Alta en que el peso alto da más fuerza; ningún estudio ha probado estas plantillas como conjunto.',
   },
   {
-    id: 'primera-carga',
-    title: 'Primera carga',
-    body: 'Empieza ligero y haz una aproximación. Elige una carga con la que puedas completar la parte baja del rango dejando margen y manteniendo el control. Si no llegas, reduce. Si resulta muy fácil, ajusta poco a poco. No necesitas probar tu máximo para empezar.',
-    sources: ['FORJA'],
-  },
-
-  // ───── Textos del encargo del 15/11/2026 (apartado 5), con fuentes F y nivel de certeza ─────
-  {
-    id: 'dos-o-tres-series',
-    title: '¿Dos o tres series?',
-    body: 'Dos series pueden ser suficientes para progresar. Tres pueden aportar más trabajo y también requieren más tiempo y recuperación. Importa el conjunto: dos series de un ejercicio de pecho en tres días suman seis; tres series en un solo día suman tres. Si hay otros ejercicios de pecho, también cuentan. Durante una adaptación puedes ver menos series que en tu plan base. Forja te explica qué caso tienes, no elige dos para todo.',
-    sources: ['F01', 'F02', 'F08'],
-    certainty: 'Revisiones y metaanálisis: más volumen se asocia a más adaptación con rendimientos decrecientes. No fijan un número óptimo por ejercicio ni un mínimo obligatorio.',
+    id: 'recorrido-variantes', title: 'Qué ejercicios elegir', sources: ['E1', 'E8', 'E9'],
+    body: 'Máquinas y pesas libres dan resultados parecidos. Elige los que puedas hacer sin molestias y en los que puedas ir subiendo. Mantén los mismos unas semanas para ver si progresas. Cambia uno si te falta el aparato, te molesta o te aburre.',
+    certainty: 'Media. Para la fuerza, lo que más mejora es el ejercicio que practicas.',
   },
   {
-    id: 'rangos-repeticiones',
-    title: '¿Seis a ocho, ocho a diez u ocho a doce?',
-    body: 'No existe una frontera en la que deje de crecer el músculo y empiece la fuerza. Los efectos se solapan. Las cargas altas ayudan a practicar levantar mucho peso; rangos moderados facilitan acumular trabajo. Por eso una rutina mixta puede empezar con banca a 4–6 y seguir con accesorios a 8–12 o 10–15. La carga debe ajustarse a tu control y al margen previsto.',
-    sources: ['F04', 'F05'],
-    certainty: 'Metaanálisis en red y metarregresión: rangos que se solapan; el RIR de los estudios se estimó a partir de descripciones. Los rangos de Forja son valores iniciales prácticos.',
+    id: 'recorrido-velocidad', title: 'Recorrido y velocidad', sources: ['E16', 'F15', 'F16', 'F21'],
+    body: 'Usa todo el recorrido que controles sin dolor. Trabajar con el músculo estirado y con peso ayuda a menudo, pero no siempre. Bajar muy lento no ha dado más músculo. Si el peso te obliga a acortar, es demasiado.',
+    certainty: 'Baja-media: estudios pequeños y de pocas semanas.',
   },
   {
-    id: 'fuerza-y-musculo-misma-rutina',
-    title: 'Fuerza y músculo en la misma rutina',
-    body: 'Sentadilla, press banca y peso muerto son los tres levantamientos del powerlifting. Para una rutina mixta podemos practicar uno o dos primero y completar después otros grupos y funciones. Esos básicos ya forman parte del entrenamiento: no añadimos una rutina completa encima sin contar su trabajo. Un remo o jalón complementa la espalda. No necesitas competir ni probar máximos para ganar fuerza.',
-    sources: ['F04', 'F10'],
-    certainty: 'Síntesis amplia y revisión de alcance del powerlifting (con lagunas reconocidas). No validan las plantillas de Forja como conjunto.',
+    id: 'pierna-anterior-posterior', title: 'La pierna, por delante y por detrás', sources: ['F13', 'F14', 'F17', 'F19'],
+    body: 'Sentadilla y prensa trabajan sobre todo cuádriceps y glúteos. El peso muerto rumano, isquios y glúteos. El curl femoral dobla la rodilla, justo lo que el rumano no hace. Con uno de cada, la pierna queda cubierta; los gemelos van aparte.',
+    certainty: 'Media-baja: ensayos pequeños y con gente que empezaba.',
   },
   {
-    id: 'como-crece',
-    title: 'Cómo crece un músculo',
-    body: 'La tensión durante el entrenamiento activa procesos de adaptación; con repetición y recuperación puede aumentar el tejido muscular. No hace falta perseguir agujetas o una gran congestión para comprobarlo. El proceso incluye síntesis y degradación de proteínas y no se mide con un temporizador de 48 horas. La evolución se valora con semanas de práctica, rendimiento y medidas interpretadas con cautela.',
-    sources: ['F11', 'F12'],
-    certainty: 'Revisiones mecanísticas: explican procesos, no establecen una rutina óptima ni una frecuencia exacta.',
+    id: 'superseries', title: 'Superseries', sources: ['R2', 'F20'],
+    body: 'Haces dos ejercicios seguidos y descansas después de los dos. Ahorra tiempo con resultados parecidos, aunque se hace más duro. Mejor con músculos distintos, como bíceps y tríceps. Si falta un aparato o te ahogas, sepáralos: no pierdes lo apuntado.',
   },
   {
-    id: 'elegir-reparto',
-    title: 'Elegir el reparto',
-    body: 'Cuerpo completo, torso/pierna y PPL organizan los ejercicios. Su nombre no garantiza mejores resultados. Elige un reparto que puedas cumplir y comprueba el trabajo real que recibe cada grupo. PPL tres días suele dar una sesión directa por grupo; repetirlo seis días suele dar dos. Se puede repartir una dosis parecida en más o menos sesiones.',
-    sources: ['F02', 'F03'],
-    certainty: 'Metaanálisis con volumen equiparado: sin diferencias relevantes entre repartos. No demuestra que cualquier reparto mal organizado sea equivalente.',
+    id: 'descendentes', title: 'Series descendentes', sources: ['R1', 'R3'],
+    body: 'Acabas la serie, bajas el peso y sigues sin descansar. Ahorra tiempo, pero no da más músculo que las series normales. La app propone una sola bajada, de alrededor del 20 %, y sin llegar al límite.',
   },
   {
-    id: 'pierna-anterior-posterior',
-    title: 'Pierna anterior y posterior',
-    body: 'El día anterior da prioridad a cuádriceps y movimientos de rodilla; el posterior, a bisagras, glúteos y flexión de rodilla. Es un énfasis, no una división perfecta. Sentadillas y zancadas también implican glúteos. La extensión de rodilla complementa a sentadilla o prensa; curl y bisagra cubren funciones distintas de isquios. No necesitamos acumular cinco ejercicios casi iguales para cubrir la pierna.',
-    sources: ['F13', 'F14', 'F17'],
-    certainty: 'Ensayos pequeños con diferencias regionales; no se extrapolan porcentajes a cada persona.',
+    id: 'rest-pause', title: 'Rest-pause', sources: ['R4', 'R5', 'R3'],
+    body: 'Acabas la serie, respiras unos 20 segundos y haces unas pocas más con el mismo peso. Sirve para hacer el trabajo en menos tiempo. No es mejor para todo el mundo ni hace falta para progresar.',
   },
   {
-    id: 'recorrido-velocidad',
-    title: 'Recorrido, estiramiento y velocidad',
-    body: 'Usa un recorrido que puedas controlar y que encaje con el ejercicio. El trabajo en posiciones alargadas puede ser útil, pero las ventajas dependen del músculo y la comparación. Una parcial intencionada no es lo mismo que acortar sin querer porque la carga te supera. Tampoco bajar cada repetición exageradamente lento garantiza más crecimiento.',
-    sources: ['F15', 'F16', 'F21'],
-    certainty: 'Revisiones y ensayos con diferencias medias pequeñas; no justifican parciales ni tempos lentos como mejora automática.',
+    id: 'tecnicas-nivel', title: 'Más técnicas no es más nivel', sources: ['R3', 'F20'],
+    body: 'Superseries, descendentes y rest-pause son herramientas para organizar el tiempo. Puedes no usarlas nunca y seguir progresando, también con mucha experiencia.',
   },
   {
-    id: 'que-cuenta-mejora',
-    title: 'Qué cuenta como mejora',
-    body: 'Mejorar puede ser completar más repeticiones con la misma carga y margen, mover un incremento real manteniendo control o cumplir el plan con regularidad. Un día peor no demuestra estancamiento. Compara el mismo ejercicio, material, método y rango de trabajo. Forja propone; no decide que te has recuperado ni certifica tu técnica. Las reglas de subida de carga y de fase son decisiones de la app, no tests clínicos.',
-    sources: ['FORJA'],
-    certainty: 'Reglas de producto de Forja (doble progresión, fases), no validadas clínicamente.',
-  },
-  {
-    id: 'tecnicas-nivel',
-    title: 'Más técnicas no significa más nivel',
-    body: 'Superseries, descendentes y rest-pause son herramientas opcionales. Pueden ayudar a organizar el tiempo; no son necesarias para crecer. Tu progreso no depende de desbloquearlas. Mantener series normales es una elección válida incluso con experiencia.',
-    sources: ['F20', 'R1', 'R2', 'R3'],
-    certainty: 'Revisiones con efectos agudos y crónicos limitados: posible ahorro de tiempo, sin ventaja global demostrada.',
+    id: 'fases', title: 'Cómo avanza tu programa', sources: ['FORJA'],
+    body: 'Al principio haces la mitad de las series y con margen, para aprender. Después mantienes tus ejercicios y subes con calma. Cuando llevas varias semanas siendo constante, la app te propone revisar la rutina; puedes seguir como estás. Son reglas de la app: ningún estudio dice en qué semana se deja de ser principiante.',
   },
 ]
+
+/** Orden de la lista, por lo que se busca. */
+export const ARTICLE_GROUPS: { title: string; ids: string[] }[] = [
+  { title: 'Entrenar', ids: ['primera-carga', 'dos-o-tres-series', 'rangos-repeticiones', 'rir', 'descanso', 'que-cuenta-mejora'] },
+  { title: 'Elegir rutina y ejercicios', ids: ['elegir-reparto', 'fuerza-y-musculo-misma-rutina', 'recorrido-variantes', 'recorrido-velocidad', 'pierna-anterior-posterior'] },
+  { title: 'Crecer', ids: ['como-crece', 'comer-dormir'] },
+  { title: 'Ahorrar tiempo', ids: ['superseries', 'descendentes', 'rest-pause', 'tecnicas-nivel'] },
+  { title: 'La app', ids: ['fases'] },
+]
+
+/** Textos que se juntaron con otro: los enlaces antiguos siguen funcionando. */
+export const ARTICLE_ALIAS: Record<string, string> = { 'fuerza-musculo': 'fuerza-y-musculo-misma-rutina', 'volumen-frecuencia': 'elegir-reparto', progreso: 'que-cuenta-mejora' }
 
 export interface SourceEntry {
   code: string
@@ -161,18 +128,14 @@ export interface SourceEntry {
   sameAs?: string
 }
 
-/** Fecha de consulta declarada en la especificación. */
-export const SOURCES_CHECKED = '14/11/2026'
-/** Fecha de consulta declarada por la investigación del encargo del 15/11/2026 (F01–F21). */
-export const SOURCES_CHECKED_F = '15/11/2026'
 
 export const SOURCES: SourceEntry[] = [
   {
     code: 'E1', kind: 'cientifica',
     title: 'ACSM 2026. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults.',
     urls: ['https://pubmed.ncbi.nlm.nih.gov/41843416/', 'https://doi.org/10.1249/MSS.0000000000003897'],
-    scope: 'Posicionamiento. Consulta: resumen, página oficial y fragmentos indexados; acceso directo al texto de PMC interrumpido por verificación.',
-    synthesis: 'El entrenamiento progresivo admite muchas configuraciones eficaces. Las cargas altas favorecen la fuerza máxima; mayores volúmenes pueden favorecer la hipertrofia. Individualizar y sostener la práctica importa.',
+    scope: 'Revisión de 137 revisiones, más de 30 000 adultos sanos. Texto completo, leído el 15/12/2026.',
+    synthesis: 'Funcionan muchas maneras de entrenar si se va subiendo. El peso alto da más fuerza; más series semanales, más músculo, con un freno hacia 18–20. No hace falta llegar al fallo, y máquinas y pesas libres dan resultados parecidos.',
     decision: 'Distinguir objetivos y permitir empezar con dosis moderadas; no exigir 10 series como mínimo para que «cuente».',
   },
   {
@@ -187,8 +150,8 @@ export const SOURCES: SourceEntry[] = [
     code: 'E3', kind: 'cientifica',
     title: 'Pelland et al., publicación online 2025, volumen impreso 2026. The Resistance Training Dose Response.',
     urls: ['https://pubmed.ncbi.nlm.nih.gov/41343037/', 'https://doi.org/10.1007/s40279-025-02344-w'],
-    scope: 'Metaanálisis/metarregresión. Consulta: resumen; texto completo restringido.',
-    synthesis: 'Volumen y frecuencia muestran relaciones distintas según el resultado, con rendimientos decrecientes. El recuento fraccionado de trabajo indirecto ajustó mejor los modelos.',
+    scope: '67 estudios, 2058 personas, la mayoría hombres jóvenes. Texto completo, leído el 15/12/2026.',
+    synthesis: 'Más series dan más músculo, cada vez menos: con unas 4 ya hay efecto medible. Contar media serie cuando el músculo ayuda es lo que mejor ajusta. Repartir en más días cambia poco el músculo y algo más la fuerza.',
     decision: 'Separar dosis y frecuencia; mostrar el 0,5 indirecto como convención aproximada, no equivalencia biológica exacta ni permiso para contar cualquier estabilizador.',
   },
   {
@@ -201,18 +164,18 @@ export const SOURCES: SourceEntry[] = [
   },
   {
     code: 'E5', kind: 'cientifica',
-    title: 'Refalo et al., 2024.',
-    urls: ['https://pubmed.ncbi.nlm.nih.gov/38393985/'],
-    scope: 'Ensayo. Consulta: resumen y resumen divulgativo del artículo.',
-    synthesis: 'En un ensayo de ocho semanas, 1–2 RIR produjo crecimiento de cuádriceps parecido al fallo con menor fatiga aguda. No representa todos los músculos ni poblaciones.',
+    title: 'Refalo et al., 2024. Fallo o repeticiones en reserva.',
+    urls: ['https://pubmed.ncbi.nlm.nih.gov/38393985/', 'https://doi.org/10.1080/02640414.2024.2321021'],
+    scope: 'Ensayo: 18 personas entrenadas, 8 semanas, una pierna con cada método. Texto completo, leído el 15/12/2026.',
+    synthesis: 'El cuádriceps creció igual parando a una o dos del límite (+7,0 %) que llegando al fallo (+7,0 %), y con menos caída de repeticiones entre series. Solo se midió ese músculo.',
     decision: 'Ninguna plantilla exige fallo sistemático.',
   },
   {
     code: 'E6', kind: 'cientifica',
     title: 'Singer et al., 2024. Give it a rest.',
     urls: ['https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1429789/full'],
-    scope: 'Revisión/metaanálisis. Consulta: texto completo.',
-    synthesis: 'Posible pequeña ventaja de descansos más largos frente a muy cortos; no establece un número universal.',
+    scope: '9 estudios. Texto completo, leído el 15/12/2026.',
+    synthesis: 'Descansar más de un minuto parece algo mejor que menos; por encima de 90 segundos no se vio más músculo. Casi nadie tenía experiencia y no se midió el torso.',
     decision: 'Descansos editables, suficientemente largos para repetir trabajo de calidad.',
   },
   {
@@ -272,6 +235,54 @@ export const SOURCES: SourceEntry[] = [
     urls: ['https://publications.aap.org/pediatrics/article/145/6/e20201011/76942/'],
     scope: 'Informe clínico. Consulta: recomendaciones recuperadas.',
     decision: 'Preservar el itinerario separado y supervisado para 14–17 años; las tablas adultas no se aplican a menores.',
+  },
+  {
+    code: 'E15', kind: 'cientifica',
+    title: 'Schoenfeld et al., 2021. Cargas para fuerza, músculo y resistencia.',
+    urls: ['https://doi.org/10.3390/sports9020032'],
+    scope: 'Revisión narrativa. Texto completo, leído el 15/12/2026.',
+    synthesis: 'Para ganar músculo sirven cargas desde alrededor del 30 % del máximo si la serie acaba cerca del límite. Para la fuerza máxima, mejor pesadas.',
+    decision: 'Rangos cómodos y editables, sin una frontera entre fuerza y músculo.',
+  },
+  {
+    code: 'E16', kind: 'cientifica',
+    title: 'Pedrosa, Pereira y Kassiano, 2026. Longitud del músculo, recorrido y elección de ejercicios.',
+    urls: ['https://doi.org/10.1055/a-2733-7605'],
+    scope: 'Revisión narrativa. Texto completo, leído el 15/12/2026.',
+    synthesis: 'Trabajar con el músculo largo y con peso a menudo ayuda, sobre todo cerca de donde se estira, pero no siempre. Pecho, dorsal y trapecio no se han estudiado así.',
+    decision: 'Combinar variantes (curl sentado y tumbado, gemelo de pie y sentado, tríceps arriba y abajo) sin prometer aislar una zona.',
+  },
+  {
+    code: 'E17', kind: 'cientifica',
+    title: 'Remmert et al., 2025. Series por sesión.',
+    urls: ['https://pubmed.ncbi.nlm.nih.gov/43155272/'],
+    scope: 'Metarregresión. Solo se leyó la versión previa a la revisión por pares.',
+    synthesis: 'Las mejoras dejan de ser claras hacia 11 series por músculo en la misma sesión, con umbrales arbitrarios.',
+    decision: 'Ninguna regla de la app depende de él.',
+  },
+  {
+    code: 'E18', kind: 'cientifica',
+    title: 'Morton et al., 2018. Proteína y entrenamiento de fuerza.',
+    urls: ['https://doi.org/10.1136/bjsports-2017-097608'],
+    scope: '49 ensayos, 1863 adultos sanos. Texto leído casi entero el 15/12/2026. Un autor recibe fondos del sector lácteo.',
+    synthesis: 'Tomar más proteína suma un poco y el efecto se aplana hacia 1,6 gramos por kilo y día, con mucho margen (de 1,0 a 2,2).',
+    decision: 'Solo información general para adultos: sin cálculos ni dietas.',
+  },
+  {
+    code: 'E19', kind: 'cientifica',
+    title: 'Helms et al., 2023. Comer más para crecer.',
+    urls: ['https://doi.org/10.1186/s40798-023-00651-y'],
+    scope: 'Ensayo: 17 personas entrenadas, 8 semanas. Texto completo, leído el 15/12/2026.',
+    synthesis: 'Subir de peso más deprisa aumentó sobre todo la grasa, sin una diferencia clara de músculo. Muestra muy pequeña.',
+    decision: 'No se proponen calorías ni ritmos de subida.',
+  },
+  {
+    code: 'E20', kind: 'cientifica',
+    title: 'CDC. About Sleep.',
+    urls: ['https://www.cdc.gov/sleep/about/'],
+    scope: 'Página oficial, leída el 15/12/2026.',
+    synthesis: 'Siete horas o más para adultos; de 8 a 10 entre los 13 y los 17 años.',
+    decision: 'Consejo general, sin avisos ni puntuaciones.',
   },
   { code: 'T1', kind: 'tecnica', title: 'NASM · Chest Press Machine (y vídeo enlazado por esa página).', urls: ['https://www.nasm.org/resource-center/exercise-library/chest-press-machine', 'https://www.youtube.com/watch?v=lRo9zZ7EwpM'], scope: 'Página oficial consultada por quien redactó la especificación; texto de Forja original (no traducido).' },
   { code: 'T2', kind: 'tecnica', title: 'NASM · Dumbbell Romanian Deadlift (y vídeo).', urls: ['https://www.nasm.org/resource-center/exercise-library/dumbbell-romanian-deadlift', 'https://www.youtube.com/watch?v=V8Hdl1FiNt4'], scope: 'Página oficial; texto de Forja original.' },
@@ -343,7 +354,7 @@ export const SOURCES: SourceEntry[] = [
   { code: 'F16', kind: 'f2026', title: 'Wolf et al., 2025. Lengthened partials vs full range of motion.', urls: ['https://pubmed.ncbi.nlm.nih.gov/39959841/', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11829627/'], scope: 'Ensayo. Consulta declarada: resumen y fragmentos indexados.', synthesis: 'Adaptaciones similares en el contexto estudiado.', decision: 'No implantar parciales como mejora automática.' },
   { code: 'F17', kind: 'f2026', title: 'Plotkin et al., 2023. Hip thrust and back squat… gluteus hypertrophy.', urls: ['https://pmc.ncbi.nlm.nih.gov/articles/PMC10593473/'], scope: 'Ensayo en principiantes. Consulta declarada: resumen, resultados y discusión.', synthesis: 'Crecimiento glúteo parecido; la mayor señal EMG del hip thrust no predijo más crecimiento. Ninguno cubre por sí solo el trabajo específico de isquios.', decision: 'Hip thrust opcional; curl femoral aparte.' },
   { code: 'F18', kind: 'f2026', title: 'Krause Neto et al., 2025. Resistance training and gluteus maximus hypertrophy.', urls: ['https://pmc.ncbi.nlm.nih.gov/articles/PMC12018462/'], scope: 'Revisión. Consulta declarada: resumen y fragmentos.', synthesis: 'Varias extensiones de cadera pueden desarrollar el glúteo mayor.', decision: 'Sin ejercicio obligatorio ni dosis redundantes.' },
-  { code: 'F19', kind: 'f2026', title: 'Triceps surae hypertrophy: standing vs seated calf raise, 2023.', urls: ['https://pubmed.ncbi.nlm.nih.gov/38156065/'], scope: '14 adultos no entrenados, 12 semanas. Consulta declarada: resumen.', synthesis: 'Más crecimiento del gastrocnemio con rodilla extendida; sóleo parecido.', decision: 'Mantener elevación de talones de pie y sentado.' },
+  { code: 'F19', kind: 'f2026', title: 'Triceps surae hypertrophy: standing vs seated calf raise, 2023.', urls: ['https://pubmed.ncbi.nlm.nih.gov/38156065/'], scope: '14 adultos no entrenados, 12 semanas, resonancia. Texto completo, leído el 15/12/2026.', synthesis: 'De pie, el gemelo creció mucho más (+12 % la parte de fuera, frente a +2 % sentado); el sóleo, parecido.', decision: 'Mantener elevación de talones de pie y sentado.' },
   { code: 'F20', kind: 'f2026', title: 'Superset Versus Traditional Resistance Training Prescriptions, 2025.', urls: ['https://pubmed.ncbi.nlm.nih.gov/39903375/'], scope: '19 estudios, muchos de efectos agudos. Consulta declarada: resumen. No se ha comprobado si coincide con R2.', synthesis: 'Posible ahorro de tiempo con más esfuerzo percibido; evidencia longitudinal limitada.', decision: 'Superseries opcionales con los controles de la 1.3.' },
   { code: 'F21', kind: 'f2026', title: 'Enes et al., 2025. How Slow Should You Go? Repetition tempo.', urls: ['https://pubmed.ncbi.nlm.nih.gov/42709703/'], scope: '14 estudios. Consulta declarada: resumen.', synthesis: 'Diferencias globales pequeñas entre tempos.', decision: 'No imponer excéntricas lentas; el tiempo por repetición solo se usa para estimar la duración.' },
   // ───── Encargo 4 (15/11/2026): experiencia, vuelta tras pausa, anatomía y plataforma. Consulta declarada por la
@@ -359,5 +370,4 @@ export const SOURCES: SourceEntry[] = [
 
 export const SOURCE_BY_CODE: Record<string, SourceEntry> = Object.fromEntries(SOURCES.map((s) => [s.code, s]))
 
-export const SCOPE_NOTE =
-  'Estas conclusiones no permiten diagnosticar recuperación, garantizar ausencia de lesión, estimar crecimiento individual ni certificar que una rutina es «la mejor científicamente». Los valores de programación de Forja son valores iniciales revisables, no cifras óptimas universales demostradas.'
+export const SCOPE_NOTE = 'Son principios generales: no dicen cuánto vas a crecer tú ni certifican que una rutina sea la mejor.'

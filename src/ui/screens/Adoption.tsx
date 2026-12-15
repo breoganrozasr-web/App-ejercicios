@@ -1,15 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Info, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
-import { createRoutine, saveRoutineVersion, setMeta } from '../../data/repo'
+import { backToVersion, createRoutine, saveRoutineVersion, setCurrentRoutine, setMeta } from '../../data/repo'
 import { dayDuration, weeklyRegionVolume } from '../../domain/engine/analysis'
 import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
 import { ENGINE_VERSION } from '../../domain/engine/params'
-import { RECIPE_BY_ID, rankRecipes, type RecipeBuild } from '../../domain/engine/recipes'
+import { RECIPE_BY_ID, onMyDays, rankRecipes, type RecipeBuild } from '../../domain/engine/recipes'
 import type { Routine, RoutineVersion } from '../../domain/types'
-import { useConfirm, useToast } from '../components/overlay'
+import { useToast } from '../components/overlay'
 import { RoutineDaysView } from '../components/RoutineParts'
 import { go } from '../router'
 import { useProgram } from './Phase'
@@ -37,14 +37,20 @@ export function adoptionCandidate(routine: Routine, version: RoutineVersion): bo
   return olderVersion(version.engineVersion, ENGINE_VERSION)
 }
 
+/** Lo que ya se ha contestado: por versión de rutina (hasta la 1.7) o por rutina y propuesta, para no volver a preguntar tras editarla. */
 function useDismissed(): Record<string, number> {
   return useLiveQuery(async () => ((await db().meta.get('adoptionDismissed'))?.value as Record<string, number> | undefined) ?? {}, [], {} as Record<string, number>)
 }
+function offerKey(routine: Routine, version: RoutineVersion): string {
+  const t = version.plan?.template
+  return `${routine.id}:${t ? `${t.id}@${RECIPE_BY_ID[t.id]?.version}` : ENGINE_VERSION.split('.').slice(0, 2).join('.')}`
+}
+const pending = (routine: Routine, version: RoutineVersion, dismissed: Record<string, number>) => adoptionCandidate(routine, version) && !dismissed[version.id] && !dismissed[offerKey(routine, version)]
 
-/** Enlace discreto para Hoy (una sola línea, no se repite en cada pantalla). */
+/** Enlace discreto para Hoy (una sola línea). */
 export function useAdoptionPending(routine: Routine | undefined, version: RoutineVersion | undefined): boolean {
   const dismissed = useDismissed()
-  return !!routine && !!version && adoptionCandidate(routine, version) && !dismissed[version.id]
+  return !!routine && !!version && pending(routine, version, dismissed)
 }
 
 export function AdoptionCard({ routine, version }: { routine: Routine; version: RoutineVersion }) {
@@ -52,57 +58,57 @@ export function AdoptionCard({ routine, version }: { routine: Routine; version: 
   const dismissed = useDismissed()
   const { view: program } = useProgram()
   const [open, setOpen] = useState(false)
-  const confirm = useConfirm()
   const toast = useToast()
   const learningDone = !!program && program.phase !== 'learning' && (program.validDays > 0 || program.phase === 'progression')
-  const proposal = useMemo<{ build: RecipeBuild; why: string } | null>(() => {
+  const proposal = useMemo<{ build: RecipeBuild; same: boolean } | null>(() => {
     if (!profile || !open) return null
     const fits = rankRecipes(profile, { learningDone })
     const same = routine.templateId ? fits.find((f) => f.recipe.id === routine.templateId) : undefined
-    if (same) return { build: same.build, why: `Tu rutina viene de «${same.recipe.name}». La versión editorial ${same.recipe.version} tiene su propia dosis por ejercicio (no aplanada por el perfil).` }
+    if (same) return { build: same.build, same: true }
     const top = fits.find((f) => f.fits)
-    return top ? { build: top.build, why: `Propuesta actualizada que encaja con tu perfil: «${top.recipe.name}».` } : null
+    return top ? { build: top.build, same: false } : null
   }, [profile, open, routine.templateId, learningDone])
-  if (!profile || !adoptionCandidate(routine, version) || dismissed[version.id]) return null
+  if (!profile || !pending(routine, version, dismissed)) return null
   const keep = async () => {
-    await setMeta('adoptionDismissed', { ...dismissed, [version.id]: Date.now() })
-    toast('Mantienes tu rutina tal cual')
+    await setMeta('adoptionDismissed', { ...dismissed, [offerKey(routine, version)]: Date.now() })
+    toast('Tu rutina se queda como está')
   }
   return (
-    <section className="card flat stack-sm" aria-label="Nuevas opciones para revisar tu rutina">
-      <div className="row"><Sparkles size={18} aria-hidden className="faint" /><strong className="grow">Hay nuevas opciones para revisar tu rutina</strong></div>
-      <span className="small muted">Tu rutina es de una versión anterior ({version.plan?.template ? `editorial ${version.plan.template.version}` : `motor ${version.engineVersion}`}). No es incorrecta por ello: puedes compararla y decidir. Nada cambia sin tu aceptación y tu historial se conserva.</span>
+    <section className="card flat stack-sm" aria-label="Propuesta más nueva para tu rutina">
+      <div className="row"><Sparkles size={18} aria-hidden className="faint" /><strong className="grow">Hay una propuesta más nueva</strong></div>
       <div className="row">
-        <button className="btn soft small grow" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Ocultar comparación' : 'Comparar con una propuesta actualizada'}</button>
-        <button className="btn ghost small" onClick={() => void keep()}>Mantener</button>
+        <button className="btn soft small grow" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Ocultar' : 'Comparar'}</button>
+        <button className="btn ghost small" onClick={() => void keep()}>Mantener la mía</button>
       </div>
-      {open && !proposal && <p className="small muted">Ninguna plantilla encaja ahora con tu perfil. Puedes mantener tu rutina o buscar en el catálogo.</p>}
-      {open && proposal && <Comparison version={version} build={proposal.build} why={proposal.why} />}
+      {open && !proposal && <p className="small muted">Ahora mismo ninguna plantilla encaja con tu perfil.</p>}
       {open && proposal && (
         <div className="stack-sm">
-          {activeSession && <div className="note warn small"><Info aria-hidden /><span>Tienes un entrenamiento en curso: termínalo o descártalo antes de aceptar.</span></div>}
+          <p className="small">{proposal.same ? `«${proposal.build.recipe.name}» ha cambiado desde que la elegiste.` : `La que mejor encaja contigo ahora: «${proposal.build.recipe.name}».`}</p>
+          <Comparison version={version} build={proposal.build} />
+          {activeSession && <p className="small muted">Termina o descarta el entrenamiento que tienes abierto para cambiar de rutina.</p>}
+          {proposal.same && (
+            <button
+              className="btn primary block"
+              disabled={!!activeSession}
+              onClick={async () => {
+                const d = onMyDays(proposal.build, profile.days)
+                await saveRoutineVersion(routine.id, { days: d.days, schedule: d.schedule, rationale: d.rationale, warnings: d.warnings, engineVersion: d.engineVersion, plan: d.plan, familiarization: d.familiarization, rampWeeks: 0 }, `Plantilla actualizada: «${proposal.build.recipe.name}»`)
+                toast('Rutina actualizada', { label: 'Deshacer', run: () => void backToVersion(routine.id, version.id) })
+              }}
+            >
+              Actualizar mi rutina
+            </button>
+          )}
           <button
-            className="btn primary block"
+            className={`btn ${proposal.same ? 'soft' : 'primary'} block`}
             disabled={!!activeSession}
             onClick={async () => {
-              if (!(await confirm({ title: 'Guardar como nueva versión', body: 'Tu rutina pasa a la versión propuesta. Las versiones anteriores y las sesiones hechas se conservan.', confirm: 'Guardar versión' }))) return
-              const d = proposal.build.draft
-              await saveRoutineVersion(routine.id, { days: d.days, schedule: d.schedule, rationale: d.rationale, warnings: d.warnings, engineVersion: d.engineVersion, plan: d.plan, familiarization: d.familiarization, rampWeeks: 0 }, `Propuesta actualizada aceptada: ${proposal.build.recipe.code} «${proposal.build.recipe.name}» (versión editorial ${proposal.build.recipe.version})`)
-              toast('Nueva versión guardada')
-            }}
-          >
-            Aceptar como nueva versión de esta rutina
-          </button>
-          <button
-            className="btn soft block"
-            disabled={!!activeSession}
-            onClick={async () => {
-              const r = await createRoutine(proposal.build.draft, { makeCurrent: true, changeNote: `Desde la revisión de «${routine.name}»` })
-              toast('Rutina nueva guardada como actual')
+              const r = await createRoutine(onMyDays(proposal.build, profile.days), { makeCurrent: true, changeNote: `Plantilla «${proposal.build.recipe.name}»` })
+              toast(`Tu rutina ahora es «${proposal.build.recipe.name}»`, { label: 'Deshacer', run: () => void setCurrentRoutine(routine.id) })
               go(`rutinas/${r.id}`)
             }}
           >
-            Aceptar como rutina nueva (la actual se conserva)
+            {proposal.same ? 'Guardarla como otra rutina' : 'Usar la nueva'}
           </button>
         </div>
       )}
@@ -110,32 +116,27 @@ export function AdoptionCard({ routine, version }: { routine: Routine; version: 
   )
 }
 
-function Comparison({ version, build, why }: { version: RoutineVersion; build: RecipeBuild; why: string }) {
+function Comparison({ version, build }: { version: RoutineVersion; build: RecipeBuild }) {
   const before = weeklyRegionVolume(version)
-  const after = build.volume
   const minBefore = Math.max(0, ...version.days.map((d) => dayDuration(d).minutes))
-  const sets = (v: RoutineVersion['days']) => v.reduce((a, d) => a + d.exercises.reduce((b, e) => b + e.prescription.sets, 0), 0)
+  const cell = (n?: number, d?: number) => `${String(n ?? 0).replace('.', ',')} en ${d ?? 0} ${d === 1 ? 'día' : 'días'}`
   return (
-    <div className="stack-sm">
-      <p className="small">{why}</p>
+    <>
       <table className="freq-table small" style={{ width: '100%' }}>
-        <thead><tr><th scope="col" style={{ textAlign: 'left' }}>Dato</th><th scope="col">Ahora</th><th scope="col">Propuesta</th></tr></thead>
+        <thead><tr><th scope="col" style={{ textAlign: 'left' }}>Series</th><th scope="col">La tuya</th><th scope="col">La nueva</th></tr></thead>
         <tbody>
-          <tr><th scope="row" style={{ textAlign: 'left' }}>Sesiones</th><td className="num">{version.days.length}</td><td className="num">{build.draft.days.length}</td></tr>
-          <tr><th scope="row" style={{ textAlign: 'left' }}>Sesión más larga</th><td className="num">≈{minBefore} min</td><td className="num">≈{build.maxMinutes} min</td></tr>
-          <tr><th scope="row" style={{ textAlign: 'left' }}>Series de trabajo/semana</th><td className="num">{sets(version.days)}</td><td className="num">{sets(build.draft.days)}</td></tr>
           {DEFAULT_TARGET_REGIONS.map((r) => {
-            const a = before.find((x) => x.region === r)
-            const b = after.find((x) => x.region === r)
-            return <tr key={r}><th scope="row" style={{ textAlign: 'left' }}>{REGION_LABEL[r]}</th><td className="num">{a?.direct ?? 0} · {a?.directDays ?? 0} d</td><td className="num">{b?.direct ?? 0} · {b?.directDays ?? 0} d</td></tr>
+            const a = before.find((x) => x.region === r), b = build.volume.find((x) => x.region === r)
+            return <tr key={r}><th scope="row" style={{ textAlign: 'left' }}>{REGION_LABEL[r]}</th><td className="num">{cell(a?.direct, a?.directDays)}</td><td className="num">{cell(b?.direct, b?.directDays)}</td></tr>
           })}
+          <tr><th scope="row" style={{ textAlign: 'left' }}>Días</th><td className="num">{version.days.length}</td><td className="num">{build.draft.days.length}</td></tr>
+          <tr><th scope="row" style={{ textAlign: 'left' }}>Sesión más larga</th><td className="num">≈{minBefore} min</td><td className="num">≈{build.maxMinutes} min</td></tr>
         </tbody>
-        <caption className="tiny muted" style={{ captionSide: 'bottom', textAlign: 'left', paddingTop: 4 }}>Series directas semanales · días con trabajo directo. La rutina actual se cuenta con su propio mapa (versión anterior).</caption>
       </table>
-      <details className="more card flat">
-        <summary>Ver los ejercicios propuestos</summary>
+      <details className="more">
+        <summary>Ver sus ejercicios</summary>
         <RoutineDaysView version={{ ...build.draft }} />
       </details>
-    </div>
+    </>
   )
 }

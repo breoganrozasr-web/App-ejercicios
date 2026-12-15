@@ -1,5 +1,22 @@
 # Pruebas: comandos, resultados reales y comprobaciones pendientes
 
+## Versión 1.8 (15/12/2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 289/289 (43 nuevas en `generador18.test.ts`, `plantillas18.test.ts` y `aprender18.test.ts`) |
+| E2E Chromium (iPhone 13, SE, 15 Pro Max) | ✅ 70/70 (9 nuevas en `plantillas18.spec.ts`) |
+| E2E WebKit (iPhone 13) | ✅ 63/63 y 1 omitida (caso 9). C18, intermitente desde la 1.4, ya pasa siempre: se encontró la causa (ver abajo) y pasó 30 de 30 repeticiones |
+| Controles de las 38 plantillas (series y días de 8 músculos) | ✅ coinciden con el cálculo; las 25 antiguas que no cambian, con su huella de datos |
+| Propuesta automática en 504 + 196 perfiles (`scripts/medir-generador.ts`) | ✅ tabla antes y después en [EVIDENCIA.md](EVIDENCIA.md) |
+| Actualización real 1.5 → 1.8 y 1.7 → 1.8 con un entrenamiento abierto (WebKit; 1.7 también en Chromium) | ✅ sin recarga forzada; sesiones, series, rutinas, versiones y perfil idénticos; una copia 1.5 y otra 1.7 se restauran en un móvil limpio |
+
+**Fallos encontrados y corregidos:** (1) si la dirección cambiaba justo mientras la app arrancaba, se quedaba en la pantalla anterior; la navegación vuelve a leer la dirección al suscribirse (`router.ts`). (2) En Safari, al terminar el alta, la propuesta salía a medio bajar: el navegador recordaba el desplazamiento de la pantalla sustituida. Ahora cada paso y la propuesta empiezan arriba.
+
+Pruebas antiguas que han cambiado y por qué: `plantillas` C01, C02, C04 y C10, `engine` A02, A03, A04 y A08, `arreglos16` 5, `flows` 1, 2, 3, 11 y «Plantillas», `motor2` (casa sin material y Aprender), `encargo4` D16 y `plantillas` e2e C01, C14, 6.1 y C18: 38 plantillas en lugar de 26, textos más cortos y la propuesta nueva. A08 comprueba además que la fuerza no se rellena con brazos; `arreglos16` 5, que con 30 minutos todo cabe en 30 (antes se admitían 40).
+
+Duración calculada frente a la prevista al diseñarlas: unos 5 minutos menos en un día de A29, A30, A31, A33 y A36 y en dos de A35, porque el remo en T y el inclinado en multipower cuentan aquí como máquina y piden menos aproximaciones.
+
 ## Versión 1.7 (15/12/2026)
 
 | Comprobación | Resultado |

@@ -10,10 +10,10 @@ Encargos que se están cumpliendo a la vez:
 |---|---|
 | 1. Errores | Publicada (01d0d1d) |
 | 2. Anotar más rápido | Publicada (5734557) |
-| 3. Catálogo, dibujos, vídeos y unión con el parche (mapa 3, vídeo propio, fichas) | Hecha (1.7.0) |
-| 4. Investigación (S1–S12) en EVIDENCIA.md | En curso |
-| 5. 38 plantillas, A19 v2, vista previa con cambios y generador | Pendiente |
-| 6. Menos texto en todas las pantallas | Pendiente |
+| 3. Catálogo, dibujos, vídeos y unión con el parche (mapa 3, vídeo propio, fichas) | Publicada (b86e56d, 1.7.0) |
+| 4. Investigación (S1–S12) en EVIDENCIA.md | Hecha (1.8.0) |
+| 5. 38 plantillas, A19 v2, vista previa con cambios y generador | Hecha (1.8.0) |
+| 6. Menos texto en todas las pantallas | En curso (hecho en plantillas, propuesta, rutina y Aprender) |
 | 7. Añadidos 10.A–E del encargo | Pendiente |
 | 8. Prueba final, capturas e informe | Pendiente |
 
@@ -31,4 +31,4 @@ Encargos que se están cumpliendo a la vez:
 | Vídeos | Vídeos de NASM dentro de la app | 30 páginas de MuscleWiki | Los dos |
 | Cambiar ejercicio | Solo hoy / Siempre con deshacer | Solo hoy / Siempre | Claude + conflicto si la rutina cambió |
 | Vista previa de plantilla | — | Cambiar ejercicios y «Usar» fijo | Parche |
-| Generador | Fuerza corta corregida | Cobertura, topes, 3 ejercicios y relleno | Parche, revisado |
+| Generador | Fuerza corta corregida | Cobertura, topes, 3 ejercicios y relleno | Reglas del parche reescritas en `balance.ts`: reparten entre días, no duplican grupos y respetan el tiempo |

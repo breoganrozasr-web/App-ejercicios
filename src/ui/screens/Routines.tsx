@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  Archive, ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Copy, FilePlus2, Info, Lightbulb, Link2, Pencil, Plus, Repeat, Search, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
+  Archive, ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Copy, FilePlus2, History, Info, Link2, Pencil, Plus, Repeat, Search, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { RECIPES, RETIRED_TEMPLATES } from '../../domain/engine/recipes'
@@ -10,14 +10,15 @@ import { RecommendedTemplates } from './Catalog'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import {
-  blankRoutineDraft, createRoutine, deleteRoutine, duplicateRoutine, getRoutineBundle, moveSession, plannedForWeek, saveRoutineVersion, setCurrentRoutine, setRoutineStatus, startFreeSession,
+  backToVersion, blankRoutineDraft, createRoutine, deleteRoutine, duplicateRoutine, getRoutineBundle, moveSession, plannedForWeek, saveRoutineVersion, setCurrentRoutine, setRoutineStatus, startFreeSession,
 } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
 import { analyzeRoutine, dayDuration, durationText } from '../../domain/engine/analysis'
 import { REGION_LABEL } from '../../domain/engine/contribution'
 import { swappedExercise } from '../../domain/engine/swap'
-import { generateRoutine, prescriptionFor, priorityRegionsOf, targetRegionsFor, type GenerateOptions, type GenerateResult, type RoutineDraft } from '../../domain/engine/generator'
-import { ENGINE_VERSION, PRIORITY_CEILING, weeklyBudget } from '../../domain/engine/params'
+import { generateRoutine, maxSessionsFor, prescriptionFor, priorityRegionsOf, type GenerateOptions, type GenerateResult, type RoutineDraft } from '../../domain/engine/generator'
+import { PRIORITY_CEILING, weeklyBudget } from '../../domain/engine/params'
+import { plainNote, plainReasons } from '../../domain/engine/plainText'
 import { isTimePrescription } from '../../domain/engine/prescription'
 import { checkScope } from '../../domain/engine/scope'
 import { PHASE_LABEL, pairExercises, setTechnique, supersetProposals, techniqueCandidates, techniqueGate } from '../../domain/program'
@@ -25,8 +26,8 @@ import { METHOD_LABEL, canUseMethod, pairKind, techniqueBeforeAfter } from '../.
 import type { Prescription, Region, SetGroup, Routine, RoutineDay, RoutineTechnique, RoutineVersion, ScheduleOverride, SetMethod } from '../../domain/types'
 import { PrepareReturn, useProgram } from './Phase'
 import { experienceOf, wantsReturnAdaptation } from '../../domain/profile'
-import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, newId, toLocalDate, weekStart, weekdayMon0 } from '../../domain/util'
-import { DecimalInput } from '../components/inputs'
+import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, listText, newId, toLocalDate, upperFirst, weekStart, weekdayMon0 } from '../../domain/util'
+import { Chip, DecimalInput } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
@@ -53,7 +54,7 @@ export function RoutinesScreen() {
       <header className="topbar"><h1 className="grow" style={{ fontSize: '1.6rem' }}>Rutinas</h1></header>
       <main className="page">
         <div className="stack-sm">
-          <a className="btn primary block" href={href('rutinas/plantillas')}><Search size={18} /> Buscar plantilla ({RECIPES.length})</a>
+          <a className="btn primary block" href={href('rutinas/plantillas')}><Search size={18} /> Ver plantillas ({RECIPES.length})</a>
           <div className="row">
             <a className="btn soft grow" href={href('rutinas/generar')}><Wand2 size={18} /> Proponerme una</a>
             <a className="btn soft grow" href={href('rutinas/nueva/editar')}><FilePlus2 size={18} /> Crear la mía</a>
@@ -92,7 +93,7 @@ function RoutineCard({ r, current }: { r: Routine; current: boolean }) {
       </div>
       {v && (
         <span className="small muted">
-          {v.days.length} {v.days.length === 1 ? 'día' : 'días'} · {v.schedule.length ? v.schedule.map((s) => WEEKDAY_SHORT[s.weekday]).join(' ') : 'sin días asignados'} · v{v.version}
+          {v.days.length} {v.days.length === 1 ? 'día' : 'días'} · {v.schedule.length ? v.schedule.map((s) => WEEKDAY_SHORT[s.weekday]).join(' ') : 'sin días fijos'}
         </span>
       )}
     </a>
@@ -102,7 +103,7 @@ function RoutineCard({ r, current }: { r: Routine; current: boolean }) {
 // ───────────────────────── Propuesta del generador ─────────────────────────
 
 export function GenerateScreen() {
-  const { profile } = useApp()
+  const { profile, activeSession, currentRoutineId } = useApp()
   const [options0, setOptions] = useState<GenerateOptions>({})
   const [youthOk, setYouthOk] = useState(false)
   const toast = useToast()
@@ -115,21 +116,23 @@ export function GenerateScreen() {
   const baseResult = useMemo<GenerateResult | null>(() => (profile && options.extraSets ? generateRoutine(profile, { ...options, extraSets: undefined }) : null), [profile, options])
   if (!profile || !result) return null
   const priorities = priorityRegionsOf(profile)
-  const targets = targetRegionsFor(profile)
+  const adult = result.status !== 'out_of_scope' && !(result.status === 'ok' && result.draft.youth)
+  const most = maxSessionsFor(profile, !adult)
   const accept = async (draft: RoutineDraft) => {
-    await createRoutine(draft, { makeCurrent: true, changeNote: `Generada por el motor ${ENGINE_VERSION}` })
-    toast('Rutina guardada como actual')
+    const before = currentRoutineId
+    await createRoutine(draft, { makeCurrent: true, changeNote: 'Propuesta de la app' })
+    toast(`Tu rutina ahora es «${draft.name}»`, before ? { label: 'Deshacer', run: () => void setCurrentRoutine(before) } : undefined)
     go('hoy')
   }
   return (
     <>
       <Header title="Propuesta" onBack={() => back('rutinas')} />
       <main className="page">
-        {result.status !== 'out_of_scope' && !(result.status === 'ok' && result.draft.youth) && <RecommendedTemplates />}
-        {result.status !== 'out_of_scope' && !(result.status === 'ok' && result.draft.youth) && <h2 className="section-title">Propuesta a medida</h2>}
+        {adult && <RecommendedTemplates />}
+        {adult && <h2 className="section-title">O una a tu medida</h2>}
         {result.status === 'out_of_scope' && (
           <section className="card stack">
-            <h2>Fuera del alcance del generador</h2>
+            <h2>Aquí no te propongo una rutina</h2>
             <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{result.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
             <p>{result.message}</p>
             <div className="stack-sm">
@@ -141,22 +144,15 @@ export function GenerateScreen() {
         )}
         {result.status === 'conflict' && (
           <section className="card stack">
-            <div className="row"><TriangleAlert className="faint" aria-hidden /><h2>Hay que decidir algo</h2></div>
             <p>{result.message}</p>
             <div className="stack-sm">
               {result.alternatives.map((a) => (
                 <div key={a.label} className="stack-sm">
-                  <button
-                    className="choice"
-                    onClick={() => {
-                      if (a.profileAction) go('perfil')
-                      else if (a.options) setOptions(a.options)
-                    }}
-                  >
+                  <button className="choice" onClick={() => { if (a.profileAction) go('perfil'); else if (a.options) setOptions(a.options) }}>
                     <strong>{a.label}</strong>
                     <span>{a.explanation}{a.maxMinutes ? ` Sesión más larga: ≈${Math.round(a.maxMinutes / 5) * 5} min.` : ''}</span>
                   </button>
-                  {a.table && <FrequencyTable rows={a.table} compact />}
+                  {a.table && <FrequencyTable rows={a.table} />}
                 </div>
               ))}
             </div>
@@ -164,16 +160,22 @@ export function GenerateScreen() {
         )}
         {result.status === 'ok' && (
           <>
-            <section className="stack-sm">
-              <span className="badge suggest" style={{ alignSelf: 'flex-start' }}><Lightbulb aria-hidden /> Propuesta (aún no guardada)</span>
-              <h1>{result.draft.name}</h1>
-            </section>
-            {result.notices.map((n) => <div key={n} className="note info"><Info aria-hidden /><span className="small">{n}</span></div>)}
-            {result.draft.warnings.map((w) => <div key={w} className="note warn"><TriangleAlert aria-hidden /><span className="small">{w}</span></div>)}
+            <h2>{result.draft.name}</h2>
+            {most > 1 && (
+              <div className="row wrap" role="group" aria-label="Días por semana" style={{ gap: 6 }}>
+                <span className="small">Días</span>
+                {Array.from({ length: most }, (_, i) => i + 1).map((k) => <Chip key={k} on={result.draft.days.length === k} onClick={() => setOptions({ ...options0, sessionsOverride: k })}>{k}</Chip>)}
+              </div>
+            )}
+            {(result.notices.length > 0 || result.draft.warnings.length > 0) && (
+              <section className="card flat stack-sm" aria-label="Avisos de la propuesta">
+                {result.draft.warnings.map((w) => <span key={w} className="small"><TriangleAlert size={15} aria-hidden className="faint" /> {w}</span>)}
+                {result.notices.map((n) => <span key={n} className="small">{n}</span>)}
+              </section>
+            )}
             {result.timeAdjustments.length > 0 && (
               <section className="card stack">
                 <h3>Si no cabe en {profile.minutesPerSession} min</h3>
-                <p className="small muted">Primero se quitan accesorios opcionales; después, series; por último, otro reparto. Revisa el cambio antes de aceptarlo. Los descansos no se acortan.</p>
                 {result.timeAdjustments.map((t) => (
                   <button key={t.id} className="choice" onClick={() => setOptions(t.options)}>
                     <strong>{t.label} → sesión más larga ≈{Math.round(t.maxMinutesAfter / 5) * 5} min</strong>
@@ -182,58 +184,48 @@ export function GenerateScreen() {
                 ))}
               </section>
             )}
-            <section className="card stack-sm">
-              <h3>Frecuencia real de esta propuesta</h3>
-              <p className="small muted">Pedida: {profile.frequency === 'auto' && !options.frequencyOverride ? 'auto (resultado real abajo)' : `${options.frequencyOverride ?? profile.frequency}`}. Se aplica a: {targets.map((r) => REGION_LABEL[r].toLowerCase()).join(', ')}. Hombros y brazos se muestran con su resultado real.</p>
-              <FrequencyTable rows={result.frequency} />
-            </section>
-            {experienceOf(profile) === 'unconfirmed' && !result.draft.youth && (
-              <div className="note info"><Info aria-hidden /><span className="small">Tu experiencia está sin confirmar (perfil anterior «vuelvo tras una pausa»). Esta propuesta usa criterios prudentes de vuelta, no una personalización de tu experiencia. <a href={href('perfil')}>Confirmarla en el perfil</a>.</span></div>
-            )}
             {wantsReturnAdaptation({ ...profile, returningAdaptation: true }) && !result.draft.youth && (
-              <label className="note info" style={{ alignItems: 'center' }}>
-                <Info aria-hidden />
-                <span className="grow small">Empezar con {4} sesiones de adaptación (mitad de series, RIR 3–4). Puedes quitarla o seguir con tu rutina anterior.</span>
-                <input type="checkbox" className="check" aria-label="Empezar con sesiones de adaptación" checked={!options.skipAdaptation && profile.returningAdaptation !== false} onChange={(e) => setOptions({ ...options, skipAdaptation: !e.target.checked })} />
+              <label className="row" style={{ minHeight: 48 }}>
+                <span className="grow">Empezar con 4 días suaves</span>
+                <input type="checkbox" className="check" aria-label="Empezar con sesiones de adaptación" checked={!options.skipAdaptation && profile.returningAdaptation !== false} onChange={(e) => setOptions({ ...options0, skipAdaptation: !e.target.checked })} />
               </label>
             )}
+            <RoutineDaysView version={result.draft} onOpenExercise={(id) => go(`ejercicios/${id}`)} />
+            <VolumePanel version={result.draft} targets={result.draft.plan.targetRegions} wanted={options.frequencyOverride ?? (profile.frequency === 'auto' ? null : profile.frequency)} />
             {!result.draft.youth && priorities.some((r) => weeklyBudget(r, profile.level, profile.goal, true)) && (
-              <section className="card stack-sm">
-                <h3>¿Quieres más trabajo para una prioridad?</h3>
-                <p className="small muted">Propone +1 serie semanal para ese grupo sin tocar el resto. Verás la comparación antes de aceptar; nunca se aplica solo.</p>
-                <div className="row wrap">
-                  {priorities.filter((r) => weeklyBudget(r, profile.level, profile.goal, true)).map((r) => {
-                    const cur = result.frequency.find((x) => x.region === r)?.direct ?? 0
-                    return (
-                      <button key={r} className="btn soft small" disabled={cur >= PRIORITY_CEILING} onClick={() => setOptions({ ...options, extraSets: { ...(options.extraSets ?? {}), [r]: (options.extraSets?.[r] ?? 0) + 1 } })}>
-                        +1 serie de {REGION_LABEL[r].toLowerCase()}
-                      </button>
-                    )
-                  })}
-                </div>
-                {baseResult?.status === 'ok' && (
-                  <div className="note info small">
-                    <span>
-                      Comparación con la propuesta inicial: {priorities.map((r) => {
+              <details className="more card flat">
+                <summary><Plus size={18} aria-hidden /> Más trabajo para una prioridad</summary>
+                <div className="stack-sm" style={{ paddingTop: 8 }}>
+                  <div className="row wrap">
+                    {priorities.filter((r) => weeklyBudget(r, profile.level, profile.goal, true)).map((r) => {
+                      const cur = result.frequency.find((x) => x.region === r)?.direct ?? 0
+                      return (
+                        <button key={r} className="btn soft small" disabled={cur >= PRIORITY_CEILING} onClick={() => setOptions({ ...options0, extraSets: { ...(options0.extraSets ?? {}), [r]: (options0.extraSets?.[r] ?? 0) + 1 } })}>
+                          +1 serie de {REGION_LABEL[r].toLowerCase()}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {baseResult?.status === 'ok' && (
+                    <p className="small" role="status">
+                      {upperFirst(listText(priorities.flatMap((r) => {
                         const a = baseResult.frequency.find((x) => x.region === r)?.direct ?? 0
                         const b = result.frequency.find((x) => x.region === r)?.direct ?? 0
-                        return a !== b ? `${REGION_LABEL[r].toLowerCase()} ${a} → ${b} series directas` : null
-                      }).filter(Boolean).join(', ')}. Sesión más larga: ≈{maxMin(baseResult.draft.days)} → ≈{maxMin(result.draft.days)} min (estimación).
-                    </span>
-                  </div>
-                )}
-              </section>
+                        return a !== b ? [`${REGION_LABEL[r].toLowerCase()} pasa de ${a} a ${b} series por semana`] : []
+                      })))}. Sesión más larga: de {maxMin(baseResult.draft.days)} a {maxMin(result.draft.days)} min.
+                    </p>
+                  )}
+                </div>
+              </details>
             )}
-            {Object.keys(options0).length > 0 && (
-              <button className="btn ghost small" onClick={() => setOptions({})}>Deshacer ajustes y volver a la propuesta original</button>
-            )}
+            {Object.keys(options0).length > 0 && <button className="btn ghost small" onClick={() => setOptions({})}>Volver a la propuesta original</button>}
             <details className="more card flat">
               <summary><Info size={18} aria-hidden /> Por qué esta rutina</summary>
-              <ul className="small stack-sm" style={{ paddingLeft: 18 }}>{result.draft.rationale.map((r) => <li key={r}>{r}</li>)}</ul>
-              <p className="tiny muted">Reglas deterministas del motor v{ENGINE_VERSION} (no es inteligencia artificial). Mismo perfil y misma versión de reglas → misma propuesta. Son valores iniciales de Forja, no cifras óptimas demostradas. <a href={href('aprender')}>Fuentes y artículos</a>.</p>
+              <ul className="small stack-sm" style={{ paddingLeft: 18 }}>
+                {result.draft.rationale.map((r) => <li key={r}>{r}</li>)}
+                {experienceOf(profile) === 'unconfirmed' && !result.draft.youth && <li>Tu experiencia está sin confirmar: se propone algo prudente. <a href={href('perfil')}>Confirmarla</a>.</li>}
+              </ul>
             </details>
-            <RoutineDaysView version={result.draft} onOpenExercise={(id) => go(`ejercicios/${id}`)} />
-            <VolumePanel version={result.draft} level={result.draft.youth ? 'beginner' : profile.level} goal={profile.goal} priority={priorities} targets={result.draft.plan.targetRegions} />
             {result.draft.youth && (
               <label className="note warn" style={{ alignItems: 'center' }}>
                 <ShieldCheck aria-hidden />
@@ -241,8 +233,8 @@ export function GenerateScreen() {
                 <input type="checkbox" className="check" checked={youthOk} onChange={(e) => setYouthOk(e.target.checked)} />
               </label>
             )}
-            <button className="btn primary big block" disabled={result.draft.youth && !youthOk} onClick={() => void accept(result.draft)}>Usar esta rutina</button>
-            <a className="btn soft block" href={href('rutinas/plantillas')}>Ver plantillas</a>
+            <button className="btn primary big block" disabled={(result.draft.youth && !youthOk) || !!activeSession} onClick={() => void accept(result.draft)}>Usar esta rutina</button>
+            {activeSession && <p className="small muted">Termina o descarta el entrenamiento que tienes abierto para cambiar de rutina.</p>}
           </>
         )}
       </main>
@@ -274,11 +266,9 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
           <div className="row wrap">
             {isCurrent && <span className="badge accent"><Star size={12} aria-hidden /> Actual</span>}
             {routine.status === 'archived' && <span className="badge">Archivada</span>}
-            <span className="badge">v{version.version}</span>
-            <span className="badge">motor {version.engineVersion}</span>
           </div>
           <h1>{routine.name}</h1>
-          {routine.templateId && RETIRED_TEMPLATES[routine.templateId] && <span className="tiny muted">Plantilla de origen retirada del catálogo: la rutina sigue funcionando igual.</span>}
+          {routine.templateId && RETIRED_TEMPLATES[routine.templateId] && <span className="tiny muted">Su plantilla ya no está en el catálogo; la rutina sigue igual.</span>}
         </div>
         <div className="row wrap">
           <a className="btn soft small" href={href(`rutinas/${routine.id}/editar`)}><Pencil size={16} /> Editar</a>
@@ -305,15 +295,11 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
               </div>
             ))}
             {weekCheck && (
-              <div className="note info small" role="status">
-                <span>
-                  Con las sesiones movidas esta semana: {weekCheck.freq}. {weekCheck.warnings.length ? weekCheck.warnings.join(' ') : 'Sin grupos repetidos en días seguidos.'} Duración por sesión sin cambios. Los registros ya hechos no se tocan.
-                </span>
-              </div>
+              <p className="small muted" role="status">{weekCheck.warnings.length ? weekCheck.warnings.join(' ') : `Con los cambios de esta semana: ${weekCheck.freq}.`}</p>
             )}
             {moving && (
               <div className="stack-sm">
-                <span className="small muted">Mover esta sesión a (solo esta semana; la rutina no cambia):</span>
+                <span className="small muted">Moverla, solo esta semana, al:</span>
                 <div className="weekdays">
                   {WEEKDAY_SHORT.map((d, i) => (
                     <button key={d} className="chip" style={{ justifyContent: 'center', padding: 0 }} onClick={async () => { await moveSession(routine.id, moving.date, moving.dayId, addDays(wk, i)); setMoving(null); toast('Sesión movida') }} aria-label={WEEKDAY_NAME[i]}>{d}</button>
@@ -328,28 +314,35 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
           </section>
         )}
 
-        {version.warnings.map((w) => <div key={w} className="note warn"><TriangleAlert aria-hidden /><span className="small">{w}</span></div>)}
+        {plainReasons(version.warnings).filter((w) => /menores/i.test(w)).map((w) => <div key={w} className="note warn"><ShieldCheck aria-hidden /><span className="small">{w}</span></div>)}
         <AdoptionCard routine={routine} version={version} />
         {isCurrent && <PrepareReturn compact />}
         <RoutineDaysView version={version} onOpenExercise={(id) => go(`ejercicios/${id}`)} />
-        {profile && <VolumePanel version={version} level={profile.level} goal={profile.goal} priority={priorityRegionsOf(profile)} targets={version.plan?.targetRegions} />}
+        <VolumePanel version={version} targets={version.plan?.targetRegions} />
         {profile && <TechniquesSection routine={routine} version={version} />}
         <details className="more card flat">
           <summary><Info size={18} aria-hidden /> Por qué está así</summary>
-          <ul className="small stack-sm" style={{ paddingLeft: 18 }}>{version.rationale.map((r) => <li key={r}>{r}</li>)}</ul>
-          {version.familiarization ? <p className="small muted">Aprendizaje: los primeros {version.familiarization.sessions} días válidos (al menos el 70 % de las series; uno por fecha) llevan max(1, mitad de series) y RIR 3–4.</p> : version.rampWeeks > 0 && <p className="small muted">Familiarización (motor 1): las primeras {version.rampWeeks} semanas desde el {formatDateShort(routine.startedOn)}, cada sesión empieza con una serie menos y RIR 3–4.</p>}
+          <ul className="small stack-sm" style={{ paddingLeft: 18 }}>
+            {plainReasons([...version.warnings, ...version.rationale]).map((r) => <li key={r}>{r}</li>)}
+            {!version.familiarization && version.rampWeeks > 0 && <li>Las primeras {version.rampWeeks} semanas desde el {formatDateShort(routine.startedOn)} llevan una serie menos por ejercicio.</li>}
+          </ul>
         </details>
         <details className="more card flat">
-          <summary>Historial de versiones ({versions.length})</summary>
+          <summary><History size={18} aria-hidden /> Versiones guardadas ({versions.length})</summary>
           <div className="list">
             {versions.map((v) => (
-              <div key={v.id} className="list-item small" style={{ alignItems: 'flex-start', flexDirection: 'column', gap: 2 }}>
-                <strong>v{v.version} · {new Date(v.createdAt).toLocaleDateString('es-ES')}</strong>
-                <span className="muted">{v.changeNote} · motor {v.engineVersion}</span>
+              <div key={v.id} className="list-item small">
+                <span className="grow stack-sm" style={{ gap: 2 }}>
+                  <strong>{new Date(v.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>
+                  <span className="muted">{plainNote(v.changeNote)}</span>
+                </span>
+                {v.id === version.id
+                  ? <span className="badge accent">En uso</span>
+                  : <button className="btn ghost small" onClick={async () => { if (await backToVersion(routine.id, v.id)) toast('Has vuelto a esa versión', { label: 'Deshacer', run: () => void backToVersion(routine.id, version.id) }) }}>Volver a esta</button>}
               </div>
             ))}
           </div>
-          <p className="tiny muted">Editar crea una versión nueva. Las sesiones ya registradas guardan su propia copia y no cambian.</p>
+          <p className="tiny muted">Tus entrenamientos ya registrados no cambian.</p>
         </details>
       </main>
     </>
@@ -520,7 +513,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
         ))}
         <button className="btn soft block" onClick={() => setDays([...d, { id: newId('d').slice(0, 10), name: `Día ${String.fromCharCode(65 + d.length)}`, focus: 'custom', exercises: [] }])}><Plus size={18} /> Añadir día</button>
         <ScheduleEditor days={d} schedule={sched} onChange={setSchedule} />
-        <VolumePanel version={{ days: d, schedule: sched }} level={profile.level} goal={profile.goal} priority={priorityRegionsOf(profile)} targets={bundle.version.plan?.targetRegions} />
+        <VolumePanel version={{ days: d, schedule: sched }} targets={bundle.version.plan?.targetRegions} />
       </main>
       <div className="wk-foot">
         <div className="inner">

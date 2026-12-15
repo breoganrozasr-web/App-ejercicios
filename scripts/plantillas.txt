@@ -1,0 +1,464 @@
+# Fuente de las plantillas de Forja. Se edita aquí y después se ejecuta: python3 scripts/recipes_from_annex.py
+#
+# Código | título, y debajo: contexto, objetivo, material, notas editoriales, un día por línea, control, series y minutos.
+# Día: letra (L M X J V S D) | nombre | ejercicio series×mínimo–máximo («s» = segundos; en unilaterales, series por lado).
+# control: series directas por semana / días con trabajo directo (mapa muscular 3). Es una referencia: las pruebas la
+# comparan con el cálculo real. minutos: intervalo previsto por sesión cuando se diseñó (A19 y A27–A38).
+# A01–A18 y A20–A26: anexo A del encargo del 15/11/2026. A19 (versión 2) y A27–A38: encargo del 15/12/2026, apartado 07.
+
+A01 | Cuerpo completo · 2 días
+contexto: inicio/retorno/intermedio
+objetivo: músculo/mixto
+material: gimnasio completo
+L | Cuerpo completo A | sentadilla_barra 3×6–10, press_banca_barra 3×6–10, remo_polea_baja 3×8–12, curl_femoral_sentado 3×10–15, elevaciones_laterales 2×12–20, gemelos_maquina_pie 2×10–20
+J | Cuerpo completo B | peso_muerto_rumano 3×6–10, press_inclinado_mancuernas 3×8–12, jalon_pecho 3×8–12, prensa 3×10–15, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+control: pecho 6/2 · espalda 6/2 · cuádriceps 6/2 · isquios 6/2 · glúteos 9/2
+series: 16, 16
+
+A02 | Cuerpo completo · 3 días
+contexto: inicio/retorno/intermedio
+objetivo: músculo
+material: gimnasio completo
+L | Cuerpo completo A | sentadilla_barra 3×6–10, press_banca_barra 3×6–10, remo_polea_baja 3×8–12, curl_femoral_sentado 3×10–15, elevaciones_laterales 2×12–20, gemelos_maquina_pie 2×10–20
+X | Cuerpo completo B | peso_muerto_rumano 3×6–10, press_inclinado_mancuernas 3×8–12, jalon_pecho 3×8–12, prensa 3×10–15, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+V | Cuerpo completo C | prensa 3×8–12, press_banca_mancuernas 3×8–12, remo_pecho_apoyado 3×8–12, curl_femoral_sentado 3×10–15, elevaciones_laterales 2×12–20, crunch_polea 2×10–15
+control: pecho 9/3 · espalda 9/3 · cuádriceps 9/3 · isquios 9/3 · glúteos 12/3
+series: 16, 16, 16
+
+A03 | Cuerpo completo breve · 2 días
+contexto: inicio/retorno/intermedio
+objetivo: general/músculo con poco tiempo
+material: gimnasio completo
+nota: Dosis reducida elegida; no se anuncia como equivalente a la estándar.
+L | Cuerpo completo breve A | prensa 2×8–12, press_pecho_maquina 2×8–12, remo_polea_baja 2×8–12, curl_femoral_sentado 2×10–15
+J | Cuerpo completo breve B | peso_muerto_rumano_mancuernas 2×8–12, press_banca_mancuernas 2×8–12, jalon_pecho 2×8–12, sentadilla_mancuernas 2×10–15
+control: pecho 4/2 · espalda 4/2 · cuádriceps 4/2 · isquios 4/2 · glúteos 6/2
+series: 8, 8
+
+A04 | Cuerpo completo breve · 3 días
+contexto: inicio/retorno/intermedio
+objetivo: general/músculo con poco tiempo
+material: gimnasio completo
+L | Cuerpo completo breve A | prensa 2×8–12, press_pecho_maquina 2×8–12, remo_polea_baja 2×8–12, curl_femoral_sentado 2×10–15
+X | Cuerpo completo breve B | peso_muerto_rumano_mancuernas 2×8–12, press_banca_mancuernas 2×8–12, jalon_pecho 2×8–12, sentadilla_mancuernas 2×10–15
+V | Cuerpo completo breve C | prensa 2×8–12, press_pecho_maquina 2×8–12, jalon_estrecho 2×8–12, curl_femoral_sentado 2×10–15
+control: pecho 6/3 · espalda 6/3 · cuádriceps 6/3 · isquios 6/3 · glúteos 8/3
+series: 8, 8, 8
+
+A05 | Cuerpo completo en máquinas · 3 días
+contexto: inicio/retorno/intermedio
+objetivo: músculo
+material: máquinas y poleas
+nota: Sin necesidad de barra libre. No promete cubrir directamente todos los músculos en cada sesión.
+L | Máquinas A | prensa 3×8–12, press_pecho_maquina 3×8–12, remo_polea_baja 3×8–12, curl_femoral_sentado 2×10–15, gemelos_maquina_pie 2×10–20
+X | Máquinas B | extension_cuadriceps 3×10–15, contractor_pecho 3×10–15, jalon_pecho 3×8–12, curl_femoral_tumbado 3×10–15, press_hombro_maquina 2×8–12
+V | Máquinas C | prensa 3×10–15, press_pecho_maquina 3×8–12, remo_polea_baja 3×8–12, curl_femoral_sentado 2×10–15, gemelos_maquina_pie 2×10–20
+control: pecho 9/3 · espalda 9/3 · cuádriceps 9/3 · isquios 7/3 · glúteos 6/2
+series: 13, 14, 13
+
+A06 | Torso / pierna · 4 días
+contexto: retorno/intermedio; inicio con adaptación
+objetivo: músculo
+material: gimnasio completo
+L | Torso A | press_banca_barra 3×6–10, remo_polea_baja 3×8–12, press_inclinado_mancuernas 2×8–12, jalon_pecho 2×8–12, elevaciones_laterales 2×12–20, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+M | Pierna A | sentadilla_barra 3×6–10, peso_muerto_rumano 3×8–12, extension_cuadriceps 2×10–15, curl_femoral_sentado 2×10–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+J | Torso B | press_banca_mancuernas 3×8–12, jalon_estrecho 3×8–12, remo_pecho_apoyado 2×8–12, contractor_pecho 2×10–15, elevaciones_laterales 2×12–20, pajaros_tumbado 2×12–20, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+V | Pierna B | prensa 3×8–12, curl_femoral_sentado 3×10–15, zancadas_mancuernas 2×8–12, hip_thrust_barra 2×8–12, gemelos_sentado_maquina 3×10–20, plancha_lateral 2×15–30 s
+control: pecho 10/2 · espalda 10/2 · cuádriceps 10/2 · isquios 8/2 · glúteos 13/2
+series: 16, 15, 18, 15
+
+A07 | Torso / pierna breve · 4 días
+contexto: inicio/retorno/intermedio
+objetivo: general/músculo con poco tiempo
+material: gimnasio completo
+L | Torso breve A | press_banca_barra 3×6–10, remo_polea_baja 3×8–12, elevaciones_laterales 2×12–20, curl_mancuernas 2×10–15
+M | Pierna breve A | sentadilla_barra 3×6–10, curl_femoral_sentado 3×10–15, gemelos_maquina_pie 2×10–20
+J | Torso breve B | press_banca_mancuernas 3×8–12, jalon_pecho 3×8–12, press_hombro_mancuernas 2×8–12, extension_triceps_cuerda 2×10–15
+V | Pierna breve B | peso_muerto_rumano 3×8–12, prensa 3×8–12, crunch_polea 2×10–15
+control: pecho 6/2 · espalda 6/2 · cuádriceps 6/2 · isquios 6/2 · glúteos 9/2
+series: 10, 8, 10, 8
+
+A08 | Torso / pierna / cuerpo completo · 3 días
+contexto: inicio/retorno/intermedio
+objetivo: músculo
+material: gimnasio completo
+nota: Alternativa de tres días con dos exposiciones a los grandes grupos.
+L | Torso A | press_banca_barra 3×6–10, remo_polea_baja 3×8–12, press_inclinado_mancuernas 2×8–12, jalon_pecho 2×8–12, elevaciones_laterales 2×12–20, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+X | Pierna A | sentadilla_barra 3×6–10, peso_muerto_rumano 3×8–12, extension_cuadriceps 2×10–15, curl_femoral_sentado 2×10–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+V | Cuerpo completo C | prensa 3×8–12, press_banca_mancuernas 3×8–12, remo_pecho_apoyado 3×8–12, curl_femoral_sentado 3×10–15, elevaciones_laterales 2×12–20, crunch_polea 2×10–15
+control: pecho 8/2 · espalda 8/2 · cuádriceps 8/2 · isquios 8/2 · glúteos 9/2
+series: 16, 15, 16
+
+A09 | PPL · 3 días
+contexto: retorno/intermedio; inicio con adaptación
+objetivo: músculo
+material: gimnasio completo
+nota: Empuje, tirón y pierna una vez; frecuencia directa 1 para los grandes grupos. Preferencia válida, no inferior por definición.
+L | Empuje concentrado | press_banca_barra 3×6–10, press_inclinado_mancuernas 3×8–12, contractor_pecho 2×10–15, press_hombro_mancuernas 2×8–12, elevaciones_laterales 3×12–20, extension_triceps_cuerda 3×10–15
+X | Tirón concentrado | jalon_pecho 3×8–12, remo_polea_baja 3×8–12, remo_pecho_apoyado 2×10–15, pajaros_tumbado 3×12–20, curl_mancuernas 3×10–15
+V | Pierna completa | sentadilla_barra 3×6–10, peso_muerto_rumano 3×8–12, extension_cuadriceps 3×10–15, curl_femoral_sentado 3×10–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+control: pecho 8/1 · espalda 8/1 · cuádriceps 6/1 · isquios 6/1 · glúteos 6/1
+series: 16, 14, 17
+
+A10 | PPL · 6 días
+contexto: intermedio
+objetivo: músculo
+material: gimnasio completo
+nota: Solo elección explícita; no recomendar automáticamente. Cada día tiene menos dosis que PPL 3. Seis días no implica por sí solo más series semanales.
+L | Empuje A | press_banca_barra 3×6–10, press_inclinado_mancuernas 2×8–12, press_hombro_mancuernas 2×8–12, elevaciones_laterales 2×12–20, extension_triceps_cuerda 2×10–15
+M | Tirón A | jalon_pecho 3×8–12, remo_polea_baja 2×8–12, pajaros_tumbado 2×12–20, curl_mancuernas 2×10–15
+X | Pierna A | sentadilla_barra 3×6–10, peso_muerto_rumano 3×8–12, extension_cuadriceps 2×10–15, curl_femoral_sentado 2×10–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+J | Empuje B | press_banca_mancuernas 3×8–12, contractor_pecho 2×10–15, press_hombro_maquina 2×8–12, elevaciones_laterales 2×12–20, extension_triceps_sobre_cabeza 2×10–15
+V | Tirón B | jalon_estrecho 3×8–12, remo_pecho_apoyado 2×8–12, pajaros_tumbado 2×12–20, curl_martillo 2×10–15
+S | Pierna B | prensa 3×8–12, curl_femoral_sentado 3×10–15, zancadas_mancuernas 2×8–12, hip_thrust_barra 2×8–12, gemelos_sentado_maquina 3×10–20, plancha_lateral 2×15–30 s
+control: pecho 10/2 · espalda 10/2 · cuádriceps 10/2 · isquios 8/2 · glúteos 13/2
+series: 11, 9, 15, 11, 9, 15
+
+A11 | PPL + torso / pierna · 5 días
+contexto: intermedio
+objetivo: músculo
+material: gimnasio completo
+nota: Híbrida de cinco días, con dos sesiones de pierna.
+L | Empuje A | press_banca_barra 3×6–10, press_inclinado_mancuernas 2×8–12, press_hombro_mancuernas 2×8–12, elevaciones_laterales 2×12–20, extension_triceps_cuerda 2×10–15
+M | Tirón A | jalon_pecho 3×8–12, remo_polea_baja 2×8–12, pajaros_tumbado 2×12–20, curl_mancuernas 2×10–15
+X | Pierna A | sentadilla_barra 3×6–10, peso_muerto_rumano 3×8–12, extension_cuadriceps 2×10–15, curl_femoral_sentado 2×10–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+V | Torso B | press_banca_mancuernas 3×8–12, jalon_estrecho 3×8–12, remo_pecho_apoyado 2×8–12, contractor_pecho 2×10–15, elevaciones_laterales 2×12–20, pajaros_tumbado 2×12–20, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+S | Pierna B | prensa 3×8–12, curl_femoral_sentado 3×10–15, zancadas_mancuernas 2×8–12, hip_thrust_barra 2×8–12, gemelos_sentado_maquina 3×10–20, plancha_lateral 2×15–30 s
+control: pecho 10/2 · espalda 10/2 · cuádriceps 10/2 · isquios 8/2 · glúteos 13/2
+series: 11, 9, 15, 18, 15
+
+A12 | Anterior / posterior · 4 días
+contexto: intermedio
+objetivo: músculo
+material: gimnasio completo
+nota: Son énfasis prácticos, no compartimentos anatómicos: glúteos participan en sentadilla y bisagra. Advertir solapamiento en días consecutivos y ofrecer L X V D con revisión domingo→lunes; no prometer separación perfecta.
+L | Anterior A | sentadilla_barra 3×6–10, press_banca_barra 3×6–10, extension_cuadriceps 2×10–15, elevaciones_laterales 2×12–20, extension_triceps_cuerda 2×10–15, gemelos_maquina_pie 2×10–20
+M | Posterior A | peso_muerto_rumano 3×6–10, jalon_pecho 3×8–12, remo_pecho_apoyado 2×8–12, curl_femoral_sentado 2×10–15, curl_mancuernas 2×10–15, crunch_polea 2×10–15
+J | Anterior B | prensa 3×8–12, press_banca_mancuernas 3×8–12, extension_cuadriceps 2×10–15, press_hombro_mancuernas 2×8–12, extension_triceps_cuerda 2×10–15, gemelos_maquina_pie 2×10–20
+V | Posterior B | hip_thrust_barra 3×8–12, remo_polea_baja 3×8–12, jalon_estrecho 2×8–12, curl_femoral_sentado 3×10–15, pajaros_tumbado 2×12–20, curl_mancuernas 2×10–15
+control: pecho 6/2 · espalda 10/2 · cuádriceps 10/2 · isquios 8/2 · glúteos 12/4
+series: 14, 14, 14, 15
+
+A13 | Torso / pierna: anterior y posterior · 4 días
+contexto: retorno/intermedio; inicio con adaptación
+objetivo: músculo
+material: gimnasio completo
+nota: Día anterior con algo de curl; día posterior con algo de cuádriceps. Cada día de pierna tiene énfasis, no exclusividad.
+L | Torso A | press_banca_barra 3×6–10, remo_polea_baja 3×8–12, press_inclinado_mancuernas 2×8–12, jalon_pecho 2×8–12, elevaciones_laterales 2×12–20, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+M | Pierna con énfasis anterior | sentadilla_barra 3×6–10, prensa 2×10–15, extension_cuadriceps 2×10–15, curl_femoral_sentado 2×10–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+J | Torso B | press_banca_mancuernas 3×8–12, jalon_estrecho 3×8–12, remo_pecho_apoyado 2×8–12, contractor_pecho 2×10–15, elevaciones_laterales 2×12–20, pajaros_tumbado 2×12–20, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+V | Pierna con énfasis posterior | peso_muerto_rumano 3×6–10, curl_femoral_sentado 3×10–15, hip_thrust_barra 2×8–12, zancadas_mancuernas 2×8–12, gemelos_sentado_maquina 3×10–20, plancha_lateral 2×15–30 s
+control: pecho 10/2 · espalda 10/2 · cuádriceps 9/2 · isquios 8/2 · glúteos 12/2
+series: 16, 14, 18, 15
+
+A14 | Fuerza + hipertrofia · 3 días
+contexto: retorno con experiencia/intermedio
+objetivo: mixto
+material: barra, discos, rack seguro, banco, mancuernas, máquinas y poleas
+nota: Referencias: sentadilla, banca y peso muerto convencional. El remo/jalón completa tirón de torso; no es un cuarto levantamiento de powerlifting.
+L | Sentadilla y banca de apoyo | sentadilla_barra 3×4–6, press_banca_barra 3×6–8, remo_polea_baja 3×8–12, curl_femoral_sentado 2×10–15, elevaciones_laterales 2×12–20, gemelos_maquina_pie 2×10–20
+X | Peso muerto y torso | peso_muerto_convencional 2×4–6, press_hombro_mancuernas 3×6–8, jalon_pecho 3×8–12, prensa 3×10–12, press_inclinado_mancuernas 2×8–12, curl_mancuernas 2×10–15
+V | Banca y pierna de apoyo | press_banca_barra 3×4–6, sentadilla_barra 2×6–8, peso_muerto_rumano 2×8–10, remo_polea_baja 2×8–12, curl_femoral_sentado 2×10–15, extension_triceps_cuerda 2×10–15, gemelos_maquina_pie 2×10–20
+control: pecho 8/3 · espalda 8/3 · cuádriceps 8/3 · isquios 6/2 · glúteos 12/3
+secundario: cuádriceps 1 · isquios 1
+series: 15, 15, 15
+
+A15 | Fuerza + hipertrofia · 4 días
+contexto: retorno con experiencia/intermedio
+objetivo: mixto
+material: gimnasio completo con rack seguro
+nota: Opción destacada para quien pide básicos y accesorios. Sentadilla 1, banca 2, peso muerto 1 exposiciones específicas; RDL no se cuenta como práctica del convencional.
+L | Torso: banca de fuerza | press_banca_barra 3×4–6, remo_polea_baja 3×6–10, press_inclinado_mancuernas 2×8–12, jalon_pecho 2×8–12, elevaciones_laterales 2×12–20, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+M | Pierna: sentadilla de fuerza | sentadilla_barra 3×4–6, peso_muerto_rumano 2×8–10, curl_femoral_sentado 2×10–15, extension_cuadriceps 2×10–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+J | Torso: banca y volumen | press_banca_barra 3×8–10, jalon_pecho 3×8–12, press_inclinado_mancuernas 2×10–12, remo_pecho_apoyado 2×10–12, elevaciones_laterales 2×12–20, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+V | Pierna: peso muerto y volumen | peso_muerto_convencional 2×4–6, prensa 3×8–12, curl_femoral_sentado 3×10–15, extension_cuadriceps 2×12–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+control: pecho 10/2 · espalda 10/2 · cuádriceps 10/2 · isquios 7/2 · glúteos 10/2
+secundario: cuádriceps 1 · isquios 1
+series: 16, 14, 16, 15
+
+A16 | Fuerza + hipertrofia · 5 días
+contexto: intermedio
+objetivo: mixto
+material: gimnasio completo con rack seguro
+nota: Redistribuye hombros y brazos a un quinto día; no apila ARMS sobre la plantilla completa de cuatro días.
+L | Torso: banca de fuerza, compacto | press_banca_barra 3×4–6, remo_polea_baja 3×6–10, press_inclinado_mancuernas 2×8–12, jalon_pecho 2×8–12
+M | Pierna: sentadilla de fuerza | sentadilla_barra 3×4–6, peso_muerto_rumano 2×8–10, curl_femoral_sentado 2×10–15, extension_cuadriceps 2×10–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+J | Torso: banca y volumen, compacto | press_banca_barra 3×8–10, jalon_pecho 3×8–12, press_inclinado_mancuernas 2×10–12, remo_pecho_apoyado 2×10–12
+V | Pierna: peso muerto y volumen | peso_muerto_convencional 2×4–6, prensa 3×8–12, curl_femoral_sentado 3×10–15, extension_cuadriceps 2×12–15, gemelos_maquina_pie 3×10–20, crunch_polea 2×10–15
+S | Hombros y brazos | elevaciones_laterales 4×12–20, curl_mancuernas 4×10–15, extension_triceps_cuerda 4×10–15, pajaros_tumbado 2×12–20
+control: pecho 10/2 · espalda 10/2 · cuádriceps 10/2 · isquios 7/2 · glúteos 10/2
+secundario: cuádriceps 1 · isquios 1
+series: 10, 14, 10, 15, 14
+
+A17 | Fuerza SBD · 3 días
+contexto: intermedio; retorno mediante readaptación
+objetivo: fuerza
+material: gimnasio completo con rack seguro
+nota: Practica sentadilla 2, banca 3 y peso muerto convencional 1 días. Desarrollo de fuerza, sin pico competitivo ni test máximo obligatorio.
+L | Sentadilla y banca | sentadilla_barra 3×4–6, press_banca_barra 3×4–6, remo_polea_baja 3×8–12, curl_femoral_sentado 2×10–15, crunch_polea 2×10–15
+X | Peso muerto y banca de apoyo | peso_muerto_convencional 3×4–6, press_banca_barra 3×6–8, jalon_pecho 3×8–12, zancadas_mancuernas 2×8–12, elevaciones_laterales 2×12–20
+V | Sentadilla de apoyo y banca | sentadilla_barra 3×6–8, press_banca_barra 3×4–6, peso_muerto_rumano 2×8–10, remo_polea_baja 3×8–12, gemelos_maquina_pie 2×10–20
+control: pecho 9/3 · espalda 9/3 · cuádriceps 8/3 · isquios 4/2 · glúteos 13/3
+secundario: cuádriceps 1.5 · isquios 1.5
+series: 13, 13, 13
+
+A18 | Fuerza SBD · 4 días
+contexto: intermedio; retorno mediante readaptación
+objetivo: fuerza
+material: gimnasio completo con rack seguro
+nota: Sentadilla 2, banca 2 y peso muerto convencional 1 días. Accesorios deliberadamente moderados.
+L | Banca A | press_banca_barra 3×4–6, remo_polea_baja 3×6–10, jalon_pecho 2×8–12, extension_triceps_cuerda 2×10–15
+M | Sentadilla principal | sentadilla_barra 3×4–6, peso_muerto_rumano 2×6–10, curl_femoral_sentado 2×10–15, gemelos_maquina_pie 2×10–20
+J | Banca B | press_banca_barra 3×6–8, jalon_pecho 3×8–12, press_banca_mancuernas 2×8–12, curl_mancuernas 2×10–15, elevaciones_laterales 2×12–20
+V | Peso muerto principal | peso_muerto_convencional 3×4–6, sentadilla_barra 2×6–8, curl_femoral_sentado 2×10–15, crunch_polea 2×10–15
+control: pecho 8/2 · espalda 8/2 · cuádriceps 5/2 · isquios 6/2 · glúteos 10/2
+secundario: cuádriceps 1.5 · isquios 1.5
+series: 10, 9, 12, 9
+
+A19 | Torso / pierna con prioridad de tren inferior · 5 días
+contexto: intermedio
+objetivo: músculo; prioridad explícita de pierna/glúteos
+material: gimnasio completo
+nota: Alterna pierna, torso, pierna, torso y pierna para aumentar cuádriceps e isquios sin añadir otro día.
+L | Pierna A | sentadilla_barra 3×6–8, extension_cuadriceps 1×10–15, curl_femoral_sentado 3×10–15, gemelos_maquina_pie 3×12–20
+M | Torso A | press_banca_barra 3×6–8, remo_maquina 3×8–12, jalon_pecho 2×8–12, press_inclinado_maquina 2×8–12, elevacion_lateral_polea 2×12–20, curl_predicador 2×10–15
+X | Pierna B | peso_muerto_rumano 3×8–10, prensa 2×8–12, extension_cuadriceps 2×10–15, gemelos_sentado_maquina 2×12–20, crunch_polea 2×10–15
+V | Torso B | press_inclinado_mancuernas 3×8–10, remo_polea_baja 3×8–12, jalon_estrecho 2×8–12, contractor_pecho 2×10–15, pajaros_maquina 2×12–20, extension_triceps_cuerda 2×10–15
+S | Pierna C | sentadilla_hack 2×8–12, extension_cuadriceps 2×10–15, curl_femoral_tumbado 4×10–15, hip_thrust_maquina 2×8–12, gemelos_maquina_pie 2×12–20
+control: pecho 10/2 · espalda 10/2 · cuádriceps 12/3 · isquios 10/3 · glúteos 12/3 · lateral 2/1 · bíceps 2/1 · tríceps 2/1
+series: 10, 14, 11, 14, 12
+minutos: 30–40, 50–65, 35–45, 40–50, 35–40
+
+A20 | Casa con mancuernas y banco · 2 días
+contexto: inicio/retorno/intermedio
+objetivo: músculo
+material: mancuernas ajustables, banco estable e inclinable
+nota: Sin tirón vertical. Sí hay tirón horizontal; mostrar esa diferencia, sin declarar espalda ausente.
+L | Mancuernas A | sentadilla_mancuernas 3×8–12, press_banca_mancuernas 3×8–12, remo_mancuerna 3×8–12, peso_muerto_rumano_mancuernas 2×8–12, elevaciones_laterales 2×12–20, gemelos_peso_corporal 2×12–20
+J | Mancuernas B | peso_muerto_rumano_mancuernas 3×8–12, press_inclinado_mancuernas 3×8–12, remo_pecho_apoyado 3×8–12, zancadas_mancuernas 3×8–12, curl_mancuernas 2×10–15, extension_triceps_sobre_cabeza 2×10–15
+control: pecho 6/2 · espalda 6/2 · cuádriceps 6/2 · isquios 5/2 · glúteos 11/2
+series: 15, 16
+
+A21 | Casa con mancuernas y banco · 3 días
+contexto: inicio/retorno/intermedio
+objetivo: músculo
+material: mancuernas ajustables, banco estable e inclinable
+nota: Las piernas pueden quedar limitadas por la carga disponible; ofrecer variantes con confirmación, sin repeticiones interminables.
+L | Mancuernas A | sentadilla_mancuernas 3×8–12, press_banca_mancuernas 3×8–12, remo_mancuerna 3×8–12, peso_muerto_rumano_mancuernas 2×8–12, elevaciones_laterales 2×12–20, gemelos_peso_corporal 2×12–20
+X | Mancuernas B | peso_muerto_rumano_mancuernas 3×8–12, press_inclinado_mancuernas 3×8–12, remo_pecho_apoyado 3×8–12, zancadas_mancuernas 3×8–12, curl_mancuernas 2×10–15, extension_triceps_sobre_cabeza 2×10–15
+V | Mancuernas C | sentadilla_mancuernas 3×10–15, press_banca_mancuernas 3×10–15, remo_mancuerna 3×10–15, peso_muerto_rumano_mancuernas 2×10–15, elevaciones_laterales 2×12–20, elevacion_cadera_rodillas 2×10–20
+control: pecho 9/3 · espalda 9/3 · cuádriceps 9/3 · isquios 7/3 · glúteos 16/3
+series: 15, 16, 15
+
+A22 | Casa: torso / pierna con mancuernas · 4 días
+contexto: retorno/intermedio; inicio con adaptación
+objetivo: músculo
+material: mancuernas ajustables, banco estable e inclinable
+L | Torso con mancuernas A | press_banca_mancuernas 3×8–12, remo_mancuerna 3×8–12, press_hombro_mancuernas 2×8–12, elevaciones_laterales 2×12–20, curl_mancuernas 2×10–15, extension_triceps_sobre_cabeza 2×10–15
+M | Pierna con mancuernas A | sentadilla_mancuernas 3×8–12, peso_muerto_rumano_mancuernas 3×8–12, zancadas_mancuernas 2×10–15, gemelos_peso_corporal 3×12–20, plancha_frontal 2×20–40 s
+J | Torso con mancuernas B | press_inclinado_mancuernas 3×8–12, remo_pecho_apoyado 3×8–12, flexiones 2×6–15, pajaros_tumbado 2×12–20, curl_mancuernas 2×10–15, extension_triceps_sobre_cabeza 2×10–15
+V | Pierna con mancuernas B | peso_muerto_rumano_mancuernas 3×8–12, zancadas_mancuernas 3×8–12, sentadilla_mancuernas 2×10–15, gemelos_peso_corporal 3×12–20, elevacion_cadera_rodillas 2×10–20
+control: pecho 8/2 · espalda 6/2 · cuádriceps 10/2 · isquios 6/2 · glúteos 16/2
+series: 14, 13, 14, 13
+
+A23 | Casa con material mixto · 3 días
+contexto: retorno/intermedio; inicio con sustituciones
+objetivo: músculo/general
+material: mancuernas, bandas, anclaje homologado y barra de dominadas
+nota: Todos los elementos son requisitos reales. Si faltan anclaje o barra, ofrecer plantilla de mancuernas; no improvisar anclajes en muebles.
+L | Casa mixta A | sentadilla_mancuernas 3×8–12, flexiones 3×6–15, remo_banda_anclaje 3×10–15, peso_muerto_rumano_mancuernas 2×8–12, curl_banda 2×10–20
+X | Casa mixta B | peso_muerto_rumano_mancuernas 3×8–12, dominadas 3×6–10, zancadas_mancuernas 3×8–12, press_hombro_unilateral 2×8–12, flexiones 2×6–15, plancha_frontal 2×20–40 s
+V | Casa mixta C | sentadilla_mancuernas 3×10–15, flexiones 3×6–15, remo_banda_anclaje 3×10–15, peso_muerto_rumano_mancuernas 2×10–15, aperturas_posteriores_banda 2×12–20, gemelos_peso_corporal 2×12–20
+control: pecho 8/3 · espalda 9/3 · cuádriceps 9/3 · isquios 7/3 · glúteos 16/3
+series: 13, 15, 15
+
+A24 | Casa sin material · 3 días
+contexto: inicio/retorno
+objetivo: general; hipertrofia limitada por material
+material: suelo y espacio libre
+nota: Cobertura parcial: sin tirón cargado para espalda ni trabajo específico resistido de isquios. El puente no sustituye al curl o al RDL. Mostrar limitación y material que la resolvería, sin garantizar programa completo de hipertrofia.
+L | Sin material A | sentadilla_peso_corporal 3×10–20, flexiones 3×6–15, puente_gluteo 3×10–20, plancha_frontal 2×15–30 s, gemelos_peso_corporal 2×12–20
+X | Sin material B | zancada_atras_peso_corporal 3×8–15, flexiones 3×6–15, puente_gluteo 3×10–20, plancha_lateral 2×15–30 s, gemelos_peso_corporal 2×12–20
+V | Sin material C | sentadilla_peso_corporal 3×10–20, flexiones 3×6–15, puente_gluteo 3×10–20, elevacion_cadera_rodillas 2×10–20, gemelos_peso_corporal 2×12–20
+control: pecho 9/3 · espalda 0/0 · cuádriceps 9/3 · isquios 0/0 · glúteos 18/3
+series: 13, 13, 13
+
+A25 | Parque / calistenia · 2 días
+contexto: retorno/intermedio; inicio con variantes accesibles
+objetivo: general/músculo con peso corporal
+material: barra alta, barra baja y banco o escalón estable
+nota: Cobertura de isquios limitada; no contar el puente como curl. Elegir asistencia o sustitución si no se llega al rango, nunca forzar 6 dominadas. Las piernas pueden necesitar resistencia adicional.
+L | Parque A | dominadas 3×6–10, flexiones 3×6–15, zancada_atras_peso_corporal 3×8–15, remo_invertido 2×8–15, puente_gluteo 2×10–20, plancha_frontal 2×20–40 s
+J | Parque B | remo_invertido 3×8–15, flexiones_inclinadas 3×8–15, subida_escalon 3×8–15, dominadas 2×6–10, puente_gluteo 2×10–20, gemelos_peso_corporal 2×12–20
+control: pecho 6/2 · espalda 10/2 · cuádriceps 6/2 · isquios 0/0 · glúteos 10/2
+series: 15, 15
+
+A26 | Parque / calistenia · 3 días
+contexto: retorno/intermedio; inicio con variantes accesibles
+objetivo: general/músculo con peso corporal
+material: barra alta, barra baja y banco o escalón estable
+nota: Mismas limitaciones de isquios y progresión de pierna que la versión de dos días.
+L | Parque A | dominadas 3×6–10, flexiones 3×6–15, zancada_atras_peso_corporal 3×8–15, remo_invertido 2×8–15, puente_gluteo 2×10–20, plancha_frontal 2×20–40 s
+X | Parque B | remo_invertido 3×8–15, flexiones_inclinadas 3×8–15, subida_escalon 3×8–15, dominadas 2×6–10, puente_gluteo 2×10–20, gemelos_peso_corporal 2×12–20
+V | Parque C | dominadas 2×6–10, flexiones 3×6–15, sentadilla_peso_corporal 3×10–20, remo_invertido 2×8–15, puente_gluteo 2×10–20, plancha_lateral 2×15–30 s
+control: pecho 9/3 · espalda 14/3 · cuádriceps 9/3 · isquios 0/0 · glúteos 15/3
+series: 15, 15, 14
+
+A27 | Cuerpo completo · 4 días
+contexto: retorno/intermedio
+objetivo: músculo
+material: gimnasio completo
+nota: Cuatro sesiones mixtas con énfasis alterno para quien prefiere repartir el trabajo.
+L | Cuerpo completo A | sentadilla_barra 3×6–8, press_banca_barra 3×6–8, remo_maquina 3×8–12, elevacion_lateral_polea 2×12–20
+M | Cuerpo completo B | curl_femoral_sentado 3×10–15, curl_polea 2×10–15, press_hombro_maquina 2×8–12, gemelos_maquina_pie 2×12–20, extension_triceps_cuerda 2×10–15
+J | Cuerpo completo C | sentadilla_hack 3×8–12, press_inclinado_maquina 3×8–12, jalon_pecho 3×8–12, curl_predicador 2×10–15
+V | Cuerpo completo D | peso_muerto_rumano 3×8–10, extension_triceps_cuerda 2×10–15, contractor_pecho 2×10–15, pajaros_maquina 2×12–20, gemelos_sentado_maquina 2×12–20
+control: pecho 8/3 · espalda 6/2 · cuádriceps 6/2 · isquios 6/2 · glúteos 9/3 · lateral 2/1 · bíceps 4/2 · tríceps 4/2
+series: 11, 11, 11, 11
+minutos: 45–55, 30–35, 35–45, 35–40
+
+A28 | Cuerpo completo breve · 5 días
+contexto: retorno/intermedio con poco tiempo
+objetivo: músculo con poco tiempo
+material: gimnasio completo
+nota: Bloques breves de torso y pierna para quien puede ir a menudo y dispone de poco tiempo.
+L | Cuerpo completo A | prensa 2×8–12, press_pecho_maquina 2×8–12, remo_maquina 2×8–12
+M | Cuerpo completo B | curl_femoral_sentado 2×10–15, press_hombro_maquina 2×8–12, curl_polea 2×10–15
+X | Cuerpo completo C | extension_cuadriceps 2×10–15, jalon_pecho 2×8–12, press_inclinado_maquina 2×8–12
+V | Cuerpo completo D | peso_muerto_rumano 2×8–10, remo_polea_baja 2×8–12, elevacion_lateral_polea 2×12–20
+S | Cuerpo completo E | sentadilla_hack 2×8–12, contractor_pecho 2×10–15, extension_triceps_cuerda 2×10–15, gemelos_maquina_pie 2×12–20
+control: pecho 6/3 · espalda 6/3 · cuádriceps 6/3 · isquios 4/2 · glúteos 6/3 · lateral 2/1 · bíceps 2/1 · tríceps 2/1
+series: 6, 6, 6, 6, 8
+minutos: 25–30, 20–20, 20–25, 30–35, 20–25
+
+A29 | Por grupos · 4 días
+contexto: intermedio que elige este reparto
+objetivo: músculo
+material: gimnasio completo
+nota: Para quien disfruta de un grupo dominante cada día y acepta una sola sesión de pierna.
+L | Pecho y tríceps | press_banca_barra 3×6–8, press_inclinado_maquina 3×8–12, contractor_pecho 2×10–15, extension_triceps_cuerda 3×10–15, extension_triceps_sobre_cabeza 2×10–15
+M | Espalda y bíceps | jalon_pecho 3×8–12, remo_t 3×8–10, remo_polea_baja 2×8–12, curl_predicador 3×10–15, curl_martillo 2×10–15
+J | Pierna | sentadilla_hack 3×8–12, prensa 2×8–12, extension_cuadriceps 2×10–15, peso_muerto_rumano 3×8–10, curl_femoral_sentado 3×10–15, gemelos_maquina_pie 3×12–20
+S | Hombros y brazos | press_hombro_maquina 3×8–12, elevacion_lateral_polea 3×12–20, pajaros_maquina 3×12–20, curl_inclinado 3×10–15, extension_triceps_polea 3×10–15
+control: pecho 8/1 · espalda 8/1 · cuádriceps 7/1 · isquios 6/1 · glúteos 8/1 · lateral 3/1 · bíceps 8/2 · tríceps 8/2
+series: 13, 13, 16, 15
+minutos: 40–50, 45–55, 50–65, 40–50
+
+A30 | Por grupos · 5 días
+contexto: intermedio que elige este reparto
+objetivo: músculo
+material: gimnasio completo
+nota: Pecho, espalda, pierna, hombros y brazos con un recordatorio de torso e inferior.
+L | Pecho | press_banca_barra 3×6–8, press_inclinado_multipower 3×8–10, contractor_pecho 2×10–15, extension_triceps_cuerda 2×10–15
+M | Espalda | jalon_pecho 3×8–12, remo_maquina 3×8–12, pullover_polea 2×10–15, curl_predicador 2×10–15
+X | Pierna | sentadilla_barra 3×6–8, prensa 2×8–12, curl_femoral_sentado 3×10–15, peso_muerto_rumano 2×8–10, gemelos_maquina_pie 3×12–20
+V | Hombros y repaso de torso | press_hombro_maquina 3×8–12, elevacion_lateral_maquina 3×12–20, pajaros_maquina 3×12–20, press_inclinado_maquina 2×8–12, remo_polea_baja 2×8–12
+S | Brazos y repaso de pierna | curl_barra_z 3×10–15, extension_triceps_sobre_cabeza 3×10–15, curl_martillo 2×10–15, extension_triceps_polea 2×10–15, prensa 3×8–12, curl_femoral_tumbado 3×10–15
+control: pecho 10/2 · espalda 10/2 · cuádriceps 8/2 · isquios 8/2 · glúteos 10/2 · lateral 3/1 · bíceps 7/2 · tríceps 7/2
+series: 10, 10, 13, 13, 16
+minutos: 35–45, 30–35, 45–55, 40–50, 40–45
+
+A31 | Pecho y espalda / hombros y brazos / pierna · 6 días
+contexto: intermedio constante, solo elección explícita
+objetivo: músculo
+material: gimnasio completo
+nota: Reparto conocido como Arnold para usuarios constantes que eligen seis días y toleran el solapamiento.
+L | Pecho y espalda A | press_banca_barra 3×6–8, remo_maquina 3×8–12, press_inclinado_maquina 2×8–12, jalon_pecho 2×8–12
+M | Hombros y brazos A | press_hombro_maquina 2×8–12, elevacion_lateral_polea 3×12–20, pajaros_maquina 2×12–20, curl_predicador 3×10–15, extension_triceps_cuerda 3×10–15
+X | Pierna A | sentadilla_barra 3×6–8, extension_cuadriceps 2×10–15, curl_femoral_sentado 4×10–15, gemelos_maquina_pie 3×12–20
+J | Pecho y espalda B | remo_t 3×8–10, press_inclinado_mancuernas 3×8–10, jalon_estrecho 2×8–12, contractor_pecho 2×10–15
+V | Hombros y brazos B | elevacion_lateral_maquina 3×12–20, face_pull 2×12–20, curl_inclinado 3×10–15, extension_triceps_sobre_cabeza 3×10–15
+S | Pierna B | peso_muerto_rumano 3×8–10, sentadilla_hack 3×8–12, curl_femoral_tumbado 2×10–15, extension_cuadriceps 2×10–15, gemelos_sentado_maquina 3×12–20
+control: pecho 10/2 · espalda 10/2 · cuádriceps 10/2 · isquios 9/2 · glúteos 9/2 · lateral 6/2 · bíceps 6/2 · tríceps 6/2
+series: 10, 13, 12, 10, 11, 13
+minutos: 40–50, 35–45, 35–45, 40–45, 25–30, 40–50
+
+A32 | Prioridad de pecho · 4 días
+contexto: intermedio
+objetivo: músculo; prioridad de pecho
+material: gimnasio completo
+nota: Abre los dos días de torso con presses diferentes para priorizar el pectoral.
+L | Torso A | press_banca_barra 3×6–8, press_inclinado_maquina 3×8–12, remo_maquina 3×8–12, jalon_pecho 2×8–12, elevacion_lateral_polea 2×12–20, extension_triceps_cuerda 2×10–15
+M | Pierna A | sentadilla_barra 3×6–8, extension_cuadriceps 2×10–15, curl_femoral_sentado 4×10–15, gemelos_maquina_pie 3×12–20, crunch_polea 2×10–15
+J | Torso B | press_inclinado_mancuernas 3×8–10, contractor_pecho 3×10–15, remo_polea_baja 3×8–12, jalon_estrecho 2×8–12, pajaros_maquina 2×12–20, curl_predicador 2×10–15
+V | Pierna B | peso_muerto_rumano 3×8–10, prensa 3×8–12, extension_cuadriceps 2×10–15, curl_femoral_tumbado 1×10–15, gemelos_sentado_maquina 3×12–20
+control: pecho 12/2 · espalda 10/2 · cuádriceps 10/2 · isquios 8/2 · glúteos 9/2 · lateral 2/1 · bíceps 2/1 · tríceps 2/1
+series: 15, 14, 15, 12
+minutos: 55–65, 40–45, 45–55, 40–50
+
+A33 | Prioridad de espalda · 4 días
+contexto: intermedio
+objetivo: músculo; prioridad de espalda
+material: gimnasio completo
+nota: Combina tirones verticales y remos al inicio de las dos sesiones de torso.
+L | Torso A | jalon_pecho 3×8–12, remo_t 3×8–10, press_banca_barra 3×6–8, contractor_pecho 1×10–15, elevacion_lateral_polea 2×12–20, curl_predicador 2×10–15
+M | Pierna A | sentadilla_barra 3×6–8, extension_cuadriceps 2×10–15, curl_femoral_sentado 4×10–15, gemelos_maquina_pie 3×12–20
+J | Torso B | remo_maquina 3×8–12, jalon_estrecho 3×8–12, press_inclinado_maquina 3×8–12, press_pecho_maquina 1×8–12, pajaros_maquina 2×12–20, extension_triceps_cuerda 2×10–15
+V | Pierna B | peso_muerto_rumano 3×8–10, prensa 3×8–12, extension_cuadriceps 2×10–15, curl_femoral_tumbado 1×10–15, gemelos_sentado_maquina 3×12–20
+control: pecho 8/2 · espalda 12/2 · cuádriceps 10/2 · isquios 8/2 · glúteos 9/2 · lateral 2/1 · bíceps 2/1 · tríceps 2/1
+series: 14, 12, 14, 12
+minutos: 50–65, 35–45, 45–55, 40–50
+
+A34 | Hombros y brazos · 4 días
+contexto: intermedio
+objetivo: músculo; prioridad de hombro lateral y brazos
+material: gimnasio completo
+nota: Reserva trabajo directo de deltoides lateral, bíceps y tríceps en ambos días de torso.
+L | Torso A | elevacion_lateral_polea 3×12–20, press_banca_barra 3×6–8, jalon_pecho 3×8–12, curl_predicador 3×10–15, extension_triceps_cuerda 3×10–15, pajaros_maquina 2×12–20
+M | Pierna A | sentadilla_hack 3×8–12, extension_cuadriceps 1×10–15, curl_femoral_sentado 4×10–15, gemelos_maquina_pie 3×12–20, crunch_polea 2×10–15
+J | Torso B | curl_inclinado 3×10–15, extension_triceps_sobre_cabeza 3×10–15, elevacion_lateral_maquina 3×12–20, press_inclinado_maquina 3×8–12, remo_maquina 3×8–12, face_pull 2×12–20
+V | Pierna B | peso_muerto_rumano 3×8–10, prensa 3×8–12, extension_cuadriceps 1×10–15, curl_femoral_tumbado 1×10–15, gemelos_sentado_maquina 3×12–20
+control: pecho 6/2 · espalda 6/2 · cuádriceps 8/2 · isquios 8/2 · glúteos 9/2 · lateral 6/2 · bíceps 6/2 · tríceps 6/2
+series: 17, 13, 17, 11
+minutos: 50–65, 30–40, 45–55, 35–45
+
+A35 | Más volumen · 4 días
+contexto: intermedio que ya tolera mucho volumen, solo elección explícita
+objetivo: músculo
+material: gimnasio completo
+nota: Dos sesiones largas de torso y dos de pierna para quien ya tolera una carga semanal alta.
+L | Torso A | press_banca_barra 3×6–8, remo_maquina 3×8–12, press_inclinado_multipower 3×8–10, jalon_pecho 3×8–12, elevacion_lateral_polea 3×12–20, curl_predicador 3×10–15, extension_triceps_cuerda 3×10–15
+M | Pierna A | sentadilla_barra 3×6–8, curl_femoral_sentado 3×10–15, extension_cuadriceps 3×10–15, curl_femoral_tumbado 2×10–15, gemelos_maquina_pie 3×12–20, crunch_polea 2×10–15
+J | Torso B | remo_t 3×8–10, press_inclinado_mancuernas 3×8–10, jalon_estrecho 3×8–12, contractor_pecho 3×10–15, elevacion_lateral_maquina 3×12–20, curl_inclinado 3×10–15, extension_triceps_sobre_cabeza 3×10–15
+V | Pierna B | peso_muerto_rumano 3×8–10, sentadilla_hack 3×8–12, extension_cuadriceps 3×10–15, curl_femoral_sentado 2×10–15, gemelos_sentado_maquina 3×12–20, pajaros_maquina 2×12–20
+control: pecho 12/2 · espalda 12/2 · cuádriceps 12/2 · isquios 10/2 · glúteos 9/2 · lateral 6/2 · bíceps 6/2 · tríceps 6/2
+series: 21, 16, 21, 16
+minutos: 70–85, 40–50, 60–75, 45–60
+
+A36 | Más volumen · 5 días
+contexto: intermedio que ya tolera mucho volumen, solo elección explícita
+objetivo: músculo
+material: gimnasio completo
+nota: Reparte la carga de torso entre tres días sin alargar tanto cada sesión.
+L | Empuje | press_banca_barra 3×6–8, press_inclinado_maquina 3×8–12, press_hombro_maquina 2×8–12, elevacion_lateral_polea 3×12–20, extension_triceps_cuerda 3×10–15
+M | Tirón | jalon_pecho 3×8–12, remo_t 3×8–10, pajaros_maquina 3×12–20, curl_predicador 3×10–15, curl_martillo 2×10–15
+X | Pierna A | sentadilla_barra 3×6–8, extension_cuadriceps 3×10–15, curl_femoral_sentado 4×10–15, curl_femoral_tumbado 1×10–15, gemelos_maquina_pie 3×12–20
+V | Torso | press_inclinado_mancuernas 3×8–10, remo_maquina 3×8–12, contractor_pecho 3×10–15, jalon_estrecho 3×8–12, elevacion_lateral_maquina 3×12–20, extension_triceps_sobre_cabeza 3×10–15, curl_polea 2×10–15
+S | Pierna B | peso_muerto_rumano 3×8–10, sentadilla_hack 3×8–12, extension_cuadriceps 3×10–15, curl_femoral_sentado 2×10–15, gemelos_sentado_maquina 3×12–20, crunch_polea 2×10–15
+control: pecho 12/2 · espalda 12/2 · cuádriceps 12/2 · isquios 10/2 · glúteos 9/2 · lateral 6/2 · bíceps 7/2 · tríceps 6/2
+series: 14, 14, 14, 20, 16
+minutos: 50–60, 45–55, 40–45, 55–65, 45–55
+
+A37 | Máquinas y poleas · 2 días
+contexto: inicio/retorno/intermedio
+objetivo: músculo
+material: máquinas y poleas
+nota: Dos sesiones completas sin necesitar barra, rack ni mancuernas.
+L | Cuerpo completo A | prensa 3×8–12, press_pecho_maquina 3×8–12, remo_maquina 3×8–12, curl_femoral_sentado 3×10–15, elevacion_lateral_maquina 2×12–20, gemelos_maquina_pie 2×12–20
+J | Cuerpo completo B | sentadilla_hack 3×8–12, press_inclinado_maquina 3×8–12, jalon_pecho 3×8–12, curl_femoral_tumbado 3×10–15, hip_thrust_maquina 2×8–12, extension_triceps_polea 2×10–15
+control: pecho 6/2 · espalda 6/2 · cuádriceps 6/2 · isquios 6/2 · glúteos 8/2 · lateral 2/1 · bíceps 0/0 · tríceps 2/1
+series: 16, 16
+minutos: 45–55, 50–60
+
+A38 | Máquinas y poleas · 4 días
+contexto: inicio/retorno/intermedio
+objetivo: músculo
+material: máquinas y poleas
+nota: Torso y pierna con ejercicios guiados y ajustes fáciles de repetir.
+L | Torso A | press_pecho_maquina 3×8–12, remo_maquina 3×8–12, jalon_pecho 2×8–12, contractor_pecho 2×10–15, elevacion_lateral_polea 2×12–20, curl_polea 2×10–15
+M | Pierna A | sentadilla_hack 3×8–12, extension_cuadriceps 2×10–15, curl_femoral_sentado 4×10–15, gemelos_maquina_pie 3×12–20, crunch_polea 2×10–15
+J | Torso B | press_inclinado_maquina 3×8–12, remo_polea_baja 3×8–12, jalon_estrecho 2×8–12, contractor_pecho 2×10–15, pajaros_maquina 2×12–20, extension_triceps_cuerda 2×10–15
+V | Pierna B | prensa 3×8–12, extension_cuadriceps 2×10–15, curl_femoral_tumbado 4×10–15, hip_thrust_maquina 2×8–12, gemelos_sentado_maquina 3×12–20
+control: pecho 10/2 · espalda 10/2 · cuádriceps 10/2 · isquios 8/2 · glúteos 8/2 · lateral 2/1 · bíceps 2/1 · tríceps 2/1
+series: 14, 14, 14, 14
+minutos: 45–55, 35–40, 40–50, 40–45
