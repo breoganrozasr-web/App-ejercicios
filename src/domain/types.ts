@@ -221,6 +221,11 @@ export type Region =
   | 'delt_unspecified'
   /** Abductores de cadera (mapa 2: abducción en máquina). No se suma al glúteo mayor. */
   | 'abductors'
+  /** Trapecio, zona lumbar, antebrazo y aductores (1.6): solo se enseñan si algún ejercicio los trabaja. */
+  | 'traps'
+  | 'lower_back'
+  | 'forearms'
+  | 'adductors'
 
 export interface Profile {
   id: 'me'

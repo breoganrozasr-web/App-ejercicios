@@ -1,7 +1,6 @@
-import { ChevronRight, Clock, Info, Search, TriangleAlert } from 'lucide-react'
+import { ChevronRight, Clock, Info, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { allExercises, getExercise, hasEquipment } from '../../domain/catalog'
-import { MUSCLE_LABEL, PATTERN_LABEL } from '../../domain/catalog/exercises'
+import { getExercise } from '../../domain/catalog'
 import { hasExternalDemo } from '../../domain/catalog/external'
 import { mediaForExercise, assetUrl } from '../../domain/catalog/media'
 import { durationText, recoveryOverlaps, weeklyRegionVolume, type VersionLike } from '../../domain/engine/analysis'
@@ -10,12 +9,9 @@ import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contri
 import { familiarizationPreview, type FrequencyRow } from '../../domain/engine/generator'
 import { weeklyBudget } from '../../domain/engine/params'
 import { describePrescription, describeRir } from '../../domain/engine/prescription'
-import { alternativesFor } from '../../domain/engine/substitution'
-import type { EquipmentId, Exercise, Level, Profile, Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
+import type { Level, Profile, Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
 import { WEEKDAY_NAME, formatDuration } from '../../domain/util'
 import { techniqueBeforeAfter } from '../../domain/techniques'
-import { Sheet } from './overlay'
-import { useFavoriteExercises, useRecentExercises } from '../favorites'
 
 export function Thumb({ exerciseId }: { exerciseId: string }) {
   const m = mediaForExercise(exerciseId)
@@ -174,57 +170,6 @@ export function VolumePanel({ version, level, goal, priority = [], targets }: { 
 
 function fmt(n: number): string {
   return String(Math.round(n * 10) / 10).replace('.', ',')
-}
-
-/** Selector de ejercicio: búsqueda o alternativas a uno dado. */
-export function ExercisePicker({ open, onClose, onPick, replacing, equipment, level, title }: { open: boolean; onClose: () => void; onPick: (e: Exercise) => void; replacing?: string; equipment?: EquipmentId[]; level: Level; title?: string }) {
-  const [q, setQ] = useState('')
-  const [onlyMine, setOnlyMine] = useState(!!equipment)
-  const [fav] = useFavoriteExercises()
-  const recent = useRecentExercises()
-  const list = useMemo(() => {
-    if (replacing && !q) return alternativesFor(replacing, onlyMine ? equipment ?? null : null, level).map((a) => ({ ex: a.exercise, why: a.reasons.join(' · ') }))
-    const nq = q.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
-    return allExercises()
-      .filter((e) => !onlyMine || !equipment || hasEquipment(equipment, e))
-      .filter((e) => !nq || [e.name, ...e.synonyms, PATTERN_LABEL[e.pattern], ...e.primary.map((m) => MUSCLE_LABEL[m])].some((s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').includes(nq)))
-      .sort((a, b) => {
-        // Sin búsqueda: favoritos y recientes primero.
-        const rank = (id: string) => (nq ? 0 : fav.includes(id) ? 0 : recent.includes(id) ? 1 : 2)
-        return rank(a.id) - rank(b.id) || a.name.localeCompare(b.name, 'es')
-      })
-      .map((ex) => ({ ex, why: `${fav.includes(ex.id) ? '★ ' : recent.includes(ex.id) ? 'Reciente · ' : ''}${PATTERN_LABEL[ex.pattern]} · ${ex.primary.map((m) => MUSCLE_LABEL[m]).join(', ')}` }))
-  }, [q, replacing, onlyMine, equipment, level, fav, recent])
-  return (
-    <Sheet open={open} onClose={onClose} title={title ?? (replacing ? `Sustituir ${getExercise(replacing)?.name ?? ''}` : 'Añadir ejercicio')}>
-      <div className="stack">
-        <label className="row" style={{ position: 'relative' }}>
-          <Search size={18} style={{ position: 'absolute', left: 12 }} aria-hidden />
-          <input className="input" style={{ paddingLeft: 38 }} type="search" placeholder="Buscar por nombre, músculo o patrón" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar ejercicio" />
-        </label>
-        {equipment && (
-          <label className="row small">
-            <input type="checkbox" className="check" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Solo con mi material
-          </label>
-        )}
-        {replacing && !q && <p className="small muted">Primero, las de la misma función con tu material; después, las que cambian el plan (lo indican). «Mismo músculo» no basta para prometer equivalencia. Los kilos NO se copian: cada ejercicio tiene su propio historial.</p>}
-        <div className="list">
-          {list.slice(0, 80).map(({ ex, why }) => (
-            <button key={ex.id} className="list-item" onClick={() => onPick(ex)}>
-              <Thumb exerciseId={ex.id} />
-              <span className="grow stack-sm" style={{ gap: 2 }}>
-                <span style={{ fontWeight: 650 }}>{ex.name}</span>
-                <span className="tiny muted">{why}</span>
-                <DemoBadge exerciseId={ex.id} />
-                {ex.custom && <span className="badge" style={{ alignSelf: 'flex-start' }}>Propio</span>}
-              </span>
-            </button>
-          ))}
-          {!list.length && <p className="muted small">Nada coincide.</p>}
-        </div>
-      </div>
-    </Sheet>
-  )
 }
 
 /** Tabla real de frecuencia (días con trabajo directo; aparte, días solo indirectos). */

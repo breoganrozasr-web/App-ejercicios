@@ -285,6 +285,8 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
               <div className="stack-sm">
                 {e.sets.map((x, si) => {
                   if (x.kind === 'work') n++
+                  // Un calentamiento que no se hizo no aporta nada al resumen: solo se ve al corregir la sesión.
+                  if (x.kind === 'warmup' && !x.completed && !edit) return null
                   if (isBlock(x) && x.method && edit && x.block?.segments.length) {
                     return (
                       <div key={x.id} className="stack-sm" style={{ gap: 4 }}>
@@ -456,7 +458,8 @@ function MonthCalendar({ sessions }: { sessions: Session[] }) {
   const first = `${month}-01`
   const start = weekStart(first)
   const [y, m] = month.split('-').map(Number)
-  const label = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1))
+  const monthName = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1))
+  const label = monthName.charAt(0).toUpperCase() + monthName.slice(1)
   const byDate = new Map<string, Session[]>()
   for (const s of sessions) byDate.set(s.date, [...(byDate.get(s.date) ?? []), s])
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i)).filter((d, i) => i < 35 || d.slice(0, 7) === month)
@@ -465,7 +468,7 @@ function MonthCalendar({ sessions }: { sessions: Session[] }) {
     <section className="card stack-sm" aria-label="Calendario de sesiones">
       <div className="row">
         <button className="icon-btn" onClick={() => shift(-1)} aria-label="Mes anterior"><ChevronLeft /></button>
-        <h3 className="grow center" style={{ textTransform: 'capitalize' }}>{label}</h3>
+        <h3 className="grow center">{label}</h3>
         <button className="icon-btn" onClick={() => shift(1)} aria-label="Mes siguiente"><ChevronRight /></button>
       </div>
       <div className="week" style={{ gap: 4 }}>

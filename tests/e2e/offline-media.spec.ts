@@ -54,6 +54,11 @@ test('Caso 12 · vídeo externo (YouTube) en ejercicio propio: solo online, con 
   await acceptProposal(page)
   await page.goto('/#/ejercicios/nuevo')
   await page.getByLabel('Nombre').fill('Mi ejercicio de prueba')
+  // Nada viene marcado de antemano (1.6): hay que elegir músculo y material.
+  await expect(page.getByRole('button', { name: 'Crear ejercicio' })).toBeDisabled()
+  await expect(page.getByText('Falta el músculo y con qué se hace.')).toBeVisible()
+  await page.getByRole('button', { name: 'Pecho', exact: true }).click()
+  await page.getByRole('button', { name: 'Máquina', exact: true }).click()
   await page.getByRole('button', { name: 'Crear ejercicio' }).click()
   await expect(page.getByText('Demostración propia')).toBeVisible()
   await page.getByLabel('Enlace de demostración').fill('https://www.youtube.com/watch?v=aaaaaaaaaaa')

@@ -341,6 +341,8 @@ interface PlanState {
   pendingUsed: Set<string>
   choice: Map<string, string>
   notes: string[]
+  /** Avisos que se enseñan junto a la propuesta (no solo en «Por qué está así»). */
+  alerts: string[]
 }
 
 /** Elige un ejercicio estable para el patrón (mismo ejercicio en la semana para principiantes; variedad intencional moderada en el resto). */
@@ -594,10 +596,14 @@ function buildStrengthDays(n: number, weekdays: number[], ids: string[], ctx: Ct
       d.exercises.push(mk(d.id, d.exercises.length, ex, 'main', pctx, { reference: true, sets }))
     }
   }
-  // Accesorios para cubrir bloques sin referencia (equilibrio básico), solo si caben. No se rellenan dianas de hipertrofia.
+  // Accesorios para cubrir bloques sin referencia (equilibrio básico). No se rellenan dianas de hipertrofia.
+  // 1.6: ningún grupo grande se queda a cero por falta de tiempo. Antes se quita una serie que un grupo, y si aun así
+  // la sesión se pasa un poco, se dice (antes, con 30 minutos, la espalda desaparecía sin avisar).
   const covered = new Set(refs.flatMap((id) => directRegions(id)))
   const missing = BLOCKS.filter((b) => !covered.has(BLOCK_REGION[b]))
   const occ: Record<Block, number> = { knee: 0, hip: 0, push: 0, pull: 0 }
+  const daysWith: Record<Block, number> = { knee: 0, hip: 0, push: 0, pull: 0 }
+  let trimmed = false
   for (const d of days) {
     const used = new Set(d.exercises.map((e) => e.exerciseId))
     for (const block of missing) {
@@ -612,13 +618,40 @@ function buildStrengthDays(n: number, weekdays: number[], ids: string[], ctx: Ct
         continue
       }
       const re = mk(d.id, d.exercises.length, ex, 'accessory', pctx, { sets: 2, optional: true, block, region: BLOCK_REGION[block] })
+      const before = d.exercises.map((e) => e.prescription.sets)
       d.exercises.push(re)
-      if (dayMinutes(d) > ctx.minutes) d.exercises.pop()
-      else used.add(ex.id)
+      if (trimSets(d, ctx.minutes)) trimmed = true
+      // Con el grupo ya cubierto dos días, uno que se pase de tiempo sí se puede dejar fuera.
+      if (dayMinutes(d) > ctx.minutes && daysWith[block] >= 2) {
+        d.exercises.pop()
+        d.exercises.forEach((e, i) => { e.prescription.sets = before[i] })
+      } else {
+        used.add(ex.id)
+        daysWith[block]++
+      }
     }
     d.blocks = BLOCKS.filter((b) => d.exercises.some((e) => directRegions(e.exerciseId).includes(BLOCK_REGION[b])))
   }
+  const names = missing.filter((b) => daysWith[b] > 0).map((b) => REGION_LABEL[BLOCK_REGION[b]].toLowerCase()).join(' y ')
+  const longest = Math.round(Math.max(0, ...days.map(dayMinutes)))
+  if (names && (trimmed || longest > ctx.minutes)) {
+    st.alerts.push(`Para no dejar fuera ${names} en ${ctx.minutes} min, ${trimmed ? 'los básicos llevan 2 series' : 'se ajustan las series'}${longest > ctx.minutes ? ` y la sesión más larga dura unos ${longest} min` : ''}.`)
+  }
   return days
+}
+
+/** Quita series (nunca por debajo de 2) hasta que el día quepa en el tiempo. Devuelve si quitó alguna. */
+function trimSets(d: BuiltDay, minutes: number): boolean {
+  let changed = false
+  while (dayMinutes(d) > minutes) {
+    const top = Math.max(...d.exercises.map((e) => e.prescription.sets))
+    if (top <= 2) break
+    const last = [...d.exercises].reverse().find((e) => e.prescription.sets === top)
+    if (!last) break
+    last.prescription.sets--
+    changed = true
+  }
+  return changed
 }
 
 // ───────────────────────── API principal ─────────────────────────
@@ -683,7 +716,7 @@ export function generateRoutine(profile: Profile, options: GenerateOptions = {})
   const weekdays = pickSpacedDays(available, n)
   const ids = Array.from({ length: n }, (_, i) => `d${i + 1}`)
   const pctx: PrescriptionContext = { level: ctx.level, goal: ctx.goal, youth }
-  const st: PlanState = { gaps: new Set(), pendingUsed: new Set(), choice: new Map(), notes: [] }
+  const st: PlanState = { gaps: new Set(), pendingUsed: new Set(), choice: new Map(), notes: [], alerts: [] }
 
   let built: BuiltDay[]
   let refs: string[] = []
@@ -768,6 +801,7 @@ export function generateRoutine(profile: Profile, options: GenerateOptions = {})
   const plan: RoutinePlanInfo = { engineVersion: ENGINE_VERSION, goal: ctx.goal, level: ctx.level, desiredFrequency: desired, targetRegions: targets, references: refs, minutes: ctx.minutes }
   const draft = finalizeDraft({ days, schedule, ctx, youth, n, f, desired, table, st, refs, refsProvisional, familiarization, plan, homeBodyweight, location: profile.locations })
 
+  notices.push(...st.alerts)
   const maxMin = maxMinutesOf(days)
   const overBudget = maxMin > ctx.minutes * 1.05
   const timeAdjustments: TimeAdjustment[] = overBudget ? computeTimeAdjustments(profile, options, available.length > n) : []
@@ -957,7 +991,7 @@ export function buildFromTemplate(t: TemplateDef, profile: Profile, opts: { lear
   const ctx = ctxFromProfile(profile, youth, t.goal, t.equipment)
   const pctx: PrescriptionContext = { level: ctx.level, goal: ctx.goal, youth }
   const tctx: Ctx = { ...ctx, level: LEVEL_RANK[ctx.level] >= LEVEL_RANK[t.minLevel] ? ctx.level : t.minLevel }
-  const st: PlanState = { gaps: new Set(), pendingUsed: new Set(), choice: new Map(), notes: [] }
+  const st: PlanState = { gaps: new Set(), pendingUsed: new Set(), choice: new Map(), notes: [], alerts: [] }
   const occurrence = new Map<string, number>()
   const days: RoutineDay[] = t.sessions.map((s, i) => {
     const id = `d${i + 1}`

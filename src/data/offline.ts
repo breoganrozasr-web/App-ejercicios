@@ -55,6 +55,20 @@ export async function clearDemos(): Promise<void> {
   await caches.delete(DEMO_CACHE)
 }
 
+/**
+ * Guarda los dibujos de la rutina actual en cuanto hay conexión (unos 400 KB), para que se vean en un gimnasio sin
+ * cobertura sin tener que pulsar nada. No hace nada con el ahorro de datos activo ni si la persona borró las descargas.
+ */
+export async function keepRoutineDrawings(exerciseIds: string[], allowed: boolean): Promise<void> {
+  const conn = typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  if (!allowed || !exerciseIds.length || !cachesAvailable() || !navigator.onLine || conn?.saveData) return
+  try {
+    await downloadDemos([...new Set(exerciseIds)])
+  } catch {
+    /* sin espacio o sin conexión: se reintenta al volver a abrir la app */
+  }
+}
+
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`

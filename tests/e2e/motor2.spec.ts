@@ -27,8 +27,9 @@ test('A16/F8 · 20,5, cambiar repeticiones y RIR, marcar, escribir nota y recarg
     await expect(ex2.getByRole('button', { name: 'Desmarcar serie 1' })).toBeVisible()
     await expect(ex2.getByRole('textbox', { name: /^Nota de esta sesión: / })).toHaveValue(`agarre neutro ${run}`)
   }
-  // Doble toque: no marca y desmarca a la vez (1.5: con las repeticiones escritas; sin ellas el primer toque solo prepara)
+  // Doble toque: no marca y desmarca a la vez
   const ex = page.locator('section.wk-ex').nth(1)
+  await ex.getByRole('textbox', { name: /^kg .*, serie 1$/ }).fill('20')
   await ex.getByRole('textbox', { name: 'Repeticiones, serie 1' }).fill('10')
   await ex.getByRole('button', { name: /^Marcar serie 1 como hecha$/ }).dblclick()
   await expect(ex.getByRole('button', { name: 'Desmarcar serie 1' })).toBeVisible()

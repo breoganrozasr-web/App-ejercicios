@@ -388,7 +388,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'increase_optional',
       title: 'Podrías subir si te quedó margen',
-      detail: `${repsTxt} con ${formatNumber(refLoad)} kg: rango completado. Sin RIR en todas las series no sabemos el margen: si te quedaban al menos ${p.rirMin} repeticiones con buena técnica, sube a ${formatNumber(target)} kg y vuelve a ${repMin}; si no, repite la carga.`,
+      detail: `${repsTxt} con ${formatNumber(refLoad)} kg: rango completado. Sin RIR en todas las series no sabemos el margen: si te quedaba${p.rirMin === 1 ? '' : 'n'} al menos ${p.rirMin} ${p.rirMin === 1 ? 'repetición' : 'repeticiones'} con buena técnica, sube a ${formatNumber(target)} kg y vuelve a ${repMin}; si no, repite la carga.`,
       targetWeightKg: target,
       targetReps: [repMin, repMax],
       basedOnDate,

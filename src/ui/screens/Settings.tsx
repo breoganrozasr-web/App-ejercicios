@@ -6,7 +6,7 @@ import { CONTINUITY_LABEL, EXPERIENCE_LABEL, continuityOf, experienceOf } from '
 import { APP_VERSION, BackupError, backupFileName, exportBackup, markBackupDone, parseBackupText, previewBackup, restoreBackup, sessionsToCsv, type BackupPreview } from '../../data/backup'
 import { SCHEMA_VERSION, TABLES, db } from '../../data/db'
 import { clearDemo, loadDemo } from '../../data/demo'
-import { DEMO_CACHE, routineOfflineStatus, clearDemos, demoCacheInfo, downloadDemos, formatBytes } from '../../data/offline'
+import { routineOfflineStatus, clearDemos, demoCacheInfo, downloadDemos, formatBytes } from '../../data/offline'
 import { getMeta, getProgramState, getRoutineBundle, saveProfile, setMeta, updateProgramState } from '../../data/repo'
 import { HELP_TEXT } from '../../domain/techniques'
 import { EXERCISES } from '../../domain/catalog/exercises'
@@ -96,6 +96,7 @@ export function SettingsScreen({ section }: { section?: string }) {
 
   const doDownload = async (ids: string[]) => {
     setDl('0 %')
+    void setMeta('autoDrawings', true)
     try {
       const r = await downloadDemos(ids, (d, t) => setDl(`${Math.round((d / t) * 100)} %`))
       toast(r.failed ? `Descargadas ${r.ok}; fallaron ${r.failed} (¿sin conexión?)` : `Demostraciones listas sin conexión (${r.ok} archivos)`)
@@ -196,13 +197,13 @@ export function SettingsScreen({ section }: { section?: string }) {
 
         <Section id="demos" title="Preparar mi rutina sin conexión" icon={<WifiOff aria-hidden />}>
           <OfflineStatus exerciseIds={routineExIds} hasRoutine={!!bundle} />
-          <p className="small">Las ilustraciones (Everkinetic, CC BY-SA 4.0) y las animaciones de Wikimedia Commons, con permisos documentados, se pueden guardar en el dispositivo. Las <strong>demostraciones externas</strong> (NASM, ACE, University of Wyoming) y los vídeos de YouTube <strong>solo funcionan con conexión</strong>: no se descargan ni se guardan.</p>
+          <p className="small">Los dibujos de tu rutina se guardan solos cuando tienes conexión. Los vídeos <strong>necesitan conexión</strong>: no se descargan.</p>
           <p className="small">Descargado: <strong>{cache ? `${cache.files} archivos · ${formatBytes(cache.bytes)}` : '…'}</strong> {!online && <span className="badge warn">Sin conexión</span>}</p>
           {bundle && <button className="btn primary" disabled={!!dl || !online} onClick={() => void doDownload(routineExIds)}><Download size={18} /> Descargar las de mi rutina ({formatBytes(demoBytes(routineExIds))})</button>}
           <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(allIds)}><Download size={18} /> Descargar todo el catálogo ({formatBytes(demoBytes(allIds))})</button>
           {dl && <p className="small" aria-live="polite">Descargando… {dl}</p>}
-          <button className="btn ghost danger" disabled={!cache?.files} onClick={async () => { if (await confirm({ title: 'Borrar descargas', body: 'Se liberará espacio. Podrás volver a descargarlas con conexión.', confirm: 'Borrar', danger: true })) { await clearDemos(); setCache(await demoCacheInfo()); toast('Descargas borradas') } }}><Trash2 size={18} /> Borrar demostraciones descargadas</button>
-          <p className="tiny muted">Caché: {DEMO_CACHE}. Las que ves con conexión también se guardan automáticamente.</p>
+          <button className="btn ghost danger" disabled={!cache?.files} onClick={async () => { if (await confirm({ title: 'Borrar descargas', body: 'Se liberará espacio. Podrás volver a descargarlas con conexión.', confirm: 'Borrar', danger: true })) { await setMeta('autoDrawings', false); await clearDemos(); setCache(await demoCacheInfo()); toast('Descargas borradas') } }}><Trash2 size={18} /> Borrar demostraciones descargadas</button>
+
         </Section>
 
         <Section id="copias" title="Copias de seguridad" icon={<HardDrive aria-hidden />}>
@@ -255,7 +256,7 @@ export function SettingsScreen({ section }: { section?: string }) {
             <ol className="small" style={{ paddingLeft: 18 }}>
               <li>Cada navegador, app instalada y dirección web (dominio) tiene su propia base de datos. Si abres la app desde otra dirección o instalas otra copia, empezará vacía.</li>
               <li>En el dispositivo antiguo: Ajustes → Exportar copia completa. Guarda el archivo (Archivos, correo, nube…).</li>
-              <li>En el nuevo: abre la app, completa o salta el perfil, y Ajustes → Restaurar desde una copia → Reemplazar.</li>
+              <li>En el nuevo: abre la app y, en la bienvenida, pulsa «Ya tengo una copia».</li>
               <li>En iPhone, la app instalada en la pantalla de inicio y Safari pueden no compartir datos: haz la copia desde donde hayas entrenado.</li>
             </ol>
           </details>

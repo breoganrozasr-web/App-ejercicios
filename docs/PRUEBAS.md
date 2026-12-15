@@ -1,5 +1,14 @@
 # Pruebas: comandos, resultados reales y comprobaciones pendientes
 
+## Versión 1.6, parte 1 (15/12/2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 196/196 (28 nuevas en `arreglos16.test.ts`) |
+| E2E Chromium (iPhone 13, SE, 15 Pro Max) | ✅ 54/54 (6 nuevas en `arreglos16.spec.ts`) |
+| E2E WebKit (`arreglos16`, `encargo4`) | ✅ 13/13 |
+| Actualización real 1.5 publicada → 1.6 con un entrenamiento abierto, en los dos motores | ✅ sesiones, series, rutina y perfil intactos |
+
 Última ejecución: **15 de noviembre de 2026** (app 1.5.0, motor 2.3.0), en el contenedor de desarrollo (Linux, Node 22.23, Chromium 1243 y WebKit 26.6 vía Playwright 1.63). Las secciones de versiones anteriores se conservan debajo. **WebKit para Linux es el motor de Safari, no un iPhone real: no se ha probado en un iPhone físico.**
 
 ## Versión 1.5 (encargo 4: experiencia, mapa muscular y comodidad en el gimnasio): resultados y criterios D01–D25

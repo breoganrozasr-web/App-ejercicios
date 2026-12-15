@@ -14,11 +14,11 @@ import { RoutineDaysView } from '../components/RoutineParts'
 import { go } from '../router'
 import { useProgram } from './Phase'
 
-/** a < b en versiones «x.y.z». */
+/** a < b en versiones «x.y.z». La última cifra son correcciones pequeñas: no es motivo para proponer otra rutina. */
 export function olderVersion(a: string | undefined, b: string): boolean {
   const pa = (a ?? '0').split('.').map((x) => Number(x) || 0)
   const pb = b.split('.').map((x) => Number(x) || 0)
-  for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) < (pb[i] ?? 0)
+  for (let i = 0; i < 2; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) < (pb[i] ?? 0)
   return false
 }
 

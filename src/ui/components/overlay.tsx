@@ -7,11 +7,15 @@ import { createPortal } from 'react-dom'
 export function Sheet({ open, onClose, title, children, labelledBy }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; labelledBy?: string }) {
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
+  // `onClose` suele ser una función nueva en cada repintado. Si el efecto dependiera de ella, la hoja recuperaría el foco
+  // cada segundo durante el entrenamiento (por el reloj) y no se podría escribir en ninguna casilla de dentro.
+  const close = useRef(onClose)
+  close.current = onClose
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
     ref.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     return () => {
@@ -19,7 +23,7 @@ export function Sheet({ open, onClose, title, children, labelledBy }: { open: bo
       document.body.style.overflow = ''
       prev?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return createPortal(
     <div className="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -67,7 +71,8 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastItem | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const confirm = useCallback<ConfirmFn>((o) => new Promise((resolve) => setDlg({ ...o, resolve })), [])
-  const show = useCallback((text: string, action?: ToastItem['action'], ms = 6000) => {
+  // Un aviso dura lo justo para leerlo (unas 15 letras por segundo); con «Deshacer» se deja más tiempo para reaccionar.
+  const show = useCallback((text: string, action?: ToastItem['action'], ms = action ? 6000 : Math.min(6000, Math.max(2500, text.length * 65))) => {
     window.clearTimeout(timer.current)
     setToast({ id: Date.now(), text, action })
     timer.current = window.setTimeout(() => setToast(null), ms)

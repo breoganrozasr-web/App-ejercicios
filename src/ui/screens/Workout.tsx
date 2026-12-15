@@ -17,6 +17,7 @@ import { describePrescription, describeRir, isTimePrescription } from '../../dom
 import { blockAdvice, historyFor, historyForGroup, sameScheme, suggestNext, type BlockAdvice, type Suggestion } from '../../domain/engine/progression'
 import { progressionAllowed } from '../../domain/engine/scope'
 import { DEFAULT_PLATES, describePlates, platesFor, warmupPlan, type WarmupStep } from '../../domain/plates'
+import { looksWrong, missingField, needsWeight, warmupPlaceholder, workPlaceholder, type MissingField } from '../../domain/setEntry'
 import { DEFAULT_INCREMENTS } from '../../domain/profile'
 import { READINESS_SCALES, readinessLevel, readinessReasons } from '../../domain/readiness'
 import { priorSets, setRecord } from '../../domain/records'
@@ -30,7 +31,7 @@ import { formatDateShort, formatDuration, formatNumber, newId, toLocalDate } fro
 import { DemoPlayer } from '../components/DemoPlayer'
 import { DecimalInput } from '../components/inputs'
 import { Sheet, useConfirm, useToast } from '../components/overlay'
-import { ExercisePicker } from '../components/RoutineParts'
+import { ExercisePicker } from '../components/ExerciseSearch'
 import { useNow } from '../hooks'
 import { getMeta } from '../../data/repo'
 import { go } from '../router'
@@ -151,7 +152,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
   const updSet = (exUid: string, setId: string, patch: Partial<SetEntry>) => updEx(exUid, (e) => ({ ...e, sets: e.sets.map((x) => (x.id === setId ? { ...x, ...patch } : x)) }))
 
   const lastToggle = useRef(new Map<string, number>())
-  const toggleDone = (eStale: SessionExercise, setStale: SetEntry, placeholder: Partial<SetEntry>) => {
+  const toggleDone = async (eStale: SessionExercise, setStale: SetEntry, placeholder: Partial<SetEntry>) => {
     if (!backdated) unlockAudio()
     // Idempotente: un doble toque sobre la misma serie no la marca y desmarca (ni duplica nada).
     const nowT = Date.now()
@@ -164,29 +165,29 @@ function ActiveWorkout({ initial }: { initial: Session }) {
       updSet(e.uid, set.id, { completed: false, completedAt: null })
       return
     }
-    // 1.5: un valor anterior o propuesto NUNCA se convierte en serie hecha sin confirmación. Si faltan datos, el primer
-    // toque solo los prepara en los campos (borrador visible) y la serie se confirma con un segundo toque.
+    // 1.6: un toque por serie. Pulsar ✓ confirma lo que se ve en la fila, esté escrito o propuesto en gris (hasta 1.5
+    // hacían falta dos toques). Si falta un dato que no se puede proponer, se pide con el cursor puesto. Otro toque desmarca.
     const fill: Partial<SetEntry> = {}
-    let filled = false
     for (const k of ['weightKg', 'reps', 'durationSec', 'assistKg'] as const) {
-      if (set[k] === null && placeholder[k] !== undefined && placeholder[k] !== null) {
-        fill[k] = placeholder[k] as number
-        filled = true
+      if (set[k] === null && placeholder[k] !== undefined && placeholder[k] !== null) fill[k] = placeholder[k] as number
+    }
+    const lt = e.loadTypeSnapshot
+    const next: SetEntry = { ...set, ...fill }
+    const missing = missingField(next, lt)
+    if (missing) {
+      if (Object.keys(fill).length) updSet(e.uid, set.id, fill)
+      focusField(set.id, missing)
+      toast(MISSING_TEXT[missing])
+      return
+    }
+    if (set.kind === 'work' && needsWeight(lt)) {
+      const before = priorSets(finished, e.exerciseId, sRef.current).concat(sRef.current.exercises.filter((x) => x.exerciseId === e.exerciseId).flatMap((x) => x.sets).filter((x) => x.id !== set.id && x.kind === 'work' && x.completed))
+      const best = before.reduce<number | null>((m, x) => (x.weightKg !== null && (m === null || x.weightKg > m) ? x.weightKg : m), null)
+      if (looksWrong(next.weightKg, best) && !(await confirm({ title: `¿${formatNumber(next.weightKg)} kg?`, body: best ? `Lo máximo que has anotado en este ejercicio son ${formatNumber(best)} kg.` : 'Es un peso muy alto. Comprueba que no sobra un número.', confirm: 'Sí, es correcto', cancel: 'Corregir' }))) {
+        focusField(set.id, 'weightKg')
+        return
       }
     }
-    const isTime = e.loadTypeSnapshot === 'time'
-    const missing = isTime ? set.durationSec === null : set.reps === null
-    if (missing && filled) {
-      updSet(e.uid, set.id, fill)
-      toast('Valores preparados en la serie (sin completar): revísalos y pulsa ✓ para confirmar')
-      return
-    }
-    if (missing) {
-      toast(isTime ? 'Anota los segundos para completar la serie' : 'Anota las repeticiones para completar la serie')
-      return
-    }
-    filled = false
-    for (const k of Object.keys(fill) as (keyof typeof fill)[]) delete fill[k]
     const restSec = settings.find((x) => x.exerciseId === e.exerciseId)?.restSec ?? (set.kind === 'warmup' ? 60 : e.prescription?.restSec ?? 90)
     // Superserie: A1 → transición → A2 → descanso de la ronda (el mayor de los dos descansos prescritos).
     const list = sRef.current.exercises
@@ -197,7 +198,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
       : step?.kind === 'round' ? { startedAt: nowT2, durationSec: step.durationSec, setId: set.id, kind: 'round', label: 'Descanso de la ronda' }
       : { startedAt: nowT2, durationSec: restSec, setId: set.id }
     // Récord en directo: se compara con las sesiones anteriores (y con lo ya hecho hoy, para no repetir el aviso).
-    const merged: SetEntry = { ...set, ...fill, completed: true }
+    const merged: SetEntry = { ...next, completed: true }
     const prior = priorSets(finished, e.exerciseId, sRef.current)
     const today_ = sRef.current.exercises.filter((ee) => ee.exerciseId === e.exerciseId).flatMap((ee) => ee.sets).filter((x) => x.id !== set.id && x.kind === 'work' && x.completed)
     const rec = prior.length ? setRecord(merged, e.loadTypeSnapshot, [...prior, ...today_], formatNumber) : null
@@ -206,8 +207,8 @@ function ActiveWorkout({ initial }: { initial: Session }) {
       ...x,
       exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, sets: ee.sets.map((ss) => (ss.id === set.id ? { ...ss, ...fill, completed: true, completedAt: Date.now() } : ss)) } : ee)),
       rest: nextRest,
-    }), filled ? `${recTxt ? `${recTxt}. ` : ''}Serie completada con los valores propuestos: revísalos si no coinciden` : undefined)
-    if (rec && !filled) toast(recTxt, undefined, 6000)
+    }))
+    if (rec) toast(recTxt, undefined, 6000)
   }
 
   const restFor = (e: SessionExercise) => settings.find((x) => x.exerciseId === e.exerciseId)?.restSec ?? e.prescription?.restSec ?? 90
@@ -562,11 +563,11 @@ function ActiveWorkout({ initial }: { initial: Session }) {
         replacing={picker?.replaceUid ? s.exercises.find((e) => e.uid === picker.replaceUid)?.exerciseId : undefined}
         equipment={profile?.equipment}
         level={profile?.level ?? 'beginner'}
-        onPick={(ex) => {
-          if (picker?.replaceUid) replaceExercise(picker.replaceUid, ex.id)
+        onPick={(list) => {
+          if (picker?.replaceUid) replaceExercise(picker.replaceUid, list[0].id)
           else {
-            const p = profile ? prescriptionFor(ex.id, ex.category === 'compound' ? 'secondary' : 'accessory', profile) : null
-            update((x) => ({ ...x, exercises: [...x.exercises, makeSessionExercise(ex.id, p)] }))
+            const added = list.map((ex) => makeSessionExercise(ex.id, profile ? prescriptionFor(ex.id, ex.category === 'compound' ? 'secondary' : 'accessory', profile) : null))
+            update((x) => ({ ...x, exercises: [...x.exercises, ...added] }))
           }
           setPicker(null)
         }}
@@ -600,14 +601,18 @@ function DemoSheetBody({ exerciseId, onReference }: { exerciseId: string; onRefe
   )
 }
 
-function placeholderFor(lt: LoadType, sug: Suggestion | null, last: SetEntry | undefined, prevInSession: SetEntry | undefined, repMin?: number, timeMin?: number): Partial<SetEntry> {
-  const p: Partial<SetEntry> = {}
-  const w = sug?.targetWeightKg ?? prevInSession?.weightKg ?? last?.weightKg ?? undefined
-  if (lt === 'assisted') p.assistKg = sug?.targetAssistKg ?? prevInSession?.assistKg ?? last?.assistKg ?? undefined
-  else if (lt !== 'bodyweight' && lt !== 'band' && lt !== 'time') p.weightKg = w ?? undefined
-  if (lt === 'time') p.durationSec = sug?.targetTimeSec ?? last?.durationSec ?? timeMin ?? undefined
-  else p.reps = sug?.targetReps?.[0] ?? repMin ?? last?.reps ?? undefined
-  return p
+/** Campo de una serie: el mismo id en la fila y al pedir el dato que falta. */
+const fieldId = (setId: string, field: MissingField) => `set-${setId}-${field}`
+function focusField(setId: string, field: MissingField): void {
+  const el = document.getElementById(fieldId(setId, field)) as HTMLInputElement | null
+  el?.focus()
+  el?.select?.()
+}
+const MISSING_TEXT: Record<MissingField, string> = {
+  weightKg: 'Faltan los kilos (pon 0 si no llevas peso)',
+  assistKg: 'Falta la ayuda en kg',
+  reps: 'Faltan las repeticiones',
+  durationSec: 'Faltan los segundos',
 }
 
 function ExerciseBlock(props: {
@@ -667,8 +672,10 @@ function ExerciseBlock(props: {
   const weighted = lt === 'barbell_total' || lt === 'dumbbell_each' || lt === 'machine' || lt === 'cable'
   const lastMax = lastWork.reduce<number | null>((m, x) => (x.weightKg !== null && (m === null || x.weightKg > m) ? x.weightKg : m), null)
   const workTarget = weighted ? e.sets.find((x) => x.kind === 'work' && x.weightKg !== null)?.weightKg ?? sug?.targetWeightKg ?? lastMax : null
-  const pendingWarm = e.sets.filter((x) => x.kind === 'warmup' && !x.completed).length
-  const warmPlan = workTarget && pendingWarm && !e.sets.some((x) => x.kind === 'warmup' && x.completed) ? warmupPlan(workTarget, pendingWarm, lt, props.increments) : []
+  const warmSets = e.sets.filter((x) => x.kind === 'warmup')
+  /** Un escalón por cada calentamiento de la ficha: lo que propone cada fila y lo que rellena el botón. */
+  const warmSteps = workTarget ? warmupPlan(workTarget, warmSets.length, lt, props.increments) : []
+  const warmPlan = warmSets.some((x) => x.completed) ? [] : warmSteps
   const showIncreaseNote = props.lowReadiness && sug && (sug.kind === 'increase' || sug.kind === 'increase_optional')
   let workN = 0
   return (
@@ -814,14 +821,16 @@ function ExerciseBlock(props: {
               />
             )
           }
-          const prevInSession = e.sets.slice(0, si).reverse().find((x) => x.completed && !isBlock(x))
+          const prevWork = e.sets.slice(0, si).reverse().find((x) => x.kind === 'work' && x.completed && !isBlock(x) && (!set.groupId || x.groupId === set.groupId))
           const rowGroup = set.groupId ? props.groupSuggestions?.find((x) => x.g.id === set.groupId) : undefined
           const rowSug = rowGroup ? rowGroup.sug : sug
-          const ph = placeholderFor(lt, rowSug && rowSug.kind !== 'paused_pain' && rowSug.kind !== 'paused_scope' ? rowSug : null, rowGroup ? undefined : lastWork[Math.max(0, workN - 1)], prevInSession && (!set.groupId || prevInSession.groupId === set.groupId) ? prevInSession : undefined, rowGroup ? rowGroup.g.repMin : p?.repMin, p?.timeMinSec)
           const tag = set.kind === 'warmup' ? 'C' : String(workN)
           const prevSet = set.kind === 'work' && lastH ? lastWork[workN - 1] : undefined
           const warmN = e.sets.slice(0, si + 1).filter((x) => x.kind === 'warmup').length
           const setName = set.kind === 'warmup' ? `calentamiento ${warmN}` : `serie ${workN}`
+          const ph = set.kind === 'warmup'
+            ? warmupPlaceholder(warmSteps, warmN - 1)
+            : workPlaceholder({ lt, sug: rowSug && rowSug.kind !== 'paused_pain' && rowSug.kind !== 'paused_scope' ? rowSug : null, last: rowGroup ? undefined : lastWork[workN - 1], prevWork, repMin: rowGroup ? rowGroup.g.repMin : p?.repMin, timeMin: p?.timeMinSec })
           return (
             <SetRow
               key={set.id}
@@ -1037,7 +1046,7 @@ function SetRow({ set, setName, lt, tag, ph, useAssist, onSet, onToggle, onRir, 
       <button className={`set-tag ${set.kind === 'warmup' ? 'warm' : ''}`} onClick={onMenu} aria-label={`Opciones de ${setName}`}>{set.completed ? <span aria-hidden>✓</span> : null}{tag}{sideTxt}</button>
       {lt === 'time' ? (
         <>
-          <DecimalInput label={`Segundos, ${setName}`} integer value={set.durationSec} onChange={(v) => onSet({ durationSec: v })} placeholder={fmt(ph.durationSec)} max={3600} />
+          <DecimalInput id={fieldId(set.id, 'durationSec')} label={`Segundos, ${setName}`} integer value={set.durationSec} onChange={(v) => onSet({ durationSec: v })} placeholder={fmt(ph.durationSec)} max={3600} />
           <button className={`rir-btn ${set.effort !== null && set.effort !== undefined ? 'set' : ''}`} onClick={onEffort} aria-label={`Esfuerzo percibido ${setName}: ${set.effort ?? 'sin anotar'}`}>{set.effort === null || set.effort === undefined ? '—' : set.effort}</button>
         </>
       ) : (
@@ -1045,13 +1054,13 @@ function SetRow({ set, setName, lt, tag, ph, useAssist, onSet, onToggle, onRir, 
           {lt === 'band' ? (
             <input className="num-input" style={{ fontSize: '0.95rem' }} aria-label={`Banda (color o nivel), ${setName}`} maxLength={20} value={set.bandLabel ?? ''} onChange={(e) => onSet({ bandLabel: e.target.value || null })} placeholder="color" />
           ) : lt === 'assisted' || (lt === 'bodyweight' && useAssist) ? (
-            <DecimalInput label={`Asistencia en kg, ${setName}`} value={set.assistKg} onChange={(v) => onSet({ assistKg: v })} placeholder={fmt(ph.assistKg)} />
+            <DecimalInput id={fieldId(set.id, 'assistKg')} label={`Asistencia en kg, ${setName}`} value={set.assistKg} onChange={(v) => onSet({ assistKg: v })} placeholder={fmt(ph.assistKg)} />
           ) : lt === 'bodyweight' ? (
             <DecimalInput label={`Lastre en kg (opcional), ${setName}`} value={set.addedKg} onChange={(v) => onSet({ addedKg: v })} placeholder="0" />
           ) : (
-            <DecimalInput label={`${LOAD_LABEL[lt].field}, ${setName}`} value={set.weightKg} onChange={(v) => onSet({ weightKg: v })} placeholder={fmt(ph.weightKg)} />
+            <DecimalInput id={fieldId(set.id, 'weightKg')} label={`${LOAD_LABEL[lt].field}, ${setName}`} value={set.weightKg} onChange={(v) => onSet({ weightKg: v })} placeholder={fmt(ph.weightKg)} />
           )}
-          <DecimalInput label={`Repeticiones, ${setName}`} integer value={set.reps} onChange={(v) => onSet({ reps: v })} placeholder={fmt(ph.reps)} max={500} />
+          <DecimalInput id={fieldId(set.id, 'reps')} label={`Repeticiones, ${setName}`} integer value={set.reps} onChange={(v) => onSet({ reps: v })} placeholder={fmt(ph.reps)} max={500} />
           <button className={`rir-btn ${set.rir !== null ? 'set' : ''}`} onClick={onRir} aria-label={`RIR ${setName}: ${set.rir ?? 'sin anotar'}`}>{set.rir === null ? '—' : set.rir >= 5 ? '5+' : set.rir}</button>
         </>
       )}

@@ -1,6 +1,16 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **15 de noviembre de 2026** (versión 1.5). Rama: `claude/app-from-spec-1c0pa7`.
+Última actualización: **15 de diciembre de 2026** (versión 1.6). Rama: `claude/forja-1.6`.
+
+## Versión 1.6 (15/12/2026): cinco partes
+
+1. **Errores** — hecha. Detalle en [CAMBIOS.md](CAMBIOS.md).
+2. Anotar más rápido — pendiente.
+3. Ejercicios nuevos y vídeos — pendiente.
+4. Investigación y rutinas — pendiente.
+5. Menos texto — pendiente.
+
+No se ha probado en un iPhone físico: las pruebas usan Chromium y WebKit para Linux con tamaño de iPhone.
 
 ## Versión 1.5 (15/11/2026): experiencia, mapa muscular y comodidad en el gimnasio
 

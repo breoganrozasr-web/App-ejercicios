@@ -118,6 +118,7 @@ test('Discos, calentamiento, medidas y ajustes de sonido', async ({ page }) => {
   await page.getByRole('button', { name: 'Añadir ejercicio' }).click()
   await page.getByRole('searchbox', { name: 'Buscar ejercicio' }).fill('Press de banca con barra')
   await page.getByRole('dialog').getByRole('button').filter({ hasText: 'Press de banca con barra' }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Añadir ejercicio' }).click()
   const ex = page.locator('section.wk-ex').first()
   await ex.getByRole('textbox', { name: /serie 1$/ }).first().fill('62,5')
   await ex.getByRole('button', { name: 'Discos' }).click()

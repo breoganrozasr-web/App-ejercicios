@@ -51,14 +51,16 @@ test('D03 · «Preparar mi vuelta» sin historial compara hoy con el plan base y
   expect(s.exercises[0].sets.filter((x) => (x as { kind?: string }).kind === 'work').length).toBe(2)
 })
 
-test('D10–D13 · registro: valores preparados sin completar, borrador tras recargar, «Hacer después» y material', async ({ page }) => {
+test('D10–D13 · registro: sin kilos no se completa, borrador tras recargar, «Hacer después» y material', async ({ page }) => {
   await onboardWith(page, 'Principiante', 'Aún no he empezado')
   await acceptProposal(page)
   await page.getByRole('button', { name: /^Empezar$/ }).click()
   await page.getByRole('button', { name: 'Omitir' }).click().catch(() => {})
   const first = page.locator('section.wk-ex').first()
-  // Un toque sin datos solo PREPARA (no completa)
+  // Sin kilos (primera vez) no se completa: los pide con el cursor en la casilla (1.6)
   await first.getByRole('button', { name: 'Marcar serie 1 como hecha' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Faltan los kilos' })).toBeVisible()
+  await expect(first.getByRole('textbox', { name: /, serie 1$/ }).first()).toBeFocused()
   await expect(first.getByRole('button', { name: 'Marcar serie 1 como hecha' })).toBeVisible()
   let s = await readActive(page)
   expect(s.exercises[0].sets.some((x) => x.completed)).toBe(false)

@@ -10,7 +10,7 @@ import { RecommendedTemplates } from './Catalog'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import {
-  createBlankRoutine, createRoutine, deleteRoutine, duplicateRoutine, getRoutineBundle, moveSession, plannedForWeek, saveRoutineVersion, setCurrentRoutine, setRoutineStatus, startFreeSession,
+  blankRoutineDraft, createRoutine, deleteRoutine, duplicateRoutine, getRoutineBundle, moveSession, plannedForWeek, saveRoutineVersion, setCurrentRoutine, setRoutineStatus, startFreeSession,
 } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
 import { analyzeRoutine, dayDuration, durationText } from '../../domain/engine/analysis'
@@ -27,7 +27,8 @@ import { experienceOf, wantsReturnAdaptation } from '../../domain/profile'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, newId, toLocalDate, weekStart, weekdayMon0 } from '../../domain/util'
 import { DecimalInput } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
-import { ExercisePicker, FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
+import { ExercisePicker } from '../components/ExerciseSearch'
+import { FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
 import { back, go, href } from '../router'
 
 function Header({ title, onBack = () => back('rutinas') }: { title: string; onBack?: () => void }) {
@@ -46,7 +47,6 @@ export function RoutinesScreen() {
   const routines = useLiveQuery(() => db().routines.toArray(), [], [] as Routine[])
   const active = routines.filter((r) => r.status === 'active').sort((a, b) => (a.id === currentRoutineId ? -1 : b.id === currentRoutineId ? 1 : b.updatedAt - a.updatedAt))
   const archived = routines.filter((r) => r.status === 'archived')
-  const toast = useToast()
   return (
     <>
       <header className="topbar"><h1 className="grow" style={{ fontSize: '1.6rem' }}>Rutinas</h1></header>
@@ -54,17 +54,8 @@ export function RoutinesScreen() {
         <div className="stack-sm">
           <a className="btn primary block" href={href('rutinas/plantillas')}><Search size={18} /> Buscar plantilla ({RECIPES.length})</a>
           <div className="row">
-            <a className="btn soft grow" href={href('rutinas/generar')}><Wand2 size={18} /> Proponer rutina con mi perfil</a>
-            <button
-              className="btn soft grow"
-              onClick={async () => {
-                const r = await createBlankRoutine()
-                toast('Rutina en blanco creada')
-                go(`rutinas/${r.id}/editar`)
-              }}
-            >
-              <FilePlus2 size={18} /> En blanco
-            </button>
+            <a className="btn soft grow" href={href('rutinas/generar')}><Wand2 size={18} /> Proponerme una</a>
+            <a className="btn soft grow" href={href('rutinas/nueva/editar')}><FilePlus2 size={18} /> Crear la mía</a>
           </div>
         </div>
         <h2 className="section-title">Mis rutinas</h2>
@@ -141,7 +132,7 @@ export function GenerateScreen() {
             <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{result.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
             <p>{result.message}</p>
             <div className="stack-sm">
-              <button className="btn primary block" onClick={async () => { const r = await createBlankRoutine(); go(`rutinas/${r.id}/editar`) }}>Crear mi rutina a mano</button>
+              <button className="btn primary block" onClick={() => go('rutinas/nueva/editar')}>Crear mi rutina a mano</button>
               <button className="btn soft block" onClick={async () => { const s = await startFreeSession(); go(`entreno/${s.id}`) }}>Registrar una sesión libre</button>
               <a className="btn ghost block" href={href('perfil')}>Revisar mi perfil</a>
             </div>
@@ -366,9 +357,16 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
 
 // ───────────────────────── Editor ─────────────────────────
 
+/** Ruta del editor para una rutina que aún no existe: se guarda al pulsar «Guardar», no al abrir la pantalla. */
+const NEW_ROUTINE = 'nueva'
+
 export function RoutineEditScreen({ routineId }: { routineId: string }) {
-  const { profile } = useApp()
-  const bundle = useLiveQuery(() => getRoutineBundle(routineId), [routineId])
+  const { profile, currentRoutineId } = useApp()
+  const isNew = routineId === NEW_ROUTINE
+  const blank = useMemo(() => (isNew ? blankRoutineDraft() : null), [isNew])
+  const saved = useLiveQuery(() => (isNew ? null : getRoutineBundle(routineId)), [routineId, isNew])
+  const current = useLiveQuery(() => (currentRoutineId ? db().routines.get(currentRoutineId) : undefined), [currentRoutineId])
+  const bundle = blank ? { routine: { name: blank.name }, version: blank } : saved
   const [name, setName] = useState<string | null>(null)
   const [days, setDays] = useState<RoutineDay[] | null>(null)
   const [schedule, setSchedule] = useState<RoutineVersion['schedule'] | null>(null)
@@ -383,7 +381,20 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
   const dirty = days !== null || schedule !== null || name !== null
   const updDay = (id: string, f: (day: RoutineDay) => RoutineDay) => setDays(d.map((x) => (x.id === id ? f(structuredClone(x)) : x)))
 
+  const saveNew = async () => {
+    if (!blank) return
+    let makeCurrent = true
+    if (current) {
+      const r = await confirm({ title: '¿Entrenar con esta rutina?', body: `Ahora sigues «${current.name}». Puedes cambiar de rutina cuando quieras.`, extra: [{ label: 'Sí, usar esta', value: 'use', primary: true }], confirm: 'Solo guardarla', cancel: 'Seguir editando' })
+      if (!r) return
+      makeCurrent = r === 'use'
+    }
+    const r = await createRoutine({ ...blank, name: nm.trim() || 'Mi rutina', days: d, schedule: sched.filter((s) => d.some((x) => x.id === s.dayId)) }, { makeCurrent, changeNote: 'Creada a mano' })
+    toast(makeCurrent ? 'Rutina guardada como actual' : 'Rutina guardada')
+    go(`rutinas/${r.id}`, true)
+  }
   const save = async () => {
+    if (isNew) return saveNew()
     const note = await confirm({ title: 'Guardar cambios', body: 'Se creará una versión nueva de la rutina. Las sesiones ya hechas no cambian.', confirm: 'Guardar' })
     if (!note) return
     await saveRoutineVersion(routineId, { days: d, schedule: sched.filter((s) => d.some((x) => x.id === s.dayId)) }, 'Edición manual', nm !== bundle.routine.name ? nm : undefined)
@@ -392,7 +403,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
   }
   return (
     <>
-      <Header title="Editar rutina" onBack={async () => { if (!dirty || (await confirm({ title: 'Descartar cambios', body: 'Hay cambios sin guardar.', confirm: 'Descartar', danger: true }))) back('rutinas') }} />
+      <Header title={isNew ? 'Nueva rutina' : 'Editar rutina'} onBack={async () => { if (!dirty || (await confirm({ title: 'Descartar cambios', body: 'Hay cambios sin guardar.', confirm: 'Descartar', danger: true }))) back('rutinas') }} />
       <main className="page full">
         <div className="field">
           <label htmlFor="rname">Nombre</label>
@@ -498,7 +509,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
       </main>
       <div className="wk-foot">
         <div className="inner">
-          <button className="btn primary big grow" disabled={!dirty} onClick={() => void save()}>Guardar versión</button>
+          <button className="btn primary big grow" disabled={isNew ? !d.some((x) => x.exercises.length) : !dirty} onClick={() => void save()}>{isNew ? 'Guardar rutina' : 'Guardar versión'}</button>
         </div>
       </div>
       <ExercisePicker
@@ -507,8 +518,9 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
         replacing={picker?.replaceUid ? d.find((x) => x.id === picker.dayId)?.exercises.find((e) => e.uid === picker.replaceUid)?.exerciseId : undefined}
         equipment={profile.equipment}
         level={profile.level}
-        onPick={(ex) => {
+        onPick={(list) => {
           if (!picker) return
+          const ex = list[0]
           updDay(picker.dayId, (x) => {
             if (picker.replaceUid) {
               x.exercises = x.exercises.map((e) => {
@@ -518,8 +530,10 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
                 return { ...e, uid: `${x.id}-${newId().slice(0, 6)}-${ex.id}`, exerciseId: ex.id, prescription: p ? { ...p, sets: e.prescription.sets } : e.prescription }
               })
             } else {
-              const p = prescriptionFor(ex.id, ex.category === 'compound' ? 'secondary' : 'accessory', profile)
-              if (p) x.exercises.push({ uid: `${x.id}-${newId().slice(0, 6)}-${ex.id}`, exerciseId: ex.id, prescription: p })
+              for (const e of list) {
+                const p = prescriptionFor(e.id, e.category === 'compound' ? 'secondary' : 'accessory', profile)
+                if (p) x.exercises.push({ uid: `${x.id}-${newId().slice(0, 6)}-${e.id}`, exerciseId: e.id, prescription: p })
+              }
             }
             return x
           })

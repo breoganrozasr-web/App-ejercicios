@@ -1,11 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Image as ImageIcon, Link2, Plus, Search, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, Image as ImageIcon, Link2, Plus, Star, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
-import { saveCustomExercise } from '../../data/repo'
 import { allExercises, getExercise, hasEquipment } from '../../domain/catalog'
-import { EQUIPMENT_LABEL, LOAD_LABEL, MAJOR_MUSCLES, MUSCLE_LABEL, PATTERN_LABEL } from '../../domain/catalog/exercises'
+import { EQUIPMENT_LABEL, LOAD_LABEL, MUSCLE_LABEL, PATTERN_LABEL } from '../../domain/catalog/exercises'
 import { youTubeId } from '../../domain/catalog/media'
 import { checkScope } from '../../domain/engine/scope'
 import { FAMILIES, REGION_LABEL, contributionOf } from '../../domain/engine/contribution'
@@ -17,7 +16,7 @@ import { ANAT_LABEL, anatomyOf, regionsByRole, type AnatRegion } from '../../dom
 import { BodyMap } from '../components/BodyMap'
 import { useFavoriteExercises, useRecentExercises } from '../favorites'
 import { computeRecords, exerciseTrend } from '../../domain/records'
-import type { EquipmentId, Exercise, LoadType, MuscleId, Pattern, Session } from '../../domain/types'
+import type { Exercise, MuscleId, Session } from '../../domain/types'
 import { formatDateShort, formatNumber, newId } from '../../domain/util'
 import { defaultIncrement, historyFor } from '../../domain/engine/progression'
 import { DEFAULT_INCREMENTS } from '../../domain/profile'
@@ -25,7 +24,10 @@ import { LineChart } from '../components/Charts'
 import { DemoPlayer } from '../components/DemoPlayer'
 import { Chip, DecimalInput, Segmented } from '../components/inputs'
 import { useToast } from '../components/overlay'
+import { NoResults, SearchBox, exerciseLine } from '../components/ExerciseSearch'
+import { NewExerciseForm, PICK_MUSCLES } from '../components/NewExerciseForm'
 import { Thumb } from '../components/RoutineParts'
+import { searchExercises } from '../../domain/search'
 import { getProgramState, updateProgramState } from '../../data/repo'
 import { FAMILIARITY_LABEL, PHASE_RULES, exerciseFamiliarity } from '../../domain/program'
 import { METHOD_LABEL, blockText, blocksOf, conventionalWork } from '../../domain/techniques'
@@ -41,15 +43,14 @@ export function ExercisesScreen() {
   const [onlyFav, setOnlyFav] = useState(false)
   const [fav] = useFavoriteExercises()
   const recent = useRecentExercises()
-  const list = useMemo(() => {
-    const nq = q.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
-    return allExercises()
-      .filter((e) => !muscle || e.primary.includes(muscle))
-      .filter((e) => !mine || !profile || hasEquipment(profile.equipment, e))
-      .filter((e) => !onlyFav || fav.includes(e.id))
-      .filter((e) => !nq || [e.name, ...e.synonyms, PATTERN_LABEL[e.pattern]].some((s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').includes(nq)))
-      .sort((a, b) => a.name.localeCompare(b.name, 'es'))
-  }, [q, muscle, mine, profile, onlyFav, fav])
+  const query = q.trim()
+  const { list, hidden } = useMemo(() => {
+    const found = searchExercises(allExercises(), query)
+    const shown = found.filter((e) => (!muscle || e.primary.includes(muscle)) && (!mine || !profile || hasEquipment(profile.equipment, e)) && (!onlyFav || fav.includes(e.id)))
+    if (!query) shown.sort((a, b) => a.name.localeCompare(b.name, 'es'))
+    return { list: shown, hidden: shown.length ? 0 : found.length }
+  }, [query, muscle, mine, profile, onlyFav, fav])
+  const createUrl = (name: string) => `ejercicios/nuevo?nombre=${encodeURIComponent(name)}`
   return (
     <>
       <header className="topbar">
@@ -57,14 +58,11 @@ export function ExercisesScreen() {
         <a className="icon-btn soft" href={href('ejercicios/nuevo')} aria-label="Crear ejercicio propio"><Plus /></a>
       </header>
       <main className="page">
-        <label className="row" style={{ position: 'relative' }}>
-          <Search size={18} style={{ position: 'absolute', left: 12 }} aria-hidden />
-          <input className="input" style={{ paddingLeft: 38 }} type="search" placeholder="Buscar (sentadilla, remo, press…)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar ejercicio" />
-        </label>
-        <div className="row" style={{ overflowX: 'auto', paddingBottom: 4 }} role="group" aria-label="Filtrar por músculo">
+        <SearchBox value={q} onChange={setQ} />
+        <div className="chips-scroll" role="group" aria-label="Filtrar por músculo">
           <Chip on={onlyFav} onClick={() => setOnlyFav(!onlyFav)}><Star aria-hidden /> Favoritos</Chip>
           <Chip on={mine} onClick={() => setMine(!mine)}>Mi material</Chip>
-          {MAJOR_MUSCLES.map((m) => <Chip key={m} on={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>{MUSCLE_LABEL[m]}</Chip>)}
+          {PICK_MUSCLES.map((m) => <Chip key={m} on={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>{MUSCLE_LABEL[m]}</Chip>)}
         </div>
         {!q.trim() && !onlyFav && !muscle && recent.length > 0 && (
           <section className="stack-sm" aria-label="Usados recientemente">
@@ -72,14 +70,15 @@ export function ExercisesScreen() {
             <div className="row wrap" style={{ gap: 6 }}>{recent.map((id) => <a key={id} className="chip" href={href(`ejercicios/${id}`)}>{getExercise(id)?.name ?? id}</a>)}</div>
           </section>
         )}
-        <span className="small muted">{list.length} ejercicios</span>
-        <div className="card flat list" style={{ padding: '0 12px' }}>
+        {list.length > 0 && <span className="small muted">{list.length} {list.length === 1 ? 'ejercicio' : 'ejercicios'}</span>}
+        {!list.length && <NoResults query={query} hidden={hidden} onClearFilters={() => { setMuscle(null); setMine(false); setOnlyFav(false) }} onPick={(e) => go(`ejercicios/${e.id}`)} onCreate={(name) => go(createUrl(name))} />}
+        <div className="card flat list" style={{ padding: '0 12px' }} hidden={!list.length}>
           {list.map((e) => (
             <a key={e.id} className="list-item" href={href(`ejercicios/${e.id}`)}>
               <Thumb exerciseId={e.id} />
               <span className="grow stack-sm" style={{ gap: 2 }}>
                 <span style={{ fontWeight: 650 }}>{e.name}</span>
-                <span className="tiny muted">{e.primary.map((m) => MUSCLE_LABEL[m]).join(', ')} · {e.equipment.length ? e.equipment.map((x) => EQUIPMENT_LABEL[x]).join(', ') : 'Sin material'}</span>
+                <span className="tiny muted">{exerciseLine(e)}</span>
                 <span className="row" style={{ gap: 4 }}>
                   {e.demoStatus === 'pendiente' && !e.custom && <span className="badge warn">Demostración pendiente</span>}
                   {e.custom && <span className="badge">Propio</span>}
@@ -88,6 +87,7 @@ export function ExercisesScreen() {
             </a>
           ))}
         </div>
+        {list.length > 0 && query && <a className="btn ghost small" href={href(createUrl(query))}><Plus size={16} aria-hidden /> ¿No está? Crear «{query}»</a>}
       </main>
     </>
   )
@@ -288,53 +288,17 @@ function UserMediaEditor({ exerciseId }: { exerciseId: string }) {
   )
 }
 
-const PATTERNS = Object.keys(PATTERN_LABEL) as Pattern[]
-const LOADS = Object.keys(LOAD_LABEL) as LoadType[]
-
 export function NewExerciseScreen() {
   const toast = useToast()
-  const [name, setName] = useState('')
-  const [pattern, setPattern] = useState<Pattern>('push_h')
-  const [primary, setPrimary] = useState<MuscleId[]>(['chest'])
-  const [load, setLoad] = useState<LoadType>('dumbbell_each')
-  const [equip, setEquip] = useState<EquipmentId[]>([])
-  const [uni, setUni] = useState(false)
-  const [notes, setNotes] = useState('')
-  const save = async () => {
-    const id = `propio_${newId().slice(0, 8)}`
-    const e: Exercise = {
-      id, name: name.trim().slice(0, 80), synonyms: [], primary, secondary: [], equipment: equip, pattern, category: ['biceps', 'triceps', 'shoulder_lat', 'shoulder_rear', 'chest_iso', 'knee_ext', 'knee_flex', 'calves', 'lats_iso', 'traps', 'hip_abd', 'hip_add'].includes(pattern) ? 'isolation' : pattern.startsWith('core') ? 'core' : 'compound',
-      minLevel: 'beginner', loadType: load, unilateral: uni, repProfile: 'moderate', instructions: notes.trim() ? notes.trim().split('\n').slice(0, 10) : ['Ejercicio creado por ti.'], errors: [], media: [], demoStatus: 'pendiente', custom: true, createdAt: Date.now(),
-    }
-    await saveCustomExercise(e)
-    toast('Ejercicio creado')
-    go(`ejercicios/${id}`, true)
-  }
+  const name = useMemo(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('nombre') ?? '', [])
   return (
     <>
       <header className="topbar">
         <button className="icon-btn" onClick={() => back('ejercicios')} aria-label="Volver"><ArrowLeft /></button>
-        <span className="title grow">Ejercicio propio</span>
+        <span className="title grow">Crear ejercicio</span>
       </header>
       <main className="page">
-        <p className="small muted">Se marcará como contenido tuyo. Después podrás añadir una imagen o un enlace de demostración.</p>
-        <div className="field"><label htmlFor="nname">Nombre</label><input id="nname" className="input" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="field">
-          <label htmlFor="npat">Patrón de movimiento</label>
-          <select id="npat" className="input" value={pattern} onChange={(e) => setPattern(e.target.value as Pattern)}>{PATTERNS.map((p) => <option key={p} value={p}>{PATTERN_LABEL[p]}</option>)}</select>
-        </div>
-        <span className="label">Músculos principales</span>
-        <div className="row wrap">{MAJOR_MUSCLES.map((m) => <Chip key={m} on={primary.includes(m)} onClick={() => setPrimary(primary.includes(m) ? primary.filter((x) => x !== m) : [...primary, m])}>{MUSCLE_LABEL[m]}</Chip>)}</div>
-        <div className="field">
-          <label htmlFor="nload">Qué se anota como peso</label>
-          <select id="nload" className="input" value={load} onChange={(e) => setLoad(e.target.value as LoadType)}>{LOADS.map((l) => <option key={l} value={l}>{LOAD_LABEL[l].field}</option>)}</select>
-          <span className="tiny muted">{LOAD_LABEL[load].help}</span>
-        </div>
-        <span className="label">Material</span>
-        <div className="row wrap">{(Object.keys(EQUIPMENT_LABEL) as EquipmentId[]).map((q) => <Chip key={q} on={equip.includes(q)} onClick={() => setEquip(equip.includes(q) ? equip.filter((x) => x !== q) : [...equip, q])}>{EQUIPMENT_LABEL[q]}</Chip>)}</div>
-        <label className="row"><input type="checkbox" className="check" checked={uni} onChange={(e) => setUni(e.target.checked)} /> Se hace por lados (unilateral)</label>
-        <div className="field"><label htmlFor="nnotes">Instrucciones (una por línea)</label><textarea id="nnotes" className="input" maxLength={1500} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-        <button className="btn primary big block" disabled={!name.trim() || !primary.length} onClick={() => void save()}>Crear ejercicio</button>
+        <NewExerciseForm initialName={name} onCreated={(e) => { toast('Ejercicio creado'); go(`ejercicios/${e.id}`, true) }} />
       </main>
     </>
   )

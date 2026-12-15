@@ -1,6 +1,6 @@
 import { hasExternalDemo } from '../catalog/external'
 import { allExercises, getExercise, hasEquipment } from '../catalog'
-import { LEVEL_RANK } from '../catalog/exercises'
+import { EQUIPMENT_LABEL, LEVEL_RANK } from '../catalog/exercises'
 import type { EquipmentId, Exercise, Level, Pattern } from '../types'
 import { patternChangeNote } from '../content/functions'
 
@@ -25,6 +25,8 @@ export interface Alternative {
   exercise: Exercise
   score: number
   reasons: string[]
+  /** La razón en una línea, para la lista. */
+  short: string
   available: boolean
 }
 
@@ -60,7 +62,10 @@ export function alternativesFor(exerciseId: string, equipment: EquipmentId[] | n
       score += 2
       reasons.push('demostración externa (requiere internet)')
     } else reasons.push('demostración pendiente')
-    out.push({ exercise: ex, score, reasons, available })
+    const how = ex.equipment.length ? `con ${ex.equipment.map((x) => EQUIPMENT_LABEL[x].toLowerCase()).join(' y ')}` : 'sin material'
+    const fn = same ? (sharedPrimary ? 'Trabaja lo mismo' : 'Mismo movimiento') : patternChangeNote(base.pattern, ex.pattern) ?? 'Parecido, pero no trabaja lo mismo'
+    const short = [`${fn}${same ? `, ${how}` : ''}`, available ? '' : 'no lo tienes en tu material', LEVEL_RANK[ex.minLevel] <= LEVEL_RANK[level] ? '' : 'más técnico'].filter(Boolean).join(' · ')
+    out.push({ exercise: ex, score, reasons, short: short.charAt(0).toUpperCase() + short.slice(1), available })
   }
   return out.sort((a, b) => b.score - a.score || a.exercise.name.localeCompare(b.exercise.name, 'es'))
 }

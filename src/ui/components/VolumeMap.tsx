@@ -17,8 +17,9 @@ import { BodyMap } from './BodyMap'
 const TO_ANAT: Partial<Record<Region, AnatRegion[]>> = {
   chest: ['chest'], back: ['lats', 'upper_back'], delt_front: ['delt_front'], delt_side: ['delt_side'], delt_rear: ['delt_rear'], delt_unspecified: ['delt_front', 'delt_side', 'delt_rear'],
   biceps: ['biceps'], triceps: ['triceps'], quads: ['quads'], hamstrings: ['hamstrings'], glutes: ['glutes'], calves: ['calves'], core: ['abs', 'obliques'], abductors: ['abductors'],
+  traps: ['upper_back'], lower_back: ['lower_back'], forearms: ['forearms'], adductors: ['adductors'],
 }
-const ORDER: Region[] = ['chest', 'back', 'delt_front', 'delt_side', 'delt_rear', 'delt_unspecified', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'abductors', 'calves', 'core', 'core_iso']
+const ORDER: Region[] = ['chest', 'back', 'delt_front', 'delt_side', 'delt_rear', 'delt_unspecified', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'abductors', 'adductors', 'calves', 'core', 'core_iso', 'traps', 'lower_back', 'forearms']
 
 interface Row { region: Region; direct: number; secondary: number; blocks: number; days: number; detail: { text: string }[] }
 

@@ -58,7 +58,8 @@ export function DecimalInput({
         focused.current = false
         commit(text)
         const n = parseDecimal(text)
-        setText(n === null ? '' : formatNumber(integer ? Math.round(n) : n))
+        // Se enseña lo mismo que se guarda: antes una cifra por encima del máximo se veía entera y se guardaba recortada.
+        setText(n === null ? '' : formatNumber(Math.min(max, Math.max(min, integer ? Math.round(n) : n))))
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur()

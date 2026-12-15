@@ -2,9 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { BookOpen, ChartLine, House, ListChecks, RefreshCw } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { db } from './data/db'
-import { getActiveSession } from './data/repo'
+import { keepRoutineDrawings } from './data/offline'
+import { getActiveSession, getMeta, getRoutineBundle } from './data/repo'
 import type { Profile, Session } from './domain/types'
 import { OverlayProvider } from './ui/components/overlay'
+import { useOnline } from './ui/hooks'
 import { useNeedRefresh } from './ui/pwa'
 import { go, href, useRoute } from './ui/router'
 import { ExerciseDetailScreen, ExercisesScreen, NewExerciseScreen } from './ui/screens/Exercises'
@@ -40,6 +42,7 @@ export function App() {
     if (!route.path.length) go('hoy', true)
   }, [route.path.length])
   useScrollRestoration(route.path.join('/'))
+  useRoutineDrawings(currentRoutineId ?? null)
 
   let screen: ReactNode
   let tab: string | null = section ?? 'hoy'
@@ -101,6 +104,19 @@ export function App() {
       </OverlayProvider>
     </AppCtx.Provider>
   )
+}
+
+/** Al elegir o cambiar la rutina se guardan sus dibujos en segundo plano (con un margen para no competir con la carga). */
+function useRoutineDrawings(routineId: string | null): void {
+  const online = useOnline()
+  const version = useLiveQuery(async () => (routineId ? (await getRoutineBundle(routineId))?.version ?? null : null), [routineId])
+  useEffect(() => {
+    if (!version || !online) return
+    const t = window.setTimeout(() => {
+      void getMeta<boolean>('autoDrawings', true).then((on) => keepRoutineDrawings(version.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)), on))
+    }, 1500)
+    return () => window.clearTimeout(t)
+  }, [version?.id, online])
 }
 
 /**

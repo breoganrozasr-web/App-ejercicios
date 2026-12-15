@@ -4,7 +4,7 @@ PWA instalable para entrenar en el gimnasio, en casa o en el parque: te propone 
 
 - Interfaz en español de España, kilos, coma decimal, semana de lunes a domingo.
 - Pensada para iPhone y uso con una mano (botones ≥ 44 px, áreas seguras, teclado numérico).
-- Motor de rutinas **determinista y explicable** (reglas, no inteligencia artificial), versión 2.3.0 (app 1.5.0): frecuencia y volumen reales con el origen de cada cifra, familiarización por sesiones, fuerza por ejercicios de referencia. Sus valores son **valores iniciales de Forja**, no cifras óptimas demostradas; fuentes y alcance de consulta en [docs/EVIDENCIA.md](docs/EVIDENCIA.md) y en la propia app (Ajustes → Aprender y fuentes).
+- Motor de rutinas **determinista y explicable** (reglas, no inteligencia artificial), versión 2.3.1 (app 1.6.0): frecuencia y volumen reales con el origen de cada cifra, familiarización por sesiones, fuerza por ejercicios de referencia. Sus valores son **valores iniciales de Forja**, no cifras óptimas demostradas; fuentes y alcance de consulta en [docs/EVIDENCIA.md](docs/EVIDENCIA.md) y en la propia app (Ajustes → Aprender y fuentes).
 
 ## Qué incluye
 
@@ -24,7 +24,7 @@ PWA instalable para entrenar en el gimnasio, en casa o en el parque: te propone 
 1. Abre **https://breoganrozasr-web.github.io/App-ejercicios/** en **Safari**.
 2. Botón **Compartir** → **Añadir a pantalla de inicio**.
 3. Ábrela desde el icono. Tras la primera carga funciona sin conexión.
-4. En Ajustes → Demostraciones sin conexión, pulsa «Descargar las de mi rutina» para tener las animaciones offline.
+4. Los dibujos de tu rutina se guardan solos con conexión, para verlos en un gimnasio sin cobertura.
 5. Haz copias de vez en cuando: Ajustes → Copias de seguridad → Exportar (en iPhone se abre el menú Compartir para guardarla en Archivos).
 
 > **Tus datos viven en ese navegador o app instalada.** No se sincronizan entre dispositivos. Otra dirección web, otro navegador o borrar los datos de Safari = base de datos distinta o vacía. Para cambiar de móvil: exporta la copia y restáurala en el nuevo (Ajustes → Copias).

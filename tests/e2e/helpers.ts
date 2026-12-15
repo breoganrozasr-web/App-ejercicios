@@ -49,16 +49,18 @@ export function collectErrors(page: Page): string[] {
 }
 
 /**
- * Completa la serie n (1.5): si faltaban datos, el primer toque solo prepara los valores anteriores/propuestos en los
- * campos y hace falta confirmar con un segundo toque (un dato propuesto nunca se convierte en serie hecha sin confirmar).
+ * Completa la serie n (1.6): un toque basta si la fila enseña kilos y repeticiones, escritos o propuestos. La primera vez
+ * que se hace un ejercicio no hay kilos que proponer: la app los pide, se escriben y se vuelve a tocar.
  */
-export async function markDone(scope: Page | Locator, n: number | string): Promise<void> {
+export async function markDone(scope: Page | Locator, n: number | string, kg = '20'): Promise<void> {
   const page = 'page' in scope && typeof scope.page === 'function' ? (scope as Locator).page() : (scope as Page)
   const name = typeof n === 'number' ? `serie ${n}` : n
   const b = scope.getByRole('button', { name: `Marcar ${name} como hecha` })
   await b.first().click()
   const done = scope.getByRole('button', { name: `Desmarcar ${name}` })
   if (!(await done.count())) {
+    const box = scope.getByRole('textbox', { name: new RegExp(`^(kg|Asistencia en kg).*, ${name}$`) })
+    if ((await box.count()) && !(await box.first().inputValue())) await box.first().fill(kg)
     await page.waitForTimeout(700)
     await b.first().click()
   }

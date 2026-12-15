@@ -95,11 +95,9 @@ export async function createRoutine(
   return routine
 }
 
-export async function createBlankRoutine(name = 'Mi rutina'): Promise<Routine> {
-  return createRoutine(
-    { name, kind: 'blank', days: [{ id: 'd1', name: 'Día A', focus: 'custom', exercises: [] }], schedule: [], rampWeeks: 0, rationale: ['Rutina creada a mano.'], warnings: [], engineVersion: ENGINE_VERSION },
-    { changeNote: 'Rutina en blanco' },
-  )
+/** Rutina vacía para el editor. No se guarda nada hasta que la persona pulsa «Guardar» (1.6). */
+export function blankRoutineDraft(name = 'Mi rutina'): Parameters<typeof createRoutine>[0] {
+  return { name, kind: 'blank', days: [{ id: 'd1', name: 'Día A', focus: 'custom', exercises: [] }], schedule: [], rampWeeks: 0, rationale: ['Rutina creada a mano.'], warnings: [], engineVersion: ENGINE_VERSION }
 }
 
 /** Guarda una NUEVA versión (las anteriores se conservan; las sesiones ya hechas guardan su propia copia). */

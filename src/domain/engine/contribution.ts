@@ -46,6 +46,14 @@ export type FamilyId =
   | 'aperturas_pecho'
   | 'abduccion'
   | 'tronco_dinamico'
+  | 'fondos'
+  | 'triceps_compuesto'
+  | 'pullover'
+  | 'extension_cadera'
+  | 'lumbar'
+  | 'encogimientos'
+  | 'patada_gluteo'
+  | 'aduccion'
 
 const P = (region: Region): Contribution => ({ region, weight: 1, role: 'principal' })
 const S = (region: Region): Contribution => ({ region, weight: 0.5, role: 'secundario' })
@@ -126,10 +134,32 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
     items: () => [P('glutes'), S('quads'), S('hamstrings')],
     note: 'Aproximación de producto: glúteo directo; cuádriceps e isquios como secundarios estimados. Erectores y agarre estabilizan y no se convierten en series de espalda. No es equivalencia biológica.',
   },
-  aperturas_pecho: { label: 'Aperturas de pecho en máquina', ids: ['contractor_pecho'], items: () => [P('chest')], note: 'Una apertura no reproduce la extensión de codo de un press: no se cuenta tríceps.' },
+  aperturas_pecho: { label: 'Aperturas de pecho', ids: ['contractor_pecho', 'aperturas_mancuernas', 'cruce_poleas', 'aperturas_banda'], items: () => [P('chest')], note: 'Una apertura no reproduce la extensión de codo de un press: no se cuenta tríceps.' },
   abduccion: { label: 'Abducción de cadera', ids: ['abductores_maquina'], items: () => [P('abductors')], note: 'Abductores aparte: no se suma como si fuera trabajo de glúteo mayor idéntico al hip thrust.' },
-  tronco_dinamico: { label: 'Tronco dinámico', ids: ['crunch_polea', 'elevacion_cadera_rodillas'], items: () => [P('core')] },
+  tronco_dinamico: {
+    label: 'Tronco dinámico',
+    ids: ['crunch_polea', 'elevacion_cadera_rodillas', 'encogimientos_abdominales', 'elevaciones_piernas', 'bicicleta_abdominal', 'rueda_abdominal_barra'],
+    items: () => [P('core')],
+  },
+  fondos: { label: 'Fondos', ids: ['fondos_asistidos'], items: () => [P('chest'), P('triceps'), S('delt_front')] },
+  triceps_compuesto: {
+    label: 'Press cerrado y fondos de tríceps',
+    ids: ['press_banca_cerrado', 'flexiones_cerradas', 'fondos_entre_bancos'],
+    items: (id) => [P('triceps'), id === 'fondos_entre_bancos' ? S('chest') : P('chest'), S('delt_front')],
+  },
+  pullover: { label: 'Pullover', ids: ['pullover_polea', 'pullover_mancuerna'], items: (id) => [P('back'), ...(id === 'pullover_mancuerna' ? [P('chest')] : []), S('triceps')] },
+  extension_cadera: { label: 'Extensión de cadera en banco', ids: ['hiperextensiones'], items: () => [P('glutes'), P('hamstrings'), S('lower_back')] },
+  lumbar: { label: 'Zona lumbar', ids: ['superman'], items: () => [P('lower_back'), S('glutes')] },
+  encogimientos: { label: 'Encogimientos de hombros', ids: ['encogimientos_mancuernas'], items: () => [P('traps')] },
+  patada_gluteo: { label: 'Patada de glúteo', ids: ['patada_gluteo_polea'], items: () => [P('glutes'), S('hamstrings')] },
+  aduccion: { label: 'Aducción de cadera', ids: ['aductores_maquina'], items: () => [P('adductors')] },
 }
+
+/** Ejercicios clasificados en la 1.6: en el mapa 1 (motor ≤ 2.1) siguen con su cuenta antigua. */
+const CLASSIFIED_IN_16 = [
+  'aperturas_mancuernas', 'cruce_poleas', 'aperturas_banda', 'encogimientos_abdominales', 'elevaciones_piernas', 'bicicleta_abdominal', 'rueda_abdominal_barra', 'fondos_asistidos', 'press_banca_cerrado',
+  'flexiones_cerradas', 'fondos_entre_bancos', 'pullover_polea', 'pullover_mancuerna', 'hiperextensiones', 'superman', 'encogimientos_mancuernas', 'patada_gluteo_polea', 'aductores_maquina',
+]
 
 /**
  * Mapa 1 (motor ≤ 2.1): diferencias con el mapa 2. Se conserva para reproducir el cálculo de las rutinas y sesiones
@@ -145,6 +175,7 @@ const V1_DIFF: Record<string, 'legacy' | Contribution[]> = {
   abductores_maquina: 'legacy',
   crunch_polea: 'legacy',
   elevacion_cadera_rodillas: 'legacy',
+  ...Object.fromEntries(CLASSIFIED_IN_16.map((id) => [id, 'legacy' as const])),
 }
 
 export const CURRENT_MUSCLE_MAP: MuscleMapVersion = 'v2'
@@ -174,6 +205,11 @@ const LEGACY_REGION: Partial<Record<MuscleId, Region>> = {
   calves: 'calves',
   abs: 'core',
   obliques: 'core',
+  traps: 'traps',
+  lower_back: 'lower_back',
+  forearms: 'forearms',
+  adductors: 'adductors',
+  abductors: 'abductors',
 }
 
 export function familyOf(exerciseId: string): FamilyId | null {
@@ -229,14 +265,18 @@ export const REGION_LABEL: Record<Region, string> = {
   calves: 'Gemelos',
   core: 'Tronco (repeticiones)',
   core_iso: 'Tronco por tiempo',
-  delt_unspecified: 'Hombro sin región (dato antiguo)',
+  delt_unspecified: 'Hombro en general',
   abductors: 'Abductores de cadera',
+  traps: 'Trapecio',
+  lower_back: 'Zona lumbar',
+  forearms: 'Antebrazo',
+  adductors: 'Aductores',
 }
 
 /** Orden del panel. */
 export const PANEL_REGIONS: Region[] = ['chest', 'back', 'delt_front', 'delt_side', 'delt_rear', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core', 'core_iso']
 /** Regiones que solo se muestran si algún ejercicio las trabaja. */
-export const OPTIONAL_PANEL_REGIONS: Region[] = ['abductors']
+export const OPTIONAL_PANEL_REGIONS: Region[] = ['traps', 'lower_back', 'forearms', 'adductors', 'abductors']
 
 /** Grupos a los que se aplica por defecto la frecuencia pedida (3.4). */
 export const DEFAULT_TARGET_REGIONS: Region[] = ['chest', 'back', 'quads', 'hamstrings', 'glutes']

@@ -13,6 +13,7 @@ import type { AgeBand, Continuity, EquipmentId, Experience, FrequencyPref, Goal,
 import { WEEKDAY_NAME, WEEKDAY_SHORT, newId, toLocalDate } from '../../domain/util'
 import { Chip, Choice, DecimalInput, Segmented, Toggle } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
+import { RestoreOnWelcome } from '../components/RestoreBackup'
 import { back, go } from '../router'
 import { PrepareReturn } from './Phase'
 
@@ -291,6 +292,7 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
             <span className="small">Tus datos se guardan solo en este navegador o app instalada, no en la nube ni en otros dispositivos. Desde Ajustes puedes hacer copias y llevártelas.</span>
           </div>
           <button className="btn primary big block" onClick={() => setStep(1)}>Empezar (2 minutos)</button>
+          <RestoreOnWelcome />
           <p className="tiny muted center">Te preguntaremos nivel, días, material y salud para proponerte una rutina. Todo se puede cambiar después.</p>
         </div>
       </main>
