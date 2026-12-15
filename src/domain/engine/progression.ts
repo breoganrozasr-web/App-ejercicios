@@ -35,6 +35,7 @@ export type SuggestionKind =
   | 'context_changed'
   | 'paused_pain'
   | 'paused_scope'
+  | 'cardio'
 
 export interface Suggestion {
   kind: SuggestionKind
@@ -199,6 +200,10 @@ export function suggestNext(input: SuggestInput): Suggestion {
   }
   const time = isTimePrescription(p, ex)
   const anyLast = input.history[0]
+  if (ex?.pattern === 'cardio') {
+    const prev = anyLast ? workDone(anyLast.ex)[0]?.durationSec ?? undefined : undefined
+    return { kind: 'cardio', title: 'Cardio', detail: 'Ve a un ritmo en el que puedas hablar a frases cortas. Para progresar, suma un par de minutos o un poco de resistencia, no las dos cosas a la vez.', targetTimeSec: prev ?? p.timeMinSec, basedOnDate: anyLast?.date }
+  }
   if (!anyLast || !ex) return firstTime(ex, p, time)
   // Contexto de prescripción (2.2): con dos rangos del mismo ejercicio en la semana (banca 4–6 y banca 8–10), cada uno se
   // compara con su última exposición del MISMO rango. Sin exposiciones de ese rango, se usa la última (cambio de rango).

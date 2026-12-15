@@ -1,6 +1,6 @@
 import { getExercise, setCustomExercises } from '../domain/catalog'
-import type { RoutineDraft } from '../domain/engine/generator'
 import { ENGINE_VERSION } from '../domain/engine/params'
+import { prescriptionFor, type RoutineDraft } from '../domain/engine/generator'
 import { swappedExercise } from '../domain/engine/swap'
 import { applyFamiliarization, applyRamp } from '../domain/engine/prescription'
 import { computeProgram, logState } from '../domain/program'
@@ -154,9 +154,56 @@ export async function swapInRoutine(session: Pick<Session, 'routineId' | 'dayId'
   return b.version.id
 }
 
-/** Deshacer un cambio de rutina recién hecho: vuelve a la versión indicada. */
-export async function backToVersion(routineId: string, versionId: string): Promise<void> {
-  if (await db().routineVersions.get(versionId)) await db().routines.update(routineId, { currentVersionId: versionId, updatedAt: Date.now() })
+/** Deshacer un cambio de rutina recién hecho: vuelve a la versión indicada, salvo que la rutina haya cambiado después. */
+export async function backToVersion(routineId: string, versionId: string, from?: string): Promise<boolean> {
+  return db().transaction('rw', db().routines, db().routineVersions, async () => {
+    const r = await db().routines.get(routineId)
+    if (!r || (from && r.currentVersionId !== from) || !(await db().routineVersions.get(versionId))) return false
+    await db().routines.update(routineId, { currentVersionId: versionId, updatedAt: Date.now() })
+    return true
+  })
+}
+
+/**
+ * Cambia un ejercicio del entrenamiento abierto. Las series ya hechas se quedan con el ejercicio anterior y las que
+ * faltan pasan al nuevo, sin trasladar kilos.
+ */
+export function replaceInSession(x: Session, uid: string, toId: string, profile: Profile): Session {
+  const idx = x.exercises.findIndex((e) => e.uid === uid)
+  if (idx < 0) return x
+  const old = x.exercises[idx]
+  const role = (old.prescription?.warmupSets ?? 0) >= 2 ? 'main' : getExercise(toId)?.category === 'compound' ? 'secondary' : 'accessory'
+  const p = prescriptionFor(toId, role, profile)
+  const fresh = makeSessionExercise(toId, p ? { ...p, sets: old.prescription?.sets ?? p.sets } : null, old.superset)
+  // Si se cambia dos veces, se recuerda el que estaba en el plan.
+  fresh.replacedFrom = old.replacedFrom ?? old.exerciseId
+  fresh.plannedIndex = old.plannedIndex
+  const list = [...x.exercises]
+  if (old.sets.some((st) => st.completed)) {
+    list[idx] = { ...old, sets: old.sets.filter((st) => st.completed) }
+    fresh.sets = fresh.sets.filter((st) => st.kind === 'work').slice(0, Math.max(1, old.sets.filter((st) => st.kind === 'work' && !st.completed).length))
+    list.splice(idx + 1, 0, fresh)
+  } else list[idx] = fresh
+  return { ...x, exercises: list }
+}
+
+/**
+ * «Siempre»: la versión nueva de la rutina y el entrenamiento abierto se guardan en la misma transacción, o no se guarda
+ * ninguno. Devuelve null si el ejercicio ya no está en la rutina (p. ej. se editó en otra pestaña).
+ */
+export async function swapAlways(session: Session, uid: string, toId: string, profile: Profile): Promise<{ session: Session; before: string; after: string } | null> {
+  const e = session.exercises.find((x) => x.uid === uid)
+  const routineId = session.routineId
+  if (!e || !routineId) return null
+  await flushWrites()
+  return db().transaction('rw', [db().routines, db().routineVersions, db().changelog, db().sessions], async () => {
+    const before = await swapInRoutine(session, e, toId, profile)
+    const after = (await db().routines.get(routineId))?.currentVersionId
+    if (!before || !after) return null
+    const next = { ...replaceInSession(session, uid, toId, profile), updatedAt: Math.max(Date.now(), (session.updatedAt ?? 0) + 1) }
+    await db().sessions.put(next)
+    return { session: next, before, after }
+  })
 }
 
 export async function getRoutineBundle(routineId: string): Promise<{ routine: Routine; version: RoutineVersion; versions: RoutineVersion[] } | null> {

@@ -58,16 +58,16 @@ export function App() {
         break
       case 'rutinas':
         if (route.path[1] === 'plantillas' && route.path[2] === 'comparar') screen = <TemplateCompareScreen ids={(route.query.get('ids') ?? '').split(',').filter(Boolean)} />
-        else if (route.path[1] === 'plantillas' && route.path[2]) screen = <TemplatePreviewScreen templateId={route.path[2]} />
+        else if (route.path[1] === 'plantillas' && route.path[2]) screen = <TemplatePreviewScreen key={route.path[2]} templateId={route.path[2]} />
         else if (route.path[1] === 'plantillas') screen = <TemplatesScreen />
         else if (route.path[1] === 'generar') screen = <GenerateScreen />
-        else if (route.path[1] && route.path[2] === 'editar') screen = <RoutineEditScreen routineId={route.path[1]} />
+        else if (route.path[1] && route.path[2] === 'editar') screen = <RoutineEditScreen key={route.path[1]} routineId={route.path[1]} />
         else if (route.path[1]) screen = <RoutineDetailScreen routineId={route.path[1]} />
         else screen = <RoutinesScreen />
         break
       case 'ejercicios':
         if (route.path[1] === 'nuevo') screen = <NewExerciseScreen />
-        else if (route.path[1]) screen = <ExerciseDetailScreen exerciseId={route.path[1]} />
+        else if (route.path[1]) screen = <ExerciseDetailScreen key={route.path[1]} exerciseId={route.path[1]} />
         else screen = <ExercisesScreen />
         break
       case 'progreso':

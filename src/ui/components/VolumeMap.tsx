@@ -50,7 +50,7 @@ export function VolumeMap({ rows, title, empty }: { rows: Row[]; title: string; 
   const sorted = ORDER.map((r) => rows.find((x) => x.region === r)).filter((x): x is Row => !!x)
   return (
     <div className="stack-sm">
-      <BodyMap mode={{ kind: 'values', values, unit: 'directas' }} title={title} selected={selAnat} onSelect={(a) => setSel(toRegion(a))} showList={false} />
+      <BodyMap mode={{ kind: 'values', values, unit: 'directas' }} title={title} selected={selAnat} onSelect={(a) => setSel(toRegion(a))} />
       {sorted.length === 0 && <p className="small muted">{empty}</p>}
       <ul className="map-list" aria-label={`${title}: por grupo`}>
         {sorted.map((r) => (

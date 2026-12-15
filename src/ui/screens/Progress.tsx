@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { deleteSession, restoreSession, resumeSession, retimeSession, sessionWorkSummary, setPartialAction, updateFinishedSession } from '../../data/repo'
-import { getExercise } from '../../domain/catalog'
+import { getExercise, isCardio } from '../../domain/catalog'
+import { KG_MAX } from '../../domain/setEntry'
 import { weeklyBudget } from '../../domain/engine/params'
 import { checkScope } from '../../domain/engine/scope'
 import { bodyweightOn, kcalRange, sessionMinutes } from '../../domain/energy'
@@ -17,7 +18,7 @@ import { priorityRegionsOf } from '../../domain/engine/generator'
 import type { BlockSegment, Session, SessionTolerance, SetEntry } from '../../domain/types'
 import { describeChanges, diffCorrection, lastOpenCorrection, undoLastCorrection } from '../../domain/corrections'
 import { newId } from '../../domain/util'
-import { WEEKDAY_SHORT, addDays, weekStart, formatDateLong, formatDateShort, formatNumber, formatTime, toLocalDate } from '../../domain/util'
+import { WEEKDAY_SHORT, addDays, weekStart, formatDateLong, formatDateShort, formatNumber, formatTime, timeLabel, toLocalDate } from '../../domain/util'
 import { LineChart, WeekBars } from '../components/Charts'
 import { DecimalInput } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
@@ -296,7 +297,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                           return (
                             <div key={g.id} className="row" style={{ gap: 6 }}>
                               <span className="tiny" style={{ width: 92 }}>{gi === 0 ? 'Inicial' : `Tramo ${gi + 1}`}</span>
-                              <DecimalInput label={`Peso ${t} del bloque ${n}`} className="num-input" value={g.weightKg} onChange={(v) => setSeg(ei, si, gi, { weightKg: v })} placeholder="kg" />
+                              <DecimalInput label={`Peso ${t} del bloque ${n}`} className="num-input" value={g.weightKg} onChange={(v) => setSeg(ei, si, gi, { weightKg: v })} placeholder="kg" max={KG_MAX} />
                               <DecimalInput label={`Repeticiones ${t} del bloque ${n}`} className="num-input" integer value={g.reps} onChange={(v) => setSeg(ei, si, gi, { reps: v })} placeholder="rep" />
                               <DecimalInput label={`RIR ${t} del bloque ${n}`} className="num-input" integer value={g.rir} onChange={(v) => setSeg(ei, si, gi, { rir: v })} placeholder="RIR" max={10} />
                             </div>
@@ -319,8 +320,16 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                     return (
                       <div key={x.id} className="row" style={{ gap: 6 }}>
                         <span className="small" style={{ width: 92 }}>{tag}</span>
-                        <DecimalInput label={`Peso ${tag}`} className="num-input" value={x.weightKg} onChange={(v) => setVal(ei, si, { weightKg: v })} placeholder="kg" />
-                        <DecimalInput label={`Repeticiones ${tag}`} className="num-input" integer value={x.reps} onChange={(v) => setVal(ei, si, { reps: v })} placeholder="rep" />
+                        {e.loadTypeSnapshot === 'time' ? (
+                          isCardio(e.exerciseId)
+                            ? <DecimalInput label={`Minutos ${tag}`} className="num-input" value={x.durationSec === null ? null : Math.round(x.durationSec / 6) / 10} onChange={(v) => setVal(ei, si, { durationSec: v === null ? null : Math.round(v * 60) })} placeholder="min" />
+                            : <DecimalInput label={`Segundos ${tag}`} className="num-input" integer value={x.durationSec} onChange={(v) => setVal(ei, si, { durationSec: v })} placeholder="s" />
+                        ) : (
+                          <>
+                            <DecimalInput label={`Peso ${tag}`} className="num-input" value={x.weightKg} onChange={(v) => setVal(ei, si, { weightKg: v })} placeholder="kg" max={KG_MAX} />
+                            <DecimalInput label={`Repeticiones ${tag}`} className="num-input" integer value={x.reps} onChange={(v) => setVal(ei, si, { reps: v })} placeholder="rep" />
+                          </>
+                        )}
                         {x.kind === 'work' && e.loadTypeSnapshot !== 'time' && <DecimalInput label={`RIR ${tag}`} className="num-input" integer value={x.rir} onChange={(v) => setVal(ei, si, { rir: v })} placeholder="RIR" max={10} />}
                         <input type="checkbox" className="check" aria-label={`${tag} hecha`} checked={x.completed} onChange={(ev) => setVal(ei, si, { completed: ev.target.checked, completedAt: ev.target.checked ? x.completedAt ?? Date.now() : null })} />
                       </div>
@@ -442,7 +451,7 @@ function PartialChoices({ s }: { s: Session }) {
 }
 
 function setText(x: SetEntry, lt: Session['exercises'][number]['loadTypeSnapshot']): string {
-  if (lt === 'time') return `${x.durationSec ?? '—'} s${x.effort !== null && x.effort !== undefined ? ` · esfuerzo ${x.effort}/10` : ''}`
+  if (lt === 'time') return `${timeLabel(x.durationSec)}${x.effort !== null && x.effort !== undefined ? ` · esfuerzo ${x.effort}/10` : ''}`
   const reps = x.reps ?? '—'
   if (lt === 'assisted') return `${reps} rep · asistencia ${formatNumber(x.assistKg ?? x.weightKg)} kg`
   if (lt === 'bodyweight') return `${reps} rep${x.addedKg ? ` · +${formatNumber(x.addedKg)} kg lastre` : ''}${x.assistKg ? ` · asistencia ${formatNumber(x.assistKg)} kg` : ''}`

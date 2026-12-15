@@ -23,9 +23,9 @@ const LOAD_CHOICES: [LoadType, string][] = [
 /** Movimiento más habitual de cada músculo: se puede cambiar en «Más opciones». */
 const DEFAULT_PATTERN: Partial<Record<MuscleId, Pattern>> = {
   chest: 'push_h', back: 'pull_h', shoulders: 'push_v', biceps: 'biceps', triceps: 'triceps', quads: 'squat', hamstrings: 'knee_flex',
-  glutes: 'glute', calves: 'calves', abs: 'core_flex', obliques: 'core_stab', traps: 'traps', forearms: 'biceps', adductors: 'hip_add', lower_back: 'back_ext',
+  glutes: 'glute', calves: 'calves', abs: 'core_flex', obliques: 'core_stab', traps: 'traps', forearms: 'forearms', adductors: 'hip_add', lower_back: 'back_ext',
 }
-const ISOLATION: Pattern[] = ['biceps', 'triceps', 'shoulder_lat', 'shoulder_rear', 'chest_iso', 'knee_ext', 'knee_flex', 'calves', 'lats_iso', 'traps', 'hip_abd', 'hip_add']
+const ISOLATION: Pattern[] = ['biceps', 'triceps', 'shoulder_lat', 'shoulder_rear', 'chest_iso', 'knee_ext', 'knee_flex', 'calves', 'lats_iso', 'traps', 'hip_abd', 'hip_add', 'forearms']
 const PATTERNS = Object.keys(PATTERN_LABEL) as Pattern[]
 
 /** Formulario de ejercicio propio: solo tres datos obligatorios y ninguno marcado de antemano. */
@@ -47,7 +47,7 @@ export function NewExerciseForm({ initialName = '', onCreated }: { initialName?:
       id: `propio_${newId().slice(0, 8)}`, name: name.trim().slice(0, 80), synonyms: [], primary, secondary: [], equipment: equip, pattern: pat,
       category: ISOLATION.includes(pat) ? 'isolation' : pat.startsWith('core') ? 'core' : 'compound',
       minLevel: 'beginner', loadType: load, unilateral: uni, repProfile: 'moderate',
-      instructions: notes.trim() ? notes.trim().split('\n').slice(0, 10) : ['Ejercicio creado por ti.'],
+      instructions: notes.trim() ? notes.trim().split('\n').slice(0, 10) : [],
       errors: [], media: [], demoStatus: 'pendiente', custom: true, createdAt: Date.now(),
     }
     await saveCustomExercise(e)

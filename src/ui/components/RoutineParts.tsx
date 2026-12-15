@@ -1,7 +1,7 @@
-import { ChevronRight, Clock, Info, TriangleAlert } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ChevronRight, Clock, Dumbbell, Info, TriangleAlert } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { getExercise } from '../../domain/catalog'
-import { hasExternalDemo } from '../../domain/catalog/external'
 import { mediaForExercise, assetUrl } from '../../domain/catalog/media'
 import { durationText, recoveryOverlaps, weeklyRegionVolume, type VersionLike } from '../../domain/engine/analysis'
 import { whySets } from '../../domain/explain'
@@ -12,23 +12,25 @@ import { describePrescription, describeRir } from '../../domain/engine/prescript
 import type { Level, Profile, Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
 import { WEEKDAY_NAME, formatDuration } from '../../domain/util'
 import { techniqueBeforeAfter } from '../../domain/techniques'
+import { ownImage } from './DemoPlayer'
 
+/** Dibujo pequeño. Sin dibujo (o si no está guardado y no hay conexión), siempre el mismo icono. */
 export function Thumb({ exerciseId }: { exerciseId: string }) {
   const m = mediaForExercise(exerciseId)
+  const own = useLiveQuery(async () => (mediaForExercise(exerciseId) ? undefined : (await ownImage(exerciseId))?.value), [exerciseId])
+  const [broken, setBroken] = useState(false)
+  useEffect(() => {
+    if (!broken) return
+    const retry = () => setBroken(false)
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [broken])
+  const src = m?.frames ? assetUrl(m.frames[m.frames.length > 2 ? Math.floor(m.frames.length / 2) : m.frames.length > 1 ? 1 : 0]) : own
   return (
     <div className="demo-thumb" aria-hidden>
-      {m?.frames ? <img src={assetUrl(m.frames[m.frames.length > 2 ? Math.floor(m.frames.length / 2) : m.frames.length > 1 ? 1 : 0])} alt="" loading="lazy" style={m.colored ? { filter: 'none' } : undefined} /> : <span className="tiny faint">—</span>}
+      {src && !broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} style={m?.colored || own ? { filter: 'none' } : undefined} /> : <Dumbbell size={20} strokeWidth={1.6} />}
     </div>
   )
-}
-
-/** Estado de la demostración: local verificada, solo externa (requiere internet) o pendiente. */
-export function DemoBadge({ exerciseId }: { exerciseId: string }) {
-  const ex = getExercise(exerciseId)
-  if (!ex || ex.custom || ex.demoStatus === 'verificada') return null
-  return hasExternalDemo(exerciseId)
-    ? <span className="badge" style={{ alignSelf: 'flex-start' }}>Vídeo o página externa · requiere conexión</span>
-    : <span className="badge warn" style={{ alignSelf: 'flex-start' }}>Demostración pendiente</span>
 }
 
 export function DayView({ day, weekdays, onOpenExercise, familiarization, version }: { day: RoutineDay; weekdays?: number[]; onOpenExercise?: (id: string) => void; familiarization?: { sessions: number } | null; version?: VersionLike }) {
@@ -70,7 +72,6 @@ export function DayView({ day, weekdays, onOpenExercise, familiarization, versio
                 )}
                 {re.technique && (() => { const t = techniqueBeforeAfter(re.prescription, re.technique); return <span className="tiny">{t.after} · {re.technique.mode === 'reorganize' ? 'reorganiza 2 series normales' : 'trabajo añadido'}{fam ? ' · no se aplica durante la familiarización' : ''}</span> })()}
                 {re.prescription.note && <span className="tiny muted">{re.prescription.note}</span>}
-                <DemoBadge exerciseId={re.exerciseId} />
               </span>
               {onOpenExercise && <ChevronRight size={18} className="faint" aria-hidden />}
             </button>

@@ -85,6 +85,7 @@ test('Caso 5 · sustituir durante la sesión conserva lo hecho y no copia los kg
   await first.getByRole('button', { name: `Opciones de ${name}` }).click()
   await page.getByRole('button', { name: 'Cambiar por otro ejercicio' }).click()
   await page.locator('.sheet .list-item').first().click()
+  await page.waitForTimeout(400) // a velocidad humana: lo que aparece bajo el dedo no se pulsa con un doble toque
   await page.getByRole('alertdialog').getByRole('button', { name: 'Solo hoy' }).click()
   await expect(page.getByText(/Cambiado por/)).toBeVisible()
   // El original conserva su serie hecha; el sustituto empieza vacío y sin los 80 kg
@@ -94,7 +95,7 @@ test('Caso 5 · sustituir durante la sesión conserva lo hecho y no copia los kg
   await expect(sub.getByText('Última vez', { exact: false })).toHaveCount(0)
   await expect(sub.getByText(/Primera vez/)).toBeVisible()
   // Deshacer funciona
-  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await page.getByRole('button', { name: 'Deshacer', exact: true }).click()
   await expect(page.locator('section.wk-ex').nth(1).getByText('Sustituto')).toHaveCount(0)
 })
 

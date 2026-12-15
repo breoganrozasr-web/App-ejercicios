@@ -22,6 +22,7 @@ export function suggestionLine(s: Suggestion, lt: LoadType): string {
     case 'scheme_changed': return 'Cambia el rango: ajusta el peso'
     case 'context_changed': return kg ? `Hoy ${kg}, de otra forma` : 'Hoy lo haces de otra forma'
     case 'paused_pain': return 'No subas: te molestó'
+    case 'cardio': return 'Que puedas hablar a frases cortas'
     case 'paused_scope': return 'Sin subidas de peso por ahora'
   }
 }

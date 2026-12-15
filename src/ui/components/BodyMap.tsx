@@ -4,7 +4,7 @@ import { ANAT_LABEL, ANAT_REGIONS, ROLE_LABEL, type AnatRegion, type AnatRole } 
 /**
  * Esquema corporal ORIGINAL por grupos (frente y espalda), dibujado a mano para Forja con formas simples. No es una
  * ilustración anatómica de músculos profundos ni procede de otras apps: sirve para orientar «qué zona». Funciona sin
- * conexión y en tema claro/oscuro. Cada región tiene nombre accesible y una alternativa en lista con botones grandes.
+ * conexión y en tema claro/oscuro. Cada región tiene nombre accesible; el texto con los grupos lo pone quien lo usa.
  */
 
 type Shape = { r: AnatRegion; el: ReactNode; mirror?: boolean }
@@ -54,7 +54,7 @@ export type MapMode =
   | { kind: 'roles'; roles: Partial<Record<AnatRegion, AnatRole>> }
   | { kind: 'values'; values: Partial<Record<AnatRegion, number>>; unit: string }
 
-export function BodyMap({ mode, title, selected, onSelect, showList = true, listExtra, maxWidth = 360 }: { mode: MapMode; title: string; selected?: AnatRegion | null; onSelect?: (r: AnatRegion | null) => void; showList?: boolean; listExtra?: (r: AnatRegion) => ReactNode; maxWidth?: number }) {
+export function BodyMap({ mode, title, selected, onSelect, maxWidth = 360 }: { mode: MapMode; title: string; selected?: AnatRegion | null; onSelect?: (r: AnatRegion | null) => void; maxWidth?: number }) {
   const uid = useId().replace(/:/g, '')
   const hatch = `hatch-${uid}`
   const max = mode.kind === 'values' ? Math.max(0, ...Object.values(mode.values).map((v) => v ?? 0)) : 0
@@ -104,35 +104,23 @@ export function BodyMap({ mode, title, selected, onSelect, showList = true, list
         {figure(FRONT, 6, 'Frente')}
         {figure(BACK, 114, 'Espalda')}
       </svg>
-      {mode.kind === 'roles' && (
-        <div className="row wrap tiny" aria-hidden style={{ gap: 10, justifyContent: 'center' }}>
-          <span className="row" style={{ gap: 4 }}><Swatch kind="primary" hatch={hatch} /> Principal</span>
-          <span className="row" style={{ gap: 4 }}><Swatch kind="secondary" hatch={hatch} /> Colabora</span>
-          <span className="row" style={{ gap: 4 }}><Swatch kind="stabilizer" hatch={hatch} /> Estabiliza</span>
-        </div>
-      )}
-      <span className="tiny muted" style={{ textAlign: 'center' }}>Esquema por grupos, no un dibujo de cada músculo{mode.kind === 'values' ? '; más intenso = más series registradas o previstas' : '; no son porcentajes de activación'}.</span>
-      {showList && involved.length > 0 && (
-        <ul className="map-list" aria-label={`${title}: lista`}>
-          {involved.map((r) => (
-            <li key={r}>
-              <button className="map-item" aria-pressed={selected === r} onClick={onSelect ? () => onSelect(selected === r ? null : r) : undefined} disabled={!onSelect}>
-                <span className="grow">{ANAT_LABEL[r]}</span>
-                <span className="small muted">{describe(r)}</span>
-              </button>
-              {selected === r && listExtra && <div className="small" style={{ padding: '4px 4px 8px' }}>{listExtra(r)}</div>}
-            </li>
-          ))}
-        </ul>
-      )}
+      {mode.kind === 'values' && <span className="tiny muted" style={{ textAlign: 'center' }}>Más intenso, más series</span>}
     </div>
   )
 }
 
-function Swatch({ kind, hatch }: { kind: AnatRole; hatch: string }) {
+/** Muestra de color que acompaña a «Principal» y «Ayuda»: la misma trama que en el dibujo. */
+export function RoleSwatch({ role }: { role: AnatRole }) {
+  const id = `sw-${useId().replace(/:/g, '')}`
   return (
-    <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden>
-      <rect x="1" y="1" width="16" height="10" rx="3" fill={kind === 'primary' ? 'var(--accent)' : kind === 'secondary' ? `url(#${hatch})` : 'var(--map-off)'} stroke={kind === 'stabilizer' ? 'var(--accent)' : 'var(--map-line)'} strokeDasharray={kind === 'stabilizer' ? '2 1.4' : undefined} />
+    <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden style={{ flex: 'none' }}>
+      <defs>
+        <pattern id={id} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="3" height="3" fill="var(--accent-soft)" />
+          <line x1="0" y1="0" x2="0" y2="3" stroke="var(--accent)" strokeWidth="1.3" />
+        </pattern>
+      </defs>
+      <rect x="1" y="1" width="16" height="10" rx="3" fill={role === 'primary' ? 'var(--accent)' : `url(#${id})`} stroke="var(--accent)" />
     </svg>
   )
 }

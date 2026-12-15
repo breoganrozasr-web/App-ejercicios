@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.7.0 · motor 2.3.1 · copia formato 4 · esquema 3 (15/12/2026) · ejercicios, vídeos y unión con la versión de ChatGPT
+
+Pruebas en `tests/unit/catalogo17.test.ts`, `tests/unit/entreno17.test.ts` y `tests/e2e/catalogo17.spec.ts`.
+
+- **128 ejercicios** (29 nuevos): face pull, sentadilla hack y búlgara, remo en máquina, en T y con barra, predicador, laterales en polea y máquina, pájaros en máquina y polea, inclinado en máquina y multipower, fondos en paralelas, piernas y rodillas colgado, rueda abdominal, hip thrust en máquina y multipower, sumo, buenos días, nórdico, curl en máquina, muñeca, cinta, bici, elíptica y remo de cardio. Los 99 identificadores anteriores siguen igual.
+- **Cardio en minutos**: un bloque, sin kilos, repeticiones, margen ni descanso, y no suma series a ningún músculo.
+- **Vídeo en cada ficha y durante el entrenamiento**: «Ver vídeo», «Buscar vídeo» y «Poner mi vídeo» (YouTube; se guarda, se cambia, se quita y va en la copia). No se pide nada a YouTube hasta pulsar. Sin conexión se dice.
+- **Dibujos nuevos** de RepDB para 35 ejercicios, con «Inicio» y «Final» lado a lado. «Press inclinado en máquina» y «Prensa sentada» no tienen dibujo exacto: se dice, no se pone otro parecido.
+- **Ficha nueva**: foto, vídeo, tres claves, «Qué trabaja» (principal, ayuda, dibujo del cuerpo y un error que evitar), alternativas e historial. El detalle va plegado. Cada texto dice qué se mueve, dónde se nota y qué cambia con el agarre o el ángulo.
+- **Alternativas**: salen antes las que conservan el movimiento y la inclinación con otro material, con el motivo en una línea.
+- **Deshacer solo lo que toca**: quitar la marca de una serie no para el descanso de otra; deshacer un cambio no borra lo que anotaste después. Botón «Deshacer la última serie» en el descanso.
+- **«Siempre»** guarda la rutina y el entrenamiento a la vez o no guarda ninguno. Deshacerlo no pisa una edición posterior.
+- **Ninguna cifra se recorta en silencio**: 5000 kg se enseña y se pregunta (antes se quedaba en 1000). Vale también en calentamientos, lastre y bloques.
+- Un doble toque no pulsa lo que acaba de salir debajo del dedo ni guarda dos rutinas.
+- Se pueden corregir segundos y minutos en una sesión pasada.
+- Mapa muscular 3 para planes nuevos. Los planes y sesiones anteriores conservan el suyo.
+- Al importar una copia se rechazan imágenes y enlaces que no lo sean.
+
 ## 1.6.0 · parte 2 de 5: anotar más rápido (15/12/2026)
 
 - Cada ejercicio enseña, por este orden: foto (al tocarla, cómo se hace), nombre y dosis en una línea, «Última vez: 60×12…» y la tabla de series. Al pulsar «Empezar» la primera serie se ve sin deslizar (390 × 763).

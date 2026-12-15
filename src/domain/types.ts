@@ -42,6 +42,8 @@ export type EquipmentId =
   | 'step' // escalón o escalera firme
   | 'wall' // pared despejada (flexiones en pared): solo si se confirma
   | 'band_anchor' // punto de anclaje diseñado para bandas (nunca pomos ni muebles improvisados)
+  | 'dip_bars' // barras paralelas para fondos
+  | 'ab_wheel' // rueda abdominal
 
 export type Pattern =
   | 'squat' // dominante de rodilla bilateral
@@ -67,6 +69,8 @@ export type Pattern =
   | 'core_flex'
   | 'core_stab'
   | 'back_ext'
+  | 'forearms'
+  | 'cardio' // se anota en minutos y no cuenta como series de ningún músculo
 
 /**
  * Qué representa el número de "peso" en un ejercicio. Es CLAVE para no sumar ni duplicar pesos ambiguos.
@@ -129,26 +133,15 @@ export interface Exercise {
   createdAt?: number
   /** Tres claves para ver durante la sesión (fichas enriquecidas). */
   keys?: string[]
-  /** «Aprender este ejercicio» (fichas enriquecidas con la redacción de la especificación del 14/11/2026). */
-  learn?: ExerciseLearn
-}
-
-export interface ExerciseLearn {
-  /** Preparación y ejecución. */
-  detail: string
-  /** Variantes y alternativas. */
-  alternatives?: string
-  /** Avisos de alcance de la ficha. */
-  notes?: string[]
-  /** Códigos de fuente (T1–T9 técnicas, E1–E14 científicas). */
-  sources: string[]
+  /** Códigos de la biblioteca de fuentes en los que se apoya la ficha. */
+  sources?: string[]
 }
 
 export interface MediaItem {
   id: string
   exerciseId: string
   kind: 'frames' | 'video_embed' | 'user_image'
-  provider: 'everkinetic' | 'wikimedia-commons' | 'youtube' | 'user'
+  provider: 'everkinetic' | 'wikimedia-commons' | 'repdb' | 'youtube' | 'user'
   /** Rutas relativas a la app (frames) o URL externa (vídeo). */
   frames?: string[]
   /** Duración de cada fotograma (ms). Si falta, se alterna con fundido (dos posiciones). */
@@ -427,7 +420,7 @@ export interface RoutinePlanInfo {
 }
 
 /** Versión del mapa de contabilidad muscular: v1 hasta el motor 2.1; v2 desde el 2.2 (anexo B del 15/11/2026). */
-export type MuscleMapVersion = 'v1' | 'v2'
+export type MuscleMapVersion = 'v1' | 'v2' | 'v3'
 
 export type RoutineKind = 'template' | 'generated' | 'custom' | 'blank'
 

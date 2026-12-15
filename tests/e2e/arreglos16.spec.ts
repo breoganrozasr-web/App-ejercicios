@@ -87,7 +87,8 @@ test('2 · 3 · 10 · calentamiento con su peso, un toque por serie y buscar sin
   await expect(ex.getByRole('button', { name: 'Marcar serie 3 como hecha' })).toBeVisible()
   await ex.getByRole('textbox', { name: 'kg totales, serie 3' }).fill('5000')
   await ex.getByRole('textbox', { name: 'kg totales, serie 3' }).blur()
-  await expect(ex.getByRole('textbox', { name: 'kg totales, serie 3' })).toHaveValue('1000')
+  // 1.7: ninguna cifra se recorta en silencio; se enseña y se pregunta antes de guardarla.
+  await expect(ex.getByRole('textbox', { name: 'kg totales, serie 3' })).toHaveValue('5000')
   // 7 · En el resumen no salen los calentamientos que no se hicieron
   await page.getByRole('button', { name: 'Terminar' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar como parcial' }).click()

@@ -98,18 +98,20 @@ test('D10–D13 · registro: sin kilos no se completa, borrador tras recargar, �
 test('D05 · D12 · ficha en capas con esquema muscular; desde la sesión, la hoja conserva el registro', async ({ page }) => {
   await onboardWith(page, 'Principiante', 'Aún no he empezado')
   await page.goto('/#/ejercicios/press_banca_barra')
-  await expect(page.getByText('Qué anotar:')).toBeVisible()
-  await expect(page.getByRole('img', { name: /Músculos de Press de banca con barra: Pecho \(principal\)/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Qué trabaja' }).click()
-  await page.getByRole('list', { name: /: lista$/ }).getByRole('button', { name: /Tríceps/ }).click()
-  await expect(page.getByText('Cómo se calcula en el panel de series')).toBeVisible()
-  await page.getByRole('button', { name: 'Historial' }).click()
+  const works = page.getByRole('region', { name: 'Qué trabaja' })
+  await expect(works.getByRole('img', { name: /Músculos de Press de banca con barra: Pecho \(principal\)/ })).toBeVisible()
+  await expect(works).toContainText(/Principal\s*Pecho/)
+  await expect(works).toContainText(/Ayuda\s*Hombro anterior y tríceps/)
+  await expect(works).toContainText('Evita: rebotar la barra en el pecho.')
+  await works.getByText('Más detalle').click()
+  await expect(works).toContainText('Dónde se nota:')
+  await expect(works).toContainText(/cuenta así: pecho 1 · /)
+  await page.getByRole('button', { name: 'Mi historial' }).click()
   await expect(page.getByText(/Aún no hay registros|Tu historial/).first()).toBeVisible()
-  // Enlace externo V01 en el convencional, sin carga automática de terceros
+  // Vídeo del convencional, sin carga automática de terceros
   await page.goto('/#/ejercicios/peso_muerto_convencional')
-  await expect(page.getByText(/NASM .*Barbell Deadlift.*V01/)).toBeVisible()
+  await expect(page.getByRole('region', { name: /^Vídeo de / })).toContainText('NASM')
   await expect(page.locator('iframe')).toHaveCount(0)
-  await expect(page.getByText(/sin revisión visual cuadro a cuadro/)).toBeVisible()
 })
 
 test('D16 · «Personalizar series»: principal 1×4–6 + complementarias 2×6–8 crea versión y la sesión usa grupos', async ({ page }) => {

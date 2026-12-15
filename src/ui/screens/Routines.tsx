@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import {
   Archive, ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Copy, FilePlus2, Info, Lightbulb, Link2, Pencil, Plus, Repeat, Search, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { RECIPES, RETIRED_TEMPLATES } from '../../domain/engine/recipes'
 import { groupFromPrescription, groupsText, withGroups } from '../../domain/setGroups'
 import { AdoptionCard } from './Adoption'
@@ -372,6 +372,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
   const [days, setDays] = useState<RoutineDay[] | null>(null)
   const [schedule, setSchedule] = useState<RoutineVersion['schedule'] | null>(null)
   const [picker, setPicker] = useState<{ dayId: string; replaceUid?: string } | null>(null)
+  const saving = useRef(false)
   const toast = useToast()
   const confirm = useConfirm()
   if (!bundle || !profile) return null
@@ -394,13 +395,24 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
     toast(makeCurrent ? 'Rutina guardada como actual' : 'Rutina guardada')
     go(`rutinas/${r.id}`, true)
   }
-  const save = async () => {
-    if (isNew) return saveNew()
+  const saveEdited = async () => {
     const note = await confirm({ title: 'Guardar cambios', body: 'Se creará una versión nueva de la rutina. Las sesiones ya hechas no cambian.', confirm: 'Guardar' })
     if (!note) return
     await saveRoutineVersion(routineId, { days: d, schedule: sched.filter((s) => d.some((x) => x.id === s.dayId)) }, 'Edición manual', nm !== bundle.routine.name ? nm : undefined)
     toast('Cambios guardados')
     go(`rutinas/${routineId}`, true)
+  }
+  /** Un doble toque en «Guardar» no crea dos rutinas ni dos versiones. */
+  const save = async () => {
+    if (saving.current) return
+    saving.current = true
+    try {
+      await (isNew ? saveNew() : saveEdited())
+    } catch {
+      toast('No se pudo guardar. Prueba otra vez.')
+    } finally {
+      saving.current = false
+    }
   }
   return (
     <>
@@ -430,7 +442,9 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
                   {re.prescription.setGroups?.length ? <span className="small">{groupsText(re.prescription)} · {re.prescription.sets} series (objetivos por serie)</span> : null}
                   <div className="row wrap" style={{ gap: 6 }}>
                     {!re.prescription.setGroups?.length && <Num label="Series" v={re.prescription.sets} on={(v) => setP({ sets: Math.max(1, v ?? 1) })} />}
-                    {ex?.loadType === 'time' ? (
+                    {ex?.pattern === 'cardio' ? (
+                      <Num label="Minutos" v={Math.round((re.prescription.timeMaxSec ?? 1200) / 60)} on={(v) => { const s = Math.min(180, Math.max(5, v ?? 20)) * 60; setP({ timeMinSec: s, timeMaxSec: s }) }} />
+                    ) : ex?.loadType === 'time' ? (
                       <>
                         <Num label="Seg. mín." v={re.prescription.timeMinSec ?? 20} on={(v) => setP({ timeMinSec: v ?? 20 })} />
                         <Num label="Seg. máx." v={re.prescription.timeMaxSec ?? 40} on={(v) => setP({ timeMaxSec: v ?? 40 })} />
@@ -447,10 +461,10 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
                         <Num label="RIR máx." v={re.prescription.rirMax} on={(v) => setP({ rirMax: Math.max(re.prescription.rirMin, v ?? 0) })} />
                       </>
                     )}
- {!re.prescription.setGroups?.length && <Num label="Desc. (s)" v={re.prescription.restSec} on={(v) => setP({ restSec: Math.max(0, v ?? 90) })} />}
-                    <Num label="Aprox." v={re.prescription.warmupSets} on={(v) => setP({ warmupSets: Math.max(0, v ?? 0) })} />
+                    {!re.prescription.setGroups?.length && ex?.pattern !== 'cardio' && <Num label="Desc. (s)" v={re.prescription.restSec} on={(v) => setP({ restSec: Math.max(0, v ?? 90) })} />}
+                    {ex?.pattern !== 'cardio' && <Num label="Aprox." v={re.prescription.warmupSets} on={(v) => setP({ warmupSets: Math.max(0, v ?? 0) })} />}
                   </div>
-                  {re.prescription.restSec < 60 && <span className="tiny" style={{ color: 'var(--warn)' }}>Descansos por debajo de 60 s pueden restar calidad a las series.</span>}
+                  {re.prescription.restSec < 60 && ex?.pattern !== 'cardio' && <span className="tiny" style={{ color: 'var(--warn)' }}>Descansos por debajo de 60 s pueden restar calidad a las series.</span>}
                   {ex && !isTimePrescription(re.prescription, ex) && (
                     <GroupsEditor p={re.prescription} name={ex.name} onChange={(groups) => updDay(day.id, (x) => ({ ...x, exercises: x.exercises.map((e) => (e.uid === re.uid ? { ...e, prescription: withGroups(e.prescription, groups) } : e)) }))} />
                   )}

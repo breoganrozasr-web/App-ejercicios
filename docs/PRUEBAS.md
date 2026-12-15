@@ -1,5 +1,17 @@
 # Pruebas: comandos, resultados reales y comprobaciones pendientes
 
+## Versión 1.7 (15/12/2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 246/246 (46 nuevas en `catalogo17.test.ts` y `entreno17.test.ts`) |
+| E2E Chromium (iPhone 13, SE, 15 Pro Max) | ✅ 61/61 (5 nuevas en `catalogo17.spec.ts`) |
+| E2E WebKit (iPhone 13) | ✅ 54/54 y 1 omitida (caso 9: Playwright corta también el service worker al simular «sin conexión» en WebKit) |
+| Tabla de control del encargo (123 fichas) | ✅ mismos identificadores, regiones directas y enlaces |
+| Búsquedas de aceptación (20) en Ejercicios, al añadir y al cambiar | ✅ el correcto sale primero en las tres pantallas |
+
+Pruebas antiguas que han cambiado y por qué: `arreglos16` (5000 kg ya no se recorta a 1000), `encargo4` D05 y D12, `plantillas`, `motor2` A19 y `offline-media` 12 (la ficha y el vídeo tienen otros textos y otra disposición), `data` A19, A20 y caso 13 (128 fichas, licencia de RepDB y sin avisos de «demostración pendiente»), `flows` 5 y `tecnicas` B16 (esperan 0,4 s: dos toques seguidos en el mismo sitio se toman por un doble toque).
+
 ## Versión 1.6, parte 2 (15/12/2026)
 
 | Comprobación | Resultado |

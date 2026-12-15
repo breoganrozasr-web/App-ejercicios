@@ -1,58 +1,63 @@
-import type { Exercise, Pattern } from '../types'
+import type { EquipmentId, Exercise, Pattern } from '../types'
 
-/**
- * «Qué aporta»: funciones musculares por patrón (anexo D1 del encargo del 15/11/2026). Criterios editoriales de revisión,
- * no una certificación anatómica. Son otra capa distinta de los contadores de series (mapa muscular).
- */
-const BY_PATTERN: Partial<Record<Pattern, string>> = {
-  push_h: 'Pecho: acerca el brazo por delante del tronco y, al ser un press, también extiende el codo (tríceps) con ayuda del hombro anterior.',
-  chest_iso: 'Pecho: lleva el brazo hacia delante y hacia dentro. A diferencia de un press, no reproduce la extensión de codo del tríceps.',
-  pull_v: 'Espalda: tirón vertical (el brazo baja desde arriba). «Espalda» agrupa músculos con papeles distintos; un tirón vertical no sustituye por completo a uno horizontal.',
-  pull_h: 'Espalda: tirón horizontal (el codo va hacia atrás) con movimiento de escápulas. Complementa al tirón vertical; no es lo mismo que un jalón.',
-  push_v: 'Hombro: press (flexión del hombro) con trabajo secundario de tríceps. Mucho press ya da trabajo al deltoides anterior: no hacen falta elevaciones frontales por defecto.',
-  shoulder_lat: 'Hombro: abducción (separar el brazo hacia el lado), con el deltoides lateral como protagonista. No equivale a un press.',
-  shoulder_rear: 'Hombro: abducción horizontal (abrir los brazos hacia atrás), con el deltoides posterior como protagonista.',
-  squat: 'Cuádriceps: extensión de rodilla, con glúteos en la extensión de cadera. Sentadilla, prensa y extensión en máquina no son intercambiables en toda su respuesta regional; no cubre la dosis específica de isquios.',
-  lunge: 'Cuádriceps y glúteos, una pierna cada vez: extensión de rodilla y de cadera con más demanda de equilibrio. No cubre la flexión de rodilla de los isquios.',
-  knee_ext: 'Cuádriceps: extensión de rodilla aislada. Complementa a sentadilla o prensa (que no son idénticas en respuesta regional), sin ser obligatoria.',
-  hinge: 'Isquios y glúteos: extensión de cadera (bisagra). Los isquios también flexionan la rodilla: una bisagra y un curl femoral cubren funciones distintas.',
-  knee_flex: 'Isquios: flexión de rodilla. Complementa a la bisagra de cadera; ni la sentadilla ni el puente cubren esta función.',
-  glute: 'Glúteo mayor: extensión de cadera. Sentadillas, zancadas y bisagras ya cuentan para el glúteo; esta variante no es obligatoria ni sustituye al curl femoral.',
-  hip_abd: 'Glúteos (porción media) y abductores: abducción de cadera. No se suma como si fuera el mismo trabajo que un hip thrust.',
-  biceps: 'Brazo: flexión de codo. El agarre (supino, neutro) y la posición del hombro cambian la variante; el curl martillo no es trabajo exclusivo del bíceps.',
-  triceps: 'Brazo: extensión de codo. Con el brazo elevado o junto al cuerpo cambian las condiciones; no se trasladan kg de cuerda a mancuerna.',
-  calves: 'Pantorrilla: flexión plantar (gastrocnemio y sóleo). Con la rodilla extendida o flexionada cambian las condiciones (F19), sin exclusividad absoluta.',
-  core_flex: 'Tronco: flexión dinámica. Se cuenta por repeticiones; no se compara con una plancha por tiempo.',
-  core_stab: 'Tronco: resistir la extensión o la flexión lateral, por tiempo. Para antes de perder la postura; no tiene RIR ni 1RM.',
+/** Lo que conserva una alternativa del mismo tipo de movimiento. */
+const KEEPS: Partial<Record<Pattern, string>> = {
+  push_h: 'Mismo empuje de pecho', push_v: 'Mismo empuje de hombro', chest_iso: 'Misma apertura de pecho',
+  pull_v: 'Mismo tirón desde arriba', pull_h: 'Mismo remo', lats_iso: 'También dorsal sin bíceps', traps: 'Mismo gesto de hombros',
+  shoulder_lat: 'Misma elevación lateral', shoulder_rear: 'También hombro posterior',
+  biceps: 'También bíceps', triceps: 'También tríceps', forearms: 'También antebrazo',
+  squat: 'Mismos músculos de pierna', lunge: 'También una pierna cada vez', knee_ext: 'Misma extensión de rodilla', knee_flex: 'Misma flexión de rodilla',
+  hinge: 'Misma bisagra de cadera', glute: 'Misma extensión de cadera', back_ext: 'También zona lumbar y glúteo', hip_abd: 'También abre la cadera', hip_add: 'También cierra la cadera',
+  calves: 'También gemelos', core_flex: 'También abdomen', core_stab: 'También aguantar la postura', cardio: 'También cardio',
 }
 
-export function functionText(ex: Pick<Exercise, 'id' | 'pattern' | 'loadType'>): string | null {
-  if (ex.id === 'peso_muerto_convencional') return 'Práctica específica del tercer levantamiento del powerlifting: extensión de cadera y rodilla con estabilización de tronco y agarre. Los erectores trabajan, pero eso no lo convierte en un remo ni en todas las series de espalda.'
-  if (ex.id === 'press_inclinado_mancuernas' || ex.id === 'press_inclinado_barra') return 'Pecho con el banco inclinado: mismo gesto de press (brazo por delante del tronco y extensión de codo) con otro ángulo y algo más de hombro anterior. El ángulo no garantiza crecimiento de una región concreta.'
-  if (ex.pattern === 'push_h' && ex.loadType === 'bodyweight') return 'Pecho, tríceps y hombro anterior empujando el cuerpo; el tronco se mantiene en línea (el abdomen estabiliza). Las variantes cambian la carga, no la función.'
-  if (ex.id === 'gemelos_sentado_maquina') return 'Pantorrilla con la rodilla flexionada: el sóleo trabaja en condiciones distintas que de pie (F19). Mantener ambas variantes no es redundante.'
-  return BY_PATTERN[ex.pattern] ?? null
+/** Cuando cambia el tipo de movimiento, qué cambia: compartir músculo no basta para que sea lo mismo. */
+const CHANGES: Record<string, string> = {
+  'knee_flex>hinge': 'Cambia doblar la rodilla por inclinarte desde la cadera',
+  'hinge>knee_flex': 'Cambia inclinarte desde la cadera por doblar la rodilla',
+  'hinge>glute': 'Más glúteo y menos isquios',
+  'hinge>back_ext': 'Parecido, con menos carga',
+  'glute>hinge': 'Más isquios y espalda',
+  'pull_v>pull_h': 'Tiras hacia ti, no desde arriba',
+  'pull_h>pull_v': 'Tiras desde arriba, no hacia ti',
+  'push_h>push_v': 'Pasa de pecho a hombro',
+  'push_v>push_h': 'Pasa de hombro a pecho',
+  'chest_iso>push_h': 'Añade tríceps: ya no es solo pecho',
+  'squat>lunge': 'Parecido, una pierna cada vez',
+  'lunge>squat': 'Parecido, con las dos piernas',
+  'knee_ext>squat': 'Añade glúteo: ya no es solo cuádriceps',
+  'core_flex>core_stab': 'Aguantas la postura en vez de doblarte',
+  'core_stab>core_flex': 'Te doblas en vez de aguantar la postura',
 }
 
-/** Cuando una alternativa cambia de patrón, qué cambia en el plan (6.4: «mismo músculo» no basta). */
-export function patternChangeNote(from: Pattern, to: Pattern): string | null {
-  const k = `${from}>${to}`
-  const notes: Record<string, string> = {
-    'knee_flex>hinge': 'cambia la función: bisagra de cadera en lugar de flexión de rodilla; revisa la cobertura de isquios del plan',
-    'hinge>knee_flex': 'cambia la función: flexión de rodilla en lugar de bisagra de cadera; revisa la cobertura del plan',
-    'hinge>glute': 'cambia la función: extensión de cadera sin la bisagra cargada; los isquios quedan con menos trabajo',
-    'hinge>back_ext': 'cambia la carga y el patrón: revisa la cobertura de isquios',
-    'glute>hinge': 'cambia el patrón: bisagra con más demanda de isquios y agarre',
-    'pull_v>pull_h': 'cambia la dirección del tirón (horizontal en lugar de vertical)',
-    'pull_h>pull_v': 'cambia la dirección del tirón (vertical en lugar de horizontal)',
-    'push_h>push_v': 'cambia el patrón: press de hombro en lugar de press de pecho',
-    'push_v>push_h': 'cambia el patrón: press de pecho en lugar de press de hombro',
-    'chest_iso>push_h': 'un press añade extensión de codo (tríceps): no es la misma función',
-    'squat>lunge': 'misma función, a una pierna: más equilibrio y otra carga',
-    'lunge>squat': 'misma función, a dos piernas: otra carga',
-    'knee_ext>squat': 'cambia de aislamiento a compuesto: no reproduce toda la respuesta de la extensión',
-    'core_flex>core_stab': 'cambia la unidad: por tiempo en lugar de repeticiones',
-    'core_stab>core_flex': 'cambia la unidad: repeticiones en lugar de tiempo',
-  }
-  return notes[k] ?? null
+const HOW: [EquipmentId, string][] = [
+  ['smith', 'en multipower'], ['cable', 'en polea'], ['machine', 'en máquina'], ['barbell', 'con barra'], ['ez_bar', 'con barra Z'], ['dumbbell', 'con mancuernas'], ['bands', 'con banda'],
+  ['dip_bars', 'en paralelas'], ['pullup_bar', 'en barra de dominadas'], ['low_bar', 'en una barra baja'], ['ab_wheel', 'con rueda'], ['hyper_bench', 'en el banco de hiperextensiones'],
+]
+
+const INCLINE = new Set(['press_inclinado_barra', 'press_inclinado_mancuernas', 'press_inclinado_maquina', 'press_inclinado_multipower', 'flexiones_pies_elevados'])
+const CHEST_SUPPORTED = new Set(['remo_maquina', 'remo_pecho_apoyado'])
+const DIPS = new Set(['fondos_asistidos', 'fondos_paralelas', 'fondos_entre_bancos'])
+/** Mismo movimiento, pero bastante más duro: no es un cambio fácil. */
+export const MUCH_HARDER = new Set(['curl_nordico', 'rueda_abdominal', 'rueda_abdominal_barra'])
+
+/** Detalle que distingue variantes del mismo movimiento (y que se intenta conservar al cambiar). */
+export function variantTrait(id: string): string | null {
+  return INCLINE.has(id) ? 'inclinado' : CHEST_SUPPORTED.has(id) ? 'con el pecho apoyado' : DIPS.has(id) ? 'fondos' : null
+}
+
+/** Con qué se hace, dicho corto: «en polea», «con mancuernas», «con tu peso». */
+export function mainImplement(ex: Pick<Exercise, 'equipment'>): string {
+  return HOW.find(([eq]) => ex.equipment.includes(eq))?.[1] ?? 'con tu peso'
+}
+
+/** Por qué se propone, en una línea: qué conserva o qué cambia, y con qué se hace. */
+export function swapReason(from: Exercise, to: Exercise): string {
+  if (DIPS.has(from.id) && DIPS.has(to.id)) return `También fondos, ${to.id === 'fondos_asistidos' ? 'con ayuda de la máquina' : to.id === 'fondos_paralelas' ? 'sin ayuda' : 'con las manos en un banco'}`
+  if (DIPS.has(from.id) && to.pattern === 'push_h') return `También pecho y tríceps ${mainImplement(to)}`
+  if (from.pattern !== to.pattern) return CHANGES[`${from.pattern}>${to.pattern}`] ?? 'Parecido, pero no trabaja lo mismo'
+  const keeps = KEEPS[to.pattern] ?? 'Mismo movimiento'
+  if (to.pattern === 'cardio') return keeps
+  const trait = variantTrait(to.id)
+  return `${keeps} ${mainImplement(to)}${trait && trait !== 'fondos' ? `, ${trait}` : ''}`
 }

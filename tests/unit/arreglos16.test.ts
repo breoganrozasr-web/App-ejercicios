@@ -124,7 +124,8 @@ describe('5 · Fuerza con poco tiempo', () => {
 
 describe('6 · Todos los ejercicios cuentan para su músculo', () => {
   it('ningún ejercicio de la biblioteca queda sin clasificar', () => {
-    expect(EXERCISES.filter((e) => contributionOf(e).legacy || !contributionOf(e).items.some((i) => i.role === 'principal')).map((e) => e.id)).toEqual([])
+    const strength = EXERCISES.filter((e) => e.pattern !== 'cardio')
+    expect(strength.filter((e) => contributionOf(e).legacy || !contributionOf(e).items.some((i) => i.role === 'principal')).map((e) => e.id)).toEqual([])
     expect(EXERCISES.filter((e) => contributionOf(e).items.some((i) => i.region === 'delt_unspecified')).map((e) => e.id)).toEqual([])
   })
   it('encogimientos y aductores cuentan para trapecio y aductores', () => {

@@ -87,20 +87,24 @@ test('A18 · la ficha abre arriba con título y demostración; al volver, la lis
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(listY - 60)
 })
 
-test('A19/A11 · demostración externa honesta; plancha con segundos y esfuerzo, sin RIR; descanso +30/+60', async ({ page }) => {
+test('A19/A11 · el vídeo solo se pide al pulsar; plancha con segundos y esfuerzo, sin RIR; descanso +30/+60', async ({ page }) => {
   const errors = collectErrors(page)
+  const asked: string[] = []
+  page.on('request', (r) => { if (/youtube|ytimg|googlevideo|musclewiki/.test(r.url())) asked.push(r.url()) })
   await onboard(page)
   await acceptProposal(page)
   await page.goto('/#/ejercicios/zancada_atras_peso_corporal')
-  await expect(page.getByText(/Demostración local pendiente/)).toBeVisible()
-  await expect(page.getByText(/University of Wyoming Campus Recreation/).first()).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Abrir la página oficial' })).toHaveAttribute('href', 'https://www.uwyo.edu/rec/group-fitness/exercise-video-library.html')
-  await expect(page.getByRole('region', { name: 'Aprender este ejercicio' })).toContainText('No obligues a tocar el suelo con la rodilla')
+  const video = page.getByRole('region', { name: /^Vídeo de / })
+  await expect(video.getByRole('button', { name: 'Ver vídeo' })).toBeVisible()
+  await expect(video).toContainText('Universidad de Wyoming')
+  await expect(page.getByRole('region', { name: 'Cómo hacerlo' })).toContainText('Da el paso hacia atrás')
   await page.goto('/#/ejercicios/press_pecho_maquina')
-  await expect(page.getByText('Animación de posiciones: dos posturas · se alternan')).toBeVisible()
-  await expect(page.getByLabel('Tres claves').first()).toContainText('Asiento a la altura de tu pecho')
-  await page.getByRole('button', { name: /Vídeo externo · requiere conexión/ }).click()
-  await expect(page.getByText(/NASM \(National Academy of Sports Medicine\) — «Chest Press Machine»/)).toBeVisible()
+  await expect(page.getByRole('group', { name: /^Demostración animada/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Cómo hacerlo' })).toContainText('Asiento a la altura de tu pecho')
+  await expect(page.locator('iframe')).toHaveCount(0)
+  expect(asked).toEqual([])
+  await page.getByRole('region', { name: /^Vídeo de / }).getByRole('button', { name: 'Ver vídeo' }).click()
+  await expect(page.locator('iframe[title="Vídeo: Press de pecho en máquina"]')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/lRo9zZ7EwpM/)
 
   await page.goto('/#/hoy')
   await page.getByRole('button', { name: /^Empezar$/ }).click()

@@ -9,8 +9,7 @@ import { clearDemo, loadDemo } from '../../data/demo'
 import { routineOfflineStatus, clearDemos, demoCacheInfo, downloadDemos, formatBytes } from '../../data/offline'
 import { getMeta, getProgramState, getRoutineBundle, saveProfile, setMeta, updateProgramState } from '../../data/repo'
 import { HELP_TEXT } from '../../domain/techniques'
-import { EXERCISES } from '../../domain/catalog/exercises'
-import { ALL_MEDIA, COMMONS_MANIFEST, MEDIA_MANIFEST, demoBytes } from '../../domain/catalog/media'
+import { ALL_MEDIA, COMMONS_MANIFEST, MEDIA_MANIFEST, REPDB_MANIFEST, demoBytes } from '../../domain/catalog/media'
 import { ENGINE_VERSION } from '../../domain/engine/params'
 import { DEFAULT_PLATES, PLATE_CHOICES } from '../../domain/plates'
 import type { Increments, ProgramState, Session } from '../../domain/types'
@@ -324,11 +323,11 @@ export function SettingsScreen({ section }: { section?: string }) {
         </Section>
 
         <Section id="licencias" title="Créditos y licencias">
-          <p className="small">Ilustraciones de ejercicios: <strong>Everkinetic</strong> (Greg Priday), repositorio <a href={MEDIA_MANIFEST.source.repo} target="_blank" rel="noreferrer">everkinetic/data</a>, licencia <a href={MEDIA_MANIFEST.source.licenseUrl} target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Adaptadas en esta app (escala de grises, WebP, animación alternando posiciones, colores invertidos en tema oscuro); las adaptaciones se distribuyen bajo la misma licencia.</p>
-          <p className="small">Animaciones de ejercicios con peso corporal vía <strong>Wikimedia Commons</strong> ({COMMONS_MANIFEST.items.length}): «Squats.gif» de Wensceslao (CC BY-SA 4.0), «Plank exercise.svg» de Pk0001 (CC BY-SA 4.0) y animaciones de los CDC de EE. UU. («Growing Stronger», dominio público). Autor, licencia y enlace en el pie de cada demostración.</p>
-          <p className="small">{ALL_MEDIA.length} ejercicios con demostración verificada a mano; {EXERCISES.filter((e) => e.demoStatus === 'pendiente').length} con demostración pendiente (indicado en cada ficha).</p>
-          <p className="small">Vídeos de YouTube que añadas tú: se reproducen con el reproductor oficial en modo de privacidad mejorada (youtube-nocookie.com), bajo las condiciones de YouTube; no se descargan.</p>
-          <p className="small">Código de la app: licencia MIT. Fuente tipográfica Bricolage Grotesque (SIL Open Font License). Iconos Lucide (ISC).</p>
+          <p className="small">Dibujos de línea ({MEDIA_MANIFEST.items.length}): <a href={MEDIA_MANIFEST.source.repo} target="_blank" rel="noreferrer">Everkinetic</a> (Greg Priday), <a href={MEDIA_MANIFEST.source.licenseUrl} target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Están adaptados: escala de grises, formato WebP, posiciones alternadas y colores invertidos en modo oscuro. Las adaptaciones llevan la misma licencia.</p>
+          <p className="small">Dibujos en color ({REPDB_MANIFEST.items.length}): <a href="https://repdb.co/" target="_blank" rel="noreferrer">Exercise data by RepDB (repdb.co)</a>, <a href={REPDB_MANIFEST.items[0].licenseUrl} target="_blank" rel="noreferrer">RepDB Free Tier License</a>. Solo se ha cambiado el tamaño.</p>
+          <p className="small">Animaciones ({COMMONS_MANIFEST.items.length}): Wikimedia Commons. «Squats.gif» de Wensceslao y «Plank exercise.svg» de Pk0001 (CC BY-SA 4.0), y los CDC de EE. UU. (dominio público).</p>
+          <p className="small">Los vídeos no van en la app: se abren en YouTube o MuscleWiki cuando los pulsas, y son de sus autores.</p>
+          <p className="small">Código de la app: licencia MIT. Letra Bricolage Grotesque (SIL Open Font License). Iconos Lucide (ISC).</p>
           <p className="tiny muted">App {APP_VERSION} · motor de rutinas {ENGINE_VERSION} · build <span data-testid="build-commit">{__BUILD_COMMIT__}</span> · esquema de datos v{SCHEMA_VERSION} · {TABLES.length} tablas locales. Sin analítica, sin publicidad, sin envío de datos a terceros.</p>
         </Section>
       </main>

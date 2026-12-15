@@ -116,6 +116,8 @@ export const PATTERN_PREFS: Record<Pattern, string[]> = {
   hip_add: ['aductores_maquina'],
   core_flex: ['crunch_polea', 'encogimientos_abdominales', 'elevacion_cadera_rodillas', 'bicicleta_abdominal', 'elevaciones_piernas'],
   core_stab: ['plancha_frontal', 'plancha_lateral', 'rueda_abdominal_barra'],
+  forearms: ['curl_muneca_mancuernas', 'curl_muneca'],
+  cardio: [],
 }
 
 interface Slot {
@@ -338,7 +340,6 @@ function blockPatterns(block: Block, k: number): Pattern[] {
 
 interface PlanState {
   gaps: Set<string>
-  pendingUsed: Set<string>
   choice: Map<string, string>
   notes: string[]
   /** Avisos que se enseñan junto a la propuesta (no solo en «Por qué está así»). */
@@ -350,7 +351,6 @@ function pickExercise(pattern: Pattern, ctx: Ctx, st: PlanState, used: Set<strin
   let cands = candidatesFor(pattern, ctx, prefer, false, role).filter((e) => !used.has(e.id))
   if (!cands.length) {
     cands = candidatesFor(pattern, ctx, prefer, true, role).filter((e) => !used.has(e.id))
-    if (cands.length) st.pendingUsed.add(cands[0].id)
   }
   if (!cands.length) return null
   const key = `${pattern}`
@@ -716,7 +716,7 @@ export function generateRoutine(profile: Profile, options: GenerateOptions = {})
   const weekdays = pickSpacedDays(available, n)
   const ids = Array.from({ length: n }, (_, i) => `d${i + 1}`)
   const pctx: PrescriptionContext = { level: ctx.level, goal: ctx.goal, youth }
-  const st: PlanState = { gaps: new Set(), pendingUsed: new Set(), choice: new Map(), notes: [], alerts: [] }
+  const st: PlanState = { gaps: new Set(), choice: new Map(), notes: [], alerts: [] }
 
   let built: BuiltDay[]
   let refs: string[] = []
@@ -934,8 +934,6 @@ function finalizeDraft(i: FinalizeInput): RoutineDraft {
   if (st.gaps.has('hip_hams') || (st.gaps.has('hip') && !st.gaps.has('hip_hams'))) warnings.push('Hay límites para entrenar los isquiosurales de forma completa: sin bisagra con carga ni curl femoral, el puente trabaja glúteos pero no cubre la flexión de rodilla.')
   if (st.gaps.has('push')) warnings.push('Sin ejercicio de empuje horizontal disponible con tu material o nivel. Revisa el material marcado.')
   if (st.gaps.has('knee')) warnings.push('Sin ejercicio de sentadilla o zancada disponible con tu material o nivel. Revisa el material marcado.')
-  // Demostración local pendiente (con o sin referencia externa): se dice siempre, sin afirmar que esté disponible sin conexión.
-  for (const id of new Set([...st.pendingUsed, ...days.flatMap((d) => d.exercises.map((e) => e.exerciseId)).filter((x) => getExercise(x)?.demoStatus !== 'verificada')])) warnings.push(pendingWarning(id))
   const name = youth ? 'Programa supervisado para menores' : i.homeBodyweight ? 'Casa sin material' : `${splitDesc} · ${n} ${n === 1 ? 'día' : 'días'}`
   const id = stableHash(JSON.stringify(days.map((d) => d.exercises.map((e) => e.exerciseId))))
   return {
@@ -991,7 +989,7 @@ export function buildFromTemplate(t: TemplateDef, profile: Profile, opts: { lear
   const ctx = ctxFromProfile(profile, youth, t.goal, t.equipment)
   const pctx: PrescriptionContext = { level: ctx.level, goal: ctx.goal, youth }
   const tctx: Ctx = { ...ctx, level: LEVEL_RANK[ctx.level] >= LEVEL_RANK[t.minLevel] ? ctx.level : t.minLevel }
-  const st: PlanState = { gaps: new Set(), pendingUsed: new Set(), choice: new Map(), notes: [], alerts: [] }
+  const st: PlanState = { gaps: new Set(), choice: new Map(), notes: [], alerts: [] }
   const occurrence = new Map<string, number>()
   const days: RoutineDay[] = t.sessions.map((s, i) => {
     const id = `d${i + 1}`
@@ -1016,7 +1014,6 @@ export function buildFromTemplate(t: TemplateDef, profile: Profile, opts: { lear
   const targets = targetRegionsFor(profile)
   const table = frequencyTable(days, schedule, targets, 'auto')
   const warnings: string[] = [...t.notes.filter((x) => x.startsWith('⚠')).map((x) => x.slice(1).trim())]
-  for (const id of new Set([...st.pendingUsed, ...days.flatMap((d) => d.exercises.map((e) => e.exerciseId)).filter((x) => getExercise(x)?.demoStatus !== 'verificada')])) warnings.push(pendingWarning(id))
   if (!youth && LEVEL_RANK[profile.level] < LEVEL_RANK[t.minLevel]) warnings.push(`Esta plantilla está pensada para nivel ${t.minLevel === 'intermediate' ? 'intermedio' : 'de vuelta tras pausa'} y tu perfil indica que ${LEVEL_TEXT[profile.level]}. Puedes usarla, pero no es la recomendación inicial.`)
   if (youth) warnings.push('Programa para menores: debe hacerse con supervisión de un adulto cualificado, sin fallo y sin pruebas de máximos.')
   const gaps = table.filter((r) => r.target && r.direct === 0)
@@ -1044,12 +1041,6 @@ export function draftToVersion(draft: RoutineDraft, routineId: string, versionId
 }
 
 export type { Slot }
-
-export function pendingWarning(id: string): string {
-  const ex = getExercise(id)
-  if (hasExternalDemo(id)) return `${ex?.name ?? id}: demostración local pendiente; tiene una demostración externa (requiere internet) y las instrucciones escritas.`
-  return `${ex?.name ?? id}: demostración pendiente. No hay una ilustración con licencia verificada de esta variante; sigue las instrucciones escritas.`
-}
 
 export function prescriptionFor(exId: string, role: SlotRole, profile: Profile): Prescription | null {
   const ex = getExercise(exId)

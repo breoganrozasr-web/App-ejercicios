@@ -21,11 +21,11 @@ export function allExercises(includeArchived = false): Exercise[] {
 }
 
 export const GYM_EQUIPMENT: EquipmentId[] = [
-  'barbell', 'ez_bar', 'rack', 'dumbbell', 'bench', 'machine', 'cable', 'smith', 'pullup_bar', 'low_bar', 'bands', 'hyper_bench', 'chair',
+  'barbell', 'ez_bar', 'rack', 'dumbbell', 'bench', 'machine', 'cable', 'smith', 'pullup_bar', 'low_bar', 'bands', 'hyper_bench', 'chair', 'dip_bars', 'ab_wheel',
 ]
 export const HOME_BASIC_EQUIPMENT: EquipmentId[] = ['dumbbell', 'bands', 'pullup_bar', 'chair']
 export const HOME_NONE_EQUIPMENT: EquipmentId[] = ['chair']
-export const OUTDOOR_EQUIPMENT: EquipmentId[] = ['pullup_bar', 'low_bar', 'chair', 'step']
+export const OUTDOOR_EQUIPMENT: EquipmentId[] = ['pullup_bar', 'low_bar', 'chair', 'step', 'dip_bars']
 
 export const LOCATION_DEFAULT_EQUIPMENT: Record<Location, EquipmentId[]> = {
   gym: GYM_EQUIPMENT,
@@ -33,9 +33,15 @@ export const LOCATION_DEFAULT_EQUIPMENT: Record<Location, EquipmentId[]> = {
   outdoor: OUTDOOR_EQUIPMENT,
 }
 
+/** Cardio: se anota en minutos, sin series por músculo ni descansos. */
+export const isCardio = (id: string): boolean => merged[id]?.pattern === 'cardio'
+
 /** ¿Está disponible todo el material que necesita el ejercicio? Un banco sirve como "silla o banco estable". */
 export function hasEquipment(available: EquipmentId[], ex: Exercise): boolean {
   const set = new Set(available)
   if (set.has('bench')) set.add('chair')
+  // Los perfiles creados antes de la 1.6 no tienen este material marcado, aunque entrenen en un gimnasio o en un parque.
+  if (set.has('machine')) set.add('dip_bars').add('ab_wheel')
+  if (set.has('low_bar') && set.has('pullup_bar')) set.add('dip_bars')
   return ex.equipment.every((e) => set.has(e))
 }

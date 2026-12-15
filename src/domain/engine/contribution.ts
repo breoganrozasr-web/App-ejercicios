@@ -28,6 +28,8 @@ export interface ExerciseContribution {
 
 export type FamilyId =
   | 'press_pecho'
+  | 'antebrazo'
+  | 'cardio'
   | 'press_vertical'
   | 'remo'
   | 'jalon_dominada'
@@ -67,12 +69,12 @@ interface FamilyDef {
 }
 
 /** Remos en los que el deltoides posterior se cuenta como secundario (codos separados del tronco en la ficha). */
-const ROW_REAR_DELT = new Set(['remo_polea_baja', 'remo_mancuerna', 'remo_invertido', 'remo_pecho_apoyado', 'remo_banda_anclaje'])
+const ROW_REAR_DELT = new Set(['remo_polea_baja', 'remo_mancuerna', 'remo_invertido', 'remo_pecho_apoyado', 'remo_banda_anclaje', 'remo_maquina', 'remo_barra_prono'])
 
 export const FAMILIES: Record<FamilyId, FamilyDef> = {
   press_pecho: {
     label: 'Press de pecho / flexiones',
-    ids: ['press_banca_barra', 'press_banca_mancuernas', 'press_inclinado_barra', 'press_inclinado_mancuernas', 'press_pecho_maquina', 'press_banca_multipower', 'flexiones', 'flexiones_pies_elevados', 'flexiones_pared', 'flexiones_inclinadas', 'flexiones_rodillas'],
+    ids: ['press_banca_barra', 'press_banca_mancuernas', 'press_inclinado_barra', 'press_inclinado_mancuernas', 'press_pecho_maquina', 'press_banca_multipower', 'flexiones', 'flexiones_pies_elevados', 'flexiones_pared', 'flexiones_inclinadas', 'flexiones_rodillas', 'press_inclinado_multipower', 'press_inclinado_maquina'],
     items: () => [P('chest'), S('triceps'), S('delt_front'), Z('core')],
   },
   press_vertical: {
@@ -83,7 +85,7 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
   },
   remo: {
     label: 'Remo',
-    ids: ['remo_polea_baja', 'remo_mancuerna', 'remo_invertido', 'remo_barra_supino', 'remo_pecho_apoyado', 'remo_banda_anclaje'],
+    ids: ['remo_polea_baja', 'remo_mancuerna', 'remo_invertido', 'remo_barra_supino', 'remo_pecho_apoyado', 'remo_banda_anclaje', 'remo_maquina', 'remo_t', 'remo_barra_prono'],
     items: (id) => [P('back'), S('biceps'), ...(ROW_REAR_DELT.has(id) ? [S('delt_rear')] : [])],
     note: 'El deltoides posterior solo se cuenta en las variantes donde corresponde.',
   },
@@ -98,28 +100,28 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
     ids: [
       'prensa', 'prensa_sentada', 'sentadilla_barra', 'sentadilla_frontal', 'sentadilla_mancuernas', 'sentadilla_banco_mancuernas', 'sentadilla_banco_barra', 'sentadilla_multipower',
       'sentadilla_sumo_mancuerna', 'sentadilla_banda', 'sentadilla_peso_corporal', 'sentadilla_silla', 'zancadas_mancuernas', 'zancadas_barra', 'zancadas_caminando',
-      'subidas_banco', 'zancada_apoyo', 'subida_escalon', 'zancada_atras_peso_corporal',
+      'subidas_banco', 'zancada_apoyo', 'subida_escalon', 'zancada_atras_peso_corporal', 'sentadilla_hack', 'sentadilla_bulgara',
     ],
     items: () => [P('quads'), P('glutes'), Z('hamstrings')],
     note: 'Glúteos cuentan como grupo por convención. Los isquios no se dan por cubiertos.',
   },
   rumano: {
     label: 'Peso muerto rumano',
-    ids: ['peso_muerto_rumano', 'peso_muerto_rumano_mancuernas'],
+    ids: ['peso_muerto_rumano', 'peso_muerto_rumano_mancuernas', 'buenos_dias'],
     items: () => [P('hamstrings'), P('glutes')],
     note: 'Erectores y agarre: estabilización, no se cuentan en este panel.',
   },
-  curl_femoral: { label: 'Curl femoral', ids: ['curl_femoral_tumbado', 'curl_femoral_sentado'], items: () => [P('hamstrings')] },
+  curl_femoral: { label: 'Curl femoral', ids: ['curl_femoral_tumbado', 'curl_femoral_sentado', 'curl_nordico'], items: () => [P('hamstrings')] },
   puente: {
     label: 'Puente / hip thrust',
-    ids: ['puente_gluteo', 'hip_thrust_barra'],
+    ids: ['puente_gluteo', 'hip_thrust_barra', 'hip_thrust_maquina', 'hip_thrust_multipower'],
     items: () => [P('glutes'), Z('hamstrings')],
     note: 'No da por cubierta la flexión de rodilla de los isquios.',
   },
   extension_rodilla: { label: 'Extensión de rodilla', ids: ['extension_cuadriceps'], items: () => [P('quads')] },
-  elevacion_lateral: { label: 'Elevación lateral', ids: ['elevaciones_laterales'], items: () => [P('delt_side')] },
-  pajaros: { label: 'Pájaros', ids: ['pajaros_tumbado', 'aperturas_posteriores_banda'], items: () => [P('delt_rear')] },
-  curl_biceps: { label: 'Curl de bíceps', ids: ['curl_barra', 'curl_barra_z', 'curl_mancuernas', 'curl_martillo', 'curl_inclinado', 'curl_polea', 'curl_banda', 'curl_concentrado'], items: () => [P('biceps')] },
+  elevacion_lateral: { label: 'Elevación lateral', ids: ['elevaciones_laterales', 'elevacion_lateral_polea', 'elevacion_lateral_maquina'], items: () => [P('delt_side')] },
+  pajaros: { label: 'Pájaros', ids: ['pajaros_tumbado', 'aperturas_posteriores_banda', 'pajaros_maquina', 'pajaros_polea', 'face_pull'], items: () => [P('delt_rear')] },
+  curl_biceps: { label: 'Curl de bíceps', ids: ['curl_barra', 'curl_barra_z', 'curl_mancuernas', 'curl_martillo', 'curl_inclinado', 'curl_polea', 'curl_banda', 'curl_concentrado', 'curl_predicador', 'curl_maquina'], items: () => [P('biceps')] },
   extension_triceps: { label: 'Extensión de tríceps', ids: ['extension_triceps_polea', 'extension_triceps_cuerda', 'extension_triceps_sobre_cabeza', 'press_frances', 'patada_triceps'], items: () => [P('triceps')] },
   gemelos: { label: 'Gemelos', ids: ['gemelos_maquina_pie', 'gemelos_sentado_maquina', 'gemelos_prensa', 'gemelos_banda', 'gemelos_peso_corporal'], items: () => [P('calves')] },
   plancha: {
@@ -130,18 +132,18 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
   },
   peso_muerto: {
     label: 'Peso muerto convencional',
-    ids: ['peso_muerto_convencional'],
-    items: () => [P('glutes'), S('quads'), S('hamstrings')],
+    ids: ['peso_muerto_convencional', 'peso_muerto_sumo'],
+    items: (id) => [P('glutes'), S('quads'), S('hamstrings'), ...(id === 'peso_muerto_sumo' ? [S('adductors')] : [])],
     note: 'Aproximación de producto: glúteo directo; cuádriceps e isquios como secundarios estimados. Erectores y agarre estabilizan y no se convierten en series de espalda. No es equivalencia biológica.',
   },
   aperturas_pecho: { label: 'Aperturas de pecho', ids: ['contractor_pecho', 'aperturas_mancuernas', 'cruce_poleas', 'aperturas_banda'], items: () => [P('chest')], note: 'Una apertura no reproduce la extensión de codo de un press: no se cuenta tríceps.' },
   abduccion: { label: 'Abducción de cadera', ids: ['abductores_maquina'], items: () => [P('abductors')], note: 'Abductores aparte: no se suma como si fuera trabajo de glúteo mayor idéntico al hip thrust.' },
   tronco_dinamico: {
     label: 'Tronco dinámico',
-    ids: ['crunch_polea', 'elevacion_cadera_rodillas', 'encogimientos_abdominales', 'elevaciones_piernas', 'bicicleta_abdominal', 'rueda_abdominal_barra'],
+    ids: ['crunch_polea', 'elevacion_cadera_rodillas', 'encogimientos_abdominales', 'elevaciones_piernas', 'bicicleta_abdominal', 'rueda_abdominal_barra', 'elevacion_rodillas_colgado', 'elevacion_piernas_colgado', 'rueda_abdominal'],
     items: () => [P('core')],
   },
-  fondos: { label: 'Fondos', ids: ['fondos_asistidos'], items: () => [P('chest'), P('triceps'), S('delt_front')] },
+  fondos: { label: 'Fondos', ids: ['fondos_asistidos', 'fondos_paralelas'], items: () => [P('chest'), P('triceps'), S('delt_front')] },
   triceps_compuesto: {
     label: 'Press cerrado y fondos de tríceps',
     ids: ['press_banca_cerrado', 'flexiones_cerradas', 'fondos_entre_bancos'],
@@ -152,14 +154,19 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
   lumbar: { label: 'Zona lumbar', ids: ['superman'], items: () => [P('lower_back'), S('glutes')] },
   encogimientos: { label: 'Encogimientos de hombros', ids: ['encogimientos_mancuernas'], items: () => [P('traps')] },
   patada_gluteo: { label: 'Patada de glúteo', ids: ['patada_gluteo_polea'], items: () => [P('glutes'), S('hamstrings')] },
+  antebrazo: { label: 'Antebrazo', ids: ['curl_muneca_mancuernas', 'curl_muneca'], items: () => [P('forearms')] },
+  cardio: { label: 'Cardio', ids: ['cinta', 'bici', 'eliptica', 'remo_ergometro'], items: () => [], note: 'Se anota en minutos: no cuenta como series de ningún músculo.' },
   aduccion: { label: 'Aducción de cadera', ids: ['aductores_maquina'], items: () => [P('adductors')] },
 }
 
-/** Ejercicios clasificados en la 1.6: en el mapa 1 (motor ≤ 2.1) siguen con su cuenta antigua. */
-const CLASSIFIED_IN_16 = [
+/**
+ * Mapa 3 (motor 2.4): estos 18 ya cuentan para su región. En los mapas 1 y 2 siguen con su cuenta antigua, para no cambiar
+ * lo que se calculó en rutinas y sesiones anteriores.
+ */
+const CLASSIFIED_IN_V3 = new Set([
   'aperturas_mancuernas', 'cruce_poleas', 'aperturas_banda', 'encogimientos_abdominales', 'elevaciones_piernas', 'bicicleta_abdominal', 'rueda_abdominal_barra', 'fondos_asistidos', 'press_banca_cerrado',
   'flexiones_cerradas', 'fondos_entre_bancos', 'pullover_polea', 'pullover_mancuerna', 'hiperextensiones', 'superman', 'encogimientos_mancuernas', 'patada_gluteo_polea', 'aductores_maquina',
-]
+])
 
 /**
  * Mapa 1 (motor ≤ 2.1): diferencias con el mapa 2. Se conserva para reproducir el cálculo de las rutinas y sesiones
@@ -175,18 +182,18 @@ const V1_DIFF: Record<string, 'legacy' | Contribution[]> = {
   abductores_maquina: 'legacy',
   crunch_polea: 'legacy',
   elevacion_cadera_rodillas: 'legacy',
-  ...Object.fromEntries(CLASSIFIED_IN_16.map((id) => [id, 'legacy' as const])),
 }
 
-export const CURRENT_MUSCLE_MAP: MuscleMapVersion = 'v2'
+export const CURRENT_MUSCLE_MAP: MuscleMapVersion = 'v3'
 
-/** Mapa usado por una rutina/sesión: el guardado o, si falta, el de su versión de motor (2.2.0 en adelante → v2). */
+/** Mapa usado por una rutina/sesión: el guardado o, si falta, el de su versión de motor (2.2 → v2; desde 2.3.1 → v3). */
 export function muscleMapFor(info?: { engineVersion?: string; plan?: { muscleMap?: MuscleMapVersion } | null } | null): MuscleMapVersion {
   if (info?.plan?.muscleMap) return info.plan.muscleMap
   const ev = info?.engineVersion
   if (!ev) return CURRENT_MUSCLE_MAP
-  const [maj, min] = ev.split('.').map((x) => Number(x) || 0)
-  return maj > 2 || (maj === 2 && min >= 2) ? 'v2' : 'v1'
+  const [maj, min, fix = 0] = ev.split('.').map((x) => Number(x) || 0)
+  if (maj > 2 || (maj === 2 && (min > 3 || (min === 3 && fix >= 1)))) return 'v3'
+  return maj === 2 && min >= 2 ? 'v2' : 'v1'
 }
 
 const FAMILY_OF: Record<string, FamilyId> = {}
@@ -205,6 +212,10 @@ const LEGACY_REGION: Partial<Record<MuscleId, Region>> = {
   calves: 'calves',
   abs: 'core',
   obliques: 'core',
+}
+
+/** Regiones con panel propio desde el mapa 3: antes no se contabilizaban. */
+const REGION_V3: Partial<Record<MuscleId, Region>> = {
   traps: 'traps',
   lower_back: 'lower_back',
   forearms: 'forearms',
@@ -220,7 +231,7 @@ export function contributionOf(exOrId: Exercise | string, map: MuscleMapVersion 
   const ex = typeof exOrId === 'string' ? getExercise(exOrId) : exOrId
   if (!ex) return { family: null, legacy: true, items: [] }
   const v1 = map === 'v1' && !ex.custom ? V1_DIFF[ex.id] : undefined
-  const fam = ex.custom || v1 === 'legacy' ? null : FAMILY_OF[ex.id]
+  const fam = ex.custom || v1 === 'legacy' || (map !== 'v3' && CLASSIFIED_IN_V3.has(ex.id)) ? null : FAMILY_OF[ex.id]
   if (fam && Array.isArray(v1)) return { family: fam, legacy: false, items: v1 }
   if (fam) {
     const def = FAMILIES[fam]
@@ -230,14 +241,14 @@ export function contributionOf(exOrId: Exercise | string, map: MuscleMapVersion 
   const items: Contribution[] = []
   const seen = new Set<Region>()
   for (const m of ex.primary) {
-    const r = LEGACY_REGION[m]
+    const r = LEGACY_REGION[m] ?? (map === 'v3' ? REGION_V3[m] : undefined)
     if (r && !seen.has(r)) {
       items.push(P(r))
       seen.add(r)
     }
   }
   for (const m of ex.secondary) {
-    const r = LEGACY_REGION[m]
+    const r = LEGACY_REGION[m] ?? (map === 'v3' ? REGION_V3[m] : undefined)
     if (r && !seen.has(r)) {
       items.push(S(r))
       seen.add(r)

@@ -1,4 +1,5 @@
 import type { Exercise, Goal, Level, Prescription } from '../types'
+import { timeRangeLabel } from '../util'
 import { isLoadedDynamic, isPushUp, isTimeEx, repRange, restSeconds, rirRange, timeRange, warmupSets, type SlotRole } from './params'
 
 export interface PrescriptionContext {
@@ -9,6 +10,8 @@ export interface PrescriptionContext {
 
 /** Prescripción por defecto (motor 2, tabla 3.2). Todo es editable después. */
 export function buildPrescription(ex: Exercise, role: SlotRole, ctx: PrescriptionContext, opts: { reference?: boolean; sets?: number } = {}): Prescription {
+  // Cardio: un bloque de 10–20 minutos, sin series ni descansos.
+  if (ex.pattern === 'cardio') return { sets: 1, repMin: 0, repMax: 0, rirMin: 0, rirMax: 0, restSec: 0, warmupSets: 0, timeMinSec: 600, timeMaxSec: 1200, unit: 'time' }
   if (ctx.youth) return youthPrescription(ex, role)
   const reference = !!opts.reference
   const c = { goal: ctx.goal, level: ctx.level, role, reference }
@@ -69,6 +72,7 @@ export function applyFamiliarization(p0: Prescription, ex: Exercise | undefined)
   const { setGroups: _g, ...p } = p0
   void _g
   const sets = Math.max(1, Math.ceil(p.sets / 2))
+  if (ex?.pattern === 'cardio') return p
   if (!ex || isTimeEx(ex) || p.unit === 'time') return { ...p, sets }
   let repMin = p.repMin
   let repMax = p.repMax
@@ -91,7 +95,9 @@ export function isTimePrescription(p: Prescription, ex?: Exercise): boolean {
 
 export function describePrescription(p: Prescription, ex?: Exercise): string {
   const sets = `${p.sets} ${p.sets === 1 ? 'serie' : 'series'}`
-  if (isTimePrescription(p, ex)) return `${sets} × ${p.timeMinSec ?? 15}–${p.timeMaxSec ?? 30} s${ex?.unilateral ? ' por lado' : ''}`
+  const time = timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30)
+  if (ex?.pattern === 'cardio') return p.sets > 1 ? `${p.sets} × ${time}` : time
+  if (isTimePrescription(p, ex)) return `${sets} × ${time}${ex?.unilateral ? ' por lado' : ''}`
   if (p.setGroups?.length) return `${p.setGroups.map((g) => `${g.count}×${g.repMin === g.repMax ? g.repMin : `${g.repMin}–${g.repMax}`}`).join(' + ')} rep${ex?.unilateral ? ' por lado' : ''}`
   const reps = p.repMin === p.repMax ? `${p.repMin}` : `${p.repMin}–${p.repMax}`
   return `${sets} × ${reps} rep${ex?.unilateral ? ' por lado' : ''}`
@@ -101,7 +107,8 @@ export function describePrescription(p: Prescription, ex?: Exercise): string {
 export function shortDose(p: Prescription, ex?: Exercise): string {
   const rest = `descanso ${Math.floor(p.restSec / 60)}:${String(p.restSec % 60).padStart(2, '0')}`
   const side = ex?.unilateral ? ' por lado' : ''
-  if (isTimePrescription(p, ex)) return `${p.sets} × ${p.timeMinSec ?? 15}–${p.timeMaxSec ?? 30} s${side} · ${rest}`
+  if (ex?.pattern === 'cardio') return describePrescription(p, ex)
+  if (isTimePrescription(p, ex)) return `${p.sets} × ${timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30)}${side} · ${rest}`
   const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`)
   const dose = p.setGroups?.length ? p.setGroups.map((g) => `${g.count}×${range(g.repMin, g.repMax)}`).join(' + ') : `${p.sets} × ${range(p.repMin, p.repMax)}`
   return `${dose}${side} · RIR ${range(p.rirMin, p.rirMax)} · ${rest}`
@@ -109,6 +116,7 @@ export function shortDose(p: Prescription, ex?: Exercise): string {
 
 /** Texto de esfuerzo objetivo. Isométricos: sin RIR (F3). */
 export function describeRir(p: Prescription, ex?: Exercise): string {
+  if (ex?.pattern === 'cardio') return 'a un ritmo en el que puedas hablar'
   if (isTimePrescription(p, ex)) return 'sin RIR (para antes de perder la postura)'
   return p.rirMin === p.rirMax ? `RIR ${p.rirMin}` : `RIR ${p.rirMin}–${p.rirMax}`
 }

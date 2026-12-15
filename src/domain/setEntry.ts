@@ -70,9 +70,16 @@ export function missingField(set: SetEntry, lt: LoadType): MissingField | null {
   return set.reps === null ? 'reps' : null
 }
 
-/** Peso que probablemente es un error al teclear: mucho más que lo que has movido nunca en este ejercicio. */
+/** Lo que admite una casilla de kilos. Es alto a propósito: una errata se enseña y se pregunta, no se recorta en silencio. */
+export const KG_MAX = 9999
+
+/**
+ * Peso que probablemente es un error al teclear: mucho más que lo que has movido nunca en este ejercicio, o 500 kg o más
+ * la primera vez (una prensa puede llegar; 5000 no). Solo hace preguntar: nunca lo rechaza.
+ */
 export function looksWrong(kg: number | null, bestKg: number | null): boolean {
   if (kg === null) return false
+  if (kg >= 500 && kg > (bestKg ?? 0)) return true
   if (bestKg !== null && bestKg > 0) return kg > bestKg * 2 && kg - bestKg > 20
   return kg > 400
 }

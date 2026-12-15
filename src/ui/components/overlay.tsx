@@ -66,7 +66,38 @@ interface ToastItem {
 const ToastCtx = createContext<(text: string, action?: ToastItem['action'], ms?: number) => void>(() => {})
 export const useToast = () => useContext(ToastCtx)
 
+/**
+ * Un doble toque no pulsa lo que acaba de aparecer debajo del dedo (el cronómetro al marcar una serie, una pregunta al
+ * guardar…): se ignora el segundo toque si cae en el mismo sitio, enseguida y sobre algo que antes no estaba ahí.
+ */
+function useDoubleTapGuard() {
+  useEffect(() => {
+    const OVER = '.scrim, .restbar, .toast-zone'
+    let last = { x: 0, y: 0, t: -1e9, over: null as Element | null }
+    const onClick = (e: MouseEvent) => {
+      if (!e.detail) return // teclado o VoiceOver
+      const over = (e.target as Element | null)?.closest?.(OVER) ?? null
+      const again = e.timeStamp - last.t < 350 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30
+      if (again && over && over !== last.over) {
+        e.preventDefault()
+        e.stopPropagation()
+        return
+      }
+      last = { x: e.clientX, y: e.clientY, t: e.timeStamp, over }
+    }
+    // Si entre medias se ha escrito algo, no es un doble toque.
+    const onInput = () => { last.t = -1e9 }
+    document.addEventListener('click', onClick, true)
+    document.addEventListener('input', onInput, true)
+    return () => {
+      document.removeEventListener('click', onClick, true)
+      document.removeEventListener('input', onInput, true)
+    }
+  }, [])
+}
+
 export function OverlayProvider({ children }: { children: ReactNode }) {
+  useDoubleTapGuard()
   const [dlg, setDlg] = useState<(ConfirmOpts & { resolve: (v: string | boolean) => void }) | null>(null)
   const [toast, setToast] = useState<ToastItem | null>(null)
   const timer = useRef<number | undefined>(undefined)

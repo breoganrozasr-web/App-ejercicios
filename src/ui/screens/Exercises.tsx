@@ -1,29 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Image as ImageIcon, Link2, Plus, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, Image as ImageIcon, Plus, Star, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { allExercises, getExercise, hasEquipment } from '../../domain/catalog'
-import { EQUIPMENT_LABEL, LOAD_LABEL, MUSCLE_LABEL, PATTERN_LABEL } from '../../domain/catalog/exercises'
-import { youTubeId } from '../../domain/catalog/media'
+import { MUSCLE_LABEL } from '../../domain/catalog/exercises'
 import { checkScope } from '../../domain/engine/scope'
-import { FAMILIES, REGION_LABEL, contributionOf } from '../../domain/engine/contribution'
-import { externalDemoFor } from '../../domain/catalog/external'
-import { SourceChips } from './Learn'
 import { alternativesFor } from '../../domain/engine/substitution'
-import { functionText } from '../../domain/content/functions'
-import { ANAT_LABEL, anatomyOf, regionsByRole, type AnatRegion } from '../../domain/catalog/anatomy'
-import { BodyMap } from '../components/BodyMap'
 import { useFavoriteExercises, useRecentExercises } from '../favorites'
 import { computeRecords, exerciseTrend } from '../../domain/records'
-import type { Exercise, MuscleId, Session } from '../../domain/types'
-import { formatDateShort, formatNumber, newId } from '../../domain/util'
+import type { MuscleId, Session } from '../../domain/types'
+import { formatDateShort, formatNumber, newId, timeLabel } from '../../domain/util'
 import { defaultIncrement, historyFor } from '../../domain/engine/progression'
 import { DEFAULT_INCREMENTS } from '../../domain/profile'
 import { LineChart } from '../components/Charts'
-import { DemoPlayer } from '../components/DemoPlayer'
+import { DemoPlayer, ownImage } from '../components/DemoPlayer'
 import { Chip, DecimalInput, Segmented } from '../components/inputs'
-import { useToast } from '../components/overlay'
+import { useConfirm, useToast } from '../components/overlay'
+import { HowTo, WhatItWorks } from '../components/ExerciseGuide'
 import { NoResults, SearchBox, exerciseLine } from '../components/ExerciseSearch'
 import { NewExerciseForm, PICK_MUSCLES } from '../components/NewExerciseForm'
 import { Thumb } from '../components/RoutineParts'
@@ -79,10 +73,7 @@ export function ExercisesScreen() {
               <span className="grow stack-sm" style={{ gap: 2 }}>
                 <span style={{ fontWeight: 650 }}>{e.name}</span>
                 <span className="tiny muted">{exerciseLine(e)}</span>
-                <span className="row" style={{ gap: 4 }}>
-                  {e.demoStatus === 'pendiente' && !e.custom && <span className="badge warn">Demostración pendiente</span>}
-                  {e.custom && <span className="badge">Propio</span>}
-                </span>
+                {e.custom && <span className="badge" style={{ alignSelf: 'flex-start' }}>Propio</span>}
               </span>
             </a>
           ))}
@@ -97,14 +88,12 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
   const { profile } = useApp()
   const ex = getExercise(exerciseId)
   const sessions = useLiveQuery(() => db().sessions.toArray(), [], [] as Session[])
-  const userMedia = useLiveQuery(() => db().userMedia.where('exerciseId').equals(exerciseId).toArray(), [exerciseId], [])
-  const toast = useToast()
-  const [tab, setTab] = useState<'como' | 'trabaja' | 'historial'>(() => (new URLSearchParams(location.hash.split('?')[1] ?? '').get('vista') as 'trabaja' | 'historial' | null) ?? 'como')
+  const [tab, setTab] = useState<'como' | 'historial'>(() => (new URLSearchParams(location.hash.split('?')[1] ?? '').get('vista') === 'historial' ? 'historial' : 'como'))
   if (!ex) return <main className="page"><p>Ejercicio no encontrado.</p></main>
   const allowE1rm = !profile || checkScope(profile).kind === 'adult'
   const rec = computeRecords(sessions, ex.id, allowE1rm)
   const trend = exerciseTrend(sessions, ex.id, allowE1rm)
-  const alts = alternativesFor(ex.id, profile?.equipment ?? null, profile?.level ?? 'beginner').slice(0, 6)
+  const alts = alternativesFor(ex.id, profile?.equipment ?? null, profile?.level ?? 'beginner').slice(0, 4)
   return (
     <>
       <header className="topbar">
@@ -113,78 +102,35 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
         <FavButton id={ex.id} name={ex.name} />
       </header>
       <main className="page">
-        <div className="stack-sm">
+        <div className="stack-sm" style={{ gap: 2 }}>
           <h1 style={{ fontSize: '1.6rem' }}>{ex.name}</h1>
           {ex.synonyms.length > 0 && <span className="small muted">También: {ex.synonyms.join(', ')}</span>}
-          <div className="row wrap">
-            <span className="badge">{PATTERN_LABEL[ex.pattern]}</span>
-            {ex.unilateral && <span className="badge">Por lado</span>}
-            {ex.custom && <span className="badge">Contenido propio</span>}
-          </div>
         </div>
-        <span className="small"><strong>Qué anotar:</strong> {LOAD_LABEL[ex.loadType].field}{ex.unilateral ? ' (por lado)' : ''}</span>
-        <DemoPlayer exerciseId={ex.id} onOpenReference={(id) => go(`ejercicios/${id}`)} />
-        {ex.variantNote && (ex.demoStatus === 'verificada' || !ex.variantNote.startsWith('Demostración')) && <p className="small muted">{ex.variantNote}</p>}
-        <MusclesSummary ex={ex} />
-        {ex.keys ? (
-          <section className="card stack-sm">
-            <h3>Tres claves</h3>
-            <ol className="keys small" style={{ marginTop: 0 }} aria-label="Tres claves">{ex.keys.map((k) => <li key={k}>{k}</li>)}</ol>
-          </section>
-        ) : null}
-        <Segmented label="Sección de la ficha" value={tab} onChange={setTab} options={[{ value: 'como', label: 'Cómo hacerlo' }, { value: 'trabaja', label: 'Qué trabaja' }, { value: 'historial', label: 'Historial' }]} />
+        <Segmented label="Sección de la ficha" value={tab} onChange={setTab} options={[{ value: 'como', label: 'Cómo hacerlo' }, { value: 'historial', label: 'Mi historial' }]} />
         {tab === 'como' && (
           <>
-            <section className="card stack-sm" aria-label="Aprender este ejercicio">
-              <h3>Cómo hacerlo</h3>
-              {ex.learn ? (
-                <p className="small" style={{ margin: 0 }}>{ex.learn.detail}</p>
-              ) : (
-                <ol className="small" style={{ margin: 0, paddingLeft: 20 }}>{ex.instructions.map((t) => <li key={t}>{t}</li>)}</ol>
-              )}
-              {ex.errors.length > 0 && (
-                <>
-                  <span className="label">Errores habituales y correcciones</span>
-                  <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>{ex.errors.map((t) => <li key={t}>{t}</li>)}</ul>
-                </>
-              )}
-              {ex.learn?.notes?.map((n) => <p key={n} className="small note warn" style={{ margin: 0 }}>{n}</p>)}
-              <div className="small"><strong>Material:</strong> {ex.equipment.length ? ex.equipment.map((x) => EQUIPMENT_LABEL[x]).join(', ') : 'ninguno'}</div>
-              <div className="small"><strong>Qué carga anotar:</strong> {LOAD_LABEL[ex.loadType].help}</div>
-              {(ex.learn?.alternatives || ex.easier || ex.harder) && (
-                <details className="more">
-                  <summary>Variantes</summary>
-                  {ex.learn?.alternatives && <p className="small" style={{ margin: 0 }}>{ex.learn.alternatives}</p>}
-                  <div className="row wrap small">
-                    {ex.easier && <a href={href(`ejercicios/${ex.easier}`)}>Más fácil: {getExercise(ex.easier)?.name}</a>}
-                    {ex.harder && <a href={href(`ejercicios/${ex.harder}`)}>Más difícil: {getExercise(ex.harder)?.name}</a>}
-                  </div>
-                </details>
-              )}
-              <details className="more">
-                <summary>Fuentes y límites</summary>
-                {ex.learn ? <SourceChips codes={ex.learn.sources} /> : <p className="tiny muted">Ficha con la estructura común: contenido de Forja anterior, sin revisión técnica nueva.</p>}
-                {externalDemoFor(ex.id) && <p className="tiny muted">Recurso externo: {externalDemoFor(ex.id)?.author} (requiere conexión).</p>}
-                <p className="tiny muted">Recorrido que puedas controlar y adecuado para el ejercicio. Una postura concreta no garantiza prevenir lesiones; si duele, para y consulta. Guía de Forja, no revisión profesional de la técnica.</p>
-              </details>
-            </section>
-            <section className="card stack-sm">
-              <h3>Alternativas</h3>
-              <div className="list">
-                {alts.map((a) => (
-                  <a key={a.exercise.id} className="list-item" href={href(`ejercicios/${a.exercise.id}`)}>
-                    <Thumb exerciseId={a.exercise.id} />
-                    <span className="grow stack-sm" style={{ gap: 2 }}>
-                      <span style={{ fontWeight: 650 }}>{a.exercise.name}</span>
-                      <span className="tiny muted">{a.reasons.join(' · ')}</span>
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </section>
+            <DemoPlayer exerciseId={ex.id} onOpenReference={(id) => go(`ejercicios/${id}`)} />
+            {ex.custom && <OwnImages exerciseId={ex.id} />}
+            <HowTo ex={ex} />
+            <WhatItWorks ex={ex} />
+            {alts.length > 0 && (
+              <section className="card stack-sm" aria-label="Alternativas">
+                <h3>Alternativas</h3>
+                <div className="list">
+                  {alts.map((a) => (
+                    <a key={a.exercise.id} className="list-item" href={href(`ejercicios/${a.exercise.id}`)}>
+                      <Thumb exerciseId={a.exercise.id} />
+                      <span className="grow stack-sm" style={{ gap: 2 }}>
+                        <span style={{ fontWeight: 650 }}>{a.exercise.name}</span>
+                        <span className="tiny muted">{a.short}</span>
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
           </>
         )}
-        {tab === 'trabaja' && <WhatItWorks ex={ex} />}
         {tab === 'historial' && (
           <>
             {rec ? (
@@ -215,7 +161,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
                 )}
                 {rec.bestReps && <p className="small">Más repeticiones en una serie: <strong>{rec.bestReps.reps}</strong>{rec.bestReps.extraKg ? ` (con +${formatNumber(rec.bestReps.extraKg)} kg)` : ''} · {formatDateShort(rec.bestReps.date)}</p>}
                 {rec.minAssist && <p className="small">Menor asistencia usada: <strong>{formatNumber(rec.minAssist.kg)} kg</strong> ({rec.minAssist.reps} rep.) · {formatDateShort(rec.minAssist.date)}. Menos asistencia = más difícil.</p>}
-                {rec.bestTimeSec && <p className="small">Mayor tiempo: <strong>{rec.bestTimeSec.sec} s</strong> · {formatDateShort(rec.bestTimeSec.date)}</p>}
+                {rec.bestTimeSec && <p className="small">Mayor tiempo: <strong>{timeLabel(rec.bestTimeSec.sec)}</strong> · {formatDateShort(rec.bestTimeSec.date)}</p>}
               </section>
             ) : <p className="small muted">Aún no hay registros de este ejercicio.</p>}
             <FamiliarityCard exerciseId={ex.id} sessions={sessions} />
@@ -224,66 +170,52 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
           </>
         )}
 
-        {ex.custom && (
-          <section className="card stack-sm">
-            <h3>Demostración propia</h3>
-            <p className="small muted">Añade una imagen (se guarda en este dispositivo y en tus copias) o un enlace (p. ej. un vídeo de YouTube; solo se reproduce con conexión y no se descarga).</p>
-            <UserMediaEditor exerciseId={ex.id} />
-            {userMedia.map((m) => (
-              <div key={m.id} className="row">
-                {m.kind === 'image' ? <ImageIcon size={18} aria-hidden /> : <Link2 size={18} aria-hidden />}
-                <span className="grow small" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.kind === 'image' ? `Imagen (${Math.round((m.bytes ?? 0) / 1024)} KB)` : m.value}</span>
-                <button className="icon-btn" aria-label="Quitar" onClick={async () => { await db().userMedia.delete(m.id); toast('Demostración quitada') }}><Trash2 /></button>
-              </div>
-            ))}
-          </section>
-        )}
       </main>
     </>
   )
 }
 
-function UserMediaEditor({ exerciseId }: { exerciseId: string }) {
-  const [url, setUrl] = useState('')
+/** Imagen de un ejercicio propio (se guarda en el móvil y va en las copias). Se ve la última; si antes había más, no se borran. */
+function OwnImages({ exerciseId }: { exerciseId: string }) {
+  const image = useLiveQuery(() => ownImage(exerciseId), [exerciseId])
   const toast = useToast()
+  const confirm = useConfirm()
   return (
-    <div className="stack-sm">
-      <label className="btn soft">
-        <ImageIcon size={18} /> Añadir imagen
+    <div className="row">
+      <label className="btn soft small grow">
+        <ImageIcon size={18} aria-hidden /> {image ? 'Cambiar imagen' : 'Añadir imagen'}
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp,image/gif"
           className="sr-only"
           onChange={async (e) => {
             const f = e.target.files?.[0]
+            e.target.value = ''
             if (!f) return
             if (f.size > 2 * 1024 * 1024) return toast('La imagen supera 2 MB. Usa una más pequeña.')
-            if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) return toast('Formato no admitido.')
+            if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) return toast('Ese archivo no es una imagen.')
             const dataUrl = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(f) })
-            await db().userMedia.put({ id: newId('um'), exerciseId, kind: 'image', value: dataUrl, mime: f.type, bytes: f.size, createdAt: Date.now() })
-            toast('Imagen añadida')
+            await db().transaction('rw', db().userMedia, async () => {
+              if (image) await db().userMedia.delete(image.id)
+              await db().userMedia.put({ id: newId('um'), exerciseId, kind: 'image', value: dataUrl, mime: f.type, bytes: f.size, createdAt: Date.now() })
+            })
+            toast('Imagen guardada')
           }}
         />
       </label>
-      <div className="row">
-        <input className="input grow" type="url" inputMode="url" placeholder="https://… (YouTube u otra web)" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Enlace de demostración" />
+      {image && (
         <button
-          className="btn soft"
+          className="icon-btn"
+          aria-label="Quitar imagen"
           onClick={async () => {
-            try {
-              const u = new URL(url.trim())
-              if (u.protocol !== 'https:') throw new Error()
-            } catch {
-              return toast('Escribe un enlace https:// válido')
-            }
-            await db().userMedia.put({ id: newId('um'), exerciseId, kind: 'link', value: url.trim(), createdAt: Date.now() })
-            setUrl('')
-            toast(youTubeId(url) ? 'Vídeo de YouTube añadido (solo online)' : 'Enlace añadido')
+            if (!(await confirm({ title: '¿Quitar la imagen?', confirm: 'Quitar', danger: true }))) return
+            await db().userMedia.delete(image.id)
+            toast('Imagen quitada')
           }}
         >
-          Añadir
+          <Trash2 />
         </button>
-      </div>
+      )}
     </div>
   )
 }
@@ -301,21 +233,6 @@ export function NewExerciseScreen() {
         <NewExerciseForm initialName={name} onCreated={(e) => { toast('Ejercicio creado'); go(`ejercicios/${e.id}`, true) }} />
       </main>
     </>
-  )
-}
-
-/** Contribución del ejercicio al panel (principal 1, secundario 0,5, estabilizador 0), con su familia o «heredada». */
-function ContributionList({ exerciseId }: { exerciseId: string }) {
-  const c = contributionOf(exerciseId)
-  const role = { principal: 'principal (cuenta 1)', secundario: 'secundario (cuenta 0,5)', estabilizador: 'estabilización (no se cuenta)' }
-  return (
-    <div className="stack-sm" style={{ gap: 2 }}>
-      <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>
-        {c.items.map((it) => <li key={it.region}>{REGION_LABEL[it.region]}: {role[it.role]}</li>)}
-        {!c.items.length && <li className="muted">Sin clasificación.</li>}
-      </ul>
-      <span className="tiny muted">{c.family ? `Familia «${FAMILIES[c.family].label}» (política de contabilidad de Forja).${c.note ? ` ${c.note}` : ''}` : 'Clasificación heredada de la versión anterior (no revisada con la política de familias).'} No son porcentajes de crecimiento medidos.</span>
-    </div>
   )
 }
 
@@ -361,7 +278,7 @@ function ExerciseHistory({ exerciseId, sessions }: { exerciseId: string; session
           const work = conventionalWork(h.ex.sets).filter((x) => x.completed)
           const lt = h.ex.loadTypeSnapshot
           const txt = [
-            ...work.map((x) => lt === 'time' ? `${x.durationSec ?? '?'} s` : lt === 'assisted' ? `${x.reps ?? '?'} (asist. ${formatNumber(x.assistKg)})` : lt === 'bodyweight' || lt === 'band' ? `${x.reps ?? '?'}${x.addedKg ? ` +${formatNumber(x.addedKg)}` : ''}` : `${formatNumber(x.weightKg)}×${x.reps ?? '?'}`),
+            ...work.map((x) => lt === 'time' ? timeLabel(x.durationSec) : lt === 'assisted' ? `${x.reps ?? '?'} (asist. ${formatNumber(x.assistKg)})` : lt === 'bodyweight' || lt === 'band' ? `${x.reps ?? '?'}${x.addedKg ? ` +${formatNumber(x.addedKg)}` : ''}` : `${formatNumber(x.weightKg)}×${x.reps ?? '?'}`),
             ...blocksOf(h.ex.sets).filter((x) => x.block?.segments.length).map((x) => `${METHOD_LABEL[x.method as SetMethod].toLowerCase()}: ${blockText(x, lt, formatNumber)}`),
           ].join(' · ')
           return (
@@ -407,40 +324,6 @@ function ExerciseSettingsCard({ exerciseId }: { exerciseId: string }) {
         <textarea key={setting?.note ?? ''} className="input" aria-label="Nota fija del ejercicio" maxLength={300} defaultValue={setting?.note ?? ''} placeholder="Ej.: asiento en 4, agarre ancho" onBlur={(ev) => { const v = ev.target.value.trim(); if (v !== (setting?.note ?? '')) void save({ note: v || undefined }) }} />
       </label>
     </details>
-  )
-}
-
-/** Primera lectura: principales y colaboradores en texto + esquema corporal compacto (sin la lista larga). */
-export function MusclesSummary({ ex }: { ex: Exercise }) {
-  const m = anatomyOf(ex)
-  const prim = regionsByRole(m, 'primary').map((r) => ANAT_LABEL[r].toLowerCase())
-  const sec = regionsByRole(m, 'secondary').map((r) => ANAT_LABEL[r].toLowerCase())
-  if (m.source === 'sin-mapa') return <p className="small muted">{m.note}</p>
-  return (
-    <section className="card stack-sm" aria-label="Músculos">
-      <span className="small"><strong>Principales:</strong> {prim.join(', ') || '—'}{sec.length ? <> · <strong>colaboran:</strong> {sec.join(', ')}</> : null}</span>
-      <BodyMap mode={{ kind: 'roles', roles: m.roles }} title={`Músculos de ${ex.name}`} showList={false} maxWidth={260} />
-    </section>
-  )
-}
-
-/** «Qué trabaja»: roles anatómicos (principal / colabora / estabiliza), función y, aparte, cómo se cuenta en el panel. */
-export function WhatItWorks({ ex }: { ex: Exercise }) {
-  const m = anatomyOf(ex)
-  const [sel, setSel] = useState<AnatRegion | null>(null)
-  return (
-    <section className="card stack-sm" aria-label="Qué trabaja">
-      <h3>Qué trabaja</h3>
-      {functionText(ex) && <p className="small" style={{ margin: 0 }}>{functionText(ex)}</p>}
-      {m.note && <p className="small muted" style={{ margin: 0 }}>{m.note}</p>}
-      <BodyMap mode={{ kind: 'roles', roles: m.roles }} title={`Músculos de ${ex.name}`} selected={sel} onSelect={setSel} />
-      <p className="tiny muted">Procedencia: {m.source === 'ficha-revisada' ? 'variante revisada en la ficha' : m.source === 'patron' ? 'acción principal del patrón de movimiento' : m.source === 'grupos-propios' ? 'grupos que elegiste' : 'sin mapa'}. Orientación funcional (anatomía de referencia), no porcentajes de activación ni una medida de cuánto crece cada zona.</p>
-      <details className="more">
-        <summary>Cómo se calcula en el panel de series</summary>
-        <ContributionList exerciseId={ex.id} />
-        <p className="tiny muted">«Cuenta 1» o «cuenta 0,5» es una aproximación para registrar volumen semanal: no significa que el músculo se active al 50 % ni que crezca la mitad. Este cómputo no cambia por el esquema de arriba y las rutinas antiguas conservan su mapa de cómputo.</p>
-      </details>
-    </section>
   )
 }
 

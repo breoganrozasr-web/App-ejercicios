@@ -1,6 +1,32 @@
 # Contenidos, demostraciones y licencias
 
-Fecha de comprobación: **13 de noviembre de 2026**. Manifiestos de medios: [`media-manifest.json`](media-manifest.json) (Everkinetic, generado por `scripts/build_media.py`) y [`media-manifest-commons.json`](media-manifest-commons.json) (Wikimedia Commons, generado por `scripts/build_commons_media.py`); copias de los de `src/domain/catalog/`.
+Fecha de comprobación: **15 de diciembre de 2026** (lo anterior, 13 de noviembre). Manifiestos de medios: [`media-manifest-repdb.json`](../src/domain/catalog/media-manifest-repdb.json) (RepDB, generado por `scripts/build_repdb_media.py`), [`media-manifest.json`](media-manifest.json) (Everkinetic, generado por `scripts/build_media.py`) y [`media-manifest-commons.json`](media-manifest-commons.json) (Wikimedia Commons, generado por `scripts/build_commons_media.py`); copias de los de `src/domain/catalog/`.
+
+## Versión 1.7 (15/12/2026): 128 fichas, dibujos de RepDB y vídeos
+
+**Fichas.** 99 anteriores + 29 nuevas. 126 tienen dibujo en la app (84 de Everkinetic, 7 de Wikimedia Commons, 35 de RepDB). Sin dibujo exacto: `press_inclinado_maquina` y `prensa_sentada` (el «horizontal leg press» de RepDB enseña una prensa inclinada con discos y se descartó). La ficha lo dice.
+
+**RepDB** ([repositorio](https://github.com/RepDB/exercise-dataset), [licencia gratuita v1.0](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md), leída el 15/12/2026):
+
+| Condición | Cómo se cumple |
+|---|---|
+| Uso dentro de una aplicación | Solo los 67 dibujos que se usan, en `public/media/rd/`; no se publica el conjunto ni sus datos |
+| Enlace visible «Exercise data by RepDB (repdb.co)» | Debajo de cada dibujo y en Ajustes → Créditos y licencias |
+| Se pueden reescalar, recortar o recolorear | Solo se han reescalado a 420 px |
+| Nada de IA generativa con sus dibujos | No se ha usado; el tema oscuro no los altera |
+| Las animaciones de pago no se pueden usar | No se ha copiado ninguna |
+
+**Vídeos.** Ninguno va dentro de la app.
+
+| Tipo | Cuántos | Qué se comprobó |
+|---|---|---|
+| Vídeo de YouTube que se abre dentro de la app al pulsar | 10 (9 de NASM y 1 de la Universidad de Wyoming) | El 15/12/2026, título y canal con el servicio oficial oEmbed. No se han reproducido enteros |
+| Página con vídeo (ACE y PureGym) | 5 | Vienen de encargos anteriores. No se abrieron de nuevo |
+| Página en español de MuscleWiki | 30 | Las abrió ChatGPT y comprobó título y variante. Claude no pudo abrirlas desde su entorno |
+| Búsqueda en YouTube por el nombre del ejercicio | Todas | Es una búsqueda, no un vídeo elegido |
+| Mi vídeo | Los que ponga la persona | Solo se aceptan enlaces de youtube.com y youtu.be con un identificador válido |
+
+YouTube se abre en modo de privacidad mejorada (`youtube-nocookie.com`) y solo después de pulsar. MuscleWiki se enlaza, no se descarga ni se incrusta.
 
 ## Versión 1.5 (15/11/2026): V01–V04, esquema muscular original y contadores
 

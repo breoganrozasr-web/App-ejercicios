@@ -27,7 +27,7 @@ import { loadCustomExercises, log, setMeta } from './repo'
 export const BACKUP_FORMAT = 'forja-backup'
 export const BACKUP_FORMAT_VERSION = 4
 export const MAX_BACKUP_BYTES = 100 * 1024 * 1024
-export const APP_VERSION = '1.6.0'
+export const APP_VERSION = '1.7.0'
 
 export interface BackupFile {
   format: string
@@ -121,6 +121,8 @@ function validateRow(table: TableName, row: unknown): string | null {
   if (table === 'bodyweight' && typeof r.kg !== 'number') return 'peso corporal no válido'
   if (table === 'measurements' && (typeof r.cm !== 'number' || !isStr(r.site) || !isStr(r.date))) return 'medida no válida'
   if (table === 'photos' && (!isStr(r.dataUrl) || !isStr(r.date))) return 'foto no válida'
+  // Lo que se enseña o se abre desde una copia no puede ser otra cosa que una imagen guardada o una página web.
+  if (table === 'userMedia' && !(isStr(r.value) && (r.kind === 'image' ? /^data:image\//i : /^https?:\/\//i).test(r.value as string))) return r.kind === 'image' ? 'imagen no válida' : 'enlace no válido'
   return null
 }
 

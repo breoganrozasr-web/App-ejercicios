@@ -118,11 +118,11 @@ describe('D03–D04 · vuelta gradual sin historial y dimensiones independientes
 })
 
 describe('D05–D06 · esquema anatómico separado del cómputo', () => {
-  it('las 99 fichas tienen mapa con regiones válidas y al menos un principal; los propios sin grupos dicen «sin mapa»', () => {
-    expect(EXERCISES).toHaveLength(99)
+  it('todas las fichas de fuerza tienen mapa con regiones válidas y al menos un principal; los propios sin grupos dicen «sin mapa»', () => {
     for (const ex of EXERCISES) {
       const m = anatomyOf(ex)
-      expect(regionsByRole(m, 'primary').length, ex.id).toBeGreaterThan(0)
+      // El cardio (1.7) no tiene músculo principal: no cuenta como series de ninguno.
+      if (ex.pattern !== 'cardio') expect(regionsByRole(m, 'primary').length, ex.id).toBeGreaterThan(0)
       for (const r of Object.keys(m.roles)) expect(ANAT_REGIONS, `${ex.id}:${r}`).toContain(r)
     }
     const own = { ...EXERCISES[0], id: 'propio_x', custom: true, primary: [], secondary: [] }

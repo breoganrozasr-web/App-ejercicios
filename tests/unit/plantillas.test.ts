@@ -254,6 +254,8 @@ describe('C14–C15 · aceptar, cancelar y conservar', () => {
     expect(muscleMapFor({ engineVersion: '1.0.0' })).toBe('v1')
     expect(muscleMapFor({ engineVersion: '2.1.0' })).toBe('v1')
     expect(muscleMapFor({ engineVersion: '2.2.0' })).toBe('v2')
+    expect(muscleMapFor({ engineVersion: '2.3.0' })).toBe('v2')
+    expect(muscleMapFor({ engineVersion: '2.4.0' })).toBe('v3')
     const old = { days: [{ id: 'd1', name: 'A', focus: 'custom' as const, exercises: [{ uid: 'a', exerciseId: 'press_hombro_mancuernas', prescription: { sets: 3, repMin: 8, repMax: 12, rirMin: 2, rirMax: 3, restSec: 120, warmupSets: 0 } }] }], schedule: [{ weekday: 0, dayId: 'd1' }] }
     expect(weeklyRegionVolume({ ...old, engineVersion: '2.1.0' }).find((v) => v.region === 'delt_side')!.secondary).toBe(0)
     expect(weeklyRegionVolume({ ...old, engineVersion: '2.2.0' }).find((v) => v.region === 'delt_side')!.secondary).toBe(3)
@@ -300,7 +302,7 @@ describe('C21 · copia de seguridad con las propiedades nuevas', () => {
     expect(file.formatVersion).toBe(BACKUP_FORMAT_VERSION)
     const v = file.tables.routineVersions![0] as { plan: { template: { code: string }; muscleMap: string }; days: { exercises: { origin: { base: { sets: number } } }[] }[] }
     expect(v.plan.template.code).toBe('A15')
-    expect(v.plan.muscleMap).toBe('v2')
+    expect(v.plan.muscleMap).toBe('v3')
     expect(v.days[0].exercises[0].origin.base.sets).toBe(3)
     const text = JSON.stringify(file)
     const before = await db().routines.count()
@@ -330,7 +332,7 @@ describe('Sustituciones con motivo (6.4)', () => {
     const alts = alternativesFor('curl_femoral_sentado', prof().equipment, 'intermediate')
     expect(alts[0].exercise.pattern).toBe('knee_flex')
     const rdl = alts.find((a) => a.exercise.id === 'peso_muerto_rumano')!
-    expect(rdl.reasons.join(' ')).toMatch(/bisagra de cadera en lugar de flexión de rodilla/)
+    expect(rdl.short).toMatch(/Cambia doblar la rodilla por inclinarte desde la cadera/)
     expect(alts.indexOf(rdl)).toBeGreaterThan(alts.findIndex((a) => a.exercise.id === 'curl_femoral_tumbado'))
   })
   it('una exclusión del perfil se sustituye por la misma función y se explica', () => {

@@ -16,9 +16,9 @@ export type AnatRole = 'primary' | 'secondary' | 'stabilizer'
 export const ANAT_REGIONS: AnatRegion[] = ['chest', 'delt_front', 'delt_side', 'delt_rear', 'upper_back', 'lats', 'lower_back', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'glutes', 'abductors', 'quads', 'hamstrings', 'adductors', 'calves']
 
 export const ANAT_LABEL: Record<AnatRegion, string> = {
-  chest: 'Pecho', delt_front: 'Hombro anterior', delt_side: 'Hombro lateral', delt_rear: 'Hombro posterior', upper_back: 'Espalda alta (trapecio y escápulas)', lats: 'Dorsal',
-  lower_back: 'Zona lumbar (extensores)', biceps: 'Flexores del codo (bíceps)', triceps: 'Tríceps', forearms: 'Antebrazo', abs: 'Abdomen', obliques: 'Oblicuos', glutes: 'Glúteos',
-  abductors: 'Abductores (glúteo medio)', quads: 'Cuádriceps', hamstrings: 'Isquiosurales', adductors: 'Aductores', calves: 'Pantorrilla (gemelos y sóleo)',
+  chest: 'Pecho', delt_front: 'Hombro anterior', delt_side: 'Hombro lateral', delt_rear: 'Hombro posterior', upper_back: 'Espalda alta', lats: 'Dorsal',
+  lower_back: 'Zona lumbar', biceps: 'Bíceps', triceps: 'Tríceps', forearms: 'Antebrazo', abs: 'Abdomen', obliques: 'Oblicuos', glutes: 'Glúteos',
+  abductors: 'Abductores', quads: 'Cuádriceps', hamstrings: 'Isquios', adductors: 'Aductores', calves: 'Gemelos',
 }
 
 export const ROLE_LABEL: Record<AnatRole, string> = { primary: 'Principal', secondary: 'Colabora', stabilizer: 'Estabiliza' }
@@ -60,6 +60,8 @@ const BY_PATTERN: Record<Pattern, R> = {
   calves: { calves: P },
   core_flex: { abs: P, obliques: C },
   core_stab: { abs: P, obliques: C },
+  forearms: { forearms: P },
+  cardio: { quads: C, glutes: C, hamstrings: C, calves: C },
 }
 
 /** Variantes con una diferencia documentada en su ficha. */
@@ -69,6 +71,20 @@ const BY_ID: Record<string, { roles: R; note?: string }> = {
   sentadilla_frontal: { roles: { quads: P, glutes: P, adductors: C, upper_back: E, abs: E } },
   remo_barra_supino: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C, lower_back: E, hamstrings: E }, note: 'Tronco inclinado sin apoyo: zona lumbar e isquios sostienen la posición.' },
   remo_pecho_apoyado: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C }, note: 'El apoyo de pecho reduce la demanda de sostener el tronco, sin eliminar toda estabilización.' },
+  remo_barra_prono: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C, lower_back: E, hamstrings: E }, note: 'Tronco inclinado sin apoyo: zona lumbar e isquios sostienen la posición.' },
+  remo_t: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C, lower_back: E, hamstrings: E }, note: 'Sin apoyo de pecho, la zona lumbar sostiene la posición.' },
+  remo_maquina: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C } },
+  face_pull: { roles: { delt_rear: P, upper_back: C } },
+  fondos_paralelas: { roles: { chest: P, triceps: P, delt_front: C } },
+  peso_muerto_sumo: { roles: { glutes: P, quads: P, adductors: P, hamstrings: C, lower_back: E, upper_back: E, forearms: E } },
+  sentadilla_bulgara: { roles: { quads: P, glutes: P, adductors: C, abductors: E } },
+  curl_nordico: { roles: { hamstrings: P, calves: C, glutes: E, lower_back: E } },
+  hip_thrust_maquina: { roles: { glutes: P, hamstrings: C, quads: C } },
+  hip_thrust_multipower: { roles: { glutes: P, hamstrings: C, quads: C } },
+  elevacion_rodillas_colgado: { roles: { abs: P, obliques: C, forearms: E } },
+  elevacion_piernas_colgado: { roles: { abs: P, obliques: C, forearms: E } },
+  rueda_abdominal: { roles: { abs: P, obliques: C, lats: C } },
+  remo_ergometro: { roles: { quads: C, glutes: C, lats: C, upper_back: C, biceps: C } },
   remo_banda_anclaje: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C, abs: E } },
   flexiones: { roles: { chest: P, triceps: C, delt_front: C, abs: E } },
   flexiones_rodillas: { roles: { chest: P, triceps: C, delt_front: C, abs: E } },

@@ -111,6 +111,30 @@ export function formatDuration(totalSec: number): string {
   return `${m}:${String(r).padStart(2, '0')}`
 }
 
+/** Segundos dichos como se dirían: «45 s» en una plancha, «20 min» en la cinta. */
+export function timeLabel(sec: number | null | undefined): string {
+  if (sec === null || sec === undefined) return '?'
+  return sec >= 300 ? `${formatNumber(Math.round(sec / 6) / 10)} min` : `${sec} s`
+}
+
+/** «20–40 s», «10–20 min». */
+export function timeRangeLabel(min: number, max: number): string {
+  const m = min >= 300
+  const n = (x: number) => (m ? formatNumber(Math.round(x / 6) / 10) : String(x))
+  return `${min === max ? n(min) : `${n(min)}–${n(max)}`} ${m ? 'min' : 's'}`
+}
+
+/** «pecho, tríceps y hombro anterior». Delante de «i» se dice «e»: «espalda e isquios». */
+export function listText(items: string[]): string {
+  if (items.length < 2) return items[0] ?? ''
+  const last = items[items.length - 1]
+  return `${items.slice(0, -1).join(', ')} ${/^h?i(?!e)/i.test(last) ? 'e' : 'y'} ${last}`
+}
+
+export function upperFirst(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
 /** Hash estable pequeño (para IDs deterministas). */
 export function stableHash(s: string): string {
   let h = 2166136261

@@ -1,4 +1,6 @@
-import type { EquipmentId, Exercise, Level, LoadType, MuscleId, Pattern } from '../types'
+import type { EquipmentId, Exercise, Level, LoadType, MuscleId } from '../types'
+import { ex } from './def'
+import { EXERCISES_16 } from './exercises16'
 
 /**
  * Catálogo inicial. Textos redactados para esta app (no copiados).
@@ -6,59 +8,7 @@ import type { EquipmentId, Exercise, Level, LoadType, MuscleId, Pattern } from '
  * para comprobar que muestran ESTA variante (ver docs/CONTENIDOS_Y_LICENCIAS.md).
  */
 
-interface Def {
-  id: string
-  name: string
-  syn?: string[]
-  p: MuscleId[]
-  s?: MuscleId[]
-  eq: EquipmentId[]
-  pattern: Pattern
-  cat: Exercise['category']
-  lvl?: Level
-  load: LoadType
-  uni?: boolean
-  reps: Exercise['repProfile']
-  ins: string[]
-  err: string[]
-  easier?: string
-  harder?: string
-  note?: string
-  demo?: Exercise['demoStatus']
-  /** id del medio si no es Everkinetic (p. ej. 'wc-...' de Wikimedia Commons). */
-  media?: string
-  keys?: string[]
-  learn?: Exercise['learn']
-}
-
-function ex(d: Def): Exercise {
-  const demoStatus = d.demo ?? 'verificada'
-  return {
-    id: d.id,
-    name: d.name,
-    synonyms: d.syn ?? [],
-    primary: d.p,
-    secondary: d.s ?? [],
-    equipment: d.eq,
-    pattern: d.pattern,
-    category: d.cat,
-    minLevel: d.lvl ?? 'beginner',
-    loadType: d.load,
-    unilateral: d.uni ?? false,
-    repProfile: d.reps,
-    instructions: d.ins,
-    errors: d.err,
-    media: demoStatus === 'verificada' ? [{ mediaId: d.media ?? `ek-${d.id}` }] : [],
-    demoStatus,
-    easier: d.easier,
-    harder: d.harder,
-    variantNote: d.note,
-    ...(d.keys ? { keys: d.keys } : {}),
-    ...(d.learn ? { learn: d.learn } : {}),
-  }
-}
-
-export const EXERCISES: Exercise[] = [
+const BASE_EXERCISES: Exercise[] = [
   // ───────────── PECHO / EMPUJE HORIZONTAL ─────────────
   ex({
     id: 'press_banca_barra', name: 'Press de banca con barra', syn: ['press banca', 'bench press'],
@@ -95,13 +45,9 @@ export const EXERCISES: Exercise[] = [
     load: 'machine', reps: 'moderate', harder: 'press_banca_barra',
     ins: ['Ajusta el asiento para que las asas queden a la altura de la mitad del pecho.', 'Espalda apoyada y omóplatos atrás.', 'Empuja hasta casi estirar los codos y vuelve despacio.'],
     err: ['Asiento demasiado alto o bajo.', 'Separar la espalda del respaldo al empujar.', 'Dejar que el peso choque al volver.'],
-    note: 'La carga que marca cada máquina no es comparable con otras máquinas ni con barra.',
+    note: 'Los kilos de cada máquina son distintos: no los compares con los de otra ni con la barra.',
     keys: ['Asiento a la altura de tu pecho', 'Empuja sin perder el apoyo', 'Vuelve con control'],
-    learn: {
-      detail: 'Regula asiento y agarres para iniciar en una posición cómoda. Apoya pies y espalda. Empuja y vuelve dentro de un recorrido que puedas controlar, sin rebotes ni forzar el hombro hacia atrás. Si necesitas despegarte del respaldo, revisa carga y ajuste. Anota la carga indicada y la máquina utilizada.',
-      alternatives: 'Press con mancuernas, barra o flexiones, con nueva carga de referencia.',
-      sources: ['T1', 'E8'],
-    },
+    sources: ['T1', 'E8'],
   }),
   ex({
     id: 'press_banca_multipower', name: 'Press de banca en multipower', syn: ['press banca smith'],
@@ -109,7 +55,7 @@ export const EXERCISES: Exercise[] = [
     load: 'machine', reps: 'moderate',
     ins: ['Coloca el banco para que la barra baje a la parte media del pecho.', 'Desbloquea la barra girando las muñecas.', 'Baja controlando y empuja hasta estirar los brazos.', 'Ajusta los topes de seguridad antes de empezar.'],
     err: ['Banco mal colocado respecto a la barra.', 'No poner los topes.', 'Rebotar en el pecho.'],
-    note: 'La barra del multipower puede pesar distinto según el modelo: anota siempre igual (solo discos o total).',
+    note: 'La barra guiada no pesa lo mismo en todos los gimnasios: anota siempre de la misma forma.',
   }),
   ex({
     id: 'flexiones', name: 'Flexiones', syn: ['push-ups', 'lagartijas'],
@@ -131,7 +77,6 @@ export const EXERCISES: Exercise[] = [
     load: 'assisted', reps: 'moderate',
     ins: ['Elige la asistencia (más kilos de asistencia = más fácil) y apoya las rodillas en la plataforma.', 'Agarra las asas con los brazos estirados.', 'Baja flexionando los codos con el tronco algo inclinado hasta un estiramiento cómodo.', 'Empuja hasta estirar los brazos.'],
     err: ['Bajar más allá de lo que tolera el hombro.', 'Encoger los hombros.', 'Interpretar más asistencia como más fuerza.'],
-    note: 'La ilustración muestra la máquina de fondos asistidos (rodillas apoyadas).',
   }),
   ex({
     id: 'aperturas_mancuernas', name: 'Aperturas con mancuernas', syn: ['flyes', 'aperturas planas'],
@@ -169,7 +114,7 @@ export const EXERCISES: Exercise[] = [
     load: 'bodyweight', reps: 'moderate', lvl: 'returning', easier: 'jalon_pecho',
     ins: ['Cuélgate con agarre prono algo más abierto que los hombros.', 'Lleva los hombros abajo y atrás y tira hasta acercar el pecho a la barra.', 'Baja controlando hasta estirar los brazos.'],
     err: ['Balancearse o dar patadas.', 'Recorrido parcial sin bajar del todo.', 'Encoger los hombros.'],
-    note: 'Si aún no haces repeticiones completas, usa jalón o asistencia y anótala en el campo “asistencia”.',
+    note: 'Si aún no te salen, empieza con jalón al pecho.',
   }),
   ex({
     id: 'dominadas_supinas', name: 'Dominadas supinas (chin-up)', syn: ['chin-ups'],
@@ -217,7 +162,7 @@ export const EXERCISES: Exercise[] = [
     id: 'remo_mancuerna', name: 'Remo con mancuerna a una mano', syn: ['remo unilateral'],
     p: ['back'], s: ['biceps', 'shoulders'], eq: ['dumbbell', 'chair'], pattern: 'pull_h', cat: 'compound',
     load: 'dumbbell_each', uni: true, reps: 'moderate',
-    note: 'La ilustración usa un banco; en casa sirve como apoyo una silla o sofá estables.',
+    note: 'En casa sirve de apoyo una silla o un sofá que no se muevan.',
     ins: ['Apoya una mano y la rodilla del mismo lado en el banco, espalda neutra.', 'Tira de la mancuerna hacia la cadera llevando el codo atrás.', 'Baja controlando hasta estirar el brazo. Repite con el otro lado.'],
     err: ['Girar el tronco para subir el peso.', 'Tirar hacia el hombro en vez de hacia la cadera.', 'Redondear la espalda.'],
   }),
@@ -255,7 +200,7 @@ export const EXERCISES: Exercise[] = [
     load: 'bodyweight', reps: 'light',
     ins: ['Túmbate boca abajo con los brazos estirados delante.', 'Eleva a la vez brazos, pecho y piernas unos centímetros.', 'Mantén 1–2 segundos y baja despacio.'],
     err: ['Forzar la extensión de cuello.', 'Subir con tirón brusco.'],
-    note: 'Ejercicio de resistencia lumbar; no sustituye a un tirón con carga.',
+    note: 'Refuerza la zona lumbar; no sustituye a un remo.',
   }),
 
   // ───────────── HOMBROS ─────────────
@@ -407,7 +352,7 @@ export const EXERCISES: Exercise[] = [
     load: 'dumbbell_each', reps: 'light',
     ins: ['Sentado con respaldo, sujeta una mancuerna con ambas manos sobre la cabeza.', 'Baja la mancuerna detrás de la cabeza flexionando los codos.', 'Estira los codos sin arquear la espalda.'],
     err: ['Abrir mucho los codos.', 'Arquear la zona lumbar.'],
-    note: 'Se registra el peso de la única mancuerna que sujetas.',
+    note: 'Anota el peso de la mancuerna que sujetas.',
   }),
   ex({
     id: 'patada_triceps', name: 'Patada de tríceps con mancuerna', syn: ['kickback'],
@@ -422,7 +367,7 @@ export const EXERCISES: Exercise[] = [
     load: 'bodyweight', reps: 'moderate',
     ins: ['Apoya las manos en un banco o silla estable detrás de ti y los talones en otro apoyo.', 'Baja flexionando los codos hasta unos 90°.', 'Empuja hasta estirar los brazos.'],
     err: ['Bajar demasiado (estrés en el hombro).', 'Apoyos inestables.', 'Abrir los codos.'],
-    note: 'La ilustración muestra los pies elevados en un segundo banco; con los pies en el suelo es más fácil.',
+    note: 'Con los pies en el suelo es más fácil.',
   }),
   ex({
     id: 'flexiones_cerradas', name: 'Flexiones cerradas (tríceps)', syn: ['flexiones diamante'],
@@ -467,7 +412,7 @@ export const EXERCISES: Exercise[] = [
     load: 'dumbbell_each', reps: 'moderate',
     ins: ['Colócate delante de un banco o silla estable con una mancuerna en cada mano.', 'Baja controlando hasta rozar el asiento sin dejarte caer.', 'Sube empujando el suelo.'],
     err: ['Sentarse del todo y relajar el tronco.', 'Rebotar en el banco.'],
-    note: 'Buena opción para aprender la profundidad de la sentadilla.',
+    note: 'Va bien para aprender hasta dónde bajar.',
   }),
   ex({
     id: 'sentadilla_banco_barra', name: 'Sentadilla a banco con barra', syn: ['box squat'],
@@ -489,7 +434,7 @@ export const EXERCISES: Exercise[] = [
     load: 'dumbbell_each', reps: 'moderate',
     ins: ['Pies más abiertos que los hombros y puntas hacia fuera.', 'Sujeta una mancuerna con ambas manos entre las piernas.', 'Baja con el tronco erguido y rodillas hacia fuera; sube.'],
     err: ['Rodillas hacia dentro.', 'Inclinar el tronco hacia delante.'],
-    note: 'Se anota el peso de la única mancuerna.',
+    note: 'Anota el peso de la mancuerna.',
   }),
   ex({
     id: 'sentadilla_banda', name: 'Sentadilla con banda elástica',
@@ -497,7 +442,6 @@ export const EXERCISES: Exercise[] = [
     load: 'band', reps: 'moderate',
     ins: ['Pisa la banda con ambos pies y sujeta los extremos a la altura de los hombros.', 'Baja en sentadilla manteniendo el pecho alto.', 'Sube contra la resistencia de la banda.'],
     err: ['Banda mal pisada (puede escaparse).', 'Rodillas hacia dentro.'],
-    note: 'La ilustración original está recortada a la altura de las rodillas en la posición baja.',
   }),
   ex({
     id: 'prensa', name: 'Prensa de piernas', syn: ['prensa 45°', 'leg press'],
@@ -527,11 +471,7 @@ export const EXERCISES: Exercise[] = [
     ins: ['Siéntate con la rodilla alineada con el eje y el rodillo sobre los tobillos.', 'Flexiona las rodillas.', 'Vuelve despacio.'],
     err: ['Despegar la cadera del asiento.', 'Recorrido parcial.'],
     keys: ['Ajusta el eje a la rodilla', 'Muslos y pelvis estables', 'Dobla y vuelve sin rebote'],
-    learn: {
-      detail: 'Sigue las regulaciones de la máquina, colocando el rodillo distal según su diseño y la sujeción del muslo firme sin dolor. Flexiona las rodillas y controla la vuelta. Si te desplazas en el asiento, revisa el ajuste o reduce carga.',
-      alternatives: 'Curl tumbado. Son opciones útiles; el estudio E11 favoreció la posición sentada en su contexto, sin convertirla en obligatoria.',
-      sources: ['T3', 'E11'],
-    },
+    sources: ['T3', 'E11'],
   }),
   ex({
     id: 'peso_muerto_rumano', name: 'Peso muerto rumano con barra', syn: ['RDL'],
@@ -547,11 +487,7 @@ export const EXERCISES: Exercise[] = [
     ins: ['Mancuernas delante de los muslos, rodillas ligeramente flexionadas.', 'Lleva la cadera atrás con la espalda neutra bajando las mancuernas cerca de las piernas.', 'Sube extendiendo la cadera.'],
     err: ['Redondear la espalda.', 'Bajar más de lo que permite tu movilidad.'],
     keys: ['Cadera hacia atrás', 'Pesas cerca de las piernas', 'Baja hasta donde controles'],
-    learn: {
-      detail: 'Parte de pie, rodillas algo flexionadas y abdomen activo. Lleva la cadera atrás conservando una postura de tronco controlada. No persigas el suelo ni una altura fija: termina el descenso antes de perder la posición. Vuelve extendiendo la cadera sin inclinarte hacia atrás al acabar. Anota el peso de cada mancuerna como indique la ficha.',
-      alternatives: 'Alternativa de bisagra: rumano con barra; un curl femoral es complemento, no la misma función.',
-      sources: ['T2'],
-    },
+    sources: ['T2'],
   }),
   ex({
     id: 'zancadas_mancuernas', name: 'Zancadas con mancuernas', syn: ['lunges', 'estocadas'],
@@ -587,13 +523,9 @@ export const EXERCISES: Exercise[] = [
     load: 'bodyweight', reps: 'light',
     ins: ['Túmbate boca arriba con las rodillas flexionadas y los pies apoyados.', 'Eleva la cadera apretando los glúteos hasta alinear rodillas, cadera y hombros.', 'Baja despacio.'],
     err: ['Arquear la zona lumbar en lugar de extender la cadera.', 'Pies demasiado lejos.'],
-    note: 'Se puede añadir carga sobre la cadera; anótala como lastre.',
+    note: 'Si te pones peso encima, anótalo como lastre.',
     keys: ['Pies apoyados', 'Eleva la cadera', 'No busques altura arqueando la espalda'],
-    learn: {
-      detail: 'Tumbado boca arriba, flexiona rodillas y apoya ambos pies. Eleva la pelvis hasta una posición controlada de cadera y tronco, y baja suavemente. Si se pierde el control, reduce recorrido. Antes de progresar a una pierna o carga, domina la variante y registra el cambio.',
-      notes: ['No es equivalente a un remo ni a un curl femoral.'],
-      sources: ['T7'],
-    },
+    sources: ['T7'],
   }),
   ex({
     id: 'patada_gluteo_polea', name: 'Patada de glúteo en polea',
@@ -622,7 +554,6 @@ export const EXERCISES: Exercise[] = [
     load: 'machine', reps: 'light',
     ins: ['Hombros bajo las almohadillas y punta de los pies en el escalón.', 'Baja los talones hasta un estiramiento cómodo.', 'Sube lo más alto posible y mantén un instante.'],
     err: ['Rebotar abajo.', 'Doblar las rodillas para ayudarte.'],
-    note: 'El movimiento es pequeño: la animación muestra un cambio sutil.',
   }),
   ex({
     id: 'gemelos_sentado_maquina', name: 'Elevación de talones sentado en máquina', syn: ['sóleo'],
@@ -630,7 +561,6 @@ export const EXERCISES: Exercise[] = [
     load: 'machine', reps: 'light',
     ins: ['Siéntate con el apoyo sobre los muslos y las puntas en la plataforma.', 'Baja los talones y sube al máximo.', 'Controla la bajada.'],
     err: ['Recorrido corto.', 'Rebotes.'],
-    note: 'El movimiento es pequeño: la animación muestra un cambio sutil.',
   }),
   ex({
     id: 'gemelos_prensa', name: 'Gemelos en prensa',
@@ -654,7 +584,6 @@ export const EXERCISES: Exercise[] = [
     load: 'time', uni: true, reps: 'light',
     ins: ['Túmbate de lado con el antebrazo bajo el hombro.', 'Eleva la cadera hasta alinear el cuerpo y mantén la posición.', 'Respira con normalidad y cambia de lado.'],
     err: ['Dejar caer la cadera.', 'Hombro lejos del codo.'],
-    note: 'Ejercicio isométrico: las dos imágenes son casi iguales porque la posición se mantiene.',
   }),
   ex({
     id: 'encogimientos_abdominales', name: 'Encogimiento abdominal con piernas apoyadas', syn: ['crunch'],
@@ -706,7 +635,7 @@ export const EXERCISES: Exercise[] = [
     load: 'bodyweight', reps: 'light', media: 'wc-sentadilla_peso_corporal', easier: 'sentadilla_silla', harder: 'sentadilla_mancuernas',
     ins: ['Pies a la anchura de los hombros o algo más, puntas ligeramente hacia fuera.', 'Baja llevando la cadera atrás y abajo, rodillas en la dirección de los pies y brazos al frente para equilibrarte.', 'Desciende hasta donde mantengas la espalda neutra y los talones apoyados; sube empujando el suelo.'],
     err: ['Rodillas hacia dentro.', 'Levantar los talones.', 'Bajar deprisa sin control.'],
-    note: 'La animación (silueta) baja hasta una sentadilla profunda: baja solo hasta donde mantengas la espalda neutra y los talones apoyados.',
+    note: 'Baja solo hasta donde mantengas la espalda recta y los talones apoyados.',
   }),
   ex({
     id: 'sentadilla_silla', name: 'Sentadilla a silla (peso corporal)', syn: ['sentarse y levantarse', 'chair squat'],
@@ -714,7 +643,7 @@ export const EXERCISES: Exercise[] = [
     load: 'bodyweight', reps: 'light', media: 'wc-sentadilla_silla', harder: 'sentadilla_peso_corporal',
     ins: ['De pie delante de una silla estable, pies a la anchura de la cadera y brazos al frente.', 'Lleva la cadera atrás y baja despacio hasta rozar el asiento, sin dejarte caer.', 'Sube empujando el suelo con todo el pie.'],
     err: ['Dejarse caer en la silla.', 'Rodillas hacia dentro.', 'Despegar los talones.'],
-    note: 'Más fácil que la sentadilla libre: buena para empezar o para aprender la profundidad.',
+    note: 'Más fácil que la sentadilla libre: va bien para empezar.',
   }),
   ex({
     id: 'zancada_apoyo', name: 'Zancada al frente con apoyo (peso corporal)', syn: ['lunge con apoyo', 'estocada'],
@@ -737,7 +666,6 @@ export const EXERCISES: Exercise[] = [
     load: 'bodyweight', reps: 'light', media: 'wc-gemelos_peso_corporal',
     ins: ['De pie, con los pies a la anchura de la cadera. Si necesitas equilibrio, apoya las manos en una encimera o respaldo estable.', 'Sube los talones lo más alto que puedas y mantén un instante.', 'Baja despacio. Para hacerlo más difícil, hazlo a una pierna o en el borde de un escalón.'],
     err: ['Rebotar.', 'Recorrido corto.'],
-    note: 'Movimiento pequeño: la animación tiene solo dos posiciones y muestra apoyo en una silla, que es opcional (solo para el equilibrio).',
   }),
   ex({
     id: 'flexiones_pared', name: 'Flexiones en la pared', syn: ['wall push-up'],
@@ -753,54 +681,37 @@ export const EXERCISES: Exercise[] = [
     load: 'time', reps: 'light', media: 'wc-plancha_frontal',
     ins: ['Apoya antebrazos y puntas de los pies, codos bajo los hombros.', 'Mantén el cuerpo en línea recta apretando abdomen y glúteos.', 'Respira con normalidad.'],
     err: ['Dejar caer la cadera.', 'Elevar mucho los glúteos.', 'Aguantar la respiración.'],
-    note: 'Ejercicio isométrico: la ilustración muestra la posición que se mantiene.',
     keys: ['Codos bajo hombros', 'Tronco estable', 'Sigue respirando'],
-    learn: {
-      detail: 'Apoya antebrazos y pies, manteniendo una posición que puedas sostener sin hundir o elevar excesivamente la cadera. Termina antes de perder control; apoyar rodillas es una regresión. Registra segundos y esfuerzo percibido, no repeticiones en reserva.',
-      sources: ['T8'],
-    },
+    sources: ['T8'],
   }),
 
-  // ───────────── SIN DEMOSTRACIÓN VERIFICADA (pendiente real, ver docs/ESTADO.md) ─────────────
+  // ───── Fichas que hasta la 1.6 no tenían dibujo (ahora de RepDB; la prensa sentada sigue sin él) ─────
   ex({
     id: 'zancada_atras_peso_corporal', name: 'Zancada atrás con peso corporal', syn: ['reverse lunge'],
     p: ['quads', 'glutes'], s: ['hamstrings', 'adductors'], eq: [], pattern: 'lunge', cat: 'compound',
-    load: 'bodyweight', uni: true, reps: 'light', demo: 'pendiente', easier: 'zancada_apoyo', harder: 'zancadas_mancuernas',
+    load: 'bodyweight', uni: true, reps: 'light', media: 'rd-zancada_atras_peso_corporal', easier: 'zancada_apoyo', harder: 'zancadas_mancuernas',
     ins: ['Desde los pies separados cómodamente, lleva uno hacia atrás.', 'Flexiona ambas piernas dentro de un recorrido controlado, con separación lateral suficiente para equilibrarte.', 'Regresa sin impulso brusco. Completa un lado y cambia.'],
     err: ['Caminar sobre una línea estrecha y perder el equilibrio.', 'Obligarte a tocar el suelo con la rodilla.', 'Volver con un impulso brusco.'],
-    note: 'Demostración local pendiente: no hay ilustración con licencia verificada de esta variante. Hay una demostración externa (requiere internet). No se usa una zancada hacia delante como sustituto.',
     keys: ['Da el paso hacia atrás', 'Baja con equilibrio', 'Vuelve sin impulso brusco'],
-    learn: {
-      detail: 'Desde los pies separados cómodamente, lleva uno hacia atrás, flexiona ambas piernas dentro de un recorrido controlado y regresa. Deja separación lateral suficiente para equilibrarte, sin caminar sobre una línea estrecha. No obligues a tocar el suelo con la rodilla. Registra repeticiones por lado.',
-      sources: ['T9'],
-    },
+    sources: ['T9'],
   }),
   ex({
     id: 'flexiones_inclinadas', name: 'Flexiones inclinadas (manos elevadas)', syn: ['flexiones en banco', 'incline push-up'],
     p: ['chest'], s: ['triceps', 'shoulders', 'abs'], eq: ['chair'], pattern: 'push_h', cat: 'compound',
-    load: 'bodyweight', reps: 'light', demo: 'pendiente', easier: 'flexiones_pared', harder: 'flexiones_rodillas',
-    ins: ['Coloca las manos sobre una superficie elevada estable y confirmada (banco, encimera), algo más abiertas que los hombros.', 'Con el tronco estable, flexiona los codos con un recorrido cómodo y acerca el pecho al apoyo.', 'Empuja para volver sin dejar caer la cadera. Cuanto más alto el apoyo, más fácil.'],
+    load: 'bodyweight', reps: 'light', media: 'rd-flexiones_inclinadas', easier: 'flexiones_pared', harder: 'flexiones_rodillas',
+    ins: ['Coloca las manos sobre una superficie elevada estable y confirmada (banco, encimera), algo más abiertas que los hombros.', 'Con el tronco estable, flexiona los codos con un recorrido cómodo y acerca el pecho al apoyo.', 'Empuja para volver sin dejar caer la cadera. Apunta la altura del apoyo: cuanto más alto, más fácil.'],
     err: ['Apoyo que se mueve o resbala.', 'Dejar caer la cadera.'],
-    note: 'Demostración local pendiente: no hay ilustración con licencia verificada de esta variante. Hay una demostración externa (requiere internet). No confundir con pies elevados: son variantes distintas.',
     keys: ['Apoyo estable', 'Cuerpo alineado', 'Acerca el pecho al apoyo'],
-    learn: {
-      detail: 'Coloca las manos sobre pared o superficie elevada confirmada, mantén el tronco estable y flexiona los codos con un recorrido cómodo. Empuja para volver sin dejar caer la cadera. Una altura mayor suele facilitar; reducirla aumenta la dificultad. Registra altura o soporte para comparar.',
-      notes: ['No confundir con pies elevados: son variantes distintas.'],
-      sources: ['T5'],
-    },
+    sources: ['T5'],
   }),
   ex({
     id: 'flexiones_rodillas', name: 'Flexiones con rodillas apoyadas', syn: ['flexiones de rodillas', 'bent-knee push-up'],
     p: ['chest'], s: ['triceps', 'shoulders'], eq: [], pattern: 'push_h', cat: 'compound',
-    load: 'bodyweight', reps: 'light', demo: 'pendiente', easier: 'flexiones_pared', harder: 'flexiones',
+    load: 'bodyweight', reps: 'light', media: 'rd-flexiones_rodillas', easier: 'flexiones_pared', harder: 'flexiones',
     ins: ['Desde las rodillas, sitúa las manos para mantener un apoyo cómodo.', 'Baja el pecho conservando la alineación de tronco y muslos.', 'Empuja para volver, moviéndote como una unidad.'],
     err: ['Doblarte por la cadera como sustituto del movimiento de brazos.', 'Perder la alineación de tronco y muslos.', 'Continuar con dolor.'],
-    note: 'Demostración local pendiente: no hay ilustración con licencia verificada de esta variante. Hay una ficha externa con imágenes (requiere internet).',
     keys: ['Rodillas apoyadas', 'Tronco y muslos alineados', 'Baja y sube como una unidad'],
-    learn: {
-      detail: 'Desde las rodillas, sitúa las manos para mantener un apoyo cómodo. Baja el pecho conservando la alineación y empuja para volver. Evita doblarte por la cadera como sustituto del movimiento de brazos. Acorta recorrido si no puedes controlarlo y no continúes con dolor.',
-      sources: ['T6'],
-    },
+    sources: ['T6'],
   }),
   ex({
     id: 'prensa_sentada', name: 'Prensa sentada (horizontal)', syn: ['seated leg press', 'prensa horizontal'],
@@ -808,46 +719,31 @@ export const EXERCISES: Exercise[] = [
     load: 'machine', reps: 'moderate', demo: 'pendiente',
     ins: ['Regula el asiento y coloca los pies de forma estable en la plataforma.', 'Flexiona hasta donde puedas conservar espalda y pelvis apoyadas.', 'Vuelve sin rebote ni hiperextensión forzada.'],
     err: ['Despegar la pelvis o la espalda del asiento.', 'Rebotar al final del descenso.', 'Forzar la extensión de las rodillas.'],
-    note: 'Ficha de la prensa sentada horizontal. No es el manual de las prensas inclinadas de 45° (con seguros distintos): para esas, usa «Prensa de piernas». Demostración local pendiente; hay una ficha externa con imágenes (requiere internet).',
+    note: 'Es la prensa en la que vas sentado. La de 45° es «Prensa de piernas» y lleva otros kilos.',
     keys: ['Espalda y pelvis apoyadas', 'Pies firmes', 'Controla el recorrido'],
-    learn: {
-      detail: 'Regula el asiento y coloca los pies de forma estable. Flexiona hasta donde puedas conservar los apoyos y vuelve sin rebote ni hiperextensión forzada. No impongas una profundidad idéntica a todos. Anota los kilos de esa máquina, indicando si incluyen carro cuando proceda.',
-      alternatives: 'Sentadilla o zancada según material y aprendizaje; no trasladar los kilos.',
-      notes: ['No usar esta ficha como manual de todas las prensas inclinadas con seguros diferentes.'],
-      sources: ['T4'],
-    },
+    sources: ['T4'],
   }),
-  // ───── Fichas añadidas el 15/11/2026 (anexo C del encargo 3). Sin demostración local: no hay ilustración con licencia
-  // verificada de estas variantes. Los recursos externos localizados por la investigación no se pudieron abrir desde el
-  // entorno de desarrollo, así que no se presentan como demostración (docs/CONTENIDOS_Y_LICENCIAS.md).
+  // ───── Fichas añadidas el 15/11/2026 (anexo C del encargo 3) ─────
   ex({
     id: 'peso_muerto_convencional', name: 'Peso muerto convencional con barra', syn: ['deadlift', 'peso muerto desde el suelo', 'convencional'],
     p: ['glutes', 'hamstrings', 'quads'], s: ['lower_back', 'forearms', 'traps'], eq: ['barbell'], pattern: 'hinge', cat: 'compound',
-    load: 'barbell_total', reps: 'heavy', lvl: 'returning', demo: 'pendiente',
-    note: 'No es el peso muerto rumano, el sumo ni la barra hexagonal: cada variante tiene su propio historial.',
+    load: 'barbell_total', reps: 'heavy', lvl: 'returning', media: 'rd-peso_muerto_convencional',
+    note: 'Distinto del rumano y del sumo: cada uno guarda su historial.',
     ins: [
       'Coloca la barra cerca de las piernas, aproximadamente sobre el mediopié, con los pies a una anchura cómoda y las manos por fuera de las piernas.',
       'Ajusta cadera y rodillas a tu cuerpo, toma tensión antes de despegar y empuja el suelo manteniendo la barra cerca.',
       'Termina de pie, sin echar el tronco hacia atrás; devuelve la barra con control y vuelve a colocarte antes de repetir.',
+      'Si con discos pequeños la barra queda muy baja, súbela sobre dos discos y apúntalo en las notas.',
     ],
     err: ['La barra se aleja progresivamente de las piernas.', 'Iniciar con una sacudida.', 'Terminar hiperextendiendo la zona lumbar.', 'Añadir kg cuando ya no se sostiene la ejecución prevista.'],
     keys: ['Barra sobre el mediopié', 'Tensión antes de despegar', 'Termina de pie, sin echarte atrás'],
-    learn: {
-      detail: 'No hay una altura de cadera idéntica para todas las personas. Prepara el tronco antes de iniciar y sube sin un tirón brusco que cambie la posición de salida. La carga y el recorrido se adaptan a tu capacidad de mantener el control. No hace falta rebotar entre repeticiones: una repetición detenida en el suelo es la ejecución normal del ejercicio, no un rest-pause. Si con discos pequeños la barra queda muy baja, puedes elevar el punto de salida; anota esa altura en las notas, porque esa variante se compara aparte.',
-      alternatives: 'Otra bisagra (como el rumano) puede entrenar la extensión de cadera, pero deja de ser práctica específica del convencional. Si no tienes el material, cambia de plantilla o edita la referencia: Forja no simula un convencional con otro ejercicio.',
-      notes: [
-        'Registro: kg TOTALES de barra y discos, repeticiones y RIR opcional. No hereda los kg del rumano; cada incremento depende de los discos que tengas.',
-        'Erectores, agarre y tronco trabajan para estabilizar; eso no lo convierte en un remo ni en todas las series de espalda que necesita una rutina.',
-        'Esta ficha es una guía inicial, no una certificación profesional de técnica. La app no diagnostica la causa de una sensación.',
-      ],
-      sources: ['F10'],
-    },
+    sources: ['F10'],
   }),
   ex({
     id: 'hip_thrust_barra', name: 'Hip thrust con barra', syn: ['empuje de cadera con barra', 'hip thrust'],
     p: ['glutes'], s: ['hamstrings'], eq: ['barbell', 'bench'], pattern: 'glute', cat: 'compound',
-    load: 'barbell_total', reps: 'moderate', demo: 'pendiente',
-    note: 'Distinto del puente de glúteo en el suelo: otra variante, otro historial.',
+    load: 'barbell_total', reps: 'moderate', media: 'rd-hip_thrust_barra',
+    note: 'Distinto del puente en el suelo: cada uno guarda su historial.',
     ins: [
       'Apoya la parte alta de la espalda en un banco estable y coloca la barra protegida sobre la pelvis.',
       'Apoya los pies y eleva la cadera con un recorrido que controles, manteniendo el tronco estable.',
@@ -855,18 +751,13 @@ export const EXERCISES: Exercise[] = [
     ],
     err: ['El banco se desplaza o no aguanta el apoyo.', 'Buscar más altura arqueando la zona lumbar.', 'Barra sin protección sobre la pelvis.'],
     keys: ['Espalda alta en banco estable', 'Barra protegida sobre la pelvis', 'Extiende la cadera sin arquear'],
-    learn: {
-      detail: 'La altura del banco y la distancia de los pies se ajustan a ti. La tibia aproximadamente vertical arriba es una referencia inicial, no un ángulo obligatorio. Empezar sin barra ayuda a familiarizarte, pero un puente en el suelo sigue siendo una variante distinta. Anota en las notas el banco o el montaje si cambian de forma relevante.',
-      alternatives: 'Puente de glúteo, otras extensiones de cadera o un compuesto pueden servir a un objetivo general, revisando dosis y comparabilidad: no equivalen automáticamente en material, recorrido o carga. No sustituye al curl femoral.',
-      notes: ['Registro: carga total de barra y discos, repeticiones y RIR opcional. No se estima la sentadilla a partir del hip thrust ni se trasladan kg entre ambos.', 'Puede desarrollar el glúteo mayor; eso no lo convierte en el mejor ejercicio para todo el mundo ni en obligatorio.'],
-      sources: ['F17', 'F18'],
-    },
+    sources: ['F17', 'F18'],
   }),
   ex({
     id: 'remo_pecho_apoyado', name: 'Remo con mancuernas y pecho apoyado', syn: ['chest-supported row', 'remo en banco inclinado'],
     p: ['back'], s: ['biceps', 'shoulders'], eq: ['dumbbell', 'bench'], pattern: 'pull_h', cat: 'compound',
-    load: 'dumbbell_each', reps: 'moderate', demo: 'pendiente',
-    note: 'No es el remo a una mano sin apoyo de pecho: historial propio.',
+    load: 'dumbbell_each', reps: 'moderate', media: 'rd-remo_pecho_apoyado',
+    note: 'Distinto del remo a una mano: cada uno guarda su historial.',
     ins: [
       'Apoya el pecho en el banco inclinado, con los pies estables y espacio para mover las mancuernas.',
       'Lleva los codos hacia atrás con control, sin despegar el pecho para terminar la repetición.',
@@ -874,33 +765,23 @@ export const EXERCISES: Exercise[] = [
     ],
     err: ['Despegar el pecho del banco para terminar.', 'Balancear las mancuernas.', 'Inclinación que no deja respirar ni mover los brazos.'],
     keys: ['Pecho apoyado y pies estables', 'Codos atrás sin despegar el pecho', 'Baja con control, sin balanceo'],
-    learn: {
-      detail: 'Elige una inclinación que deje moverse a los brazos y respirar con comodidad. No hace falta forzar los hombros hacia atrás y abajo durante todo el recorrido, ni tocar el banco con la mancuerna. El apoyo reduce la necesidad de sostener el tronco inclinado, pero no elimina toda estabilización. La dirección del codo, el agarre y el banco cambian la ejecución; no prometemos porcentajes exactos de dorsal o trapecio.',
-      alternatives: 'Remo en polea, en máquina o a una mano son tirones horizontales: cambian soporte y material y no heredan kg ni récords. Un jalón cambia la dirección del tirón (vertical).',
-      notes: ['Registro: kg POR MANCUERNA. Una serie con dos mancuernas es una serie, no dos series por músculo.'],
-      sources: [],
-    },
   }),
   ex({
     id: 'remo_banda_anclaje', name: 'Remo de pie con banda y anclaje', syn: ['standing band row', 'remo con banda'],
     p: ['back'], s: ['biceps', 'shoulders'], eq: ['bands', 'band_anchor'], pattern: 'pull_h', cat: 'compound',
-    load: 'band', reps: 'moderate', demo: 'pendiente',
-    note: 'Necesita un punto de anclaje diseñado para ese uso, a la altura del torso. Nunca pomos, mesas ni muebles improvisados.',
+    load: 'band', reps: 'moderate', media: 'rd-remo_banda_anclaje',
+    note: 'Necesitas un anclaje hecho para esto, a la altura del pecho. Nunca un pomo ni un mueble.',
     ins: [
       'Comprueba la banda y el anclaje, y sitúate con apoyo estable y una tensión inicial moderada.',
       'Tira llevando los codos atrás, sin usar un balanceo del tronco para completar la repetición.',
-      'Vuelve de forma controlada manteniendo el agarre y la orientación del cuerpo.',
+      'Vuelve despacio. Apunta qué banda usas y a qué distancia te pones, para poder comparar.',
     ],
     err: ['Anclar la banda en una puerta, pomo o mueble no preparado.', 'Balancear el tronco para terminar.', 'Banda dañada o cuarteada.'],
     keys: ['Revisa banda y anclaje', 'Codos atrás sin balanceo', 'Vuelve controlando'],
-    learn: {
-      detail: 'Es un tirón horizontal con resistencia variable: la tensión cambia con la distancia al anclaje. Anota qué banda usas y a qué distancia te colocas para poder comparar. El color de una marca no equivale a kg ni se compara automáticamente con otra.',
-      alternatives: 'Remo con mancuerna o polea si hay material: cambian la resistencia y el contexto. La apertura posterior con banda no sustituye por completo al remo.',
-      notes: ['Registro: nombre o color de la banda, repeticiones, RIR opcional y nota de distancia al anclaje. Sin 1RM ni tonelaje en kg.'],
-      sources: [],
-    },
   }),
 ]
+
+export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...EXERCISES_16]
 
 /** Para ejercicios con demostración pendiente: ejercicio con demo que sirve de referencia APROXIMADA (otra variante). */
 /**
@@ -950,9 +831,8 @@ const TEMPLATE_KEYS: Record<string, string[]> = {
 for (const e of EXERCISES) if (!e.keys && TEMPLATE_KEYS[e.id]) e.keys = TEMPLATE_KEYS[e.id]
 
 export const APPROX_REFERENCE: Record<string, string> = {
-  // La zancada atrás NO usa una zancada al frente como sustituto (especificación 14/11/2026): tiene referencia externa.
-  flexiones_inclinadas: 'flexiones_pared',
-  flexiones_rodillas: 'flexiones',
+  press_inclinado_maquina: 'press_inclinado_multipower',
+  prensa_sentada: 'prensa',
 }
 
 export const EXERCISE_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]))
@@ -996,6 +876,8 @@ export const EQUIPMENT_LABEL: Record<EquipmentId, string> = {
   step: 'Escalón o escalera',
   wall: 'Pared despejada (flexiones en pared)',
   band_anchor: 'Anclaje para bandas (diseñado para ello)',
+  dip_bars: 'Barras paralelas',
+  ab_wheel: 'Rueda abdominal',
 }
 
 export const PATTERN_LABEL: Record<Exercise['pattern'], string> = {
@@ -1022,6 +904,8 @@ export const PATTERN_LABEL: Record<Exercise['pattern'], string> = {
   core_flex: 'Core (flexión)',
   core_stab: 'Core (estabilidad)',
   back_ext: 'Extensión de espalda',
+  forearms: 'Antebrazo',
+  cardio: 'Cardio',
 }
 
 export const LOAD_LABEL: Record<LoadType, { field: string; help: string }> = {

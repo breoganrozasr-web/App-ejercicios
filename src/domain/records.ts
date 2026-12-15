@@ -3,7 +3,7 @@ import { INDIRECT_WEIGHT } from './engine/analysis'
 import { PANEL_REGIONS, contributionOf, muscleMapFor } from './engine/contribution'
 import { blocksOf, contextKey, conventionalWork, exerciseTonnage, isBlock } from './techniques'
 import type { LoadType, Region, Session, SetEntry } from './types'
-import { addDays, round2, weekStart } from './util'
+import { addDays, round2, weekStart, timeLabel } from './util'
 
 /**
  * Récords y estimaciones con criterios explícitos (EVIDENCIA, regla R11):
@@ -253,7 +253,7 @@ export function setRecord(set: SetEntry, lt: LoadType, prior: SetEntry[], fmt: (
     const sec = set.durationSec
     if (sec === null) return null
     const best = Math.max(...prev.map((p) => p.durationSec ?? 0))
-    return best > 0 && sec > best ? { kind: 'time', value: `${sec} s`, detail: `tu mejor tiempo (antes ${best} s)`, gain: sec / best - 1 } : null
+    return best > 0 && sec > best ? { kind: 'time', value: timeLabel(sec), detail: `tu mejor tiempo (antes ${timeLabel(best)})`, gain: sec / best - 1 } : null
   }
   const reps = set.reps
   if (reps === null || reps < 1) return null

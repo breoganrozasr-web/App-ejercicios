@@ -1,6 +1,7 @@
 import type { MediaItem } from '../types'
 import manifest from './media-manifest.json'
 import commons from './media-manifest-commons.json'
+import repdb from './media-manifest-repdb.json'
 
 export const MEDIA_MANIFEST = manifest as unknown as {
   generatedAt: string
@@ -12,8 +13,11 @@ export const MEDIA_MANIFEST = manifest as unknown as {
 /** Demostraciones de Wikimedia Commons (licencia por archivo; ver docs/CONTENIDOS_Y_LICENCIAS.md). */
 export const COMMONS_MANIFEST = commons as unknown as { generatedAt: string; items: MediaItem[] }
 
+/** Dibujos de RepDB (nivel gratuito, con enlace visible; solo los que se usan). */
+export const REPDB_MANIFEST = repdb as unknown as { generatedAt: string; items: MediaItem[] }
+
 /** Todas las demostraciones incluidas en la app. */
-export const ALL_MEDIA: MediaItem[] = [...MEDIA_MANIFEST.items, ...COMMONS_MANIFEST.items]
+export const ALL_MEDIA: MediaItem[] = [...MEDIA_MANIFEST.items, ...COMMONS_MANIFEST.items, ...REPDB_MANIFEST.items]
 
 export const MEDIA_BY_ID: Record<string, MediaItem> = Object.fromEntries(ALL_MEDIA.map((m) => [m.id, m]))
 const MEDIA_BY_EXERCISE: Record<string, MediaItem> = Object.fromEntries(ALL_MEDIA.map((m) => [m.exerciseId, m]))
@@ -45,6 +49,7 @@ export function demoBytes(exerciseIds: string[]): number {
 export function youTubeId(url: string): string | null {
   try {
     const u = new URL(url.trim())
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
     const host = u.hostname.replace(/^www\.|^m\./, '')
     let id: string | null = null
     if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0]

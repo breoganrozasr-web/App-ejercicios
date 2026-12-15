@@ -5,8 +5,8 @@ import type {
 } from '../types'
 import { WEEKDAY_SHORT, stableHash } from '../util'
 import { dayDuration, exercisePractice, weeklyRegionVolume, type RegionVolume } from './analysis'
-import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from './contribution'
-import { pendingWarning, targetRegionsFor, type FrequencyRow, type RoutineDraft } from './generator'
+import { CURRENT_MUSCLE_MAP, DEFAULT_TARGET_REGIONS, REGION_LABEL } from './contribution'
+import { targetRegionsFor, type FrequencyRow, type RoutineDraft } from './generator'
 import { AUTO_SESSION_CAP, ENGINE_VERSION, FAMILIARIZATION_SESSIONS, isBodyweightDynamic, isLoadedDynamic, warmupSets } from './params'
 import { applyFamiliarization } from './prescription'
 import { RECIPE_DATA, type RecipeData, type RecipeItem } from './recipes-data'
@@ -253,7 +253,7 @@ export function buildFromRecipe(r: Recipe, profile: Profile, opts: { learningDon
   })
   const schedule = r.sessions.map((s, i) => ({ weekday: s.weekday, dayId: days[i].id }))
   const targets = targetRegionsFor(profile)
-  const version = { days, schedule, engineVersion: ENGINE_VERSION, plan: { muscleMap: 'v2' as const } }
+  const version = { days, schedule, engineVersion: ENGINE_VERSION, plan: { muscleMap: CURRENT_MUSCLE_MAP } }
   const volume = weeklyRegionVolume(version)
   const table = frequencyRows(volume, targets, profile)
   // Aprendizaje / adaptación: dosis temporal (no cambia la receta). Se calcula aparte para mostrar las dos duraciones.
@@ -271,7 +271,6 @@ export function buildFromRecipe(r: Recipe, profile: Profile, opts: { learningDon
   if (missing.size) warnings.push(`Te falta material para esta plantilla: ${[...missing].map((e) => EQUIPMENT_LABEL[e].toLowerCase()).join(', ')}. No se propone con ejercicios que no puedes hacer.`)
   if (r.explicitOnly) warnings.push('Solo por elección explícita: Forja no la propone automáticamente.')
   if (!r.levels.includes(level)) warnings.push(`Pensada para: ${r.forWhom.toLowerCase()}. Tu perfil indica otro nivel; puedes verla y elegirla, pero no es la recomendación inicial.`)
-  for (const id of new Set(days.flatMap((d) => d.exercises.map((e) => e.exerciseId)).filter((x) => getExercise(x)?.demoStatus !== 'verificada'))) warnings.push(pendingWarning(id))
   const freqTxt = table.filter((t) => t.target).map((t) => `${REGION_LABEL[t.region].toLowerCase()} ${t.directDays}`).join(', ')
   const rationale = [
     r.summary,
@@ -283,7 +282,7 @@ export function buildFromRecipe(r: Recipe, profile: Profile, opts: { learningDon
   ]
   const plan: RoutinePlanInfo = {
     engineVersion: ENGINE_VERSION, goal: r.goals[0], level, desiredFrequency: profile.frequency, targetRegions: targets, references, minutes: profile.minutesPerSession,
-    template: { id: r.id, code: r.code, version: r.version, contentVersion: TEMPLATE_CONTENT_VERSION }, muscleMap: 'v2',
+    template: { id: r.id, code: r.code, version: r.version, contentVersion: TEMPLATE_CONTENT_VERSION }, muscleMap: CURRENT_MUSCLE_MAP,
   }
   const draft: RoutineDraft = {
     name: r.name, kind: 'template', templateId: r.id, days, schedule, rampWeeks: 0, familiarization, plan, rationale, warnings: [...new Set(warnings)], engineVersion: ENGINE_VERSION, youth: false,

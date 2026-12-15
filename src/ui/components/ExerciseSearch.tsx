@@ -23,6 +23,7 @@ export function SearchBox({ value, onChange }: { value: string; onChange: (v: st
 
 /** «Pecho, Tríceps · Barra y discos, Banco». */
 export function exerciseLine(e: Exercise): string {
+  if (e.pattern === 'cardio') return 'Cardio · en minutos'
   return `${e.primary.map((m) => MUSCLE_LABEL[m]).join(', ')} · ${e.equipment.length ? e.equipment.map((x) => EQUIPMENT_LABEL[x]).join(', ') : 'Sin material'}`
 }
 

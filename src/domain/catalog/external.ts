@@ -1,41 +1,37 @@
 /**
- * Demostraciones EXTERNAS (requieren internet). Fuentes técnicas indicadas en la especificación de mejoras del
- * 14/11/2026 (T1–T9): páginas oficiales de NASM, ACE y University of Wyoming Campus Recreation, y los vídeos de YouTube
- * que esas páginas enlazan. No se descargan, no se reexportan y no se guardan para uso sin conexión.
- * No se ha hecho una revisión fotograma a fotograma ni se tiene permiso de redistribución: solo se enlazan.
- * Desde el entorno de desarrollo no se pudieron abrir estos dominios (red bloqueada): ver docs/CONTENIDOS_Y_LICENCIAS.md.
+ * Vídeos y páginas de fuera de la app: solo se enlazan (necesitan conexión; no se descargan ni se copian).
+ * Los vídeos se comprobaron el 15/12/2026 con la ficha pública de YouTube: existen, el título es de ESTE ejercicio y los
+ * publica la entidad indicada. No se ha revisado la técnica fotograma a fotograma. Para el resto, la app abre la búsqueda
+ * de YouTube con el nombre exacto y deja poner un vídeo propio.
  */
 export interface ExternalDemo {
-  /** Código de la fuente técnica (T1–T9). */
-  code: string
   exerciseId: string
   author: string
-  pageTitle: string
-  pageUrl: string
-  /** Vídeo enlazado por la página oficial (si lo hay). */
+  title: string
+  /** Vídeo que se reproduce dentro de la app. */
   videoUrl?: string
-  kind: 'video' | 'pagina'
-  /** 1.5: alcance de la consulta declarado (qué se comprobó y qué no). */
-  scope?: string
+  /** Página con explicación e imágenes o vídeo. */
+  pageUrl?: string
 }
 
+const yt = (id: string) => `https://www.youtube.com/watch?v=${id}`
+
 export const EXTERNAL_DEMOS: ExternalDemo[] = [
-  { code: 'T1', exerciseId: 'press_pecho_maquina', author: 'NASM (National Academy of Sports Medicine)', pageTitle: 'Chest Press Machine', pageUrl: 'https://www.nasm.org/resource-center/exercise-library/chest-press-machine', videoUrl: 'https://www.youtube.com/watch?v=lRo9zZ7EwpM', kind: 'video' },
-  { code: 'T2', exerciseId: 'peso_muerto_rumano_mancuernas', author: 'NASM (National Academy of Sports Medicine)', pageTitle: 'Dumbbell Romanian Deadlift', pageUrl: 'https://www.nasm.org/resource-center/exercise-library/dumbbell-romanian-deadlift', videoUrl: 'https://www.youtube.com/watch?v=V8Hdl1FiNt4', kind: 'video' },
-  { code: 'T3', exerciseId: 'curl_femoral_sentado', author: 'NASM (National Academy of Sports Medicine)', pageTitle: 'Seated Leg Curl', pageUrl: 'https://www.nasm.org/resource-center/exercise-library/seated-leg-curl', videoUrl: 'https://www.youtube.com/watch?v=_2Kd0d-JEUM', kind: 'video' },
-  { code: 'T4', exerciseId: 'prensa_sentada', author: 'ACE (American Council on Exercise)', pageTitle: 'Seated Leg Press', pageUrl: 'https://www.acefitness.org/resources/everyone/exercise-library/154/seated-leg-press/', kind: 'pagina' },
-  { code: 'T5', exerciseId: 'flexiones_inclinadas', author: 'NASM (National Academy of Sports Medicine)', pageTitle: 'Incline Push-up', pageUrl: 'https://www.nasm.org/resource-center/exercise-library/incline-push-up', videoUrl: 'https://www.youtube.com/watch?v=0JUrOH--Kdk', kind: 'video' },
-  { code: 'T6', exerciseId: 'flexiones_rodillas', author: 'ACE (American Council on Exercise)', pageTitle: 'Bent-knee Push-up', pageUrl: 'https://www.acefitness.org/resources/everyone/exercise-library/13/bent-knee-push-up/', kind: 'pagina' },
-  { code: 'T7', exerciseId: 'puente_gluteo', author: 'NASM (National Academy of Sports Medicine)', pageTitle: 'Floor Bridge', pageUrl: 'https://www.nasm.org/resource-center/exercise-library/floor-bridge', videoUrl: 'https://www.youtube.com/watch?v=Z3cY3d3BBo4', kind: 'video' },
-  { code: 'T8', exerciseId: 'plancha_frontal', author: 'ACE (American Council on Exercise)', pageTitle: 'Front Plank', pageUrl: 'https://www.acefitness.org/resources/everyone/exercise-library/32/front-plank/', kind: 'pagina' },
-  // Encargo 4 (15/11/2026), apartado 7: recursos consultados por la investigación de ese encargo. Solo se ENLAZAN (apertura
-  // explícita); no se descargan ni se alojan. Desde el entorno de desarrollo no se pudieron abrir (red restringida): eso no
-  // demuestra que estén rotos para la persona usuaria. Técnica no revisada profesionalmente.
-  { code: 'V01', exerciseId: 'peso_muerto_convencional', author: 'NASM (National Academy of Sports Medicine)', pageTitle: 'Barbell Deadlift', pageUrl: 'https://www.nasm.org/resource-center/exercise-library/barbell-deadlift', videoUrl: 'https://www.youtube.com/watch?v=Z6gcRfPNcZo', kind: 'video', scope: 'Guía externa con vídeo. Investigación del encargo: página y enlace/título del vídeo consultados; sin revisión visual cuadro a cuadro ni licencia de redistribución.' },
-  { code: 'V02', exerciseId: 'hip_thrust_barra', author: 'PureGym', pageTitle: 'Barbell Hip Thrust', pageUrl: 'https://www.puregym.com/exercises/glutes/hip-thrusts/barbell-hip-thrust/', kind: 'pagina', scope: 'Página con instrucciones y vídeo (variante con barra y espalda apoyada en banco). Se usa como demostración; no se copian sus afirmaciones de beneficios ni consejos clínicos.' },
-  { code: 'V03', exerciseId: 'remo_pecho_apoyado', author: 'PureGym', pageTitle: 'Incline Row', pageUrl: 'https://www.puregym.com/exercises/back/rows/incline-row/', kind: 'pagina', scope: 'Página con instrucciones y vídeo (banco inclinado y mancuernas). No se trasladan sus recomendaciones de series ni de agarres al motor de Forja.' },
-  { code: 'V04', exerciseId: 'remo_banda_anclaje', author: 'NASM (National Academy of Sports Medicine)', pageTitle: 'How to do a Standing Tubing Row (21/11/2018)', pageUrl: 'https://www.youtube.com/watch?v=qykwviNOIyc', videoUrl: 'https://www.youtube.com/watch?v=qykwviNOIyc', kind: 'video', scope: 'Título, canal y descripción recuperados en el índice de búsqueda; apertura directa limitada. Sin verificación visual completa ni licencia de redistribución. Recurso de ejecución, no evidencia sobre hipertrofia.' },
-  { code: 'T9', exerciseId: 'zancada_atras_peso_corporal', author: 'University of Wyoming Campus Recreation', pageTitle: 'Exercise Video Library · Backward Lunge', pageUrl: 'https://www.uwyo.edu/rec/group-fitness/exercise-video-library.html', videoUrl: 'https://www.youtube.com/watch?v=gd1a7i7-CMY', kind: 'video' },
+  { exerciseId: 'press_banca_barra', author: 'NASM', title: 'How to do a Barbell Bench Press', videoUrl: yt('CayG6UYqL8g') },
+  { exerciseId: 'press_pecho_maquina', author: 'NASM', title: 'How to do a Chest Press on a Machine', videoUrl: yt('lRo9zZ7EwpM') },
+  { exerciseId: 'prensa', author: 'NASM', title: 'How to do a Leg Press', videoUrl: yt('cDGOn-yfKJA') },
+  { exerciseId: 'peso_muerto_rumano_mancuernas', author: 'NASM', title: 'How to Do a Dumbbell Romanian Deadlift', videoUrl: yt('V8Hdl1FiNt4') },
+  { exerciseId: 'curl_femoral_sentado', author: 'NASM', title: 'How to do a Seated Leg Curl', videoUrl: yt('_2Kd0d-JEUM') },
+  { exerciseId: 'flexiones_inclinadas', author: 'NASM', title: 'How to do an Incline Push-Up', videoUrl: yt('0JUrOH--Kdk') },
+  { exerciseId: 'puente_gluteo', author: 'NASM', title: 'How to do a Floor Bridge', videoUrl: yt('Z3cY3d3BBo4') },
+  { exerciseId: 'peso_muerto_convencional', author: 'NASM', title: 'How to Do a Barbell Deadlift', videoUrl: yt('Z6gcRfPNcZo') },
+  { exerciseId: 'remo_banda_anclaje', author: 'NASM', title: 'How to do a Standing Tubing Row', videoUrl: yt('qykwviNOIyc') },
+  { exerciseId: 'zancada_atras_peso_corporal', author: 'Universidad de Wyoming', title: 'Backward Lunge (Stationary)', videoUrl: yt('gd1a7i7-CMY') },
+  { exerciseId: 'prensa_sentada', author: 'ACE', title: 'Seated Leg Press', pageUrl: 'https://www.acefitness.org/resources/everyone/exercise-library/154/seated-leg-press/' },
+  { exerciseId: 'flexiones_rodillas', author: 'ACE', title: 'Bent-knee Push-up', pageUrl: 'https://www.acefitness.org/resources/everyone/exercise-library/13/bent-knee-push-up/' },
+  { exerciseId: 'plancha_frontal', author: 'ACE', title: 'Front Plank', pageUrl: 'https://www.acefitness.org/resources/everyone/exercise-library/32/front-plank/' },
+  { exerciseId: 'hip_thrust_barra', author: 'PureGym', title: 'Barbell Hip Thrust', pageUrl: 'https://www.puregym.com/exercises/glutes/hip-thrusts/barbell-hip-thrust/' },
+  { exerciseId: 'remo_pecho_apoyado', author: 'PureGym', title: 'Incline Row', pageUrl: 'https://www.puregym.com/exercises/back/rows/incline-row/' },
 ]
 
 const BY_EX = new Map(EXTERNAL_DEMOS.map((d) => [d.exerciseId, d]))
@@ -46,4 +42,53 @@ export function externalDemoFor(exerciseId: string): ExternalDemo | undefined {
 
 export function hasExternalDemo(exerciseId: string): boolean {
   return BY_EX.has(exerciseId)
+}
+
+/**
+ * Páginas en español de MuscleWiki del mismo ejercicio y material. ChatGPT las abrió una a una el 15/12/2026 y comprobó el
+ * nombre y la variante (no la reproducción del vídeo). Solo se enlazan: no se incrustan ni se descargan.
+ */
+const MUSCLEWIKI: Record<string, string> = {
+  press_banca_barra: 'barbell-bench-press',
+  press_banca_mancuernas: 'dumbbell-bench-press',
+  press_inclinado_barra: 'barbell-incline-bench-press',
+  press_inclinado_mancuernas: 'dumbbell-incline-bench-press',
+  press_pecho_maquina: 'machine-chest-press',
+  press_banca_cerrado: 'barbell-close-grip-bench-press',
+  press_hombro_mancuernas: 'dumbbell-seated-overhead-press',
+  press_arnold: 'dumbbell-arnold-press',
+  sentadilla_barra: 'barbell-squat',
+  sentadilla_peso_corporal: 'bodyweight-squat',
+  sentadilla_hack: 'machine-hack-squat',
+  sentadilla_bulgara: 'dumbbell-bulgarian-split-squat',
+  peso_muerto_convencional: 'barbell-deadlift',
+  peso_muerto_sumo: 'barbell-sumo-deadlift',
+  peso_muerto_rumano: 'barbell-romanian-deadlift',
+  peso_muerto_rumano_mancuernas: 'dumbbell-romanian-deadlift',
+  hip_thrust_barra: 'barbell-hip-thrust',
+  curl_barra: 'barbell-curl',
+  curl_mancuernas: 'dumbbell-curl',
+  curl_martillo: 'dumbbell-hammer-curl',
+  elevaciones_laterales: 'dumbbell-lateral-raise',
+  encogimientos_mancuernas: 'dumbbell-shrug',
+  curl_femoral_sentado: 'machine-seated-leg-curl',
+  extension_cuadriceps: 'machine-leg-extension',
+  abductores_maquina: 'machine-hip-abduction',
+  aductores_maquina: 'machine-hip-adduction',
+  pajaros_maquina: 'machine-reverse-fly',
+  extension_triceps_cuerda: 'cable-rope-pushdown',
+  contractor_pecho: 'machine-pec-fly',
+  flexiones: 'push-up',
+}
+
+export function muscleWikiUrl(exerciseId: string): string | null {
+  const slug = Object.hasOwn(MUSCLEWIKI, exerciseId) ? MUSCLEWIKI[exerciseId] : null
+  return slug ? `https://musclewiki.com/es-es/exercise/${slug}` : null
+}
+export const MUSCLEWIKI_IDS = Object.keys(MUSCLEWIKI)
+
+/** Búsqueda de YouTube con el nombre exacto: «Press de banca con barra técnica». */
+export function videoSearchUrl(name: string): string {
+  const q = `${name.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()} técnica`
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`
 }

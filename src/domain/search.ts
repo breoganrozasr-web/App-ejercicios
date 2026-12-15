@@ -22,7 +22,8 @@ const ALIASES: Record<string, string[]> = {
   gemelos_maquina_pie: ['gemelos de pie'],
   jalon_pecho: ['polea al pecho', 'dorsalera', 'lat pulldown'],
   remo_polea_baja: ['remo gironda', 'remo sentado', 'remo en polea', 'seated row'],
-  remo_barra_supino: ['remo con barra', 'barbell row'],
+  remo_barra_prono: ['remo con barra', 'barbell row', 'remo inclinado'],
+  remo_barra_supino: ['remo yates', 'remo supino'],
   remo_mancuerna: ['remo a una mano', 'remo serrucho', 'dumbbell row'],
   elevaciones_laterales: ['laterales', 'vuelos laterales', 'lateral raise'],
   pajaros_tumbado: ['vuelos posteriores', 'deltoides posterior', 'hombro posterior', 'rear delt'],
@@ -39,6 +40,8 @@ const ALIASES: Record<string, string[]> = {
   aductores_maquina: ['máquina de cerrar piernas'],
   press_banca_multipower: ['smith', 'banca guiada'],
   sentadilla_multipower: ['smith', 'sentadilla guiada'],
+  press_inclinado_multipower: ['smith', 'inclinado guiado'],
+  hip_thrust_multipower: ['smith'],
   press_pecho_maquina: ['press en máquina', 'chest press'],
   press_hombro_maquina: ['press en máquina', 'shoulder press'],
   press_militar_barra_sentado: ['press militar', 'military press', 'overhead press'],
@@ -46,6 +49,13 @@ const ALIASES: Record<string, string[]> = {
   patada_gluteo_polea: ['glúteo en polea', 'kickback'],
   encogimientos_mancuernas: ['trapecio', 'shrugs'],
 }
+
+/** Los más habituales: con el mismo parecido salen antes («remo» enseña el de polea antes que el remo en T). */
+export const COMMON = new Set([
+  'press_banca_barra', 'press_banca_mancuernas', 'press_inclinado_mancuernas', 'contractor_pecho', 'jalon_pecho', 'remo_polea_baja', 'remo_barra_prono', 'dominadas',
+  'sentadilla_barra', 'prensa', 'extension_cuadriceps', 'curl_femoral_sentado', 'peso_muerto_convencional', 'peso_muerto_rumano', 'hip_thrust_barra',
+  'press_hombro_mancuernas', 'elevaciones_laterales', 'curl_mancuernas', 'curl_barra', 'curl_martillo', 'extension_triceps_cuerda', 'gemelos_maquina_pie', 'crunch_polea', 'plancha_frontal', 'cinta',
+])
 
 /** Otras formas de llamar a cada zona: «pierna» encuentra cuádriceps, isquios, glúteos y gemelos. */
 const ZONES: Partial<Record<MuscleId, string[]>> = {
@@ -164,6 +174,7 @@ function rank(list: Indexed[], q: string, typos: boolean): Exercise[] {
     if (x.name.startsWith(phrase)) score += 12
     else if (x.name.includes(phrase)) score += 8
     if (x.phrases.includes(phrase)) score += 12
+    if (COMMON.has(x.e.id)) score += 1.5
     scored.push({ e: x.e, score, len: x.name.length })
   }
   return scored.sort((a, b) => b.score - a.score || a.len - b.len || a.e.name.localeCompare(b.e.name, 'es')).map((s) => s.e)

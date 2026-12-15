@@ -170,7 +170,9 @@ test('B16 · reorganizar dos series pendientes con antes/después; lo hecho no s
   await page.getByRole('dialog').getByText('Más opciones').click()
   await page.getByRole('button', { name: 'Reorganizar 2 series pendientes en un bloque…' }).click()
   await expect(page.getByText(/no se garantiza que el estímulo sea equivalente/)).toBeVisible()
+  await page.waitForTimeout(450) // a velocidad humana: un toque inmediato en el mismo sitio se toma por doble toque
   await page.getByRole('button', { name: /^Reorganizar en un bloque/ }).click()
+  await expect(page.getByRole('button', { name: /^Opciones del bloque/ })).toBeVisible()
   const s = await readSession(page)
   const sets = s.exercises.find((e) => e.sets.some((x) => x.method))!.sets.filter((x) => x.kind === 'work')
   expect(sets[0]).toMatchObject({ weightKg: 35, reps: 10, completed: true })

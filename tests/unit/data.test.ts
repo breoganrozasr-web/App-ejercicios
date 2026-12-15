@@ -9,8 +9,8 @@ import {
 } from '../../src/data/repo'
 import { EXTERNAL_DEMOS, hasExternalDemo } from '../../src/domain/catalog/external'
 import { getExercise } from '../../src/domain/catalog'
-import { APPROX_REFERENCE, EXERCISES } from '../../src/domain/catalog/exercises'
-import { ALL_MEDIA, MEDIA_MANIFEST } from '../../src/domain/catalog/media'
+import { EXERCISES } from '../../src/domain/catalog/exercises'
+import { ALL_MEDIA, MEDIA_MANIFEST, youTubeId } from '../../src/domain/catalog/media'
 import { buildFromTemplate, generateRoutine } from '../../src/domain/engine/generator'
 import { historyFor, suggestNext } from '../../src/domain/engine/progression'
 import { alternativesFor } from '../../src/domain/engine/substitution'
@@ -287,12 +287,15 @@ describe('Caso 13 · rutinas incluidas con medios de la variante y atribuciones'
       expect(m!.frames!.length).toBeGreaterThanOrEqual(1)
       for (const f of m!.frames!) expect(existsSync(resolve(root, 'public', f)), f).toBe(true)
       if (m!.frameDurationsMs) expect(m!.frameDurationsMs.length).toBe(m!.frames!.length)
-      expect(['CC BY-SA 4.0', 'Dominio público']).toContain(m!.license)
+      expect(['CC BY-SA 4.0', 'Dominio público', 'RepDB Free Tier License v1.0']).toContain(m!.license)
       expect(m!.attribution.length).toBeGreaterThan(20)
       expect(m!.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       if (m!.provider === 'everkinetic') {
         expect(m!.attribution).toMatch(/Everkinetic/)
         expect(m!.sourceFiles!.every((u) => u.startsWith('https://github.com/everkinetic/data/blob/'))).toBe(true)
+      } else if (m!.provider === 'repdb') {
+        expect(m!.sourceUrl).toBe('https://repdb.co')
+        expect(m!.frames!.length).toBeLessThanOrEqual(2)
       } else {
         expect(m!.provider).toBe('wikimedia-commons')
         expect(m!.sourceUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)
@@ -301,43 +304,44 @@ describe('Caso 13 · rutinas incluidas con medios de la variante y atribuciones'
     }
     for (const m of ALL_MEDIA) expect(getExercise(m.exerciseId)?.demoStatus, m.exerciseId).toBe('verificada')
   })
-  it('las rutinas incluidas usan ejercicios con demostración local verificada o, si está pendiente, con referencia externa declarada', () => {
+  // 1.7: el aviso «demostración pendiente» de cada rutina desaparece; la ficha dice «No hay dibujo» y ofrece buscar un vídeo.
+  it('las rutinas incluidas usan ejercicios con dibujo o con vídeo, y no llenan el plan de avisos por eso', () => {
     for (const t of TEMPLATES) {
       for (const level of ['beginner', 'intermediate'] as const) {
         const { draft } = buildFromTemplate(t, { ...defaultProfile(0), level })
         for (const d of draft.days) for (const e of d.exercises) {
           const ex = getExercise(e.exerciseId)!
           expect(ex.demoStatus === 'verificada' || hasExternalDemo(ex.id), `${t.id}: ${e.exerciseId}`).toBe(true)
-          if (ex.demoStatus !== 'verificada') expect(draft.warnings.join(' ').includes(ex.name), `${t.id}: aviso de ${ex.id}`).toBe(true)
         }
+        expect(draft.warnings.join(' ')).not.toMatch(/demostración/i)
       }
     }
   })
-  it('A19 · cada demostración externa está asociada al ID exacto de la especificación', () => {
-    const expected: Record<string, string> = {
-      T1: 'press_pecho_maquina', T2: 'peso_muerto_rumano_mancuernas', T3: 'curl_femoral_sentado', T4: 'prensa_sentada', T5: 'flexiones_inclinadas',
-      T6: 'flexiones_rodillas', T7: 'puente_gluteo', T8: 'plancha_frontal', T9: 'zancada_atras_peso_corporal',
-      // Encargo 4 (D25): V01–V04 asociados a la variante exacta (sin fusionar convencional con rumano).
-      V01: 'peso_muerto_convencional', V02: 'hip_thrust_barra', V03: 'remo_pecho_apoyado', V04: 'remo_banda_anclaje',
-    }
-    expect(EXTERNAL_DEMOS).toHaveLength(13)
+  it('A19 · cada vídeo o página externa está asociado al ejercicio exacto', () => {
+    const byId = Object.fromEntries(EXTERNAL_DEMOS.map((d) => [d.exerciseId, d]))
+    expect(Object.keys(byId)).toHaveLength(EXTERNAL_DEMOS.length)
     for (const d of EXTERNAL_DEMOS) {
-      expect(d.exerciseId).toBe(expected[d.code])
       expect(getExercise(d.exerciseId), d.exerciseId).toBeTruthy()
-      expect(d.pageUrl).toMatch(/^https:\/\//)
+      expect(!!d.videoUrl !== !!d.pageUrl, d.exerciseId).toBe(true)
+      if (d.videoUrl) expect(youTubeId(d.videoUrl), d.exerciseId).toMatch(/^[\w-]{11}$/)
+      else expect(d.pageUrl).toMatch(/^https:\/\//)
     }
-    const videos = Object.fromEntries(EXTERNAL_DEMOS.filter((d) => d.videoUrl).map((d) => [d.code, d.videoUrl]))
-    expect(videos).toEqual({ T1: 'https://www.youtube.com/watch?v=lRo9zZ7EwpM', T2: 'https://www.youtube.com/watch?v=V8Hdl1FiNt4', T3: 'https://www.youtube.com/watch?v=_2Kd0d-JEUM', T5: 'https://www.youtube.com/watch?v=0JUrOH--Kdk', T7: 'https://www.youtube.com/watch?v=Z3cY3d3BBo4', T9: 'https://www.youtube.com/watch?v=gd1a7i7-CMY', V01: 'https://www.youtube.com/watch?v=Z6gcRfPNcZo', V04: 'https://www.youtube.com/watch?v=qykwviNOIyc' })
-    // La zancada atrás no usa una zancada al frente como sustituto
-    expect(APPROX_REFERENCE.zancada_atras_peso_corporal).toBeUndefined()
+    // Los de la especificación del 14/11 y del encargo 4 siguen en su ejercicio (sin fusionar convencional con rumano).
+    expect(byId.press_pecho_maquina.videoUrl).toContain('lRo9zZ7EwpM')
+    expect(byId.peso_muerto_rumano_mancuernas.videoUrl).toContain('V8Hdl1FiNt4')
+    expect(byId.curl_femoral_sentado.videoUrl).toContain('_2Kd0d-JEUM')
+    expect(byId.flexiones_inclinadas.videoUrl).toContain('0JUrOH--Kdk')
+    expect(byId.puente_gluteo.videoUrl).toContain('Z3cY3d3BBo4')
+    expect(byId.zancada_atras_peso_corporal.videoUrl).toContain('gd1a7i7-CMY')
+    expect(byId.peso_muerto_convencional.videoUrl).toContain('Z6gcRfPNcZo')
+    expect(byId.remo_banda_anclaje.videoUrl).toContain('qykwviNOIyc')
+    expect(byId.prensa_sentada.pageUrl).toContain('seated-leg-press')
+    expect(byId.flexiones_rodillas.pageUrl).toContain('bent-knee-push-up')
+    expect(byId.plancha_frontal.pageUrl).toContain('front-plank')
+    expect(byId.hip_thrust_barra.pageUrl).toContain('barbell-hip-thrust')
+    expect(byId.remo_pecho_apoyado.pageUrl).toContain('incline-row')
   })
-  it('A20 · el catálogo mantiene sus IDs (93 observados + 2 nuevos + 4 fichas del anexo C), sin perder ninguno', () => {
-    const ids = new Set(EXERCISES.map((e) => e.id))
-    for (const id of ['press_banca_barra', 'prensa', 'plancha_frontal', 'zancada_atras_peso_corporal', 'flexiones_inclinadas', 'sentadilla_peso_corporal', 'gemelos_peso_corporal']) expect(ids.has(id)).toBe(true)
-    expect(ids.size).toBe(EXERCISES.length)
-    expect(EXERCISES.length).toBe(99)
-    for (const id of ['peso_muerto_convencional', 'hip_thrust_barra', 'remo_pecho_apoyado', 'remo_banda_anclaje']) expect(ids.has(id)).toBe(true)
-  })
+  // A20 (las 99 fichas originales siguen ahí) está en catalogo17.test.ts, con la lista completa de IDs.
   it('el manifiesto de docs coincide con el de la app', () => {
     const docs = JSON.parse(readFileSync(resolve(root, 'docs/media-manifest.json'), 'utf8'))
     expect(docs.items.length).toBe(MEDIA_MANIFEST.items.length)
