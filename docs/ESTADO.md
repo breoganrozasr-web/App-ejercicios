@@ -5,7 +5,7 @@
 ## Versión 1.6 (15/12/2026): cinco partes
 
 1. **Errores** — hecha. Detalle en [CAMBIOS.md](CAMBIOS.md).
-2. Anotar más rápido — pendiente.
+2. **Anotar más rápido** — hecha.
 3. Ejercicios nuevos y vídeos — pendiente.
 4. Investigación y rutinas — pendiente.
 5. Menos texto — pendiente.

@@ -25,7 +25,7 @@ test('Preparación del día, récord en directo, resumen con calorías y nota fi
   // 1.ª sesión: 50 × 10 en el primer ejercicio
   await page.goto('/#/hoy')
   await page.getByRole('button', { name: /^Empezar$/ }).click()
-  await expect(page.getByRole('heading', { name: '¿Cómo llegas hoy?' })).toBeVisible()
+  await page.getByRole('heading', { name: '¿Cómo llegas hoy?' }).click() // 1.6: plegada en una línea
   await page.getByRole('button', { name: 'Omitir' }).click()
   await expect(page.getByRole('heading', { name: '¿Cómo llegas hoy?' })).toHaveCount(0)
   const ex1 = page.locator('section.wk-ex').first()
@@ -40,7 +40,7 @@ test('Preparación del día, récord en directo, resumen con calorías y nota fi
   await page.goto('/#/hoy')
   await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
   await page.getByRole('dialog').getByRole('button').filter({ hasText: 'Día A' }).click()
-  await expect(page.getByRole('heading', { name: '¿Cómo llegas hoy?' })).toBeVisible()
+  await page.getByRole('heading', { name: '¿Cómo llegas hoy?' }).click()
   await page.getByRole('button', { name: 'Sueño 2' }).click()
   await page.getByRole('button', { name: 'Energía 3' }).click()
   await page.getByRole('button', { name: 'Agujetas 2' }).click()

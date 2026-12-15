@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Check, CircleHelp, Copy, Disc3, Ellipsis, Flame, HeartPulse, Lightbulb, Link2, Pause, Pin, Play, Plus, Repeat, SkipForward, StickyNote, Trash2, TriangleAlert,
+  ArrowDown, ArrowLeft, ArrowUp, Check, CircleHelp, Copy, Disc3, Ellipsis, HeartPulse, Lightbulb, Link2, Pause, Pin, Play, Plus, Repeat, SkipForward, StickyNote, Trash2, TriangleAlert,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
-import { closeOpenBlocks, deleteSession, finishSession, makeSessionExercise, newSet, restoreSession, saveSession, sessionWorkSummary } from '../../data/repo'
+import { backToVersion, closeOpenBlocks, deleteSession, finishSession, getRoutineBundle, makeSessionExercise, newSet, plannedSlot, restoreSession, saveSession, sessionWorkSummary, swapInRoutine } from '../../data/repo'
 import { getExercise, hasEquipment } from '../../domain/catalog'
 import { LOAD_LABEL } from '../../domain/catalog/exercises'
 import { prescriptionFor } from '../../domain/engine/generator'
@@ -13,10 +13,10 @@ import { functionText } from '../../domain/content/functions'
 import { MusclesSummary } from './Exercises'
 import { doLater } from '../../domain/sessions'
 import { GROUP_LABEL, groupPrescription } from '../../domain/setGroups'
-import { describePrescription, describeRir, isTimePrescription } from '../../domain/engine/prescription'
+import { isTimePrescription, shortDose } from '../../domain/engine/prescription'
 import { blockAdvice, historyFor, historyForGroup, sameScheme, suggestNext, type BlockAdvice, type Suggestion } from '../../domain/engine/progression'
 import { progressionAllowed } from '../../domain/engine/scope'
-import { DEFAULT_PLATES, describePlates, platesFor, warmupPlan, type WarmupStep } from '../../domain/plates'
+import { DEFAULT_PLATES, describePlates, platesFor, warmupPlan } from '../../domain/plates'
 import { looksWrong, missingField, needsWeight, warmupPlaceholder, workPlaceholder, type MissingField } from '../../domain/setEntry'
 import { DEFAULT_INCREMENTS } from '../../domain/profile'
 import { READINESS_SCALES, readinessLevel, readinessReasons } from '../../domain/readiness'
@@ -32,6 +32,8 @@ import { DemoPlayer } from '../components/DemoPlayer'
 import { DecimalInput } from '../components/inputs'
 import { Sheet, useConfirm, useToast } from '../components/overlay'
 import { ExercisePicker } from '../components/ExerciseSearch'
+import { Thumb } from '../components/RoutineParts'
+import { suggestionLine } from '../../domain/suggestionLine'
 import { useNow } from '../hooks'
 import { getMeta } from '../../data/repo'
 import { go } from '../router'
@@ -85,8 +87,6 @@ function ActiveWorkout({ initial }: { initial: Session }) {
   const [platesFor_, setPlatesFor] = useState<{ exUid: string; kg: number | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
-  const [restCollapsed, setRestCollapsed] = useState(() => { try { return localStorage.getItem('forja-rest-collapsed') === '1' } catch { return false } })
-  useEffect(() => { try { localStorage.setItem('forja-rest-collapsed', restCollapsed ? '1' : '0') } catch { /* nada */ } }, [restCollapsed])
   const lock = useRef(0)
   const alerted = useRef<string | null>(null)
   const plates = useLiveQuery(() => getMeta<number[]>('plates', DEFAULT_PLATES), [], DEFAULT_PLATES)
@@ -136,6 +136,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
   const today = toLocalDate()
   const elapsedMs = now - s.startedAt - s.pausedTotalMs - (s.pausedAt ? now - s.pausedAt : 0)
   const currentUid = s.exercises.find((e) => e.sets.some((x) => x.kind === 'work' && !x.completed))?.uid
+  const firstNewUid = s.exercises.find((e) => e.prescription && !historyFor(e.exerciseId, finished, undefined, s.id).length)?.uid
   const focusIdx = Math.max(0, s.exercises.findIndex((e) => e.uid === (focusUid ?? currentUid ?? s.exercises[0]?.uid)))
 
   // Descanso: calculado con marcas temporales (sobrevive a bloqueos y recargas).
@@ -356,7 +357,38 @@ function ActiveWorkout({ initial }: { initial: Session }) {
     if (ok) replaceExercise(uid, newExId)
   }
 
-  const replaceExercise = (uid: string, newExId: string) => {
+  /** Tras elegir el sustituto: solo hoy o también en la rutina. Si el ejercicio no viene de la rutina, no hay nada que preguntar. */
+  const chooseReplacement = async (uid: string, newExId: string) => {
+    const cur = sRef.current.exercises.find((x) => x.uid === uid)
+    const target = getExercise(newExId)
+    if (!cur || !target || !profile) return
+    const { routineId, dayId } = sRef.current
+    const day = routineId && dayId ? (await getRoutineBundle(routineId))?.version.days.find((d) => d.id === dayId) : undefined
+    if (plannedSlot(day, cur) < 0) return replaceExercise(uid, newExId)
+    const r = await confirm({
+      title: `Cambiar por «${target.name}»`,
+      body: 'Las series que ya has hecho se quedan como están.',
+      extra: [{ label: 'Solo hoy', value: 'today', primary: true }],
+      confirm: 'Siempre, también en mi rutina',
+      cancel: 'Cancelar',
+    })
+    if (!r) return
+    if (r === 'today') return replaceExercise(uid, newExId)
+    const before = sRef.current
+    const prevVersion = await swapInRoutine(before, cur, newExId, profile)
+    replaceExercise(uid, newExId, false)
+    toast(`Tu rutina lleva ahora ${target.name}`, {
+      label: 'Deshacer',
+      run: () => {
+        sRef.current = before
+        setS(before)
+        void saveSession(before)
+        if (prevVersion && routineId) void backToVersion(routineId, prevVersion)
+      },
+    })
+  }
+
+  const replaceExercise = (uid: string, newExId: string, notify = true) => {
     if (!profile) return
     update((x) => {
       const idx = x.exercises.findIndex((e) => e.uid === uid)
@@ -365,7 +397,9 @@ function ActiveWorkout({ initial }: { initial: Session }) {
       const role = (old.prescription?.warmupSets ?? 0) >= 2 ? 'main' : getExercise(newExId)?.category === 'compound' ? 'secondary' : 'accessory'
       const p = prescriptionFor(newExId, role, profile)
       const fresh = makeSessionExercise(newExId, p ? { ...p, sets: old.prescription?.sets ?? p.sets } : null, old.superset)
-      fresh.replacedFrom = old.exerciseId
+      // Si se cambia dos veces, se recuerda el que estaba en el plan.
+      fresh.replacedFrom = old.replacedFrom ?? old.exerciseId
+      fresh.plannedIndex = old.plannedIndex
       const hasDone = old.sets.some((st) => st.completed)
       const list = [...x.exercises]
       if (hasDone) {
@@ -375,7 +409,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
         list.splice(idx + 1, 0, fresh)
       } else list[idx] = fresh
       return { ...x, exercises: list }
-    }, `Sustituido por ${getExercise(newExId)?.name ?? newExId}`)
+    }, notify ? `Cambiado por ${getExercise(newExId)?.name ?? newExId}` : undefined)
   }
 
   return (
@@ -417,12 +451,6 @@ function ActiveWorkout({ initial }: { initial: Session }) {
             <p>{backdated ? 'Añade los ejercicios que hiciste.' : 'Sesión libre: añade el primer ejercicio.'}</p>
           </div>
         )}
-        {s.exercises.length > 1 && (
-          <div className="seg" role="group" aria-label="Vista del entrenamiento">
-            <button aria-pressed={view === 'list'} onClick={() => setViewPref('list')}>Lista completa</button>
-            <button aria-pressed={view === 'focus'} onClick={() => setViewPref('focus')}>Ejercicio actual</button>
-          </div>
-        )}
         {view === 'focus' && focusIdx >= 0 && (
           <div className="row between small">
             <button className="btn ghost small" disabled={focusIdx === 0} onClick={() => setFocusUid(s.exercises[focusIdx - 1]?.uid ?? null)}>‹ Anterior</button>
@@ -443,7 +471,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
             pinned={settings.find((x) => x.exerciseId === e.exerciseId)?.note}
             lowReadiness={level === 'low'}
             onPlates={(kg) => setPlatesFor({ exUid: e.uid, kg })}
-            onFillWarmup={(plan) => updEx(e.uid, (ee) => { let i = 0; return { ...ee, sets: ee.sets.map((st) => (st.kind === 'warmup' && !st.completed && plan[i] ? { ...st, weightKg: plan[i].kg, reps: plan[i++].reps } : st)) } }, 'Calentamiento rellenado (sin marcar)')}
+            explain={e.uid === firstNewUid}
             groupSuggestions={e.prescription?.setGroups?.length ? e.prescription.setGroups.map((g) => ({ g, sug: suggestNext({ exerciseId: e.exerciseId, prescription: groupPrescription(e.prescription!, g), history: historyForGroup(historyFor(e.exerciseId, finished, undefined, s.id), g), increments, incrementOverride: settings.find((x) => x.exerciseId === e.exerciseId)?.incrementKg, today, progressionAllowed: allowProg, familiarization: s.familiarization ?? null, available: variantAvailable, context: contextKey(e, s.exercises) }) })) : undefined}
             suggestion={e.prescription ? suggestNext({ exerciseId: e.exerciseId, prescription: e.prescription, history: historyFor(e.exerciseId, finished, undefined, s.id), increments, incrementOverride: settings.find((x) => x.exerciseId === e.exerciseId)?.incrementKg, today, progressionAllowed: allowProg, familiarization: s.familiarization ?? null, available: variantAvailable, context: contextKey(e, s.exercises) }) : null}
             pair={(() => { const p = supersetPartner(s.exercises, e.uid); return p < 0 ? null : { first: p > i, partnerName: s.exercises[p].nameSnapshot, kind: pairKind(e.exerciseId, s.exercises[p].exerciseId) } })()}
@@ -473,6 +501,12 @@ function ActiveWorkout({ initial }: { initial: Session }) {
           />
         ))}
         <button className="btn soft block" onClick={() => setPicker({})}><Plus size={18} /> Añadir ejercicio</button>
+        {s.exercises.length > 1 && (
+          <div className="seg" role="group" aria-label="Vista del entrenamiento">
+            <button aria-pressed={view === 'list'} onClick={() => setViewPref('list')}>Ver todos</button>
+            <button aria-pressed={view === 'focus'} onClick={() => { setViewPref('focus'); window.scrollTo(0, 0) }}>Ver uno a uno</button>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="snotes">Notas de la sesión</label>
           <textarea id="snotes" className="input" maxLength={2000} value={s.notes} onChange={(ev) => update((x) => ({ ...x, notes: ev.target.value }))} placeholder="Cómo te has sentido, sueño, molestias…" />
@@ -484,7 +518,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
         const kind = s.rest.kind ?? 'rest'
         const title = kind === 'transition' ? (restRemaining > 0 ? 'Transición' : 'Cuando estés listo') : kind === 'short' ? (restRemaining > 0 ? 'Pausa breve' : 'Listo: siguiente miniserie') : kind === 'round' ? (restRemaining > 0 ? 'Descanso de la ronda' : 'Listo: siguiente ronda') : restRemaining > 0 ? 'Descanso' : 'Listo: siguiente serie'
         const steps = kind === 'short' ? [10, 30] : [30, 60]
-        const help = kind === 'transition' ? `${s.rest.label ?? 'Pasa al otro ejercicio de la superserie'}. El descanso llega después de completar ambos.` : kind === 'short' ? 'Pausa breve con la misma carga: amplíala si la necesitas. Puedes terminar el bloque cuando quieras.' : kind === 'round' ? 'Descanso tras completar los dos ejercicios. Descansa más si lo necesitas.' : 'Descansa más si aún no puedes repetir con control. El cronómetro orienta; no te obliga a empezar.'
+        const help = kind === 'transition' ? `${s.rest.label ?? 'Pasa al otro ejercicio de la superserie'}. El descanso llega después de completar ambos.` : kind === 'short' ? 'Pausa breve con la misma carga: amplíala si la necesitas. Puedes terminar el bloque cuando quieras.' : kind === 'round' ? 'Descanso tras completar los dos ejercicios. Descansa más si lo necesitas.' : null
         return (
           <div className={`restbar ${restRemaining <= 0 ? 'over' : ''} ${kind}`} role="timer" aria-label={kind === 'transition' ? 'Transición de superserie' : kind === 'short' ? 'Pausa breve' : kind === 'round' ? 'Descanso de la ronda' : 'Descanso'}>
             <progress max={s.rest.durationSec} value={Math.max(0, s.rest.durationSec - Math.max(0, restRemaining))} aria-hidden />
@@ -494,11 +528,10 @@ function ActiveWorkout({ initial }: { initial: Session }) {
                 <span className="time" aria-live={restRemaining <= 0 && kind !== 'transition' ? 'assertive' : 'off'}>{restRemaining > 0 ? formatDuration(restRemaining) : `+${formatDuration(-restRemaining)}`}</span>
               </div>
               <span className="grow" />
-              {(restCollapsed ? steps.slice(0, 1) : steps).map((n) => <button key={n} className="btn" onClick={() => update((x) => (x.rest ? { ...x, rest: { ...x.rest, durationSec: x.rest.durationSec + n } } : x))} aria-label={`Añadir ${n} segundos`}>+{n}</button>)}
+              {steps.map((n) => <button key={n} className="btn" onClick={() => update((x) => (x.rest ? { ...x, rest: { ...x.rest, durationSec: x.rest.durationSec + n } } : x))} aria-label={`Añadir ${n} segundos`}>+{n}</button>)}
               <button className="btn" onClick={() => update((x) => ({ ...x, rest: null }))} aria-label={kind === 'transition' ? 'Cerrar transición' : 'Saltar descanso'}><SkipForward size={18} /></button>
-              <button className="btn" onClick={() => setRestCollapsed(!restCollapsed)} aria-expanded={!restCollapsed} aria-label={restCollapsed ? 'Ampliar el descanso' : 'Plegar el descanso'}>{restCollapsed ? <ArrowUp size={18} /> : <ArrowDown size={18} />}</button>
             </div>
-            {!restCollapsed && <div className="tiny" style={{ textAlign: 'center', opacity: 0.85, paddingBottom: 2 }}>{help}</div>}
+            {help && <div className="tiny" style={{ textAlign: 'center', opacity: 0.85, paddingBottom: 2 }}>{help}</div>}
           </div>
         )
       })()}
@@ -536,7 +569,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
       </Sheet>
 
       <SetMenu target={setMenu} session={s} onClose={() => setSetMenu(null)} update={update} onHelp={setHelp} />
-      <ExerciseMenu uid={exMenu} session={s} onClose={() => setExMenu(null)} update={update} onReplace={(uid) => { setExMenu(null); setPicker({ replaceUid: uid }) }} onDemo={(id) => { setExMenu(null); setDemoFor(id) }} onNote={(id) => { setExMenu(null); setNoteFor(id) }} onVariant={(uid, id) => { setExMenu(null); void switchVariant(uid, id) }} available={variantAvailable} onReorganize={(uid) => { setExMenu(null); setReorg(uid) }} onHelp={setHelp} onContext={(uid) => { setExMenu(null); setCtxFor(uid) }} />
+      <ExerciseMenu uid={exMenu} session={s} onClose={() => setExMenu(null)} update={update} onReplace={(uid) => { setExMenu(null); setPicker({ replaceUid: uid }) }} onNote={(id) => { setExMenu(null); setNoteFor(id) }} onVariant={(uid, id) => { setExMenu(null); void switchVariant(uid, id) }} available={variantAvailable} onReorganize={(uid) => { setExMenu(null); setReorg(uid) }} onHelp={setHelp} onContext={(uid) => { setExMenu(null); setCtxFor(uid) }} />
       <ContextSheet uid={ctxFor} session={s} settings={settings} onClose={() => setCtxFor(null)} onPick={(uid, ctx) => { updEx(uid, (ee) => ({ ...ee, equipmentContext: ctx ?? undefined }), ctx ? `Material: ${ctx}. Las comparaciones usan solo registros con este material` : 'Material sin especificar'); setCtxFor(null) }} />
       <BlockMenu target={blockMenu} session={s} onClose={() => setBlockMenu(null)} update={update} onHelp={setHelp} onExtra={(exUid, setId) => { const e = s.exercises.find((x) => x.uid === exUid); if (e) blockExtra(e, setId) }} />
       <ReorganizeSheet uid={reorg} session={s} onClose={() => setReorg(null)} update={update} />
@@ -564,7 +597,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
         equipment={profile?.equipment}
         level={profile?.level ?? 'beginner'}
         onPick={(list) => {
-          if (picker?.replaceUid) replaceExercise(picker.replaceUid, list[0].id)
+          if (picker?.replaceUid) void chooseReplacement(picker.replaceUid, list[0].id)
           else {
             const added = list.map((ex) => makeSessionExercise(ex.id, profile ? prescriptionFor(ex.id, ex.category === 'compound' ? 'secondary' : 'accessory', profile) : null))
             update((x) => ({ ...x, exercises: [...x.exercises, ...added] }))
@@ -586,8 +619,10 @@ function DemoSheetBody({ exerciseId, onReference }: { exerciseId: string; onRefe
       <details className="more">
         <summary>Qué trabaja</summary>
         <MusclesSummary ex={ex} />
+        {functionText(ex) && <p className="small">{functionText(ex)}</p>}
       </details>
       {ex.variantNote && <p className="small muted">{ex.variantNote}</p>}
+      <p className="small muted"><strong>Qué anotar:</strong> {LOAD_LABEL[ex.loadType].help}</p>
       <div className="stack-sm">
         <h3>Cómo se hace</h3>
         <ol className="small" style={{ margin: 0, paddingLeft: 20 }}>{ex.instructions.map((t) => <li key={t}>{t}</li>)}</ol>
@@ -596,7 +631,6 @@ function DemoSheetBody({ exerciseId, onReference }: { exerciseId: string; onRefe
         <h3>Errores habituales</h3>
         <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>{ex.errors.map((t) => <li key={t}>{t}</li>)}</ul>
       </div>
-      <p className="tiny muted">Tus datos, el descanso y el ejercicio activo siguen igual mientras ves esto: cierra la hoja para volver al registro.</p>
     </div>
   )
 }
@@ -625,7 +659,8 @@ function ExerciseBlock(props: {
   pinned?: string
   lowReadiness: boolean
   onPlates: (kg: number | null) => void
-  onFillWarmup: (plan: WarmupStep[]) => void
+  /** Primer ejercicio nuevo de la sesión: solo en él se enseña abierta la explicación de cómo elegir el peso. */
+  explain: boolean
   onDemo: () => void
   onMenu: () => void
   onToggle: (e: SessionExercise, set: SetEntry, placeholder: Partial<SetEntry>) => void
@@ -675,128 +710,85 @@ function ExerciseBlock(props: {
   const warmSets = e.sets.filter((x) => x.kind === 'warmup')
   /** Un escalón por cada calentamiento de la ficha: lo que propone cada fila y lo que rellena el botón. */
   const warmSteps = workTarget ? warmupPlan(workTarget, warmSets.length, lt, props.increments) : []
-  const warmPlan = warmSets.some((x) => x.completed) ? [] : warmSteps
   const showIncreaseNote = props.lowReadiness && sug && (sug.kind === 'increase' || sug.kind === 'increase_optional')
+  const badges = [
+    props.pair && (
+      <button key="ss" className="badge accent" style={{ border: 0, cursor: 'pointer' }} onClick={() => props.onHelp('superset')} aria-label={`Superserie ${props.pair.first ? 'A1' : 'A2'} con ${props.pair.partnerName}: ${props.pair.kind === 'same' ? 'mismo músculo' : 'grupos distintos'}. Qué es`}>
+        <Link2 size={12} aria-hidden /> Superserie {props.pair.first ? 'A1' : 'A2'} · {props.pair.kind === 'same' ? 'mismo músculo (elegida a mano)' : 'grupos distintos'}
+      </button>
+    ),
+    hasBlocks && <span key="bl" className="badge">Normal + {[...new Set(blocksOf(e.sets).map((x) => METHOD_LABEL[x.method as SetMethod]))].join(' + ')}</span>,
+    e.unilateralSnapshot && <span key="un" className="badge">Por lado</span>,
+    e.painFlag && <span key="pa" className="badge danger"><HeartPulse size={12} aria-hidden /> Molestia</span>,
+    e.replacedFrom && <span key="su" className="badge">Sustituto</span>,
+    props.roleLabel && <span key="ro" className={`badge ${props.roleLabel === 'Fuerza' ? 'accent' : 'suggest'}`}>{props.roleLabel}</span>,
+  ].filter(Boolean)
   let workN = 0
   return (
     <section className={`card wk-ex ${props.current ? 'current' : ''} ${allDone ? 'done' : ''}`} aria-label={`${props.index + 1}. ${e.nameSnapshot}`}>
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <div className="grow stack-sm" style={{ gap: 2 }}>
-          <div className="row wrap" style={{ gap: 6 }}>
-            {props.pair && (
-              <button className="badge accent" style={{ border: 0, cursor: 'pointer' }} onClick={() => props.onHelp('superset')} aria-label={`Superserie ${props.pair.first ? 'A1' : 'A2'} con ${props.pair.partnerName}: ${props.pair.kind === 'same' ? 'mismo músculo' : 'grupos distintos'}. Qué es`}>
-                <Link2 size={12} aria-hidden /> Superserie {props.pair.first ? 'A1' : 'A2'} · {props.pair.kind === 'same' ? 'mismo músculo (elegida a mano)' : 'grupos distintos'}
-              </button>
-            )}
-            {hasBlocks && <span className="badge">Normal + {[...new Set(blocksOf(e.sets).map((x) => METHOD_LABEL[x.method as SetMethod]))].join(' + ')}</span>}
-            {e.unilateralSnapshot && <span className="badge">Por lado</span>}
-            {e.painFlag && <span className="badge danger"><HeartPulse size={12} aria-hidden /> Molestia</span>}
-            {e.replacedFrom && <span className="badge">Sustituto</span>}
-            {props.roleLabel && <span className={`badge ${props.roleLabel === 'Fuerza' ? 'accent' : props.roleLabel === 'Adaptación' ? 'suggest' : ''}`}>{props.roleLabel}</span>}
-          </div>
+      <div className="wk-top">
+        {!props.focus && (
+          <button className="wk-photo" onClick={props.onDemo} aria-label="Ver cómo se hace"><Thumb exerciseId={e.exerciseId} /></button>
+        )}
+        <div className="grow stack-sm" style={{ gap: 2, minWidth: 0 }}>
           <h3>{props.index + 1}. {e.nameSnapshot}</h3>
-          {props.pinned && <span className="small pinned"><Pin size={14} aria-hidden /> {props.pinned}</span>}
-          {p && (
-            <span className="small muted">
-              {describePrescription(p, ex)} · {describeRir(p, ex)} · descanso {formatDuration(p.restSec)}
-            </span>
-          )}
+          {p && <span className="small muted">{shortDose(p, ex)}</span>}
+          {badges.length > 0 && <div className="row wrap" style={{ gap: 6 }}>{badges}</div>}
         </div>
         <button className="icon-btn soft" onClick={props.onMenu} aria-label={`Opciones de ${e.nameSnapshot}`}><Ellipsis /></button>
       </div>
       {props.focus && <div style={{ marginTop: 8 }}><DemoPlayer exerciseId={e.exerciseId} /></div>}
-      {ex?.keys && (
-        <ol className="keys small" aria-label="Tres claves">
-          {ex.keys.map((k) => <li key={k}>{k}</li>)}
-        </ol>
-      )}
-      {ex && functionText(ex) && (
-        <details className="tiny muted">
-          <summary>Qué aporta</summary>
-          {functionText(ex)}
-        </details>
-      )}
-      <div className="row wrap" style={{ marginTop: 8, gap: 6 }}>
-        <button className="btn soft small" onClick={props.onDemo}>
-          <CircleHelp size={16} /> Ver cómo se hace
-        </button>
-        {lt === 'barbell_total' && (
-          <button className="btn soft small" onClick={() => props.onPlates(workTarget ?? null)}>
-            <Disc3 size={16} /> Discos
-          </button>
-        )}
-      </div>
+      {props.pinned && <span className="small pinned" style={{ marginTop: 6 }}><Pin size={14} aria-hidden /> {props.pinned}</span>}
 
-      <div className="stack-sm" style={{ marginTop: 10 }}>
+      <div className="stack-sm" style={{ marginTop: 8, gap: 2 }}>
         {lastH ? (
-          <div className="small">
-            <span className="muted">Última vez{lastH.ex.prescription && p && sameScheme(lastH.ex.prescription, p, isTimePrescription(p, ex)) && otherH ? ` con ${rangeText(p)}` : ''} ({formatDateShort(lastH.date)}): </span>
+          <span className="small">
+            <span className="muted">Última vez{lastH.ex.prescription && p && sameRx(lastH) && otherH ? ` con ${rangeText(p)}` : ''}: </span>
             <strong className="num">{lastSummary || '—'}</strong>
-            {ctxNote && <span className="tiny muted"> · {ctxNote}: solo como consulta, no se compara</span>}
-            {otherH && otherH.ex.prescription && (
-              <details className="tiny muted">
-                <summary>Ver también {rangeText(otherH.ex.prescription)} ({formatDateShort(otherH.date)})</summary>
-                {conventionalWork(otherH.ex.sets).filter((x) => x.completed).map((x) => describeSet(x, lt)).join(' · ') || '—'} · otro contexto de prescripción: no se compara de forma automática.
-              </details>
-            )}
-          </div>
-        ) : (
-          <div className="small muted">Sin registros anteriores de este ejercicio.</div>
-        )}
+            <span className="muted"> · {formatDateShort(lastH.date)}</span>
+            {ctxNote && <span className="tiny muted"> · {ctxNote}</span>}
+          </span>
+        ) : null}
         {props.groupSuggestions && props.groupSuggestions.map(({ g, sug: gs }) => (
-          <div key={g.id} className="suggestion stack-sm" aria-label={`Sugerencia del grupo ${g.label ? GROUP_LABEL[g.label] : ''} ${g.count}×${g.repMin}–${g.repMax}`}>
-            <span className="label"><Lightbulb aria-hidden /> {g.label ? GROUP_LABEL[g.label] : 'Grupo'} {g.count}×{g.repMin}–{g.repMax} · {gs.title}</span>
-            <span className="small">{gs.detail}</span>
-            {gs.targetWeightKg !== undefined && gs.kind !== 'increment_review' && lt !== 'assisted' && (
-              <button className="btn small soft" style={{ alignSelf: 'flex-start' }} onClick={() => props.onFill((st) => (st.groupId === g.id ? { weightKg: gs.targetWeightKg ?? null } : {}))}>Usar {formatNumber(gs.targetWeightKg)} kg en este grupo</button>
-            )}
-          </div>
+          <details key={g.id} className="wk-tip" aria-label={`Sugerencia del grupo ${g.label ? GROUP_LABEL[g.label] : ''} ${g.count}×${g.repMin}–${g.repMax}`}>
+            <summary><Lightbulb aria-hidden /><span className="grow">{g.label ? GROUP_LABEL[g.label] : 'Grupo'} {g.count}×{g.repMin}–{g.repMax}: {suggestionLine(gs, lt)}</span><span className="why">por qué</span></summary>
+            <p className="small">{gs.detail}</p>
+          </details>
         ))}
         {sug && !props.groupSuggestions && (
-          <div className="suggestion stack-sm">
-            <span className="label"><Lightbulb aria-hidden /> Sugerencia · {sug.title}</span>
-            <span className="small">{sug.detail}</span>
-            {sug.options && <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{sug.options.map((o) => <li key={o}>{o}</li>)}</ul>}
-            {showIncreaseNote && <span className="small"><strong>Hoy vas con menos margen:</strong> mantener la carga de la última vez también vale.</span>}
-            {sug.kind === 'increment_review' && sug.targetWeightKg !== undefined && sug.altWeightKg !== undefined ? (
-              <div className="row wrap">
-                <button className="btn small soft" onClick={() => props.onFill(() => ({ weightKg: sug.targetWeightKg ?? null }))}>Mantener {formatNumber(sug.targetWeightKg)} kg</button>
-                <button className="btn small soft" onClick={() => props.onFill(() => ({ weightKg: sug.altWeightKg ?? null }))}>Usar {formatNumber(sug.altWeightKg)} kg (+{sug.incrementPct} %)</button>
-              </div>
-            ) : (sug.targetWeightKg !== undefined || sug.targetAssistKg !== undefined) && (
-              <button
-                className="btn small soft"
-                style={{ alignSelf: 'flex-start' }}
-                onClick={() => props.onFill(() => (lt === 'assisted' ? { assistKg: sug.targetAssistKg ?? null } : { weightKg: sug.targetWeightKg ?? null }))}
-              >
-                Usar {formatNumber(lt === 'assisted' ? sug.targetAssistKg : sug.targetWeightKg)} kg en las series pendientes
-              </button>
-            )}
-            {sug.harderExerciseId && (
-              <button className="btn small soft" style={{ alignSelf: 'flex-start' }} onClick={() => props.onSwitchVariant(sug.harderExerciseId as string)}>Cambiar a {getExercise(sug.harderExerciseId)?.name.toLowerCase()}…</button>
-            )}
-          </div>
-        )}
-        {lastWork.length > 0 && (
-          <button
-            className="btn ghost small"
-            style={{ alignSelf: 'flex-start' }}
-            onClick={() => props.onFill((_, i) => {
-              const src = lastWork[Math.min(i, lastWork.length - 1)]
-              return { weightKg: src.weightKg, reps: src.reps, assistKg: src.assistKg, addedKg: src.addedKg, bandLabel: src.bandLabel, durationSec: src.durationSec }
-            })}
-          >
-            <Copy size={16} /> Usar valores anteriores (sin completar)
-          </button>
-        )}
-        {warmPlan.length > 0 && (
-          <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => props.onFillWarmup(warmPlan)}>
-            <Flame size={16} /> Calentamiento: {warmPlan.map((w) => `${formatNumber(w.kg)}×${w.reps}`).join(' · ')}
-          </button>
+          <details className="wk-tip" open={props.explain && sug.kind === 'first_time'}>
+            <summary><Lightbulb aria-hidden /><span className="grow">{suggestionLine(sug, lt)}</span><span className="why">por qué</span></summary>
+            <div className="stack-sm">
+              <p className="small">{sug.detail}</p>
+              {sug.options && <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{sug.options.map((o) => <li key={o}>{o}</li>)}</ul>}
+              {showIncreaseNote && <p className="small"><strong>Hoy vas con menos margen:</strong> repetir el peso de la última vez también vale.</p>}
+              {sug.kind === 'increment_review' && sug.altWeightKg !== undefined && (
+                <button className="btn small soft" style={{ alignSelf: 'flex-start' }} onClick={() => props.onFill(() => ({ weightKg: sug.altWeightKg ?? null }))}>Usar {formatNumber(sug.altWeightKg)} kg (+{sug.incrementPct} %)</button>
+              )}
+              {sug.harderExerciseId && (
+                <button className="btn small soft" style={{ alignSelf: 'flex-start' }} onClick={() => props.onSwitchVariant(sug.harderExerciseId as string)}>Cambiar a {getExercise(sug.harderExerciseId)?.name.toLowerCase()}…</button>
+              )}
+              {lastWork.length > 0 && sug.targetWeightKg !== undefined && sug.targetWeightKg !== lastMax && (
+                <button
+                  className="btn small soft"
+                  style={{ alignSelf: 'flex-start' }}
+                  onClick={() => props.onFill((_, i) => {
+                    const src = lastWork[Math.min(i, lastWork.length - 1)]
+                    return { weightKg: src.weightKg, reps: src.reps, assistKg: src.assistKg, addedKg: src.addedKg, bandLabel: src.bandLabel, durationSec: src.durationSec }
+                  })}
+                >
+                  <Copy size={16} /> Repetir lo de la última vez
+                </button>
+              )}
+              {otherH && otherH.ex.prescription && (
+                <p className="tiny muted">Con {rangeText(otherH.ex.prescription)} ({formatDateShort(otherH.date)}): {conventionalWork(otherH.ex.sets).filter((x) => x.completed).map((x) => describeSet(x, lt)).join(' · ') || '—'}</p>
+              )}
+            </div>
+          </details>
         )}
       </div>
 
-      <div className={`set-grid ${cols}`} style={{ marginTop: 10 }}>
+      <div className={`set-grid ${cols}`} style={{ marginTop: 8 }}>
         <span className="hdr">Serie</span>
         {lt !== 'time' && <span className="hdr" title={LOAD_LABEL[lt].help}>{kgLabel}</span>}
         <span className="hdr">{lt === 'time' ? 'Seg.' : e.unilateralSnapshot ? 'Rep./lado' : 'Rep.'}</span>
@@ -825,7 +817,6 @@ function ExerciseBlock(props: {
           const rowGroup = set.groupId ? props.groupSuggestions?.find((x) => x.g.id === set.groupId) : undefined
           const rowSug = rowGroup ? rowGroup.sug : sug
           const tag = set.kind === 'warmup' ? 'C' : String(workN)
-          const prevSet = set.kind === 'work' && lastH ? lastWork[workN - 1] : undefined
           const warmN = e.sets.slice(0, si + 1).filter((x) => x.kind === 'warmup').length
           const setName = set.kind === 'warmup' ? `calentamiento ${warmN}` : `serie ${workN}`
           const ph = set.kind === 'warmup'
@@ -845,20 +836,18 @@ function ExerciseBlock(props: {
               onRir={() => props.onRir(set.id)}
               onEffort={() => props.onEffort(set.id)}
               onMenu={() => props.onSetMenu(set.id)}
-              prev={prevSet && lastH ? `${describeSet(prevSet, lt)} · ${formatDateShort(lastH.date)}` : undefined}
             />
           )
         })}
       </div>
-      <div className="row" style={{ marginTop: 8 }}>
+      <div className="row wk-actions">
         <button className="btn ghost small" onClick={props.onAddSet}><Plus size={16} /> Serie</button>
-        <span className="grow" />
-        <button className="btn ghost small" onClick={() => showNotes[1](!showNotes[0])}><StickyNote size={16} /> Nota de hoy</button>
+        {lt === 'barbell_total' && <button className="btn ghost small" onClick={() => props.onPlates(workTarget ?? null)}><Disc3 size={16} /> Discos</button>}
+        <button className="btn ghost small" onClick={() => showNotes[1](!showNotes[0])} aria-label="Nota de hoy"><StickyNote size={16} /> Nota</button>
       </div>
       {(showNotes[0] || e.notes) && (
-        <textarea className="input" aria-label={`Nota de esta sesión: ${e.nameSnapshot}`} maxLength={1000} value={e.notes} onChange={(ev) => props.onNotes(ev.target.value)} placeholder="Nota de esta sesión (p. ej. hoy había cola). Para lo que quieras recordar siempre, usa «Nota para próximas veces» en el menú." />
+        <textarea className="input" aria-label={`Nota de esta sesión: ${e.nameSnapshot}`} maxLength={1000} value={e.notes} onChange={(ev) => props.onNotes(ev.target.value)} placeholder="Solo para hoy. La que quieras ver siempre, en ⋯ → «Nota para próximas veces»." />
       )}
-      <p className="tiny muted" style={{ marginTop: 6 }}>{LOAD_LABEL[lt].help}</p>
     </section>
   )
 }
@@ -1038,15 +1027,16 @@ function describeSet(x: SetEntry, lt: LoadType): string {
   return `${formatNumber(x.weightKg)}×${reps}`
 }
 
-function SetRow({ set, setName, lt, tag, ph, useAssist, onSet, onToggle, onRir, onEffort, onMenu, prev }: { set: SetEntry; setName: string; lt: LoadType; tag: string; ph: Partial<SetEntry>; useAssist: boolean; onSet: (p: Partial<SetEntry>) => void; onToggle: () => void; onRir: () => void; onEffort: () => void; onMenu: () => void; prev?: string }) {
+function SetRow({ set, setName, lt, tag, ph, useAssist, onSet, onToggle, onRir, onEffort, onMenu }: { set: SetEntry; setName: string; lt: LoadType; tag: string; ph: Partial<SetEntry>; useAssist: boolean; onSet: (p: Partial<SetEntry>) => void; onToggle: () => void; onRir: () => void; onEffort: () => void; onMenu: () => void }) {
   const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : formatNumber(n))
   const sideTxt = set.side === 'left' ? ' I' : set.side === 'right' ? ' D' : ''
+  const cls = `num-input${set.completed ? ' done' : ''}`
   return (
     <>
-      <button className={`set-tag ${set.kind === 'warmup' ? 'warm' : ''}`} onClick={onMenu} aria-label={`Opciones de ${setName}`}>{set.completed ? <span aria-hidden>✓</span> : null}{tag}{sideTxt}</button>
+      <button className={`set-tag ${set.kind === 'warmup' ? 'warm' : ''}`} onClick={onMenu} aria-label={`Opciones de ${setName}`}>{tag}{sideTxt}</button>
       {lt === 'time' ? (
         <>
-          <DecimalInput id={fieldId(set.id, 'durationSec')} label={`Segundos, ${setName}`} integer value={set.durationSec} onChange={(v) => onSet({ durationSec: v })} placeholder={fmt(ph.durationSec)} max={3600} />
+          <DecimalInput className={cls} id={fieldId(set.id, 'durationSec')} label={`Segundos, ${setName}`} integer value={set.durationSec} onChange={(v) => onSet({ durationSec: v })} placeholder={fmt(ph.durationSec)} max={3600} />
           <button className={`rir-btn ${set.effort !== null && set.effort !== undefined ? 'set' : ''}`} onClick={onEffort} aria-label={`Esfuerzo percibido ${setName}: ${set.effort ?? 'sin anotar'}`}>{set.effort === null || set.effort === undefined ? '—' : set.effort}</button>
         </>
       ) : (
@@ -1054,20 +1044,19 @@ function SetRow({ set, setName, lt, tag, ph, useAssist, onSet, onToggle, onRir, 
           {lt === 'band' ? (
             <input className="num-input" style={{ fontSize: '0.95rem' }} aria-label={`Banda (color o nivel), ${setName}`} maxLength={20} value={set.bandLabel ?? ''} onChange={(e) => onSet({ bandLabel: e.target.value || null })} placeholder="color" />
           ) : lt === 'assisted' || (lt === 'bodyweight' && useAssist) ? (
-            <DecimalInput id={fieldId(set.id, 'assistKg')} label={`Asistencia en kg, ${setName}`} value={set.assistKg} onChange={(v) => onSet({ assistKg: v })} placeholder={fmt(ph.assistKg)} />
+            <DecimalInput className={cls} id={fieldId(set.id, 'assistKg')} label={`Asistencia en kg, ${setName}`} value={set.assistKg} onChange={(v) => onSet({ assistKg: v })} placeholder={fmt(ph.assistKg)} />
           ) : lt === 'bodyweight' ? (
-            <DecimalInput label={`Lastre en kg (opcional), ${setName}`} value={set.addedKg} onChange={(v) => onSet({ addedKg: v })} placeholder="0" />
+            <DecimalInput className={cls} label={`Lastre en kg (opcional), ${setName}`} value={set.addedKg} onChange={(v) => onSet({ addedKg: v })} placeholder="0" />
           ) : (
-            <DecimalInput id={fieldId(set.id, 'weightKg')} label={`${LOAD_LABEL[lt].field}, ${setName}`} value={set.weightKg} onChange={(v) => onSet({ weightKg: v })} placeholder={fmt(ph.weightKg)} />
+            <DecimalInput className={cls} id={fieldId(set.id, 'weightKg')} label={`${LOAD_LABEL[lt].field}, ${setName}`} value={set.weightKg} onChange={(v) => onSet({ weightKg: v })} placeholder={fmt(ph.weightKg)} />
           )}
-          <DecimalInput id={fieldId(set.id, 'reps')} label={`Repeticiones, ${setName}`} integer value={set.reps} onChange={(v) => onSet({ reps: v })} placeholder={fmt(ph.reps)} max={500} />
+          <DecimalInput className={cls} id={fieldId(set.id, 'reps')} label={`Repeticiones, ${setName}`} integer value={set.reps} onChange={(v) => onSet({ reps: v })} placeholder={fmt(ph.reps)} max={500} />
           <button className={`rir-btn ${set.rir !== null ? 'set' : ''}`} onClick={onRir} aria-label={`RIR ${setName}: ${set.rir ?? 'sin anotar'}`}>{set.rir === null ? '—' : set.rir >= 5 ? '5+' : set.rir}</button>
         </>
       )}
       <button className="set-done" aria-pressed={set.completed} onClick={onToggle} aria-label={set.completed ? `Desmarcar ${setName}` : `Marcar ${setName} como hecha`}>
         <Check aria-hidden />
       </button>
-      {prev && !set.completed && <span className="set-prev">Anterior: {prev}</span>}
     </>
   )
 }
@@ -1129,7 +1118,7 @@ function SetMenu({ target, session, onClose, update, onHelp }: { target: { exUid
   )
 }
 
-function ExerciseMenu({ uid, session, onClose, update, onReplace, onDemo, onNote, onVariant, available, onReorganize, onHelp, onContext }: { uid: string | null; session: Session; onClose: () => void; update: Upd; onReplace: (uid: string) => void; onDemo: (id: string) => void; onNote: (exerciseId: string) => void; onVariant: (uid: string, exerciseId: string) => void; available: (id: string) => boolean; onReorganize: (uid: string) => void; onHelp: (k: 'drop' | 'rest_pause' | 'superset') => void; onContext: (uid: string) => void }) {
+function ExerciseMenu({ uid, session, onClose, update, onReplace, onNote, onVariant, available, onReorganize, onHelp, onContext }: { uid: string | null; session: Session; onClose: () => void; update: Upd; onReplace: (uid: string) => void; onNote: (exerciseId: string) => void; onVariant: (uid: string, exerciseId: string) => void; available: (id: string) => boolean; onReorganize: (uid: string) => void; onHelp: (k: 'drop' | 'rest_pause' | 'superset') => void; onContext: (uid: string) => void }) {
   const idx = session.exercises.findIndex((x) => x.uid === uid)
   const e = session.exercises[idx]
   const isBw = e?.loadTypeSnapshot === 'bodyweight'
@@ -1139,89 +1128,95 @@ function ExerciseMenu({ uid, session, onClose, update, onReplace, onDemo, onNote
     <Sheet open={!!e} onClose={onClose} title={e?.nameSnapshot}>
       {e && (
         <div className="list">
-          <button className="list-item" onClick={() => onDemo(e.exerciseId)}><CircleHelp size={20} /> Ver cómo se hace</button>
+          <button className="list-item" onClick={() => onReplace(e.uid)}><Repeat size={20} /> Cambiar por otro ejercicio</button>
           {e.sets.some((x) => x.kind === 'work' && !x.completed) && idx < session.exercises.length - 1 && (
             <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: doLater(x.exercises, e.uid) }), supersetPartner(session.exercises, e.uid) >= 0 ? 'Superserie movida al final (las dos juntas)' : 'Movido al final: lo hecho se conserva'); onClose() }}><ArrowDown size={20} /> Hacer después (máquina ocupada)</button>
           )}
-          <button className="list-item" onClick={() => onReplace(e.uid)}><Repeat size={20} /> Sustituir hoy (solo esta sesión)</button>
-          <button className="list-item" onClick={() => onContext(e.uid)}><Pin size={20} /> Material: {e.equipmentContext ?? 'sin especificar'}</button>
-          {(() => {
-            const def = getExercise(e.exerciseId)
-            const easier = def?.easier && available(def.easier) ? getExercise(def.easier) : undefined
-            const harder = def?.harder && available(def.harder) ? getExercise(def.harder) : undefined
-            return (
-              <>
-                {easier && <button className="list-item" onClick={() => onVariant(e.uid, easier.id)}><ArrowDown size={20} /> Variante más fácil: {easier.name}</button>}
-                {harder && <button className="list-item" onClick={() => onVariant(e.uid, harder.id)}><ArrowUp size={20} /> Variante más difícil: {harder.name}</button>}
-              </>
-            )
-          })()}
           <button className="list-item" onClick={() => onNote(e.exerciseId)}><Pin size={20} /> Nota para próximas veces (asiento, agarre…)</button>
-          {e.loadTypeSnapshot !== 'time' && pendingConventional(e).length >= 2 && supersetPartner(session.exercises, e.uid) < 0 && (
-            <button className="list-item" onClick={() => onReorganize(e.uid)}><Repeat size={20} /> Reorganizar 2 series pendientes en un bloque…</button>
-          )}
           <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, painFlag: !ee.painFlag } : ee)) })); onClose() }}>
             <HeartPulse size={20} /> {e.painFlag ? 'Quitar marca de molestia' : 'Marcar molestia o dolor'}
           </button>
-          {e.painFlag && <div className="note warn small"><TriangleAlert aria-hidden /><span>Con molestia no se sugiere subir carga. Si duele, para ese ejercicio, prueba una alternativa o menos carga y, si persiste, consulta a un profesional.</span></div>}
-          {isBw && (
-            <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, bwMode: usingAssist ? 'added' : 'assist', sets: ee.sets.map((st) => (st.completed ? st : usingAssist ? { ...st, assistKg: null } : { ...st, addedKg: null })) } : ee)) })); onClose() }}>
-              <ArrowDown size={20} /> {usingAssist ? 'Registrar lastre (no asistencia)' : 'Registrar asistencia (banda/máquina)'}
-            </button>
-          )}
-          <button className="list-item" disabled={idx === 0} onClick={() => { move(-1); onClose() }}><ArrowUp size={20} /> Subir</button>
-          <button className="list-item" disabled={idx === session.exercises.length - 1} onClick={() => { move(1); onClose() }}><ArrowDown size={20} /> Bajar</button>
-          {(() => {
-            const p = supersetPartner(session.exercises, e.uid)
-            if (p >= 0) {
-              return (
-                <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee, i) => (i === idx || i === p ? { ...ee, superset: undefined } : ee)) }), 'Superserie separada: lo registrado se conserva'); onClose() }}>
-                  <Link2 size={20} /> Separar la superserie (equipo ocupado o más descanso)
+          {e.painFlag && <div className="note warn small"><TriangleAlert aria-hidden /><span>Baja el peso o cambia de ejercicio. Si el dolor sigue, consulta a un profesional.</span></div>}
+          <button className="list-item" style={{ color: 'var(--danger)' }} onClick={() => { update((x) => ({ ...x, exercises: x.exercises.filter((ee) => ee.uid !== e.uid) }), 'Ejercicio quitado de hoy'); onClose() }}><Trash2 size={20} /> Quitar de hoy</button>
+          <details className="more">
+            <summary>Más opciones</summary>
+            <div className="list">
+              <button className="list-item" onClick={() => onContext(e.uid)}><Pin size={20} /> Material: {e.equipmentContext ?? 'sin especificar'}</button>
+              {(() => {
+                const def = getExercise(e.exerciseId)
+                const easier = def?.easier && available(def.easier) ? getExercise(def.easier) : undefined
+                const harder = def?.harder && available(def.harder) ? getExercise(def.harder) : undefined
+                return (
+                  <>
+                    {easier && <button className="list-item" onClick={() => onVariant(e.uid, easier.id)}><ArrowDown size={20} /> Variante más fácil: {easier.name}</button>}
+                    {harder && <button className="list-item" onClick={() => onVariant(e.uid, harder.id)}><ArrowUp size={20} /> Variante más difícil: {harder.name}</button>}
+                  </>
+                )
+              })()}
+              {isBw && (
+                <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, bwMode: usingAssist ? 'added' : 'assist', sets: ee.sets.map((st) => (st.completed ? st : usingAssist ? { ...st, assistKg: null } : { ...st, addedKg: null })) } : ee)) })); onClose() }}>
+                  <ArrowDown size={20} /> {usingAssist ? 'Registrar lastre (no asistencia)' : 'Registrar asistencia (banda/máquina)'}
                 </button>
-              )
-            }
-            const next = session.exercises[idx + 1]
-            if (!next || supersetPartner(session.exercises, next.uid) >= 0) return null
-            const hasBlocks = blocksOf(e.sets).length > 0 || blocksOf(next.sets).length > 0
-            return (
-              <>
-                <button className="list-item" disabled={hasBlocks} onClick={() => { update((x) => { const l = [...x.exercises]; const tag = `ss-${newId().slice(0, 6)}`; l[idx] = { ...l[idx], superset: tag }; l[idx + 1] = { ...l[idx + 1], superset: tag }; return { ...x, exercises: l } }); onClose() }}>
-                  <Link2 size={20} /> Superserie con el siguiente{pairKind(e.exerciseId, next.exerciseId) === 'same' ? ' (mismo músculo: elección manual)' : ''}
-                </button>
-                {hasBlocks && <p className="tiny muted" style={{ padding: '0 4px' }}>No se combinan superseries y bloques especiales.</p>}
-              </>
-            )
-          })()}
-          <button className="list-item" onClick={() => { onClose(); onHelp('superset') }}><CircleHelp size={20} /> Qué es una superserie</button>
-          <button className="list-item" style={{ color: 'var(--danger)' }} onClick={() => { update((x) => ({ ...x, exercises: x.exercises.filter((ee) => ee.uid !== e.uid) }), 'Ejercicio eliminado de la sesión'); onClose() }}><Trash2 size={20} /> Quitar de la sesión</button>
+              )}
+              <button className="list-item" disabled={idx === 0} onClick={() => { move(-1); onClose() }}><ArrowUp size={20} /> Subir</button>
+              <button className="list-item" disabled={idx === session.exercises.length - 1} onClick={() => { move(1); onClose() }}><ArrowDown size={20} /> Bajar</button>
+              {(() => {
+                const p = supersetPartner(session.exercises, e.uid)
+                if (p >= 0) {
+                  return (
+                    <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee, i) => (i === idx || i === p ? { ...ee, superset: undefined } : ee)) }), 'Superserie separada: lo registrado se conserva'); onClose() }}>
+                      <Link2 size={20} /> Separar la superserie (equipo ocupado o más descanso)
+                    </button>
+                  )
+                }
+                const next = session.exercises[idx + 1]
+                if (!next || supersetPartner(session.exercises, next.uid) >= 0) return null
+                const hasBlocks = blocksOf(e.sets).length > 0 || blocksOf(next.sets).length > 0
+                return (
+                  <>
+                    <button className="list-item" disabled={hasBlocks} onClick={() => { update((x) => { const l = [...x.exercises]; const tag = `ss-${newId().slice(0, 6)}`; l[idx] = { ...l[idx], superset: tag }; l[idx + 1] = { ...l[idx + 1], superset: tag }; return { ...x, exercises: l } }); onClose() }}>
+                      <Link2 size={20} /> Superserie con el siguiente{pairKind(e.exerciseId, next.exerciseId) === 'same' ? ' (mismo músculo: elección manual)' : ''}
+                    </button>
+                    {hasBlocks && <p className="tiny muted" style={{ padding: '0 4px' }}>No se combinan superseries y bloques especiales.</p>}
+                  </>
+                )
+              })()}
+              <button className="list-item" onClick={() => { onClose(); onHelp('superset') }}><CircleHelp size={20} /> Qué es una superserie</button>
+              {e.loadTypeSnapshot !== 'time' && pendingConventional(e).length >= 2 && supersetPartner(session.exercises, e.uid) < 0 && (
+                <button className="list-item" onClick={() => onReorganize(e.uid)}><Repeat size={20} /> Reorganizar 2 series pendientes en un bloque…</button>
+              )}
+            </div>
+          </details>
         </div>
       )}
     </Sheet>
   )
 }
 
+/** «¿Cómo llegas hoy?» ocupa una línea: quien quiera la abre; quien no, la ignora y desaparece con la primera serie. */
 function ReadinessCard({ onAnswer, onSkip }: { onAnswer: (r: Readiness) => void; onSkip: () => void }) {
   const [v, setV] = useState<{ sleep: number | null; energy: number | null; soreness: number | null }>({ sleep: null, energy: null, soreness: null })
   const complete = v.sleep !== null && v.energy !== null && v.soreness !== null
   return (
-    <section className="card stack-sm" aria-label="Cómo llegas hoy">
-      <div className="row between"><h3>¿Cómo llegas hoy?</h3><span className="tiny muted">Opcional</span></div>
-      {(Object.keys(READINESS_SCALES) as (keyof typeof READINESS_SCALES)[]).map((k) => (
-        <div key={k} className="stack-sm" style={{ gap: 4 }}>
-          <span className="small"><strong>{READINESS_SCALES[k].label}</strong> <span className="muted">(1 {READINESS_SCALES[k].lo.toLowerCase()} · 5 {READINESS_SCALES[k].hi.toLowerCase()})</span></span>
-          <div className="seg" role="group" aria-label={READINESS_SCALES[k].label}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} aria-pressed={v[k] === n} aria-label={`${READINESS_SCALES[k].label} ${n}`} onClick={() => setV({ ...v, [k]: n })}>{n}</button>
-            ))}
+    <details className="more wk-ready" aria-label="Cómo llegas hoy">
+      <summary><h3>¿Cómo llegas hoy?</h3><span className="tiny muted">opcional</span></summary>
+      <div className="stack-sm" style={{ paddingBottom: 12 }}>
+        {(Object.keys(READINESS_SCALES) as (keyof typeof READINESS_SCALES)[]).map((k) => (
+          <div key={k} className="stack-sm" style={{ gap: 4 }}>
+            <span className="small"><strong>{READINESS_SCALES[k].label}</strong> <span className="muted">(1 {READINESS_SCALES[k].lo.toLowerCase()} · 5 {READINESS_SCALES[k].hi.toLowerCase()})</span></span>
+            <div className="seg" role="group" aria-label={READINESS_SCALES[k].label}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} aria-pressed={v[k] === n} aria-label={`${READINESS_SCALES[k].label} ${n}`} onClick={() => setV({ ...v, [k]: n })}>{n}</button>
+              ))}
+            </div>
           </div>
+        ))}
+        <div className="row">
+          <button className="btn ghost small grow" onClick={onSkip}>Omitir</button>
+          <button className="btn primary small grow" disabled={!complete} onClick={() => complete && onAnswer({ sleep: v.sleep as number, energy: v.energy as number, soreness: v.soreness as number, at: Date.now() })}>Guardar</button>
         </div>
-      ))}
-      <div className="row">
-        <button className="btn ghost small grow" onClick={onSkip}>Omitir</button>
-        <button className="btn primary small grow" disabled={!complete} onClick={() => complete && onAnswer({ sleep: v.sleep as number, energy: v.energy as number, soreness: v.soreness as number, at: Date.now() })}>Guardar</button>
       </div>
-      <p className="tiny muted">Solo sirve para ajustar el día: si vas justo, la app te propone entrenar con más margen. No es un diagnóstico.</p>
-    </section>
+    </details>
   )
 }
 

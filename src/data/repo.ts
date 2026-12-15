@@ -1,6 +1,7 @@
 import { getExercise, setCustomExercises } from '../domain/catalog'
 import type { RoutineDraft } from '../domain/engine/generator'
 import { ENGINE_VERSION } from '../domain/engine/params'
+import { swappedExercise } from '../domain/engine/swap'
 import { applyFamiliarization, applyRamp } from '../domain/engine/prescription'
 import { computeProgram, logState } from '../domain/program'
 import { completionRatio, sessionWorkSummary, validDates } from '../domain/sessions'
@@ -126,6 +127,36 @@ export async function saveRoutineVersion(
     await log('routine', routineId, `${changeNote} (v${next.version})`)
     return next
   })
+}
+
+/** El ejercicio de la sesión dentro de su día de la rutina: por su puesto en el plan y, si se movió, por su nombre. */
+export function plannedSlot(day: RoutineDay | undefined, e: Pick<SessionExercise, 'exerciseId' | 'replacedFrom' | 'plannedIndex'>): number {
+  if (!day) return -1
+  const ids = [e.exerciseId, e.replacedFrom]
+  const at = e.plannedIndex
+  if (at !== undefined && day.exercises[at] && ids.includes(day.exercises[at].exerciseId)) return at
+  return day.exercises.findIndex((x) => ids.includes(x.exerciseId))
+}
+
+/**
+ * Cambio «siempre» desde el entrenamiento: la rutina pasa a llevar el ejercicio nuevo desde la próxima vez (versión nueva;
+ * el historial del anterior no se toca). Devuelve la versión anterior para poder deshacerlo, o null si ya no está en la rutina.
+ */
+export async function swapInRoutine(session: Pick<Session, 'routineId' | 'dayId'>, e: SessionExercise, toId: string, profile: Profile): Promise<string | null> {
+  if (!session.routineId || !session.dayId) return null
+  const b = await getRoutineBundle(session.routineId)
+  const day = b?.version.days.find((d) => d.id === session.dayId)
+  const at = plannedSlot(day, e)
+  if (!b || !day || at < 0) return null
+  const from = day.exercises[at].exerciseId
+  const days = b.version.days.map((d) => (d.id === day.id ? { ...d, exercises: d.exercises.map((x, i) => (i === at ? swappedExercise(x, toId, profile, d.id) : x)) } : d))
+  await saveRoutineVersion(session.routineId, { days }, `${getExercise(from)?.name ?? from} → ${getExercise(toId)?.name ?? toId}`)
+  return b.version.id
+}
+
+/** Deshacer un cambio de rutina recién hecho: vuelve a la versión indicada. */
+export async function backToVersion(routineId: string, versionId: string): Promise<void> {
+  if (await db().routineVersions.get(versionId)) await db().routines.update(routineId, { currentVersionId: versionId, updatedAt: Date.now() })
 }
 
 export async function getRoutineBundle(routineId: string): Promise<{ routine: Routine; version: RoutineVersion; versions: RoutineVersion[] } | null> {

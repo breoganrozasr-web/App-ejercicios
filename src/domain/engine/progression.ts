@@ -428,7 +428,7 @@ function firstTime(ex: Exercise | undefined, p: Prescription, time: boolean): Su
   return {
     kind: 'first_time',
     title: 'Primera vez: busca una carga cómoda',
-    detail: `Empieza ligero y haz una aproximación. Elige una carga con la que puedas completar ${p.repMin} repeticiones dejando margen y manteniendo el control. Si no llegas, reduce; si resulta muy fácil, ajusta poco a poco. No necesitas probar tu máximo.`,
+    detail: `Elige un peso con el que llegues a ${p.repMin} y sientas que podrías hacer ${p.rirMin === p.rirMax ? p.rirMin : `${p.rirMin}–${p.rirMax}`} más. Si te quedas corto o te pasas, cámbialo en la siguiente serie.`,
     targetReps: [p.repMin, p.repMax],
   }
 }

@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 1.6.0 · parte 2 de 5: anotar más rápido (15/12/2026)
+
+- Cada ejercicio enseña, por este orden: foto (al tocarla, cómo se hace), nombre y dosis en una línea, «Última vez: 60×12…» y la tabla de series. Al pulsar «Empezar» la primera serie se ve sin deslizar (390 × 763).
+- La sugerencia ocupa una línea («Hoy 60 kg, a por más reps · por qué»); la explicación de la primera vez sale abierta solo en el primer ejercicio nuevo de la sesión.
+- «¿Cómo llegas hoy?» plegada en una línea. Las tres claves, qué aporta y qué anotar pasan a la hoja «Ver cómo se hace».
+- Las series hechas se ven en verde. La barra de descanso ya no lleva texto ni botón de plegar.
+- Cambiar un ejercicio en el entrenamiento: las cuatro mejores alternativas con foto y motivo, y después «Solo hoy» o «Siempre, también en mi rutina» (crea versión nueva, se puede deshacer y el historial del anterior se conserva).
+- Menú del ejercicio con cinco opciones habituales; el resto, en «Más opciones». «Ver todos / Ver uno a uno» pasa al final de la lista.
+
 ## 1.6.0 · motor 2.3.1 · copia formato 4 · esquema 3 (15/12/2026) · parte 1 de 5: errores
 
 Cada error lleva su prueba en `tests/unit/arreglos16.test.ts` o `tests/e2e/arreglos16.spec.ts`.

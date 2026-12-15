@@ -97,6 +97,16 @@ export function describePrescription(p: Prescription, ex?: Exercise): string {
   return `${sets} × ${reps} rep${ex?.unilateral ? ' por lado' : ''}`
 }
 
+/** La dosis en una línea para el entrenamiento: «3 × 8–12 · RIR 1–3 · descanso 2:00». */
+export function shortDose(p: Prescription, ex?: Exercise): string {
+  const rest = `descanso ${Math.floor(p.restSec / 60)}:${String(p.restSec % 60).padStart(2, '0')}`
+  const side = ex?.unilateral ? ' por lado' : ''
+  if (isTimePrescription(p, ex)) return `${p.sets} × ${p.timeMinSec ?? 15}–${p.timeMaxSec ?? 30} s${side} · ${rest}`
+  const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`)
+  const dose = p.setGroups?.length ? p.setGroups.map((g) => `${g.count}×${range(g.repMin, g.repMax)}`).join(' + ') : `${p.sets} × ${range(p.repMin, p.repMax)}`
+  return `${dose}${side} · RIR ${range(p.rirMin, p.rirMax)} · ${rest}`
+}
+
 /** Texto de esfuerzo objetivo. Isométricos: sin RIR (F3). */
 export function describeRir(p: Prescription, ex?: Exercise): string {
   if (isTimePrescription(p, ex)) return 'sin RIR (para antes de perder la postura)'

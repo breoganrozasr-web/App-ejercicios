@@ -3,6 +3,7 @@ import { allExercises, getExercise, hasEquipment } from '../catalog'
 import { EQUIPMENT_LABEL, LEVEL_RANK } from '../catalog/exercises'
 import type { EquipmentId, Exercise, Level, Pattern } from '../types'
 import { patternChangeNote } from '../content/functions'
+import { needsWeight } from '../setEntry'
 
 /** Patrones "cercanos" para cuando no hay alternativa del mismo patrón. */
 const NEAR: Partial<Record<Pattern, Pattern[]>> = {
@@ -57,6 +58,8 @@ export function alternativesFor(exerciseId: string, equipment: EquipmentId[] | n
     else { score -= 10; reasons.push('más técnico para tu nivel') }
     if (ex.loadType === base.loadType) score += 3
     else reasons.push('otro tipo de carga: los kg no se comparan')
+    // Quien cambia una máquina ocupada espera otro ejercicio con peso que pueda ir subiendo, no tres tipos de flexión.
+    if (needsWeight(base.loadType) && !needsWeight(ex.loadType)) score -= 12
     if (ex.demoStatus === 'verificada') score += 4
     else if (hasExternalDemo(ex.id)) {
       score += 2

@@ -1,5 +1,13 @@
 # Pruebas: comandos, resultados reales y comprobaciones pendientes
 
+## Versión 1.6, parte 2 (15/12/2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 201/201 (5 nuevas en `entreno16.test.ts`) |
+| E2E Chromium | ✅ 56/56 (2 nuevas en `entreno16.spec.ts`: lo que se ve al empezar, «Solo hoy» y «Siempre» con deshacer) |
+| E2E WebKit (`entreno16`, `tecnicas`, `flows`) | ✅ |
+
 ## Versión 1.6, parte 1 (15/12/2026)
 
 | Comprobación | Resultado |

@@ -291,6 +291,22 @@ details.more[open] > summary::after { transform: rotate(180deg); }
 .wk-ex { padding: 14px; }
 .wk-ex.current { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
 .wk-ex.done { opacity: 0.86; }
+/* Cabecera del ejercicio: foto (abre cómo se hace), nombre y dosis. */
+.wk-top { display: flex; align-items: flex-start; gap: 12px; }
+.wk-top h3 { line-height: 1.2; }
+.wk-photo { flex: none; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; }
+.wk-photo .demo-thumb { width: 78px; height: 66px; }
+/* La sugerencia en una línea; al tocarla se explica. */
+.wk-tip > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; list-style: none; font-weight: 650; font-size: 0.92rem; color: var(--suggest); }
+.wk-tip > summary::-webkit-details-marker { display: none; }
+.wk-tip > summary svg { flex: none; width: 17px; height: 17px; }
+.wk-tip > summary .why { flex: none; font-size: 0.8rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
+.wk-tip[open] > summary .why { visibility: hidden; }
+.wk-tip > :not(summary) { padding-bottom: 8px; }
+.wk-ready { background: var(--surface); border: 1px solid var(--border); padding: 0 14px; }
+.wk-ready h3 { font-size: 1rem; }
+.wk-actions { margin: 6px 0 -6px; gap: 0; justify-content: space-between; }
+.wk-actions .btn { padding: 0 10px; }
 .set-grid { display: grid; grid-template-columns: 34px 1fr 1fr 56px 52px; gap: 6px; align-items: center; }
 .set-grid.three { grid-template-columns: 34px 1fr 56px 52px; }
 .set-grid .hdr { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; text-align: center; }
@@ -304,7 +320,7 @@ details.more[open] > summary::after { transform: rotate(180deg); }
 .set-done svg { width: 24px; height: 24px; }
 .rir-btn { min-height: 48px; width: 100%; border-radius: 12px; border: 1.5px dashed var(--border); background: transparent; font-weight: 700; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
 .rir-btn.set { border-style: solid; color: var(--text); }
-.set-row-done .num-input { background: var(--ok-soft); border-color: transparent; }
+.num-input.done { background: var(--ok-soft); border-color: transparent; }
 .restbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 12px calc(var(--safe-bottom) + 10px); background: var(--text); color: var(--bg); }
 .restbar .inner { max-width: 600px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
 .restbar .time { font-family: var(--font-display); font-size: 2rem; font-weight: 760; font-variant-numeric: tabular-nums; min-width: 92px; }
@@ -424,5 +440,4 @@ label.btn[aria-disabled='true'] { opacity: 0.5; pointer-events: none; }
 .map-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .map-item[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .map-item:disabled { cursor: default; opacity: 1; }
-.set-grid .set-prev { grid-column: 2 / -1; margin-top: -4px; font-size: 0.74rem; color: var(--muted); }
 .set-done[aria-pressed='true'] { position: relative; }

@@ -55,7 +55,6 @@ test('D10–D13 · registro: sin kilos no se completa, borrador tras recargar, �
   await onboardWith(page, 'Principiante', 'Aún no he empezado')
   await acceptProposal(page)
   await page.getByRole('button', { name: /^Empezar$/ }).click()
-  await page.getByRole('button', { name: 'Omitir' }).click().catch(() => {})
   const first = page.locator('section.wk-ex').first()
   // Sin kilos (primera vez) no se completa: los pide con el cursor en la casilla (1.6)
   await first.getByRole('button', { name: 'Marcar serie 1 como hecha' }).click()
@@ -89,6 +88,7 @@ test('D10–D13 · registro: sin kilos no se completa, borrador tras recargar, �
   // Material con nombre libre
   const second = page.locator('section.wk-ex').first()
   await second.getByRole('button', { name: /^Opciones de / }).first().click()
+  await page.getByRole('dialog').getByText('Más opciones').click()
   await page.getByRole('button', { name: /^Material:/ }).click()
   await page.getByRole('textbox', { name: 'Nombre del material' }).fill('Prensa del fondo')
   await page.getByRole('button', { name: 'Usar', exact: true }).click()

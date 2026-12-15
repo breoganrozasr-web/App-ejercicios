@@ -66,7 +66,6 @@ test('C14 · comparar hasta tres y previsualizar no cambia nada; aceptar guarda;
   // Con un entrenamiento en curso no se acepta.
   await page.goto('/#/hoy')
   await page.getByRole('button', { name: /^Empezar$/ }).click()
-  await page.getByRole('button', { name: 'Omitir' }).click().catch(() => {})
   await expect(page.getByRole('button', { name: 'Terminar', exact: true })).toBeVisible()
   await page.goto('/#/rutinas/plantillas/sh4')
   await expect(page.getByText(/Tienes un entrenamiento en curso/)).toBeVisible()

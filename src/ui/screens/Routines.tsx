@@ -15,6 +15,7 @@ import {
 import { getExercise } from '../../domain/catalog'
 import { analyzeRoutine, dayDuration, durationText } from '../../domain/engine/analysis'
 import { REGION_LABEL } from '../../domain/engine/contribution'
+import { swappedExercise } from '../../domain/engine/swap'
 import { generateRoutine, prescriptionFor, priorityRegionsOf, targetRegionsFor, type GenerateOptions, type GenerateResult, type RoutineDraft } from '../../domain/engine/generator'
 import { ENGINE_VERSION, PRIORITY_CEILING, weeklyBudget } from '../../domain/engine/params'
 import { isTimePrescription } from '../../domain/engine/prescription'
@@ -523,12 +524,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
           const ex = list[0]
           updDay(picker.dayId, (x) => {
             if (picker.replaceUid) {
-              x.exercises = x.exercises.map((e) => {
-                if (e.uid !== picker.replaceUid) return e
-                // Al sustituir se recalcula la prescripción para el nuevo ejercicio conservando series y papel aproximado.
-                const p = prescriptionFor(ex.id, e.prescription.warmupSets >= 2 ? 'main' : ex.category === 'compound' ? 'secondary' : 'accessory', profile)
-                return { ...e, uid: `${x.id}-${newId().slice(0, 6)}-${ex.id}`, exerciseId: ex.id, prescription: p ? { ...p, sets: e.prescription.sets } : e.prescription }
-              })
+              x.exercises = x.exercises.map((e) => (e.uid === picker.replaceUid ? swappedExercise(e, ex.id, profile, x.id) : e))
             } else {
               for (const e of list) {
                 const p = prescriptionFor(e.id, e.category === 'compound' ? 'secondary' : 'accessory', profile)

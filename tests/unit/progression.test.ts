@@ -113,7 +113,7 @@ describe('A12 · doble progresión (3×8–12, RIR objetivo 2–3)', () => {
   it('primera vez: empezar ligero, sin prueba de máximo ni carga inventada', () => {
     const sug = suggestNext({ ...base, exerciseId: 'press_banca_barra', history: [] })
     expect(sug.kind).toBe('first_time')
-    expect(sug.detail).toMatch(/No necesitas probar tu máximo/)
+    expect(sug.detail).toMatch(/Elige un peso con el que llegues a 8 .*cámbialo en la siguiente serie/)
     expect(sug.targetWeightKg).toBeUndefined()
   })
 })
