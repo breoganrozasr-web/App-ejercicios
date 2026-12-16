@@ -27,7 +27,7 @@ import { loadCustomExercises, log, setMeta } from './repo'
 export const BACKUP_FORMAT = 'forja-backup'
 export const BACKUP_FORMAT_VERSION = 4
 export const MAX_BACKUP_BYTES = 100 * 1024 * 1024
-export const APP_VERSION = '1.10.0'
+export const APP_VERSION = '1.11.0'
 
 export interface BackupFile {
   format: string
@@ -124,7 +124,7 @@ function badDay(v: unknown): boolean {
 }
 function badSet(v: unknown): boolean {
   const s = asObj(v)
-  return !s || !isStr(s.id) || typeof s.completed !== 'boolean' || ['weightKg', 'reps', 'rir', 'durationSec', 'distanceM', 'assistKg', 'addedKg'].some((k) => !optNum(s[k])) || (!!s.block && !Array.isArray(asObj(s.block)?.segments))
+  return !s || !isStr(s.id) || typeof s.completed !== 'boolean' || ['weightKg', 'reps', 'rir', 'durationSec', 'distanceM', 'assistKg', 'addedKg'].some((k) => !optNum(s[k])) || !optList(s.blank) || (!!s.block && !Array.isArray(asObj(s.block)?.segments))
 }
 
 function validateRow(table: TableName, row: unknown): string | null {

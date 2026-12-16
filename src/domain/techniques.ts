@@ -69,6 +69,15 @@ export function methodOf(s: Pick<SetEntry, 'method' | 'block'>): SetMethod | 'co
 export function conventionalWork<T extends SetEntry>(sets: T[]): T[] {
   return sets.filter((s) => s.kind === 'work' && !isBlock(s))
 }
+
+/**
+ * Series contando los dos lados como una: tres por lado son tres, no seis para cada músculo. Si a un lado le falta alguna,
+ * cuentan las del que más hizo.
+ */
+export function countSets(sets: SetEntry[]): number {
+  const n = (side: SetEntry['side']) => sets.filter((s) => s.side === side).length
+  return n('both') + Math.max(n('left'), n('right'))
+}
 export function blocksOf<T extends SetEntry>(sets: T[]): T[] {
   return sets.filter((s) => s.kind === 'work' && isBlock(s))
 }

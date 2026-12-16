@@ -14,6 +14,7 @@ import {
 } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
 import { analyzeRoutine, dayDuration, durationText } from '../../domain/engine/analysis'
+import { noteDoseEdits } from '../../domain/explain'
 import { REGION_LABEL } from '../../domain/engine/contribution'
 import { swappedExercise } from '../../domain/engine/swap'
 import { generateRoutine, maxSessionsFor, prescriptionFor, priorityRegionsOf, type GenerateOptions, type GenerateResult, type RoutineDraft } from '../../domain/engine/generator'
@@ -24,7 +25,8 @@ import { checkScope } from '../../domain/engine/scope'
 import { pairExercises, setTechnique, supersetProposals, techniqueCandidates, techniqueGate } from '../../domain/program'
 import { METHOD_LABEL, canUseMethod, pairKind, techniqueBeforeAfter } from '../../domain/techniques'
 import type { Prescription, ProgramState, Region, SetGroup, Routine, RoutineDay, RoutineTechnique, RoutineVersion, ScheduleOverride, SetMethod } from '../../domain/types'
-import { PrepareReturn, useProgram } from './Phase'
+import { PrepareReturn } from './Phase'
+import { useProgram } from '../useProgram'
 import { experienceOf, wantsReturnAdaptation } from '../../domain/profile'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, listText, newId, toLocalDate, upperFirst, weekStart, weekdayMon0 } from '../../domain/util'
 import { Chip, DecimalInput } from '../components/inputs'
@@ -394,7 +396,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
   const saveEdited = async () => {
     const note = await confirm({ title: 'Guardar cambios', body: 'Lo que ya has entrenado no cambia.', confirm: 'Guardar' })
     if (!note) return
-    await saveRoutineVersion(routineId, { days: d, schedule: sched.filter((s) => d.some((x) => x.id === s.dayId)) }, 'Edición manual', nm !== bundle.routine.name ? nm : undefined)
+    await saveRoutineVersion(routineId, { days: noteDoseEdits(bundle.version.days, d, Date.now()), schedule: sched.filter((s) => d.some((x) => x.id === s.dayId)) }, 'Edición manual', nm !== bundle.routine.name ? nm : undefined)
     toast('Cambios guardados')
     go(`rutinas/${routineId}`, true)
   }

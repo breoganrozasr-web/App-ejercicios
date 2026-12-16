@@ -22,13 +22,15 @@ async function routine() {
 }
 
 describe('Sugerencia en una línea', () => {
-  const kinds: SuggestionKind[] = ['first_time', 'increase', 'increase_optional', 'increment_review', 'repeat', 'harder_variant', 'reduce_assistance', 'more_time', 'return_after_break', 'stalled', 'familiarization', 'scheme_changed', 'context_changed', 'paused_pain', 'paused_scope']
+  const kinds: SuggestionKind[] = ['first_time', 'increase', 'increase_optional', 'increment_review', 'repeat', 'harder_variant', 'reduce_assistance', 'more_time', 'return_after_break', 'stalled', 'familiarization', 'scheme_changed', 'context_changed', 'paused_pain', 'paused_scope', 'mixed_loads', 'check_data']
+  const cues: Suggestion['cue'][] = [undefined, 'reps', 'limit', 'limit_last', 'margin', 'sets', 'side']
+  const reasons: Suggestion['altReason'][] = [undefined, 'margin', 'jump', 'easy_day', 'old', 'easier']
   const loads: LoadType[] = ['barbell_total', 'dumbbell_each', 'machine', 'cable', 'bodyweight', 'assisted', 'band', 'time']
   it('cabe en la pantalla y nunca enseña huecos', () => {
     for (const kind of kinds) {
       for (const lt of loads) {
-        for (const full of [true, false]) {
-          const s: Suggestion = { kind, title: 't', detail: 'd', ...(full || ['increase', 'increase_optional', 'increment_review'].includes(kind) ? { targetWeightKg: 62.5, altWeightKg: 65 } : {}), ...(kind === 'reduce_assistance' ? { targetAssistKg: 12.5 } : {}), targetReps: [8, 12] }
+        for (const full of [true, false]) for (const cue of cues) for (const altReason of reasons) {
+          const s: Suggestion = { kind, title: 't', detail: 'd', cue, altReason, ...(kind === 'return_after_break' && full ? { gapDays: 121, fresh: true } : {}), ...(kind === 'reduce_assistance' ? { targetAssistKg: 12.5 } : full || ['increase', 'increase_optional', 'increment_review'].includes(kind) ? { targetWeightKg: 62.5, altWeightKg: 65 } : {}), targetReps: [8, 12] }
           const line = suggestionLine(s, lt)
           expect(line, `${kind}/${lt}`).not.toMatch(/undefined|null|—/)
           expect(line.length, line).toBeLessThanOrEqual(33)

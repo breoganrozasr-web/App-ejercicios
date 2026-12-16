@@ -3,6 +3,7 @@ import { ArrowLeft, Image as ImageIcon, Plus, Star, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
+import { TERMS } from '../../domain/content/learn'
 import { allExercises, getExercise, hasEquipment } from '../../domain/catalog'
 import { MUSCLE_LABEL } from '../../domain/catalog/exercises'
 import { checkScope } from '../../domain/engine/scope'
@@ -153,9 +154,10 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
                   </div>
                 )}
                 {rec.bestE1rm && (
-                  <p className="small">
-                    Máximo calculado: <strong>{formatNumber(rec.bestE1rm.kg)} kg</strong> <span className="muted">a partir de {formatNumber(rec.bestE1rm.fromKg)} × {rec.bestE1rm.reps} ({formatDateShort(rec.bestE1rm.date)}). Puede fallar varios kilos.</span>
-                  </p>
+                  <details className="more">
+                    <summary><span className="small">Máximo calculado (1RM): <strong>{formatNumber(rec.bestE1rm.kg)} kg</strong></span></summary>
+                    <p className="small muted" style={{ paddingBottom: 8 }}>Sale de {formatNumber(rec.bestE1rm.fromKg)} × {rec.bestE1rm.reps} ({formatDateShort(rec.bestE1rm.date)}). {TERMS.rm}</p>
+                  </details>
                 )}
                 {rec.bestReps && <p className="small">Más repeticiones en una serie: <strong>{rec.bestReps.reps}</strong>{rec.bestReps.extraKg ? ` (con +${formatNumber(rec.bestReps.extraKg)} kg)` : ''} · {formatDateShort(rec.bestReps.date)}</p>}
                 {rec.minAssist && <p className="small">Con menos ayuda: <strong>{formatNumber(rec.minAssist.kg)} kg</strong> ({rec.minAssist.reps} rep.) · {formatDateShort(rec.minAssist.date)}</p>}

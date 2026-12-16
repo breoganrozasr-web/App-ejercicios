@@ -7,6 +7,8 @@ import { BUDGET_REGIONS } from './contribution'
  */
 
 /**
+ * 2.5.0 (app 1.11): progresión. El margen conocido manda sobre el que falta; subir sin saberlo, con un salto grande o en un
+ * día flojo es una opción aparte; pesos distintos por serie; estancamiento solo entre veces comparables; 21 días inclusive.
  * 2.4.0 (app 1.8): 38 plantillas; la propuesta automática lleva tres ejercicios por día, no pasa del tiempo, completa el que
  * sobra y no deja fuera ningún grupo grande (balance.ts).
  * 2.3.1 (app 1.6): la fuerza con poco tiempo ya no deja fuera la espalda; 18 ejercicios clasificados que faltaban.
@@ -15,7 +17,12 @@ import { BUDGET_REGIONS } from './contribution'
  * 2.2.0: 26 recetas editoriales con dosis propia, mapa muscular 2 (anexo B), contexto de prescripción y modelo de tiempo
  * con aproximaciones por básico (encargo del 15/11/2026). 2.1.0: días válidos, fases y técnicas registrables.
  */
-export const ENGINE_VERSION = '2.4.0'
+export const ENGINE_VERSION = '2.5.0'
+/**
+ * Última versión en la que cambió lo que PROPONE el generador. La tarjeta «Hay una propuesta más nueva» mira esta: un cambio
+ * en las sugerencias de peso no es motivo para revisar la rutina.
+ */
+export const PROPOSAL_VERSION = '2.4.0'
 
 export type SlotRole = 'main' | 'secondary' | 'accessory'
 

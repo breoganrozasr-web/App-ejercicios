@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { getExercise } from '../../domain/catalog'
 import { assetUrl, mediaForExercise, positionsFor } from '../../domain/catalog/media'
 import { durationText, recoveryOverlaps, weeklyRegionVolume, type VersionLike } from '../../domain/engine/analysis'
-import { whySets } from '../../domain/explain'
+import { holdReason, whySets } from '../../domain/explain'
+import { useApp } from '../../App'
+import { useProgram } from '../useProgram'
 import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
 import type { FrequencyRow } from '../../domain/engine/generator'
 import { shortDose } from '../../domain/engine/prescription'
-import type { Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
+import type { Profile, Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
 import { WEEKDAY_NAME, formatDuration, listText, upperFirst } from '../../domain/util'
 import { techniqueBeforeAfter } from '../../domain/techniques'
 import { ownImage } from './DemoPlayer'
@@ -47,6 +49,7 @@ export function DayView({ day, weekdays, onOpenExercise, onChange, familiarizati
   // Una nota igual en todos (p. ej. la supervisión de menores) se dice una vez, arriba.
   const notes = new Set(day.exercises.map((e) => e.prescription.note ?? ''))
   const common = day.exercises.length > 1 && notes.size === 1 ? [...notes][0] : ''
+  const [why, setWhy] = useState(false)
   return (
     <section className="card stack-sm" aria-label={day.name}>
       <div className="row between">
@@ -85,11 +88,9 @@ export function DayView({ day, weekdays, onOpenExercise, onChange, familiarizati
         })}
       </div>
       {version && day.exercises.length > 0 && (
-        <details className="more">
+        <details className="more" onToggle={(ev) => setWhy(ev.currentTarget.open)}>
           <summary>Por qué estas series</summary>
-          <div className="stack" style={{ paddingTop: 8 }}>
-            {day.exercises.map((re) => <WhySetsDetails key={re.uid} re={re} dayId={day.id} version={version} adaptationToday={familiarization ? Math.max(1, Math.ceil(re.prescription.sets / 2)) : null} />)}
-          </div>
+          {why && <WhyDay items={day.exercises} dayId={day.id} version={version} today={(re) => (familiarization ? Math.max(1, Math.ceil(re.prescription.sets / 2)) : null)} />}
         </details>
       )}
     </section>
@@ -215,17 +216,31 @@ export function ScheduleEditor({ days, schedule, onChange }: { days: RoutineDay[
 }
 
 
-/** Por qué lleva esas series, y qué cambiaría con una más (solo se compara; no se aplica). */
-export function WhySetsDetails({ re, dayId, version, adaptationToday }: { re: RoutineExercise; dayId: string; version: VersionLike; adaptationToday?: number | null }) {
+/** De dónde sale cada cifra de series de un día. Solo se calcula al abrirlo. */
+export function WhyDay({ items, dayId, version, today, training }: { items: RoutineExercise[]; dayId: string; version: VersionLike; today: (re: RoutineExercise) => number | null; training?: boolean }) {
+  const { profile } = useApp()
+  const { view, sessions } = useProgram()
+  return (
+    <div className="stack" style={{ paddingTop: 8 }}>
+      {items.map((re) => <WhySetsDetails key={re.uid} re={re} dayId={dayId} version={version} adaptationToday={today(re)} training={training} profile={profile} hold={holdReason(re.exerciseId, view, sessions)} />)}
+    </div>
+  )
+}
+
+/** Por qué lleva esas series y, si se pregunta, qué cambiaría con una más. Solo se compara: no guarda nada. */
+function WhySetsDetails({ re, dayId, version, adaptationToday, training, profile, hold }: { re: RoutineExercise; dayId: string; version: VersionLike; adaptationToday: number | null; training?: boolean; profile: Profile | null | undefined; hold: string | null }) {
   const [cmp, setCmp] = useState(false)
-  const w = useMemo(() => whySets(re, dayId, version, { adaptationToday }), [re, dayId, version, adaptationToday])
+  const w = useMemo(() => whySets(re, dayId, version, { adaptationToday, training, profile, hold }), [re, dayId, version, adaptationToday, training, profile, hold])
   return (
     <div className="stack-sm small" style={{ gap: 4 }}>
       <strong>{getExercise(re.exerciseId)?.name ?? re.exerciseId}</strong>
       <span className="muted">{w.text}</span>
-      {w.plusOne && (cmp
-        ? <span>Con una serie más: {fmt(w.plusOne.weeklyDirect)} directas por semana (ahora {fmt(w.weeklyDirect)}) y la sesión pasaría de unos {w.plusOne.dayMinutesBefore} a {w.plusOne.dayMinutesAfter} min.</span>
-        : <button className="btn ghost small" style={{ alignSelf: 'flex-start', minHeight: 44, padding: '0 6px' }} onClick={() => setCmp(true)}>¿Y con una serie más?</button>)}
+      {w.plusOne && (cmp ? (
+        <>
+          <span>{w.plusOne.text} <span className="muted">{w.plusOne.note}</span></span>
+          <button className="btn ghost small" style={{ alignSelf: 'flex-start', padding: '0 6px' }} onClick={() => setCmp(false)}>Dejarlo como está</button>
+        </>
+      ) : <button className="btn ghost small" style={{ alignSelf: 'flex-start', minHeight: 44, padding: '0 6px' }} onClick={() => setCmp(true)}>¿Y con una serie más?</button>)}
     </div>
   )
 }

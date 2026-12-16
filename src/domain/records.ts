@@ -1,7 +1,7 @@
 import { getExercise } from './catalog'
 import { INDIRECT_WEIGHT } from './engine/analysis'
 import { PANEL_REGIONS, contributionOf, muscleMapFor } from './engine/contribution'
-import { blocksOf, contextKey, conventionalWork, exerciseTonnage, isBlock } from './techniques'
+import { countSets, blocksOf, contextKey, conventionalWork, exerciseTonnage, isBlock } from './techniques'
 import type { LoadType, Region, Session, SetEntry } from './types'
 import { addDays, round2, weekStart, timeLabel } from './util'
 
@@ -162,7 +162,7 @@ export function weeklyRegionSets(sessions: Session[], weeks: number, today: stri
     const bucket = res.get(weekStart(s.date))
     if (!bucket) continue
     for (const ex of s.exercises) {
-      const n = conventionalWork(ex.sets).filter((x) => x.completed).length
+      const n = countSets(conventionalWork(ex.sets).filter((x) => x.completed))
       const doneBlocks = blocksOf(ex.sets).filter((x) => x.completed)
       const segs = doneBlocks.reduce((a, b) => a + (b.block?.segments.length ?? 0), 0)
       if (!n && !doneBlocks.length) continue
@@ -349,7 +349,7 @@ export function sessionTotals(s: Session): SessionTotals {
     const done = conventionalWork(e.sets).filter((x) => x.completed)
     const blocks = blocksOf(e.sets).filter((x) => x.completed)
     if (done.length || blocks.length) t.exercises++
-    t.sets += done.length
+    t.sets += countSets(done)
     for (const x of done) t.reps += x.reps ?? 0
     t.blocks += blocks.length
     for (const b of blocks) for (const seg of b.block?.segments ?? []) {
@@ -412,7 +412,7 @@ export function doneByRegion(sessions: Session[], monday: string): DoneRegion[] 
   for (const s of sessions) {
     if ((s.status !== 'completed' && s.status !== 'partial') || s.isDemo || s.date < monday || s.date > sunday) continue
     for (const ex of s.exercises) {
-      const n = conventionalWork(ex.sets).filter((x) => x.completed).length
+      const n = countSets(conventionalWork(ex.sets).filter((x) => x.completed))
       const b = blocksOf(ex.sets).filter((x) => x.completed || (x.block?.segments.length ?? 0) > 0).length
       if (!n && !b) continue
       for (const c of contributionOf(ex.exerciseId, muscleMapFor(s)).items) {

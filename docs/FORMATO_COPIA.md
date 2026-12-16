@@ -98,3 +98,13 @@ Las copias 1, 2 y 3 se restauran igual. **Una app 1.4 o anterior rechaza la vers
 `forja-registros-AAAA-MM-DD.csv`, separador `;`, coma decimal, BOM UTF-8 (abre bien en Excel/Numbers en español). Una fila por serie: fecha, sesión, estado, ejercicio, id, tipo de carga, significado del peso, tipo de serie, nº de serie, peso, repeticiones, RIR, segundos, distancia, asistencia, lastre, banda, lado, completada, molestia, notas. Los textos que empiezan por `=`, `+`, `-` o `@` se escapan para evitar fórmulas.
 
 Desde la app 1.3 se añaden **al final** (para no romper hojas existentes) las columnas `metodo` (convencional, descendente, rest-pause), `id_bloque`, `tramo` (0 = inicial), `pausa_s`, `estado_bloque` (completo, terminado antes de tiempo, sin terminar) y `superserie` (identificador de la pareja). Un bloque especial ocupa **una fila por tramo**, todas con el mismo `id_bloque` y `n_serie`, cada una con su carga, repeticiones, RIR y pausa reales. No hay importación de CSV (la copia JSON es la que se restaura).
+
+## App 1.11 (16/12/2026): mismo formato 4, tres añadidos opcionales
+
+No hay migración. Una copia anterior se restaura igual y una 1.4 o posterior que no los conozca los ignora.
+
+- Serie: `blank`, lista con los datos que la persona borró a propósito en una serie sin hacer (`weightKg`, `reps`, `assistKg`, `addedKg`, `durationSec`). Sirve para no volver a proponerlos. Desaparece al marcar la serie.
+- Corrección (`corrections[].changes[]`): `field` puede ser `completed`, con 1 = hecha y 0 = sin hacer, para poder deshacer la marca de una serie olvidada.
+- Ejercicio de rutina: `origin.adaptations[]` con `kind: "dose"` también en rutinas generadas, cuando la persona cambia las series al editarlas.
+- El RIR sin anotar sigue siendo `null`; un 0 es un 0.
+

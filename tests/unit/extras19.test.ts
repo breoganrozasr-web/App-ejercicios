@@ -163,10 +163,11 @@ describe('Explicaciones de las sugerencias', () => {
       const time = ex.loadType === 'time'
       const p = time ? rx({ unit: 'time', timeMinSec: 20, timeMaxSec: 40 } as Partial<Prescription>) : rx()
       for (const kg of loads) for (const reps of [[12, 12, 12], [12, 10, 9], [8, 8]]) for (const rir of [null, 0, 2]) for (const ago of [2, 40]) {
-        const date = ago === 2 ? '2026-12-10' : '2026-11-02'
+        // Tres días distintos: dos filas del mismo día no son dos veces (1.11)
+        const dates = ago === 2 ? ['2026-12-10', '2026-12-07', '2026-12-03'] : ['2026-11-02', '2026-10-30', '2026-10-26']
         const w = (i: number): Partial<SetEntry> => ({ reps: reps[i] ?? null, rir, weightKg: kg[i], assistKg: ex.loadType === 'assisted' ? kg[i] : undefined, durationSec: time ? 20 + reps[i] : null })
         const e = exo(ex.id, reps.map((_, i) => done(i, w(i))), { prescription: p })
-        const h = [0, 1, 2].map(() => ({ date, ex: e, session: ses(Date.parse(`${date}T18:00:00`), 40, [e]) }))
+        const h = dates.map((date) => ({ date, ex: e, session: ses(Date.parse(`${date}T18:00:00`), 40, [e]) }))
         for (const fam of [null, { index: 1, total: 4 }]) {
           const s = suggestNext({ exerciseId: ex.id, prescription: p, history: h, increments: inc, today: '2026-12-12', progressionAllowed: true, familiarization: fam })
           seen.set(s.kind, s)
@@ -175,6 +176,6 @@ describe('Explicaciones de las sugerencias', () => {
         }
       }
     }
-    expect([...seen.keys()].sort()).toEqual(expect.arrayContaining(['familiarization', 'harder_variant', 'increase', 'increase_optional', 'repeat', 'return_after_break', 'stalled']))
+    expect([...seen.keys()].sort()).toEqual(expect.arrayContaining(['familiarization', 'harder_variant', 'increase', 'increase_optional', 'increment_review', 'mixed_loads', 'repeat', 'return_after_break', 'stalled']))
   })
 })

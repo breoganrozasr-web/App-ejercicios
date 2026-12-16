@@ -1,9 +1,13 @@
+import { sessionWorkSummary } from './sessions'
 import type { CorrectionChange, Session, SessionCorrection } from './types'
 
 /**
  * Correcciones de una sesión ya guardada (apartado 6.5): carga, repeticiones, RIR, segundos, asistencia o lastre de
  * series y de TRAMOS de bloques. Cada corrección guarda los valores anteriores para poder deshacerla. No toca
  * temporizadores, prescripciones ni el método de un bloque: 40×10 → 30×8 sigue siendo dos tramos.
+ * Marcar una serie que se olvidó (o quitar la marca) también es una corrección: al deshacerla vuelve a como estaba, y la
+ * sesión pasa a completa o a medias según lo que conste. Volumen, récords y ayudas se calculan de la sesión: nada se suma
+ * dos veces.
  */
 const FIELDS: CorrectionChange['field'][] = ['weightKg', 'reps', 'rir', 'durationSec', 'assistKg', 'addedKg']
 
@@ -33,9 +37,17 @@ export function diffCorrection(before: Session, after: Session): CorrectionChang
         const to = (sa[f] ?? null) as number | null
         if (from !== to) out.push({ exerciseUid: eb.uid, setId: sb.id, field: f, from, to })
       }
+      if (sb.completed !== sa.completed) out.push({ exerciseUid: eb.uid, setId: sb.id, field: 'completed', from: sb.completed ? 1 : 0, to: sa.completed ? 1 : 0 })
     }
   }
   return out
+}
+
+/** Una sesión guardada está completa si constan todas sus series; si no, a medias. */
+export function withStatus(s: Session): Session {
+  if (s.status !== 'completed' && s.status !== 'partial') return s
+  const { done, planned } = sessionWorkSummary(s)
+  return { ...s, status: done < planned ? 'partial' : 'completed' }
 }
 
 function applyValues(s: Session, changes: CorrectionChange[], dir: 'to' | 'from'): Session {
@@ -45,6 +57,11 @@ function applyValues(s: Session, changes: CorrectionChange[], dir: 'to' | 'from'
     const set = ex?.sets.find((x) => x.id === ch.setId)
     if (!set) continue
     const v = ch[dir]
+    if (ch.field === 'completed') {
+      set.completed = v === 1
+      set.completedAt = v === 1 ? set.completedAt ?? s.endedAt ?? s.startedAt : null
+      continue
+    }
     if (ch.segmentId) {
       const seg = set.block?.segments.find((x) => x.id === ch.segmentId)
       if (seg && ch.field !== 'durationSec') (seg as unknown as Record<string, unknown>)[ch.field] = v
@@ -52,7 +69,7 @@ function applyValues(s: Session, changes: CorrectionChange[], dir: 'to' | 'from'
       ;(set as unknown as Record<string, unknown>)[ch.field] = v
     }
   }
-  return c
+  return changes.some((ch) => ch.field === 'completed') ? withStatus(c) : c
 }
 
 /** Añade una corrección (con los valores anteriores) a la sesión. Sin cambios, devuelve null. */
@@ -79,7 +96,7 @@ export function undoLastCorrection(s: Session, at: number): Session | null {
   return restored
 }
 
-const FIELD_LABEL: Record<CorrectionChange['field'], string> = { weightKg: 'kg', reps: 'rep', rir: 'RIR', durationSec: 's', assistKg: 'kg de asistencia', addedKg: 'kg de lastre' }
+const FIELD_LABEL: Record<CorrectionChange['field'], string> = { weightKg: 'kg', reps: 'rep', rir: 'RIR', durationSec: 's', assistKg: 'kg de ayuda', addedKg: 'kg de lastre', completed: '' }
 
 /** Texto de vista previa: «Press de banca, serie 2: 40 → 42,5 kg». */
 export function describeChanges(s: Session, changes: CorrectionChange[], fmt: (n: number) => string): string[] {
@@ -89,7 +106,7 @@ export function describeChanges(s: Session, changes: CorrectionChange[], fmt: (n
     const idx = work.findIndex((x) => x.id === ch.setId)
     const set = ex?.sets.find((x) => x.id === ch.setId)
     const where = set?.kind === 'warmup' ? 'calentamiento' : ch.segmentId ? `bloque ${idx + 1}, tramo ${(set?.block?.segments.findIndex((g) => g.id === ch.segmentId) ?? 0) + 1}` : `serie ${idx + 1}`
-    const v = (n: number | null) => (n === null ? '—' : fmt(n))
-    return `${ex?.nameSnapshot ?? '?'}, ${where}: ${v(ch.from)} → ${v(ch.to)} ${FIELD_LABEL[ch.field]}`
+    const v = (n: number | null) => (ch.field === 'completed' ? (n === 1 ? 'hecha' : 'sin hacer') : n === null ? '—' : fmt(n))
+    return `${ex?.nameSnapshot ?? '?'}, ${where}: ${v(ch.from)} → ${v(ch.to)} ${FIELD_LABEL[ch.field]}`.trim()
   })
 }

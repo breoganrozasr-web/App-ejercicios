@@ -1,5 +1,5 @@
 import { FAMILIARIZATION_MIN_COMPLETION } from './engine/params'
-import type { Session, SessionExercise } from './types'
+import type { RoutineDay, Session, SessionExercise } from './types'
 
 /**
  * Utilidades de sesión sin acceso a datos (dominio puro).
@@ -69,4 +69,18 @@ export function doLater<T extends Pick<SessionExercise, 'uid' | 'superset' | 'se
   if (!pending || idx[idx.length - 1] === withPlan.length - 1) return list
   const rest = withPlan.filter((_, k) => !idx.includes(k))
   return [...rest, ...group.map((e) => ({ ...e, movedLater: true }))]
+}
+
+/** El ejercicio de la sesión dentro de su día de la rutina: por su puesto en el plan y, si se movió, por su nombre. */
+export function plannedSlot(day: RoutineDay | undefined, e: Pick<SessionExercise, 'exerciseId' | 'replacedFrom' | 'plannedIndex' | 'plannedId'>): number {
+  if (!day) return -1
+  // Primero lo que la rutina lleva en ese puesto: el de hoy puede estar también en otro sitio del día.
+  const ids = [e.plannedId, e.replacedFrom, e.exerciseId].filter((x): x is string => !!x)
+  const at = e.plannedIndex
+  if (at !== undefined && day.exercises[at] && ids.includes(day.exercises[at].exerciseId)) return at
+  for (const id of ids) {
+    const i = day.exercises.findIndex((x) => x.exerciseId === id)
+    if (i >= 0) return i
+  }
+  return -1
 }

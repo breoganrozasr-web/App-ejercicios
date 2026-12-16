@@ -1,33 +1,21 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Check, ChevronRight, Compass, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useApp } from '../../App'
-import { db } from '../../data/db'
-import { getProgramState, getRoutineBundle, saveRoutineVersion, updateProgramState } from '../../data/repo'
+import { saveRoutineVersion, updateProgramState } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
+import { noteDoseEdits } from '../../domain/explain'
 import { REGION_LABEL } from '../../domain/engine/contribution'
 import {
-  PHASE_LABEL, PHASE_RULES, acceptManualReturn, addOneSet, endReadaptation, computeProgram, decideReview, enterProgression, nextReviewText, reviewProposal, techniqueGate, type ProgramView, type ReviewAnswers,
+  PHASE_LABEL, PHASE_RULES, acceptManualReturn, addOneSet, endReadaptation, decideReview, enterProgression, nextReviewText, reviewProposal, techniqueGate, type ProgramView, type ReviewAnswers,
 } from '../../domain/program'
 import { applyFamiliarization } from '../../domain/engine/prescription'
 import { durationText } from '../../domain/engine/analysis'
 import { nextRoutineDay } from '../../data/repo'
-import type { ProgramState, Session } from '../../domain/types'
 import { formatDateShort, toLocalDate } from '../../domain/util'
+import { useProgram } from '../useProgram'
 import { Toggle } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
 import { back, href } from '../router'
-
-/** Estado del programa calculado con los datos actuales (sin efectos: las decisiones se guardan con updateProgramState). */
-export function useProgram(): { view: ProgramView | null; state: ProgramState; bundle: Awaited<ReturnType<typeof getRoutineBundle>> | undefined; sessions: Session[] } {
-  const { profile, currentRoutineId } = useApp()
-  const today = toLocalDate()
-  const state = useLiveQuery(() => getProgramState(), [], {} as ProgramState)
-  const bundle = useLiveQuery(async () => (currentRoutineId ? await getRoutineBundle(currentRoutineId) : null), [currentRoutineId])
-  const sessions = useLiveQuery(() => db().sessions.toArray(), [], [] as Session[])
-  const view = profile && bundle !== undefined ? computeProgram({ profile, routine: bundle?.routine ?? null, version: bundle?.version ?? null, sessions, state, today }) : null
-  return { view, state, bundle, sessions }
-}
 
 const days = (n: number) => `${n} ${n === 1 ? 'día válido' : 'días válidos'}`
 
@@ -155,7 +143,7 @@ export function PhaseScreen() {
       confirm: 'Aceptar',
     })
     if (!ok) return
-    if (change && bundle) await saveRoutineVersion(bundle.routine.id, { days: addOneSet(bundle.version.days, change.uid) }, `Una serie más de ${REGION_LABEL[change.region].toLowerCase()}`)
+    if (change && bundle) await saveRoutineVersion(bundle.routine.id, { days: noteDoseEdits(bundle.version.days, addOneSet(bundle.version.days, change.uid), Date.now()) }, `Una serie más de ${REGION_LABEL[change.region].toLowerCase()}`)
     await updateProgramState((s) => enterProgression(s, today, change ? `+1 serie de ${REGION_LABEL[change.region].toLowerCase()}` : 'rutina sin cambios'))
     toast('Ya estás en Progresión')
   }

@@ -482,6 +482,8 @@ export interface SetEntry {
   block?: SpecialBlock
   /** 1.5: grupo de prescripción de esta serie de trabajo (objetivos por serie). Sin valor = grupo único implícito. */
   groupId?: string
+  /** 1.11: datos que la persona borró a propósito y siguen vacíos: no se vuelve a proponer el de otro día. */
+  blank?: ('weightKg' | 'reps' | 'assistKg' | 'addedKg' | 'durationSec')[]
 }
 
 /** Tramo REAL de un bloque: su propia carga y repeticiones (40 kg × 10 → 30 kg × 8 son dos tramos, no 40 × 18). */
@@ -615,7 +617,8 @@ export interface CorrectionChange {
   setId: string
   /** Tramo del bloque (si el cambio es en un tramo). */
   segmentId?: string
-  field: 'weightKg' | 'reps' | 'rir' | 'durationSec' | 'assistKg' | 'addedKg'
+  /** `completed` (1.11): una serie que se marcó o se desmarcó al corregir; 1 = hecha, 0 = sin hacer. */
+  field: 'weightKg' | 'reps' | 'rir' | 'durationSec' | 'assistKg' | 'addedKg' | 'completed'
   from: number | null
   to: number | null
 }

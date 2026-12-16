@@ -1,4 +1,4 @@
-import { defaultIncrement, nextLoad } from './engine/progression'
+import { defaultIncrement, nextLoad, prevLoad } from './engine/progression'
 import type { Increments, LoadType } from './types'
 import { formatNumber, round2 } from './util'
 
@@ -17,11 +17,7 @@ export function weightStep(lt: LoadType, inc: Increments, override?: number): nu
  * la barra vacía. Máquinas, poleas y mancuernas: el escalón de al lado, aunque lo escrito caiga entre dos.
  */
 export function bumpWeight(current: number, dir: 1 | -1, step: number, lt: LoadType, barKg = 0): number {
-  if (dir === 1) return nextLoad(current, step, lt)
-  if (lt === 'barbell_total') return current >= barKg ? Math.max(barKg, round2(current - step)) : Math.max(0, round2(current - step))
-  const k = current / step
-  const aligned = Math.abs(k - Math.round(k)) < 1e-6
-  return Math.max(0, round2((aligned ? Math.round(k) - 1 : Math.floor(k)) * step))
+  return dir === 1 ? nextLoad(current, step, lt) : prevLoad(current, step, lt, barKg)
 }
 
 /** Qué significa ese salto, en tres palabras. */

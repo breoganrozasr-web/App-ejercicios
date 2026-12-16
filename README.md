@@ -4,7 +4,7 @@ PWA instalable para entrenar en el gimnasio, en casa o en el parque: te propone 
 
 - Interfaz en español de España, kilos, coma decimal, semana de lunes a domingo.
 - Pensada para iPhone y uso con una mano (botones ≥ 44 px, áreas seguras, teclado numérico).
-- Motor de rutinas **determinista y explicable** (reglas, no inteligencia artificial), versión 2.4.0 (app 1.10.0): frecuencia y volumen reales con el origen de cada cifra, familiarización por sesiones, fuerza por ejercicios de referencia. Sus valores son **valores iniciales de Forja**, no cifras óptimas demostradas; fuentes y alcance de consulta en [docs/EVIDENCIA.md](docs/EVIDENCIA.md) y en la propia app (Ajustes → Aprender y fuentes).
+- Motor de rutinas **determinista y explicable** (reglas, no inteligencia artificial), versión 2.5.0 (app 1.11.0): frecuencia y volumen reales con el origen de cada cifra, familiarización por sesiones, fuerza por ejercicios de referencia. Sus valores son **valores iniciales de Forja**, no cifras óptimas demostradas; fuentes y alcance de consulta en [docs/EVIDENCIA.md](docs/EVIDENCIA.md) y en la propia app (Ajustes → Aprender y fuentes).
 
 ## Qué incluye
 

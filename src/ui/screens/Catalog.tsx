@@ -18,7 +18,7 @@ import { Chip } from '../components/inputs'
 import { useToast } from '../components/overlay'
 import { RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
 import { back, go, href } from '../router'
-import { useProgram } from './Phase'
+import { useProgram } from '../useProgram'
 
 function Header({ title, onBack = () => back('rutinas') }: { title: string; onBack?: () => void }) {
   return (

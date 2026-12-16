@@ -14,6 +14,39 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.11.0 (16/12/2026): pesos y progresión
+
+**Primero se reprodujo.** Los seis hallazgos del encargo, contra la 1.10.0, con la función real y con datos inventados:
+
+| Caso | 1.10.0 | 1.11.0 |
+|---|---|---|
+| P1 · 40 kg × 12/12/12, RIR 0/vacío/2 (y 1/vacío/3) | Ofrece 42,5 | Repite 40, sin opción de subir |
+| P2 · lo mismo sin ningún RIR | Propone 42,5 | Propone 40 y «Probar 42,5 kg» aparte |
+| P2 · 30 kg de ayuda sin RIR | Propone 25 | Propone 30 y la opción de 25 aparte |
+| P3 · 10/10/10 → 11/11 → 12/11 con 3, 2 y 2 series | «Llevas 3 veces igual» | Reconoce la mejora |
+| P4 · 20, 21 y 22 días | Sube, sube, vuelta gradual | Sube, vuelta gradual, vuelta gradual |
+| P5 · 12/11/10 a 40 kg | 12/11/10 en sus filas (bien), salvo en planes con grupos | 12/11/10 siempre |
+| P6 · 45/42,5/40 × 12, RIR 3 | Sube a 42,5 en las tres | Cada fila conserva su peso |
+
+Y en la pantalla, que es lo que cuenta (qué guarda el ✓ de un toque, sin escribir nada): banca sin RIR, 42,5 × 8 → ahora 40 × 12; fondos con 30 kg de ayuda, 25 × 8 → ahora 30 × 12; mancuernas de 20 kg con RIR 0/vacío/2, 22 × 8 → ahora 20 × 12; a los 21 días, 42,5 × 8 → ahora pide los kilos.
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 397/397 (68 nuevas: 56 en `progresion111.test.ts` y 12 en `series111.test.ts`) |
+| Casos 01–16 y 18 del encargo | ✅ `progresion111.test.ts` (01–12, 14–16, 18 y los dos rangos del 13) y `series111.test.ts` (13: de 10 a 11 series de pecho sin tocar la rutina) |
+| Casos 19 y 20 | ✅ `progresion111.spec.ts`: 52,5 kg, RIR 0, RIR vacío y kilos por mancuerna sin conexión, recargar, deshacer una sin tocar la otra, copia y restauración; primera serie a la vista a 390 × 844 en claro y en oscuro; tocar la opción no marca ninguna serie ni mueve la fila |
+| Caso 17 (cambiar de rango) | Va con la preferencia de repeticiones, en la 1.12 |
+| Generador | ✅ sin cambios: misma matriz que en la 1.8 |
+| E2E Chromium | ✅ @@C@@ |
+| E2E WebKit (iPhone 13) | ✅ @@W@@ |
+| Actualización real 1.5.0, 1.9.1 y 1.10.0 → 1.11.0 con un entrenamiento abierto, y copia de cada una en un móvil limpio | ✅ @@U@@ |
+
+**Incidencia:** «Caso 10 · exportar copia» falló una vez en Chromium porque el robot pulsó dos botones en el mismo sitio en menos de 0,35 s, y la app lo ignora a propósito. La prueba espera ahora lo que tarda una persona (igual en otras tres que hacían lo mismo). La protección no se ha tocado.
+
+**Pruebas antiguas que cambian:** en `entreno16` y `extras19` (unitarias) se añaden las sugerencias nuevas a los límites de longitud, y las tres veces iguales pasan a ser de días distintos. En `plantillas.spec` cambia el texto de «Por qué estas series».
+
+**No probado:** un iPhone físico. WebKit para Linux no es Safari de iOS.
+
 ## Versión 1.10.0 (16/12/2026): vídeos dentro de la app
 
 | Comprobación | Resultado |

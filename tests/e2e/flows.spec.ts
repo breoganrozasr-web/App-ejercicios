@@ -121,6 +121,7 @@ test('Caso 10 · exportar copia y rechazar archivo corrupto sin tocar los datos'
   await input.setInputFiles({ name: 'buena.json', mimeType: 'application/json', buffer: fs.readFileSync(path!) })
   await expect(page.getByText('Vista previa de la copia')).toBeVisible()
   await page.getByRole('button', { name: 'Fusionar con mis datos' }).click()
+  await page.waitForTimeout(400) // la app ignora un segundo toque en el mismo sitio antes de 0,35 s
   await page.getByRole('alertdialog').getByRole('button', { name: 'Fusionar' }).click()
   await expect(page.getByText(/Fusionado: 0 nuevos/)).toBeVisible()
   await page.goto('/#/rutinas')

@@ -333,6 +333,9 @@ details.set-row > summary::after { margin-left: 0; color: var(--faint); }
 .wk-tip > summary .why { flex: none; font-size: 0.8rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
 .wk-tip[open] > summary .why { visibility: hidden; }
 .wk-tip > :not(summary) { padding-bottom: 8px; }
+/* Opción de carga: aparte de las series, para que un toque aquí nunca marque ninguna. */
+.wk-opt { margin: 0 0 4px 25px; color: var(--suggest); }
+.wk-opt.on { color: var(--text); }
 .wk-ready { background: var(--surface); border: 1px solid var(--border); padding: 0 14px; }
 .wk-ready h3 { font-size: 1rem; }
 .wk-actions { margin: 6px 0 -6px; gap: 0; justify-content: space-between; }

@@ -15,7 +15,9 @@ import { Sheet, useToast } from '../components/overlay'
 import { useNow } from '../hooks'
 import { requestPersistence } from '../pwa'
 import { go, href } from '../router'
-import { TodayProgramCards, useProgram } from './Phase'
+import { TodayProgramCards } from './Phase'
+import { useProgram } from '../useProgram'
+import { toughStreak } from '../../domain/explain'
 import { useAdoptionPending } from './Adoption'
 import { applyFamiliarization } from '../../domain/engine/prescription'
 
@@ -257,9 +259,3 @@ function lightDay(d: RoutineDay): RoutineDay {
   return { ...d, exercises: d.exercises.map((e) => ({ ...e, technique: undefined, prescription: applyFamiliarization(e.prescription, getExercise(e.exerciseId)) })) }
 }
 const countSets = (d: RoutineDay): number => d.exercises.reduce((a, e) => a + e.prescription.sets, 0)
-
-/** Dos de las tres últimas sesiones marcadas como muy duras o con molestia limitante (dato declarado, no diagnóstico). */
-function toughStreak(done: Session[]): boolean {
-  const last = [...done].filter((s) => !s.isDemo).sort((a, b) => b.startedAt - a.startedAt).slice(0, 3)
-  return last.filter((s) => s.tolerance?.difficulty === 'very_hard' || s.tolerance?.limitingDiscomfort === true).length >= 2
-}

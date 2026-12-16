@@ -215,6 +215,7 @@ test('Mirar una copia y cancelar no cambia la base; con datos inválidos dentro,
   await input.setInputFiles({ name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...copy, tables: { ...copy.tables, routines: [] } })) })
   await expect(page.getByText('Vista previa de la copia')).toBeVisible()
   await page.getByRole('button', { name: 'Reemplazar mis datos' }).click()
+  await page.waitForTimeout(400) // la app ignora un segundo toque en el mismo sitio antes de 0,35 s
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar' }).click()
   await page.locator('#s-copias').getByRole('button', { name: 'Cancelar' }).click()
   await expect(page.getByText('Vista previa de la copia')).toHaveCount(0)

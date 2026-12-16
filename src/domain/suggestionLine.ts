@@ -2,25 +2,71 @@ import type { Suggestion } from './engine/progression'
 import type { LoadType } from './types'
 import { formatNumber } from './util'
 
-/** La sugerencia de hoy en una línea, para leerla entre series. La explicación completa queda detrás de «por qué». */
+/** Lo que la persona puede elegir con su propio toque («Probar 42,5 kg»). Nunca se aplica sola ni con el ✓ de una serie. */
+export interface LoadOption {
+  field: 'weightKg' | 'assistKg' | 'addedKg'
+  /** Los kilos que se proponen ahora mismo en las filas. */
+  from: number
+  to: number
+  label: string
+  /** Para volver atrás después de elegirla. */
+  back: string
+  /** La línea corta mientras está elegida. */
+  line: string
+}
+
+export function loadOption(s: Suggestion | null): LoadOption | null {
+  if (!s) return null
+  const pct = s.kind === 'increment_review' && s.incrementPct ? ` (+${s.incrementPct} %)` : ''
+  if (s.altWeightKg !== undefined && s.targetWeightKg !== undefined) {
+    const to = `${formatNumber(s.altWeightKg)} kg`
+    const from = `${formatNumber(s.targetWeightKg)} kg`
+    const down = s.altWeightKg < s.targetWeightKg
+    return { field: 'weightKg', from: s.targetWeightKg, to: s.altWeightKg, label: down ? `Bajar a ${to}` : `Probar ${to}${pct}`, back: `Volver a ${from}`, line: down ? `Hoy bajas a ${to}` : `Hoy pruebas ${to}` }
+  }
+  if (s.altAssistKg !== undefined && s.targetAssistKg !== undefined) {
+    const to = `${formatNumber(s.altAssistKg)} kg de ayuda`
+    return { field: 'assistKg', from: s.targetAssistKg, to: s.altAssistKg, label: `Probar con ${to}`, back: `Volver a ${formatNumber(s.targetAssistKg)} kg`, line: `Hoy pruebas con ${to}` }
+  }
+  if (s.altAddedKg !== undefined && s.targetAddedKg !== undefined) {
+    const to = `+${formatNumber(s.altAddedKg)} kg`
+    return { field: 'addedKg', from: s.targetAddedKg, to: s.altAddedKg, label: `Probar ${to}`, back: `Volver a +${formatNumber(s.targetAddedKg)} kg`, line: `Hoy pruebas ${to}` }
+  }
+  return null
+}
+
+/** La sugerencia de hoy en una línea (33 letras: cabe en el móvil). La explicación completa queda detrás de «por qué». */
 export function suggestionLine(s: Suggestion, lt: LoadType): string {
-  const kg = s.targetWeightKg !== undefined ? `${formatNumber(s.targetWeightKg)} kg` : null
-  const reps = s.targetReps?.[0]
+  const kg = s.targetWeightKg !== undefined ? `${formatNumber(s.targetWeightKg)} kg`
+    : s.targetAssistKg !== undefined ? `${formatNumber(s.targetAssistKg)} kg`
+    : s.targetAddedKg !== undefined ? `+${formatNumber(s.targetAddedKg)} kg`
+    : null
+  const start = s.targetReps?.[0] ? ` × ${s.targetReps[0]}` : ''
+  const again = kg ? `Repite ${kg}` : 'Repite igual'
   switch (s.kind) {
     case 'first_time':
       return lt === 'time' ? 'Primera vez: cuida la postura' : lt === 'assisted' ? 'Primera vez: usa bastante ayuda' : lt === 'bodyweight' || lt === 'band' ? 'Primera vez: cuenta las que salen' : 'Primera vez: empieza ligero'
-    case 'increase': return `Sube a ${kg}${reps ? ` × ${reps}` : ''}`
-    case 'increase_optional': return `Si te sobró, sube a ${kg}${reps ? ` × ${reps}` : ''}`
-    case 'increment_review': return `Repite ${kg} o salta a ${formatNumber(s.altWeightKg)} kg`
-    case 'repeat': return kg ? `Hoy ${kg}, a por más reps` : 'A por más repeticiones'
+    case 'increase': return `Sube a ${kg}${start}`
+    case 'increase_optional': return s.altReason === 'easy_day' ? `Hoy repite ${kg}` : s.altReason === 'old' ? `Hoy ${kg}. ¿Te ves bien?` : `Hoy ${kg}. ¿Te quedó margen?`
+    case 'increment_review': return `Hoy ${kg}: el salto es grande`
+    case 'repeat':
+      if (s.altReason === 'easier') return `${again} o baja un poco`
+      // «Fuiste al límite», sin decir en qué serie: el detalle lo explica.
+      if (s.cue === 'limit_last' || s.cue === 'limit') return `${again}: fuiste al límite`
+      if (s.cue === 'margin') return `${again}: te faltó margen`
+      if (s.cue === 'sets') return `${again}: faltaron series`
+      if (s.cue === 'side') return `${again}: faltó un lado`
+      return s.fresh ? 'Elige tú el peso' : kg ? `Hoy ${kg}: suma repeticiones` : 'Suma alguna repetición'
+    case 'mixed_loads': return 'Cada serie, con su peso'
+    case 'check_data': return 'Falta un dato: elige tú el peso'
     case 'harder_variant': return lt === 'band' ? 'Prueba una banda más dura' : 'Prueba una variante más difícil'
-    case 'reduce_assistance': return `Menos ayuda: ${formatNumber(s.targetAssistKg)} kg${reps ? ` × ${reps}` : ''}`
+    case 'reduce_assistance': return !s.altReason ? `Menos ayuda: ${kg}${start}` : s.altReason === 'margin' ? `Ayuda: ${kg}. ¿Te quedó margen?` : `Hoy, la misma ayuda: ${kg}`
     case 'more_time': return 'Intenta aguantar un poco más'
-    case 'return_after_break': return 'Tras la pausa, un peso cómodo'
-    case 'stalled': return 'Llevas 3 sesiones igual'
+    case 'return_after_break': return s.gapDays ? `Hace ${s.gapDays} días. Elige el peso` : kg ? `Vuelta con calma: ${kg}` : 'Vuelta con calma: elige el peso'
+    case 'stalled': return 'Llevas 3 veces igual'
     case 'familiarization': return kg ? `Hoy ${kg}, que te sobren 3–4` : lt === 'time' ? 'Para antes de perder la postura' : 'Peso cómodo: que te sobren 3–4'
-    case 'scheme_changed': return 'Cambia el rango: ajusta el peso'
-    case 'context_changed': return kg ? `Hoy ${kg}, de otra forma` : 'Hoy lo haces de otra forma'
+    case 'scheme_changed': return s.fresh ? 'Rango nuevo: elige el peso' : 'Cambia el tiempo de cada serie'
+    case 'context_changed': return s.fresh ? 'Otra máquina: elige el peso' : kg ? `Hoy ${kg}, de otra forma` : 'Hoy lo haces de otra forma'
     case 'paused_pain': return 'No subas: te molestó'
     case 'cardio': return 'Que puedas hablar a frases cortas'
     case 'paused_scope': return 'Sin subidas de peso por ahora'

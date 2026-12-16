@@ -5,7 +5,7 @@ import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { deleteSession, restoreSession, resumeSession, retimeSession, sessionWorkSummary, setPartialAction, updateFinishedSession } from '../../data/repo'
 import { getExercise, isCardio } from '../../domain/catalog'
-import { KG_MAX } from '../../domain/setEntry'
+import { KG_MAX, loadField } from '../../domain/setEntry'
 import { weeklyBudget } from '../../domain/engine/params'
 import { checkScope } from '../../domain/engine/scope'
 import { bodyweightOn, kcalRange, sessionMinutes } from '../../domain/energy'
@@ -17,7 +17,7 @@ import { PhaseCard } from './Phase'
 import { PANEL_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
 import { priorityRegionsOf } from '../../domain/engine/generator'
 import type { BlockSegment, Session, SessionTolerance, SetEntry } from '../../domain/types'
-import { describeChanges, diffCorrection, lastOpenCorrection, undoLastCorrection } from '../../domain/corrections'
+import { describeChanges, diffCorrection, lastOpenCorrection, undoLastCorrection, withStatus } from '../../domain/corrections'
 import { newId } from '../../domain/util'
 import { WEEKDAY_SHORT, addDays, weekStart, formatDateLong, formatDateShort, formatNumber, formatTime, timeLabel, toLocalDate } from '../../domain/util'
 import { LineChart, WeekBars } from '../components/Charts'
@@ -213,7 +213,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   }
   const saveEdit = async () => {
     if (!edit) return
-    let next: Session = { ...edit, status: sessionWorkSummary(edit).done < sessionWorkSummary(edit).planned ? 'partial' : 'completed' }
+    let next: Session = withStatus(edit)
     // Corrección de valores (carga, repeticiones, RIR, tramos): vista previa y posibilidad de deshacer la última.
     const corr = diffCorrection(s, next)
     if (corr.length) {
@@ -314,6 +314,10 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                   }
                   const tag = x.kind === 'warmup' ? 'Calentamiento' : `Serie ${n}`
                   if (edit) {
+                    // Cada tipo guarda sus kilos en su sitio: la ayuda y el lastre no son «peso».
+                    const f = loadField(e.loadTypeSnapshot, e.bwMode === 'assist' || x.assistKg !== null)
+                    const what = f === 'assistKg' ? 'Ayuda' : f === 'addedKg' ? 'Lastre' : 'Peso'
+                    const load = f === 'assistKg' && e.loadTypeSnapshot === 'assisted' ? x.assistKg ?? x.weightKg : f ? x[f] : null
                     return (
                       <div key={x.id} className="row" style={{ gap: 6 }}>
                         <span className="small" style={{ width: 92 }}>{tag}</span>
@@ -323,12 +327,12 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                             : <DecimalInput label={`Segundos ${tag}`} className="num-input" integer value={x.durationSec} onChange={(v) => setVal(ei, si, { durationSec: v })} placeholder="s" />
                         ) : (
                           <>
-                            <DecimalInput label={`Peso ${tag}`} className="num-input" value={x.weightKg} onChange={(v) => setVal(ei, si, { weightKg: v })} placeholder="kg" max={KG_MAX} />
+                            {f && <DecimalInput label={`${what} ${tag}`} className="num-input" value={load} onChange={(v) => setVal(ei, si, { [f]: v })} placeholder={f === 'weightKg' ? 'kg' : what.toLowerCase()} max={KG_MAX} />}
                             <DecimalInput label={`Repeticiones ${tag}`} className="num-input" integer value={x.reps} onChange={(v) => setVal(ei, si, { reps: v })} placeholder="rep" />
                           </>
                         )}
                         {x.kind === 'work' && e.loadTypeSnapshot !== 'time' && <DecimalInput label={`RIR ${tag}`} className="num-input" integer value={x.rir} onChange={(v) => setVal(ei, si, { rir: v })} placeholder="RIR" max={10} />}
-                        <input type="checkbox" className="check" aria-label={`${tag} hecha`} checked={x.completed} onChange={(ev) => setVal(ei, si, { completed: ev.target.checked, completedAt: ev.target.checked ? x.completedAt ?? Date.now() : null })} />
+                        <input type="checkbox" className="check" aria-label={`${tag} hecha`} checked={x.completed} onChange={(ev) => setVal(ei, si, { completed: ev.target.checked, completedAt: ev.target.checked ? x.completedAt ?? s.endedAt ?? s.startedAt : null })} />
                       </div>
                     )
                   }

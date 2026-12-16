@@ -8,15 +8,16 @@ import { INCREMENT_REVIEW_FRACTION, RETURN_AFTER_DAYS, STALL_EXPOSURES } from '.
 import { isTimePrescription } from './prescription'
 
 /**
- * Doble progresión (motor 2, docs/EVIDENCIA.md · R10 y 5.1–5.3 de la especificación):
- *  - Solo series de TRABAJO comparables del mismo ejercicio y esquema (el calentamiento no cuenta).
- *  - Todas las series previstas completadas y todas en el límite superior del rango.
- *  - Si hay RIR en todas, todas ≥ límite inferior del objetivo actual. Sin RIR suficiente: «podrías subir si te quedó margen».
- *  - Siguiente incremento REAL disponible; si supera el 10 % de la carga actual no se preselecciona (umbral de revisión).
- *  - Familiarización: sin subidas automáticas. Isométricos: tiempo dentro del rango y luego variante; sin RIR.
+ * Doble progresión (docs/EVIDENCIA.md · R10 y matriz de la 1.11). Se decide en este orden:
+ *  1. Salud, dolor, pausa, vuelta, familiarización y contexto distinto (otra máquina, otro rango…): no se propone subir.
+ *  2. Las series previstas tienen que estar todas hechas y con sus datos. El calentamiento y los bloques no cuentan.
+ *  3. Margen: un RIR conocido por debajo del objetivo, o un 0, manda sobre los que faltan. Un vacío es «no se sabe».
+ *  4. Todas arriba del rango y con margen anotado → siguiente peso REAL disponible, desde el principio del rango.
+ *  5. Todas arriba pero sin saber el margen, con un salto mayor del 10 % o en un día flojo → se queda el peso conocido y el
+ *     siguiente va aparte (`alt…`): solo se usa si la persona lo elige.
+ *  - Con pesos distintos en las series no hay una subida común: cada fila conserva el suyo.
+ *  - Isométricos: tiempo dentro del rango y luego variante; sin RIR.
  *  - Nunca modifica datos históricos ni marca series: solo devuelve una recomendación.
- *  - Solo series CONVENCIONALES: las bajadas y miniseries de los bloques no se suman para cumplir la regla, y los bloques
- *    no activan subidas automáticas. Cambiar de contexto (bloque especial, superserie) inicia una referencia nueva.
  */
 
 export type SuggestionKind =
@@ -25,6 +26,8 @@ export type SuggestionKind =
   | 'increase_optional'
   | 'increment_review'
   | 'repeat'
+  | 'mixed_loads'
+  | 'check_data'
   | 'harder_variant'
   | 'reduce_assistance'
   | 'more_time'
@@ -42,11 +45,24 @@ export interface Suggestion {
   title: string
   detail: string
   targetWeightKg?: number
-  /** Salto alternativo cuando el siguiente incremento supera el umbral de revisión (se elige a mano). */
-  altWeightKg?: number
-  incrementPct?: number
   targetAssistKg?: number
   targetAddedKg?: number
+  /**
+   * Opción que la app no puede decidir sola (subir sin saber el margen, un salto grande, bajar un poco…). Nunca se
+   * precarga ni la confirma el ✓: se adopta con su propio toque.
+   */
+  altWeightKg?: number
+  altAssistKg?: number
+  altAddedKg?: number
+  altReason?: AltReason
+  /** Cambio del siguiente peso respecto al actual, en %. */
+  incrementPct?: number
+  /** No hay una referencia válida para hoy (otro rango, otra máquina, una pausa): no se propone ningún peso anterior. */
+  fresh?: boolean
+  /** Para la línea corta: por qué se repite el peso. */
+  cue?: 'reps' | 'limit_last' | 'limit' | 'margin' | 'sets' | 'side'
+  /** Días sin hacer el ejercicio, si ya es una pausa. */
+  gapDays?: number
   targetReps?: [number, number]
   targetTimeSec?: number
   harderExerciseId?: string
@@ -54,6 +70,9 @@ export interface Suggestion {
   options?: string[]
   basedOnDate?: string
 }
+
+/** Por qué la opción no es la propuesta. `easier`: bajar un poco porque no se llegó al rango. */
+export type AltReason = 'margin' | 'jump' | 'easy_day' | 'old' | 'easier'
 
 export interface HistoryItem {
   date: string
@@ -98,22 +117,13 @@ export function nextLoad(current: number, step: number, loadType: LoadType, _inc
   return round2(Math.ceil(k) * step > current ? Math.ceil(k) * step : current + step)
 }
 
-/** Carga para volver tras una pausa: ~15 % menos, redondeado hacia abajo a la rejilla. Heurística. */
-export function returnLoad(current: number, step: number, loadType: LoadType, inc: Increments): number {
-  const target = current * 0.85
-  if (step <= 0) return round2(target)
-  if (loadType === 'barbell_total' && current >= inc.barKg) {
-    const k = Math.floor((target - inc.barKg) / step)
-    return round2(Math.max(inc.barKg, inc.barKg + k * step))
-  }
-  return round2(Math.max(0, Math.floor(target / step) * step))
-}
-
-/** Compatibilidad: estimación de repeticiones (Epley). Ya no decide subidas (motor 2 usa el umbral del 10 %). */
-export function predictReps(fromLoad: number, repsPlusRir: number, toLoad: number): number {
-  if (fromLoad <= 0 || toLoad <= 0) return repsPlusRir
-  const e1rm = fromLoad * (1 + repsPlusRir / 30)
-  return 30 * (e1rm / toLoad - 1)
+/** El peso anterior que de verdad se puede poner. Con barra, nunca menos que la barra vacía. */
+export function prevLoad(current: number, step: number, loadType: LoadType, barKg = 0): number {
+  if (step <= 0) return current
+  if (loadType === 'barbell_total') return current >= barKg ? Math.max(barKg, round2(current - step)) : Math.max(0, round2(current - step))
+  const k = current / step
+  const aligned = Math.abs(k - Math.round(k)) < 1e-6
+  return Math.max(0, round2((aligned ? Math.round(k) - 1 : Math.floor(k)) * step))
 }
 
 function workPlanned(ex: SessionExercise): SetEntry[] {
@@ -144,23 +154,62 @@ export function describeContext(key: string, withMat = true): string {
   return parts.join(', ')
 }
 
+/** Kilos de una serie según cómo se anota. Peso corporal: el lastre suma y la ayuda resta; sin nada, 0. */
 function loadOf(s: SetEntry, lt: LoadType): number | null {
   if (lt === 'assisted') return s.assistKg ?? s.weightKg
-  if (lt === 'bodyweight') return s.addedKg ?? 0
+  if (lt === 'bodyweight') return (s.addedKg ?? 0) - (s.assistKg ?? 0)
   return s.weightKg
 }
 
-/** Rendimiento comparable de una exposición (para detectar mejora). */
-function performance(ex: SessionExercise, lt: LoadType, time: boolean): [number, number] {
-  const sets = workDone(ex)
-  if (time) return [0, sets.reduce((a, s) => a + (s.durationSec ?? 0), 0)]
-  const reps = sets.reduce((a, s) => a + (s.reps ?? 0), 0)
-  if (lt === 'band') return [0, reps]
-  const loads = sets.map((s) => loadOf(s, lt)).filter((x): x is number => x !== null)
-  const load = loads.length ? Math.min(...loads) : 0
-  return lt === 'assisted' ? [-load, reps] : [load, reps]
+// ───────────────────────── Datos de una exposición ─────────────────────────
+
+/** RIR anotado y posible (0–10). Un vacío o un valor fuera de rango es «no se sabe»; un 0 es un 0. */
+export function knownRir(s: Pick<SetEntry, 'rir'>): number | null {
+  const r = s.rir
+  return typeof r === 'number' && Number.isFinite(r) && r >= 0 && r <= 10 ? r : null
 }
-const better = (a: [number, number], b: [number, number]) => a[0] > b[0] + 1e-9 || (Math.abs(a[0] - b[0]) < 1e-9 && a[1] > b[1])
+
+export interface Margin {
+  known: number[]
+  /** Consta en todas las series. */
+  all: boolean
+  min: number | null
+  /** Alguna serie conocida no llegó al margen del objetivo, o acabó en 0. Manda sobre las que faltan. */
+  short: boolean
+  atLimit: boolean
+}
+export function marginOf(done: SetEntry[], p: Pick<Prescription, 'rirMin'>): Margin {
+  const known = done.map(knownRir).filter((r): r is number => r !== null)
+  const min = known.length ? Math.min(...known) : null
+  const atLimit = known.includes(0)
+  return { known, all: done.length > 0 && known.length === done.length, min, atLimit, short: atLimit || (min !== null && min < p.rirMin) }
+}
+
+const sameKg = (a: number, b: number) => Math.abs(a - b) < 0.005
+
+/** Series contando los dos lados como una: «3 por lado» son 3, y un lado suelto no completa ninguna. */
+function units(sets: SetEntry[]): number {
+  const n = (side: SetEntry['side']) => sets.filter((s) => s.side === side).length
+  return n('both') + Math.min(n('left'), n('right'))
+}
+
+/** Series normales que pedía la ficha ese día (las que ocupó un bloque especial van aparte). */
+function plannedUnits(ex: SessionExercise): number {
+  const p = ex.prescription
+  if (!p) return units(workPlanned(ex))
+  return Math.max(0, p.sets - blocksOf(ex.sets).reduce((n, b) => n + (b.block?.replaces ?? 1), 0))
+}
+
+/** ¿Falta un dato que hace falta para comparar? (kilos o repeticiones en blanco de una serie hecha). */
+function lacksData(done: SetEntry[], lt: LoadType, time: boolean): boolean {
+  return done.some((s) => (time ? s.durationSec === null : s.reps === null || (lt !== 'band' && loadOf(s, lt) === null)))
+}
+
+/** Exposición completa: todas las series previstas, hechas y con sus datos. */
+function complete(h: HistoryItem, time: boolean): boolean {
+  const done = workDone(h.ex)
+  return done.length > 0 && units(done) >= plannedUnits(h.ex) && !lacksData(done, h.ex.loadTypeSnapshot, time)
+}
 
 export function sameScheme(a: Prescription | null, b: Prescription, time: boolean): boolean {
   if (!a) return true
@@ -168,13 +217,70 @@ export function sameScheme(a: Prescription | null, b: Prescription, time: boolea
   return a.repMin === b.repMin && a.repMax === b.repMax
 }
 
-/** 5.2 · Tres exposiciones comparables (mismo esquema y mismo contexto) sin mejora (disparador de ayuda, no diagnóstico). */
-export function isStalled(history: HistoryItem[], p: Prescription, lt: LoadType, time: boolean, context?: string): boolean {
-  const comparable = history.filter((h) => sameScheme(h.ex.prescription, p, time) && (!context || historyContext(h) === context) && workDone(h.ex).length > 0).slice(0, STALL_EXPOSURES).reverse()
-  if (comparable.length < STALL_EXPOSURES) return false
-  const first = performance(comparable[0].ex, lt, time)
-  // Sin mejora: ninguna de las exposiciones siguientes supera a la primera de las tres.
-  return comparable.slice(1).every((h) => !better(performance(h.ex, lt, time), first))
+/**
+ * Veces que se pueden comparar ENTRE SÍ para ver si hay progreso (solo para la ayuda de estancamiento; la pantalla sigue
+ * enseñando todo el historial). Mismo ejercicio, forma de anotar, lado, material, bloques o superserie, rango, margen
+ * pedido y número de series, con todas hechas. Una por día: dos filas del mismo ejercicio no son dos días.
+ */
+export function comparableExposures(history: HistoryItem[], p: Prescription, time: boolean, context?: string): HistoryItem[] {
+  const out: HistoryItem[] = []
+  const days = new Set<string>()
+  const sides = (h: HistoryItem) => workDone(h.ex).map((s) => s.side).sort().join()
+  for (const h of history) {
+    const rx = h.ex.prescription
+    if (!rx || !sameScheme(rx, p, time) || rx.sets !== p.sets || (!time && rx.rirMin !== p.rirMin) || !complete(h, time)) continue
+    if (context && historyContext(h) !== context) continue
+    const first = out[0]
+    if (first && (h.ex.loadTypeSnapshot !== first.ex.loadTypeSnapshot || h.ex.unilateralSnapshot !== first.ex.unilateralSnapshot || workDone(h.ex).length !== workDone(first.ex).length || sides(h) !== sides(first))) continue
+    if (days.has(h.date)) continue
+    days.add(h.date)
+    out.push(h)
+  }
+  return out
+}
+
+/** ¿Los mismos kilos, serie a serie? Si el peso cambió no se puede decir que vaya mejor o peor. */
+function sameLoads(a: HistoryItem, b: HistoryItem): boolean {
+  const la = workDone(a.ex).map((s) => loadOf(s, a.ex.loadTypeSnapshot))
+  const lb = workDone(b.ex).map((s) => loadOf(s, b.ex.loadTypeSnapshot))
+  return la.length === lb.length && la.every((x, i) => (x === null && lb[i] === null) || (x !== null && lb[i] !== null && sameKg(x, lb[i] as number)))
+    && (a.ex.loadTypeSnapshot !== 'band' || workDone(a.ex).every((s, i) => s.bandLabel === workDone(b.ex)[i].bandLabel))
+}
+
+const totalOf = (h: HistoryItem, time: boolean) => workDone(h.ex).reduce((n, s) => n + ((time ? s.durationSec : s.reps) ?? 0), 0)
+
+/** Mejora a los mismos kilos: más repeticiones (o segundos) en total, o las mismas con más margen anotado en todas. */
+function improved(now: HistoryItem, before: HistoryItem, p: Prescription, time: boolean): boolean {
+  const d = totalOf(now, time) - totalOf(before, time)
+  if (d !== 0 || time) return d > 0
+  const a = marginOf(workDone(now.ex), p)
+  const b = marginOf(workDone(before.ex), p)
+  const sum = (m: Margin) => m.known.reduce((x, y) => x + y, 0)
+  return a.all && b.all && sum(a) - sum(b) >= workDone(now.ex).length
+}
+
+/**
+ * Tres veces comparables con los mismos kilos y sin ninguna mejora de una a otra. Solo invita a revisar: no es un
+ * diagnóstico. Si en medio hubo un día malo y luego se recupera, no cuenta como estancado.
+ */
+export function isStalled(history: HistoryItem[], p: Prescription, _lt: LoadType, time: boolean, context?: string): boolean {
+  const last = comparableExposures(history, p, time, context).slice(0, STALL_EXPOSURES)
+  if (last.length < STALL_EXPOSURES) return false
+  const [c, b, a] = last
+  return sameLoads(a, b) && sameLoads(b, c) && !improved(b, a, p, time) && !improved(c, b, p, time) && !improved(c, a, p, time)
+}
+
+/** Qué cambió respecto a la vez comparable anterior, en una frase. Sin comparación clara, nada. */
+export function progressNote(history: HistoryItem[], p: Prescription, time: boolean, context?: string): string {
+  const [now, before] = comparableExposures(history, p, time, context)
+  if (!now || !before || !sameLoads(now, before)) return ''
+  const d = totalOf(now, time) - totalOf(before, time)
+  if (d <= 0) return improved(now, before, p, time) ? 'Igual que la vez anterior, pero con más margen: también es mejorar.' : ''
+  const what = time ? `${d} s más` : d === 1 ? 'Una repetición más' : `${d} repeticiones más`
+  const a = marginOf(workDone(now.ex), p)
+  const b = marginOf(workDone(before.ex), p)
+  if (a.min !== null && b.min !== null && b.min - a.min >= 2) return `${what} que la vez anterior, pero con menos margen (RIR ${b.min} → ${a.min}).`
+  return `${what} que la vez anterior${time ? '' : ' con el mismo peso'}.`
 }
 
 export interface SuggestInput {
@@ -191,6 +297,35 @@ export interface SuggestInput {
   available?: (exerciseId: string) => boolean
   /** Contexto del ejercicio en la sesión actual (bloques y superserie). Si cambia respecto a la última vez, no se compara. */
   context?: string
+  /** Hoy la persona ha dicho que llega con menos margen: no se precarga ninguna subida. */
+  easyDay?: boolean
+}
+
+/**
+ * La vez con la que se compara la de hoy: el mismo rango y hecho de la misma forma (máquina, superserie, bloques); si no la
+ * hay, la última con ese rango; y si tampoco, la última a secas, que solo se enseña.
+ */
+export function referenceOf(history: HistoryItem[], p: Prescription | null, time: boolean, context?: string): HistoryItem | undefined {
+  const sameRange = (h: HistoryItem) => !p || (!!h.ex.prescription && sameScheme(h.ex.prescription, p, time))
+  return history.find((h) => sameRange(h) && (!context || historyContext(h) === context)) ?? history.find(sameRange) ?? history[0]
+}
+
+const day = (d: string) => d.split('-').reverse().join('/')
+const rangeOf = (p: Pick<Prescription, 'repMin' | 'repMax'>) => (p.repMin === p.repMax ? `${p.repMin}` : `${p.repMin}–${p.repMax}`)
+/** Añade a una explicación los detalles que quepan: más de 220 letras no se leen entre series. */
+const fit = (base: string, ...extra: string[]) => extra.reduce((s, x) => (x && s.length + x.length < 220 ? `${s} ${x}` : s), base)
+const more = (n: number) => (n === 1 ? 'te sobre 1' : `te sobren ${n}`)
+/** «40 kg», «45/42,5/40 kg», «30 kg de ayuda», «+10 kg»; peso corporal solo y bandas, nada. */
+function loadsText(done: SetEntry[], lt: LoadType): string {
+  if (lt === 'band' || lt === 'time') return ''
+  const ls = done.map((s) => loadOf(s, lt))
+  if (ls.some((x) => x === null)) return ''
+  const all = ls as number[]
+  const list = (xs: number[]) => (xs.every((x) => sameKg(x, xs[0])) ? formatNumber(xs[0]) : xs.map(formatNumber).join('/'))
+  if (lt === 'assisted') return `${list(all)} kg de ayuda`
+  if (lt !== 'bodyweight') return `${list(all)} kg`
+  if (all.every((x) => x === 0)) return ''
+  return all.every((x) => x <= 0) ? `${list(all.map((x) => -x))} kg de ayuda` : `+${list(all)} kg`
 }
 
 export function suggestNext(input: SuggestInput): Suggestion {
@@ -206,36 +341,63 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return { kind: 'cardio', title: 'Cardio', detail: 'Ve a un ritmo en el que puedas hablar a frases cortas. Para progresar, suma un par de minutos o algo de resistencia, no las dos cosas.', targetTimeSec: prev ?? p.timeMinSec, basedOnDate: anyLast?.date }
   }
   if (!anyLast || !ex) return firstTime(ex, p, time)
-  // Contexto de prescripción (2.2): con dos rangos del mismo ejercicio en la semana (banca 4–6 y banca 8–10), cada uno se
-  // compara con su última exposición del MISMO rango. Sin exposiciones de ese rango, se usa la última (cambio de rango).
-  const last = input.history.find((h) => h.ex.prescription && sameScheme(h.ex.prescription, p, time)) ?? anyLast
+  // Cada rango y cada forma de hacerlo tiene su propia referencia: la banca de 4–6 del lunes no mira la de 8–10 del jueves,
+  // ni una máquina la de otra. Si no hay ninguna igual, se enseña la última, pero no se usan sus kilos.
+  const last = referenceOf(input.history, p, time, input.context) as HistoryItem
   const lt = last.ex.loadTypeSnapshot
   const basedOnDate = last.date
   if (anyLast.ex.painFlag) {
-    return { kind: 'paused_pain', title: 'Sin subida: marcaste molestia', detail: 'La última vez marcaste molestia. Baja el peso o cambia de ejercicio. Si el dolor sigue, consulta a un profesional sanitario.', basedOnDate }
+    return { kind: 'paused_pain', title: 'Sin subida: marcaste molestia', detail: `La última vez marcaste molestia${loadsText(workDone(anyLast.ex), anyLast.ex.loadTypeSnapshot) ? ` con ${loadsText(workDone(anyLast.ex), anyLast.ex.loadTypeSnapshot)}` : ''}. Baja el peso o cambia de ejercicio. Si el dolor sigue, consulta a un profesional sanitario.`, fresh: true, basedOnDate: anyLast.date }
   }
   const done = workDone(last.ex)
-  const planned = workPlanned(last.ex)
   const step = input.incrementOverride ?? defaultIncrement(lt, input.increments)
   const gap = daysBetween(anyLast.date, input.today)
-  const loads = done.map((s) => loadOf(s, lt)).filter((x): x is number => x !== null)
-  const refLoad = loads.length ? Math.min(...loads) : null
-  const keepWeight = lt === 'assisted' || lt === 'bodyweight' || lt === 'band' || time ? undefined : refLoad ?? undefined
-  const keepAssist = lt === 'assisted' ? refLoad ?? undefined : undefined
+  const loads = done.map((s) => loadOf(s, lt))
+  const uniform = done.length > 0 && loads.every((l) => l !== null && sameKg(l, loads[0] as number))
+  const ref = uniform ? (loads[0] as number) : null
+  const weighted = lt === 'barbell_total' || lt === 'dumbbell_each' || lt === 'machine' || lt === 'cable'
+  /** Lo que ya se hizo: es lo que se enseña y confirma el ✓ mientras no toque subir de verdad. */
+  const keep: Partial<Suggestion> = ref === null ? {}
+    : weighted ? { targetWeightKg: ref }
+    : lt === 'assisted' ? { targetAssistKg: ref }
+    : lt === 'bodyweight' && ref > 0 ? { targetAddedKg: ref }
+    : lt === 'bodyweight' && ref < 0 ? { targetAssistKg: -ref }
+    : {}
+  const targetReps: [number, number] | undefined = time ? undefined : [p.repMin, p.repMax]
+  const loadTxt = loadsText(done, lt)
+  const withLoad = loadTxt ? ` con ${loadTxt}` : ''
 
-  if (gap > RETURN_AFTER_DAYS || input.familiarization?.reason === 'readaptation') {
-    // 1.5: tras una pausa no se precarga la carga anterior ni se calcula una «carga segura» con un porcentaje arbitrario.
-    // Se muestra la última con su fecha y la persona elige una carga actual con margen.
-    const lastTxt = refLoad !== null && (lt === 'barbell_total' || lt === 'dumbbell_each' || lt === 'machine' || lt === 'cable') ? `${formatNumber(refLoad)} kg el ${anyLast.date.split('-').reverse().join('/')}` : null
+  // ───── 1 · Pausa, vuelta, familiarización y contexto ─────
+  const lastRx = last.ex.prescription
+  const prevCtx = historyContext(last)
+  const material = (k: string) => k.split('|').find((x) => x.startsWith('mat:')) ?? ''
+  const otherRange = !!lastRx && !sameScheme(lastRx, p, time)
+  const otherMachine = !!input.context && material(prevCtx) !== material(input.context)
+  /** Los kilos de otro rango o de otra máquina no valen de punto de partida para hoy. */
+  const known: Partial<Suggestion> = otherRange || otherMachine ? { fresh: true } : keep
+  if (gap >= RETURN_AFTER_DAYS) {
+    // No se precarga la carga anterior ni se calcula una «segura»: se enseña con su fecha y la persona elige la de hoy.
     return {
       kind: 'return_after_break',
-      title: gap > RETURN_AFTER_DAYS ? `Vuelta gradual (${gap} días sin hacerlo)` : 'Vuelta gradual',
-      detail: `${lastTxt ? `La última vez: ${lastTxt}. ` : ''}Empieza hoy con un peso con el que te sobren 3 o 4 repeticiones, aunque sea bastante menos.`,
-      targetReps: time ? undefined : [p.repMin, p.repMax],
+      title: `Vuelta gradual (${gap} días sin hacerlo)`,
+      detail: `${loadTxt ? `La última vez: ${loadTxt} el ${day(last.date)}. ` : ''}Elige el de hoy: uno con el que te sobren 3 o 4 repeticiones, aunque sea bastante menos. Si has entrenado fuera, pon el que uses.`,
+      fresh: true,
+      gapDays: gap,
+      targetReps,
       basedOnDate,
     }
   }
-
+  if (input.familiarization?.reason === 'readaptation') {
+    // Vuelta aceptada y el ejercicio ya hecho hace poco: se repite lo de ese día, sin proponer subidas.
+    return {
+      kind: 'return_after_break',
+      title: 'Vuelta gradual',
+      detail: `${loadTxt ? `La última vez: ${loadTxt} el ${day(last.date)}. ` : ''}Estás volviendo poco a poco: usa un peso con el que te sobren 3 o 4 repeticiones. Estos días no toca subir.`,
+      ...known,
+      targetReps,
+      basedOnDate,
+    }
+  }
   if (input.familiarization) {
     return {
       kind: 'familiarization',
@@ -243,70 +405,73 @@ export function suggestNext(input: SuggestInput): Suggestion {
       detail: time
         ? 'Para antes de perder la postura. Estos días son para aprender: todavía no toca aguantar más.'
         : 'Ajusta el peso para que te sobren 3 o 4 repeticiones. Estos días son para aprender el movimiento: todavía no toca subir.',
-      targetWeightKg: keepWeight,
-      targetAssistKg: keepAssist,
+      ...known,
       basedOnDate,
     }
   }
-
-  if (input.context) {
-    const prevCtx = historyContext(last)
-    if (prevCtx !== input.context) {
-      const withMat = `${prevCtx}${input.context}`.includes('|mat:')
-      return {
-        kind: 'context_changed',
-        title: 'Nueva referencia: estructura distinta',
-        detail: `La última vez lo hiciste ${describeContext(prevCtx, withMat)}; hoy, ${describeContext(input.context, withMat)}. No se puede comparar, así que hoy empiezas una referencia nueva: no es que vayas peor.`,
-        targetWeightKg: keepWeight,
-        targetAssistKg: keepAssist,
-        targetReps: time ? undefined : [p.repMin, p.repMax],
-        basedOnDate,
-      }
-    }
-  }
-
-  const lastRx = last.ex.prescription
-  if (lastRx && !sameScheme(lastRx, p, time)) {
+  if (lastRx && otherRange) {
     return {
       kind: 'scheme_changed',
-      title: 'Rango distinto al de la última vez',
+      title: time ? 'Tiempo distinto al de la última vez' : 'Rango nuevo: elige el peso',
       detail: time
         ? `La última vez eran ${lastRx.timeMinSec ?? '?'}–${lastRx.timeMaxSec ?? '?'} s y ahora son ${p.timeMinSec}–${p.timeMaxSec} s.`
-        : `La última vez eran ${lastRx.repMin}–${lastRx.repMax} repeticiones y ahora son ${p.repMin}–${p.repMax}. Usa un peso con el que llegues a ${p.repMin} y te sobre alguna.`,
-      targetWeightKg: keepWeight,
-      targetAssistKg: keepAssist,
+        : `La última vez eran ${rangeOf(lastRx)} repeticiones${withLoad}, y ahora son ${rangeOf(p)}. Busca un peso con el que llegues a ${p.repMin} y ${more(p.rirMin || 1)}: este rango lleva su propia cuenta.`,
+      ...(time ? {} : { fresh: true, targetReps }),
+      basedOnDate,
+    }
+  }
+  if (input.context && prevCtx !== input.context) {
+    const withMat = `${prevCtx}${input.context}`.includes('|mat:')
+    return {
+      kind: 'context_changed',
+      title: 'Nueva referencia: estructura distinta',
+      detail: `La última vez lo hiciste ${describeContext(prevCtx, withMat)}; hoy, ${describeContext(input.context, withMat)}. No se puede comparar, así que hoy empiezas una referencia nueva: no es que vayas peor.`,
+      // Los kilos de otra máquina no valen para esta. Con la misma, en superserie o con un bloque, sirven de punto de partida.
+      ...known,
+      targetReps,
       basedOnDate,
     }
   }
 
-  // Un ejercicio con series pendientes no cumple la regla (aunque la sesión fuese parcial por otros ejercicios).
-  if (planned.length === 0) {
+  // ───── 2 · Series previstas, hechas y con sus datos ─────
+  const need = plannedUnits(last.ex)
+  if (!workPlanned(last.ex).length) {
     return {
       kind: 'repeat',
       title: 'La última vez solo hubo bloques especiales',
       detail: 'La última vez solo hiciste series descendentes o rest-pause. Elige tú el peso de las normales.',
-      targetWeightKg: keepWeight,
-      targetAssistKg: keepAssist,
+      fresh: true,
+      targetReps,
       basedOnDate,
     }
   }
-  if (done.length < planned.length || done.length === 0) {
+  if (units(done) < need || !done.length) {
+    const oneSide = done.filter((s) => s.side === 'left').length !== done.filter((s) => s.side === 'right').length
     return {
       kind: 'repeat',
-      title: 'Completa las series antes de subir',
-      detail: `La última vez hiciste ${done.length} de ${planned.length} series. Repite el peso y hazlas todas antes de subir.`,
-      targetWeightKg: keepWeight,
-      targetAssistKg: keepAssist,
-      targetReps: time ? undefined : [p.repMin, p.repMax],
+      title: oneSide ? 'Falta un lado por apuntar' : 'Completa las series antes de subir',
+      detail: oneSide ? 'La última vez quedó un lado sin apuntar. Repite el peso y haz los dos antes de subir.' : `La última vez hiciste ${units(done)} de ${need} series. Repite el peso y hazlas todas antes de subir.`,
+      ...keep,
+      cue: oneSide ? 'side' : 'sets',
+      targetReps,
+      basedOnDate,
+    }
+  }
+  if (lacksData(done, lt, time)) {
+    return {
+      kind: 'check_data',
+      title: 'Falta un dato de la última vez',
+      detail: time ? 'En alguna serie no quedaron los segundos. Anótalos hoy y ya podré compararte.' : 'En alguna serie no quedaron los kilos o las repeticiones. Elige tú el peso de hoy; también puedes corregirla en Progreso.',
+      ...keep,
+      targetReps,
       basedOnDate,
     }
   }
 
-  // Isométricos (5.3): tiempo dentro del rango y después variante más exigente; no se alarga indefinidamente.
+  // ───── Isométricos (5.3): tiempo dentro del rango y después una variante más exigente ─────
   if (time) {
     const maxT = p.timeMaxSec ?? 30
-    const all = done.every((s) => (s.durationSec ?? 0) >= maxT)
-    if (all) {
+    if (done.every((s) => (s.durationSec ?? 0) >= maxT)) {
       const harder = ex.harder && (input.available?.(ex.harder) ?? true) ? getExercise(ex.harder) : undefined
       return {
         kind: 'harder_variant',
@@ -317,108 +482,184 @@ export function suggestNext(input: SuggestInput): Suggestion {
         basedOnDate,
       }
     }
-    if (isStalled(input.history, p, lt, true, input.context)) return stalled(basedOnDate)
+    if (isStalled(input.history, p, lt, true, input.context)) return stalled(last, p, true, keep)
     const best = Math.max(...done.map((s) => s.durationSec ?? 0))
-    return { kind: 'more_time', title: 'Suma tiempo dentro del rango', detail: `La última vez: ${done.map((s) => `${s.durationSec ?? 0} s`).join(' / ')}. Acércate a ${maxT} s en todas, sin perder la postura.`, targetTimeSec: Math.min(maxT, Math.max(p.timeMinSec ?? 15, best)), basedOnDate }
+    const note = progressNote(input.history, p, true, input.context)
+    return { kind: 'more_time', title: 'Suma tiempo dentro del rango', detail: fit(`La última vez: ${done.map((s) => `${s.durationSec ?? 0} s`).join(' / ')}. Acércate a ${maxT} s en todas, sin perder la postura.`, note), targetTimeSec: Math.min(maxT, Math.max(p.timeMinSec ?? 15, best)), basedOnDate }
   }
 
-  const repMax = p.repMax
-  const repMin = p.repMin
-  const repsTxt = done.map((s) => s.reps ?? 0).join('/')
-  const topReached = done.every((s) => (s.reps ?? 0) >= repMax)
-  const rirs = done.map((s) => s.rir)
-  const rirKnown = rirs.every((r) => r !== null && r !== undefined)
-  const minRir = rirKnown ? Math.min(...(rirs as number[])) : null
+  const { repMin, repMax } = p
+  const reps = done.map((s) => s.reps as number)
+  const repsTxt = reps.join('/')
+  const m = marginOf(done, p)
+  const rirTxt = done.map((s) => knownRir(s) ?? '–').join('/')
+  const goal = `El objetivo es RIR ${p.rirMin === p.rirMax ? p.rirMin : `${p.rirMin}–${p.rirMax}`}`
+  const top = reps.every((r) => r >= repMax)
+  const loaded = weighted || lt === 'assisted' || (lt === 'bodyweight' && loads.some((l) => l !== 0))
 
-  if (!topReached) {
-    if (isStalled(input.history, p, lt, false, input.context)) return stalled(basedOnDate)
-    const sameLoad = loads.length === done.length && loads.every((l) => Math.abs(l - (refLoad ?? 0)) < 1e-6)
+  // Pesos distintos en las series: no hay «el peso de la última vez» ni una subida común.
+  if (!uniform && loaded) {
+    return {
+      kind: 'mixed_loads',
+      title: 'La última vez usaste pesos distintos',
+      detail: `Fueron ${done.map((s, i) => `${loadsText([s], lt) || 'sin lastre'} × ${reps[i]}`).join(', ')}. Cada fila propone el suyo. ${m.short ? `${goal}: repítelos hasta que ${more(Math.max(1, p.rirMin))}.` : 'Para subir, hazlo solo en la serie en la que te sobre margen.'}`,
+      targetReps,
+      basedOnDate,
+    }
+  }
+
+  // ───── 3 · Aún no están todas arriba del rango ─────
+  if (!top) {
+    if (isStalled(input.history, p, lt, false, input.context)) return stalled(last, p, false, keep)
+    const below = weighted && ref !== null && ref > 0 && reps.every((r) => r < repMin)
+    const down = below ? prevLoad(ref as number, step, lt, input.increments.barKg) : null
+    if (down !== null && down > 0 && down < (ref as number)) {
+      return {
+        kind: 'repeat',
+        title: 'Por debajo del rango',
+        detail: `Hiciste ${repsTxt}${withLoad} y el rango empieza en ${repMin}. Si te falta poco, repite. Si no, baja a ${formatNumber(down)} kg y busca ${repMin} con margen: otra serie no lo arregla.`,
+        ...keep,
+        altWeightKg: down,
+        altReason: 'easier',
+        targetReps,
+        basedOnDate,
+      }
+    }
+    const note = progressNote(input.history, p, false, input.context)
+    const sinking = reps.length > 1 && reps[0] >= repMin && reps[reps.length - 1] < repMin
+    const rest = sinking ? `Las últimas bajaron de ${repMin}: descansa 30 o 60 s más antes de cambiar nada.` : ''
+    const sets = lastRx && lastRx.sets !== p.sets ? 'Has cambiado el número de series: aún faltan días para comparar.' : ''
+    if (m.short) {
+      return {
+        kind: 'repeat',
+        title: m.atLimit ? 'Repite el peso: una serie fue al límite' : 'Repite el peso: te faltó margen',
+        detail: fit(`La última vez: ${repsTxt}${withLoad} y RIR ${rirTxt}. ${goal}: repite y no busques más repeticiones hasta que ${more(Math.max(1, p.rirMin))}.`, rest, note, sets),
+        ...keep,
+        cue: m.atLimit ? 'limit' : 'margin',
+        targetReps,
+        basedOnDate,
+      }
+    }
     return {
       kind: 'repeat',
       title: 'Mantén la carga y suma repeticiones',
-      detail: `La última vez: ${repsTxt}. Cuando llegues a ${repMax} en todas las series${lt === 'assisted' ? ' con la misma ayuda, quita un poco' : lt === 'band' ? ', prueba una banda más dura' : ', toca subir'}.${!sameLoad && loads.length ? ' Usaste pesos distintos: cuento el más bajo.' : ''}`,
-      targetWeightKg: keepWeight,
-      targetAssistKg: keepAssist,
-      targetReps: [repMin, repMax],
+      detail: fit(`La última vez: ${repsTxt}${withLoad}. Si te queda margen, busca una repetición más en alguna serie. Cuando llegues a ${repMax} en todas${lt === 'assisted' ? ' con la misma ayuda, quita un poco' : lt === 'band' ? ', prueba una banda más dura' : ', toca subir'}.`, rest, note, sets),
+      ...keep,
+      cue: 'reps',
+      targetReps,
       basedOnDate,
     }
   }
 
-  // Rango completado. ¿Con el margen objetivo?
-  if (rirKnown && (minRir as number) < p.rirMin) {
+  // ───── 4 · Rango completado: el margen conocido manda sobre el que falta ─────
+  if (m.short) {
+    const lastAtLimit = knownRir(done[done.length - 1]) === 0
     return {
       kind: 'repeat',
       title: 'Rango completo, pero con menos margen del objetivo',
-      detail: `Hiciste ${repsTxt} con RIR ${rirs.join('/')}; el objetivo es RIR ${p.rirMin}–${p.rirMax}. Repite el peso hasta que te ${p.rirMin === 1 ? 'sobre 1' : `sobren ${p.rirMin}`}.`,
-      targetWeightKg: keepWeight,
-      targetAssistKg: keepAssist,
-      targetReps: [repMin, repMax],
+      detail: `Hiciste ${repsTxt}${withLoad} con RIR ${rirTxt}${m.atLimit ? `: ${lastAtLimit ? 'la última' : 'una'} fue al límite` : ''}. ${goal}. Repite el peso hasta que ${more(Math.max(1, p.rirMin))}.`,
+      ...keep,
+      cue: lastAtLimit ? 'limit_last' : m.atLimit ? 'limit' : 'margin',
+      targetReps,
       basedOnDate,
     }
   }
-  if (lt === 'bodyweight') {
+  const oldRef = daysBetween(last.date, input.today) >= RETURN_AFTER_DAYS
+  const why: AltReason | null = !m.all ? 'margin' : input.easyDay ? 'easy_day' : oldRef ? 'old' : null
+  const did = `Hiciste ${repsTxt}${withLoad}`
+  const leftover = `Si te ${p.rirMin <= 1 ? 'sobraba al menos 1 repetición' : `sobraban al menos ${p.rirMin} repeticiones`}`
+  /** La misma explicación para kilos, ayuda y lastre: qué falta para poder subir y qué pasa si no se toca nada. */
+  const optional = (next: string, stay: string) => (why === 'margin' ? `${did}, pero no consta el margen en todas. ${leftover}, ${next} y vuelve a ${repMin}. Si no te acuerdas, repite ${stay}.`
+    : why === 'easy_day' ? `${did} con margen, así que tocaría subir. Hoy llegas más justo: repite ${stay} y, si al calentar te ves bien, ${next}.`
+    : `${did}, pero hace ${daysBetween(last.date, input.today)} días que no lo haces en este rango. Repite ${stay} o, si te ves bien, ${next}.`)
+
+  if (lt === 'band') {
+    return { kind: 'harder_variant', title: m.all ? 'Rango completado' : 'Rango completado: podrías avanzar si te quedó margen', detail: `${did}. ${m.all ? 'Prueba' : `${leftover}, prueba`} una banda más dura y vuelve a ${repMin} repeticiones. Apunta cuál usas: las bandas no tienen kilos equivalentes.`, targetReps, basedOnDate }
+  }
+  const assist = lt === 'assisted' ? ref : lt === 'bodyweight' && ref !== null && ref < 0 ? -ref : null
+  if (assist !== null && assist > 0) {
+    const next = step > 0 ? Math.max(0, round2(assist - step)) : assist
+    const less = `prueba con ${formatNumber(next)} kg de ayuda`
+    return why
+      ? { kind: 'reduce_assistance', title: why === 'margin' ? 'Podrías reducir la asistencia si te quedó margen' : 'Hoy, la misma ayuda', detail: optional(less, `con ${formatNumber(assist)} kg de ayuda`), ...keep, altAssistKg: next, altReason: why, targetReps, basedOnDate }
+      : { kind: 'reduce_assistance', title: 'Reduce la asistencia', detail: `${did} y RIR ${rirTxt}. Ahora ${less}, que es más difícil, y vuelve a ${repMin} repeticiones.`, targetAssistKg: next, targetReps, basedOnDate }
+  }
+  if (lt === 'assisted' || (lt === 'bodyweight' && !(ref !== null && ref > 0))) {
     const harder = ex.harder && (input.available?.(ex.harder) ?? true) ? getExercise(ex.harder) : undefined
     return {
       kind: 'harder_variant',
-      title: rirKnown ? 'Rango completado' : 'Rango completado: podrías avanzar si te quedó margen',
-      detail: `Hiciste ${repsTxt}: llegaste arriba en todas.${rirKnown ? '' : ' Si te sobraba alguna,'} ${harder ? `${rirKnown ? 'Puedes' : 'puedes'} pasar a «${harder.name}» o ` : rirKnown ? 'Puedes ' : 'puedes '}añadir lastre.`,
+      title: m.all ? 'Rango completado' : 'Rango completado: podrías avanzar si te quedó margen',
+      detail: `${did}: llegaste arriba en todas.${m.all ? '' : ` ${leftover},`} ${harder ? `${m.all ? 'Puedes' : 'puedes'} pasar a «${harder.name}» o ` : m.all ? 'Puedes ' : 'puedes '}añadir lastre.`,
       harderExerciseId: harder?.id,
-      targetAddedKg: refLoad !== null && refLoad > 0 ? round2(refLoad + step) : undefined,
-      targetReps: [repMin, repMax],
+      targetReps,
       basedOnDate,
     }
   }
-  if (lt === 'assisted') {
-    const cur = refLoad ?? 0
-    const next = Math.max(0, round2(cur - step))
-    return { kind: 'reduce_assistance', title: rirKnown ? 'Reduce la asistencia' : 'Podrías reducir la asistencia si te quedó margen', detail: `Llegaste arriba con ${formatNumber(cur)} kg de ayuda. Prueba con ${formatNumber(next)} kg, que es más difícil, y vuelve a ${repMin} repeticiones.`, targetAssistKg: next, targetReps: [repMin, repMax], basedOnDate }
+  if (ref === null) return firstTime(ex, p, false)
+  const next = nextLoad(ref, step, lt, input.increments)
+  const unit = lt === 'bodyweight' ? 'kg de lastre' : 'kg'
+  const alt = (kg: number): Partial<Suggestion> => (lt === 'bodyweight' ? { altAddedKg: kg } : { altWeightKg: kg })
+  if (next <= ref) {
+    return { kind: 'repeat', title: 'Rango completado', detail: `${did}. Pon el siguiente peso que tengas y vuelve a ${repMin}: no sé cuánto salta tu material.`, ...keep, targetReps, basedOnDate }
   }
-  if (lt === 'band') {
-    return { kind: 'harder_variant', title: 'Rango completado', detail: `Prueba una banda más dura y vuelve a ${repMin} repeticiones. Apunta cuál usas: las bandas no tienen kilos equivalentes.`, targetReps: [repMin, repMax], basedOnDate }
-  }
-  if (refLoad === null) return firstTime(ex, p, false)
-  const target = nextLoad(refLoad, step, lt, input.increments)
-  const pct = refLoad > 0 ? Math.round(((target - refLoad) / refLoad) * 100) : 0
-  if (refLoad > 0 && (target - refLoad) / refLoad > INCREMENT_REVIEW_FRACTION + 1e-9) {
+  const pct = ref > 0 ? Math.round(((next - ref) / ref) * 100) : 0
+  // ───── 5 · Salto grande: lo decide la persona. Es un aviso de la app, no un límite de seguridad ─────
+  if (ref > 0 && lt !== 'bodyweight' && (next - ref) / ref > INCREMENT_REVIEW_FRACTION + 1e-9) {
     return {
       kind: 'increment_review',
       title: 'El siguiente salto es grande: elige tú',
-      detail: `Hiciste ${repsTxt} con ${formatNumber(refLoad)} kg. El siguiente peso que puedes poner es ${formatNumber(target)} kg (+${pct} %), un salto grande: súbelo o sigue sumando repeticiones con ${formatNumber(refLoad)} kg.`,
-      targetWeightKg: refLoad,
-      altWeightKg: target,
+      detail: `${did}. El siguiente peso que puedes poner es ${formatNumber(next)} kg (+${pct} %), un salto grande: ${why === 'margin' ? `pruébalo solo si ${p.rirMin <= 1 ? 'te sobraba alguna' : `te sobraban ${p.rirMin} o más`}` : 'súbelo'} o sigue sumando repeticiones con ${formatNumber(ref)} kg.`,
+      ...keep,
+      ...alt(next),
+      altReason: why ?? 'jump',
       incrementPct: pct,
-      targetReps: [repMin, repMax],
+      targetReps,
       basedOnDate,
     }
   }
-  if (!rirKnown) {
+  if (why) {
     return {
       kind: 'increase_optional',
-      title: 'Podrías subir si te quedó margen',
-      detail: `Hiciste ${repsTxt} con ${formatNumber(refLoad)} kg. Si te sobraba${p.rirMin === 1 ? '' : 'n'} al menos ${p.rirMin} ${p.rirMin === 1 ? 'repetición' : 'repeticiones'}, sube a ${formatNumber(target)} kg y vuelve a ${repMin}; si no, repite.`,
-      targetWeightKg: target,
-      targetReps: [repMin, repMax],
+      title: why === 'margin' ? 'Podrías subir si te quedó margen' : why === 'easy_day' ? 'Hoy, mejor repetir' : 'Hace tiempo que no haces este rango',
+      detail: optional(`prueba ${formatNumber(next)} ${unit}`, `${formatNumber(ref)} ${unit}`),
+      ...keep,
+      ...alt(next),
+      altReason: why,
+      incrementPct: pct,
+      targetReps,
       basedOnDate,
     }
   }
   return {
     kind: 'increase',
-    title: `Propuesta: ${formatNumber(target)} kg`,
-    detail: `Hiciste ${repsTxt} con ${formatNumber(refLoad)} kg y RIR ${rirs.join('/')}. Ahora tocan ${formatNumber(target)} kg (+${pct} %), volviendo a ${repMin} repeticiones.`,
-    targetWeightKg: target,
+    title: `Propuesta: ${formatNumber(next)} ${unit}`,
+    detail: `${did} y RIR ${rirTxt}. Ahora tocan ${formatNumber(next)} ${unit}${lt === 'bodyweight' ? '' : ` (+${pct} %)`}, volviendo a ${repMin} repeticiones.`,
+    ...(lt === 'bodyweight' ? { targetAddedKg: next } : { targetWeightKg: next }),
     incrementPct: pct,
-    targetReps: [repMin, repMax],
+    targetReps,
     basedOnDate,
   }
 }
 
-function stalled(basedOnDate: string): Suggestion {
+/** Ayuda, no diagnóstico: en orden, lo que menos cambia el plan primero. Mantener siempre vale. */
+function stalled(last: HistoryItem, p: Prescription, time: boolean, keep: Partial<Suggestion>): Suggestion {
+  const done = workDone(last.ex)
+  const m = marginOf(done, p)
+  const lt = last.ex.loadTypeSnapshot
+  const what = time ? done.map((s) => `${s.durationSec ?? 0} s`).join(' / ') : `${done.map((s) => s.reps).join('/')}${loadsText(done, lt) ? ` con ${loadsText(done, lt)}` : ''}`
   return {
     kind: 'stalled',
     title: 'Llevas varias sesiones parecido',
-    detail: 'Tres entrenamientos parecidos seguidos. Prueba una de estas cosas, no todas:',
-    options: ['Seguir con el mismo peso y sumar repeticiones', 'Descansar 30 o 60 s más entre series', 'Bajar un poco el peso y volver a subir', 'Cambiar a otra variante'],
-    basedOnDate,
+    detail: `Tres veces comparables sin mejorar; la última, ${what}. Si te va bien, sigue igual. Si quieres cambiar algo, prueba una sola cosa, en este orden:`,
+    options: [
+      'Repetir el mismo recorrido y descansar 30 o 60 s más',
+      time ? 'Buscar unos segundos más en la primera serie' : m.short ? 'Bajar un poco el peso y volver a subir' : 'Buscar una repetición más, si te queda margen',
+      'Quitar o añadir una serie',
+      'Cambiar a otra variante',
+    ],
+    ...keep,
+    ...(time ? {} : { targetReps: [p.repMin, p.repMax] as [number, number] }),
+    basedOnDate: last.date,
   }
 }
 

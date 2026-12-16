@@ -1,5 +1,39 @@
 # Registro de cambios
 
+## 1.11.0 · motor 2.5.0 · copia formato 4 · esquema 3 (16/12/2026) · pesos y progresión
+
+Encargo científico de ChatGPT del 16/12/2026, partes 1 y 2. Sus seis hallazgos se reprodujeron primero en la 1.10.0, con la función y también con la pantalla: el ✓ guardaba de verdad 42,5 × 8 sin haberlo elegido. Pruebas en `tests/unit/progresion111.test.ts`, `tests/unit/series111.test.ts` y `tests/e2e/progresion111.spec.ts`. Fuentes y razones en [EVIDENCIA.md](EVIDENCIA.md). Las sesiones, las rutinas y los récords guardados no se tocan.
+
+**Corregido**
+
+- **Un RIR vacío tapaba otro bajo** (P1): con 12/12/12 y RIR 0/vacío/2 la app ofrecía subir. Ahora lo que se sabe manda sobre lo que falta, y un 0 nunca hace subir solo.
+- **El ✓ guardaba una subida que nadie había elegido** (P2): si no se sabe el margen, se queda el peso de siempre y sale un botón aparte, «Probar 42,5 kg». Cambia solo las series que faltan, no marca ninguna, se mantiene al recargar y se puede dejar con «Volver a 40 kg». Igual con la ayuda, el lastre, los saltos grandes y los días flojos. El calentamiento y los discos leen la misma decisión.
+- **Cambiar el número de series parecía un estancamiento** (P3): ahora solo se comparan tres veces hechas igual (series, rango, máquina, lados y kilos) y en días distintos. La ayuda propone una sola cosa cada vez y empieza por lo que menos cambia.
+- **21 días** (P4): la pausa de un ejercicio cuenta desde el día 21, como la general. No se propone peso: se enseña el último con su fecha y lo eliges tú. Si has aceptado volver poco a poco, al repetirlo a los pocos días sale el de ese día.
+- **12/11/10** (P5): cada fila propone lo que hiciste en ESA serie, también en los planes con grupos, y al tocar las repeticiones salen «− 1» y «+ 1».
+- **45/42,5/40** (P6): sin una subida común; cada fila conserva su peso.
+
+**Encontrado al repasarlo**
+
+- Con otro rango u otra máquina se proponían los kilos de la última vez. Ya no: el rango nuevo empieza su cuenta.
+- Un peso borrado a propósito volvía a salir en gris. Se queda en blanco y el ✓ lo pide.
+- El lastre de las dominadas no se proponía ni se guardaba con el ✓.
+- Al corregir en Progreso, los kilos de ayuda y de lastre se guardaban como si fueran peso. Y al deshacer la corrección de una serie olvidada, quedaba hecha y vacía: ahora se deshace entera.
+- Las series anotadas por lados contaban el doble: tres por lado son tres.
+- Después de marcar una molestia ya no se propone el mismo peso.
+- Un entrenamiento que pasa de medianoche, o uno antiguo que se apunta después, mira los días desde su propia fecha.
+- Al abrir el entrenamiento, durante un instante salía «Primera vez» con las casillas vacías. Ahora se lee el historial antes de pintar.
+- Las dominadas con ayuda abrían la casilla del lastre. Se abren como la última vez.
+
+**Explicaciones**
+
+- «Por qué 3 series», en la ayuda del ejercicio y en la rutina: dice si salen de la plantilla, del reparto de la semana, de la adaptación o de un cambio tuyo. Si no consta, dice cuántas tiene tu plan y nada más. «¿Y con una serie más?» enseña todos los músculos que sumarían, los minutos recalculados y si ahora no conviene. Solo compara.
+- «Qué es el RIR» y 1RM se abren encima de la serie y se cierran en el mismo sitio. En el RIR, «No anotar» pasa a ser «No lo sé».
+- Las últimas veces con otro rango se enseñan como «También a 8–10 repeticiones».
+- Aprender: once textos revisados. 16 fuentes nuevas y 14 que ya estaban, sin repetir ninguna ficha.
+
+**Sin cambios**: lo que propone el generador (misma matriz), las plantillas, los topes de series y los bloqueos por edad o salud. La tarjeta «Hay una propuesta más nueva» no sale por esta versión.
+
 ## 1.10.0 · motor 2.4.0 · copia formato 4 · esquema 3 (16/12/2026) · vídeos dentro de la app
 
 Lo pidió Breogán: «quiero tener los vídeos, o por lo menos como teníamos antes, una imagen del principio y una del final. No quiero que me lleve a YouTube». Pruebas en `tests/unit/videos110.test.ts` y `tests/e2e/videos110.spec.ts`.

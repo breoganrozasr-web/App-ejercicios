@@ -38,6 +38,7 @@ test('1.5.0 → actual: base en uso y copia restaurada en un dispositivo limpio'
     // Con el contenido y no con la ruta: Chromium no elige archivos cuya carpeta lleve «→» o «·» en el nombre.
     await clean.locator('#s-copias input[type=file]').setInputFiles({ name: 'copia.json', mimeType: 'application/json', buffer: readFileSync(file) })
     await clean.getByRole('button', { name: 'Reemplazar mis datos' }).click()
+    await clean.waitForTimeout(400) // la app ignora un segundo toque en el mismo sitio antes de 0,35 s
     await clean.getByRole('alertdialog').getByRole('button', { name: 'Reemplazar' }).click()
     await clean.getByText('Datos reemplazados por la copia').waitFor()
     for (const p of [page, clean]) {

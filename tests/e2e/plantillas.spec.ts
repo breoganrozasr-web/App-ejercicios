@@ -55,9 +55,9 @@ test('C14 · comparar hasta tres y previsualizar no cambia nada; aceptar guarda;
   await expect(page.getByText('Los primeros 4 días válidos llevan la mitad de las series.')).toBeVisible()
   // «Por qué estas series»: explicación calculada
   await page.getByText('Por qué estas series').first().click()
-  await expect(page.getByText(/Pecho: 10 series directas por semana.*contando las 3 de aquí\. Son las series que trae la plantilla «Fuerza \+ hipertrofia · 4 días»/).first()).toBeVisible()
+  await expect(page.getByText(/Pecho: 10 series a la semana en 2 días, contando las 3 de aquí.*Son las series que trae la plantilla «Fuerza \+ hipertrofia · 4 días»/).first()).toBeVisible()
   await page.getByRole('button', { name: '¿Y con una serie más?' }).first().click()
-  await expect(page.getByText(/Con una serie más: 11 directas por semana \(ahora 10\)/)).toBeVisible()
+  await expect(page.getByText(/Con una serie más aquí, la semana quedaría en 11 de pecho \(ahora 10\)/)).toBeVisible()
   await page.goBack()
   await page.goBack()
   expect(await count(page, 'routines')).toBe(routines)

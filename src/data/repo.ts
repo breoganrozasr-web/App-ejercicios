@@ -4,7 +4,7 @@ import { prescriptionFor, type RoutineDraft } from '../domain/engine/generator'
 import { swappedExercise } from '../domain/engine/swap'
 import { applyFamiliarization, applyRamp } from '../domain/engine/prescription'
 import { computeProgram, logState } from '../domain/program'
-import { completionRatio, sessionWorkSummary, validDates } from '../domain/sessions'
+import { completionRatio, plannedSlot, sessionWorkSummary, validDates } from '../domain/sessions'
 import { endBlock, isBlock, makeBlockSet, plannedWorkRows } from '../domain/techniques'
 import type {
   ChangeLogEntry, Exercise, Prescription, Profile, ProgramState, Routine, RoutineDay, RoutineExercise, RoutineTechnique, RoutineVersion, ScheduleOverride, Session, SessionExercise, SetEntry, SetKind,
@@ -127,20 +127,6 @@ export async function saveRoutineVersion(
     await log('routine', routineId, `${changeNote} (v${next.version})`)
     return next
   })
-}
-
-/** El ejercicio de la sesión dentro de su día de la rutina: por su puesto en el plan y, si se movió, por su nombre. */
-export function plannedSlot(day: RoutineDay | undefined, e: Pick<SessionExercise, 'exerciseId' | 'replacedFrom' | 'plannedIndex' | 'plannedId'>): number {
-  if (!day) return -1
-  // Primero lo que la rutina lleva en ese puesto: el de hoy puede estar también en otro sitio del día.
-  const ids = [e.plannedId, e.replacedFrom, e.exerciseId].filter((x): x is string => !!x)
-  const at = e.plannedIndex
-  if (at !== undefined && day.exercises[at] && ids.includes(day.exercises[at].exerciseId)) return at
-  for (const id of ids) {
-    const i = day.exercises.findIndex((x) => x.exerciseId === id)
-    if (i >= 0) return i
-  }
-  return -1
 }
 
 /**
@@ -296,7 +282,7 @@ export function nextRoutineDay(version: RoutineVersion, sessions: Session[], rou
   return version.days[0]
 }
 
-export { completionRatio, sessionWorkSummary }
+export { completionRatio, plannedSlot, sessionWorkSummary }
 
 /**
  * Familiarización (motor 2 + ampliación del 14/11/2026): cuenta los DÍAS VÁLIDOS de la rutina (sesiones terminadas con al

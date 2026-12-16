@@ -1,7 +1,104 @@
 # Evidencia científica y decisiones del motor de rutinas
 
-Versión vigente del motor: **2.4.0** (15 de diciembre de 2026, `src/domain/engine/params.ts`). App 1.8.
+Versión vigente del motor: **2.5.0** (16 de diciembre de 2026, `src/domain/engine/params.ts`). App 1.11. La 2.5.0 cambia las sugerencias de peso; lo que propone el generador es lo mismo que en la 2.4.0 (`PROPOSAL_VERSION`).
 Las rutinas guardadas conservan la versión del motor con la que se crearon (`engineVersion` y `plan` en cada versión de rutina): las reglas nuevas solo se aplican a propuestas y versiones nuevas aceptadas; las sesiones pasadas no cambian.
+
+## Revisión del 16 de diciembre de 2026: peso, esfuerzo, series y progresión
+
+**Quién hizo qué.** La búsqueda la hizo ChatGPT el 16/12/2026 (revisión dirigida en PubMed, PMC, revistas y repositorios; no es una revisión sistemática ni un GRADE formal) y la entregó como D01–D27 y V01–V03. Claude, el mismo día: 1) buscó cada una por DOI o PMID en Europe PMC para no repetir fichas; 2) abrió el texto de las que son de acceso abierto y leyó los apartados que se indican; 3) comprobó las cifras que se citan aquí. **Lectura íntegra: no consta en ninguna.** No hay revisión por pares, ni de un entrenador, ni clínica. Las muestras de varias revisiones se solapan: no se suman.
+
+Alcance de la consulta de Claude (16/12/2026): **TA** = texto abierto en Europe PMC, leídos los apartados que se dicen; **PÁG** = página del artículo consultada con una herramienta que la resume; **RES** = solo el resumen publicado. «ChatGPT declara» recoge lo que dice el encargo; Claude no puede comprobarlo.
+
+### Equivalencias: ninguna ficha repetida
+
+| Encargo | Ya estaba en la app como | Comprobado por |
+|---|---|---|
+| D01 | E1 (también F01, S01 de 1.5 y S1) | DOI 10.1249/MSS.0000000000003897 · PMID 41843416 |
+| D02 | E2 (F04) | DOI 10.1136/bjsports-2023-106807 · PMID 37414459 |
+| D03 | F11 | PMID 41276164 · PMC12927080 |
+| D09 | E4 (F05) | DOI 10.1007/s40279-024-02069-2 · PMID 38970765 |
+| D11 | E5 (F06, S4) | DOI 10.1080/02640414.2024.2321021 · PMID 38393985 |
+| D14 | E3 (F02, S2) | DOI 10.1007/s40279-025-02344-w · PMID 41343037 |
+| D17 | E6 (F07, S5) | DOI 10.3389/fspor.2024.1429789 · PMID 39205815 |
+| D20 | F21 | DOI 10.1519/JSC.0000000000005302 · PMID 42709703 |
+| D21 | F16 | DOI 10.7717/peerj.18904 · PMID 39959841 |
+| D22 | R1 | DOI 10.1186/s40798-023-00620-5 · PMID 37523092 |
+| D23 | R2 **y F20** | DOI 10.1007/s40279-025-02176-8 · PMID 39903375. Quedaba pendiente saber si R2 y F20 eran la misma: lo son, y F20 ya no se enseña aparte |
+| D25 | R3 | DOI 10.1007/s40279-026-02428-1 · PMID 41951916 |
+| D26 | R5 | DOI 10.3390/jfmk11010080 · PMID 41718208 |
+| V01 | E17 (S12) | PMID 43155272. Ya no es solo un borrador: se publicó el 8/12/2026 |
+| D04–D08, D10, D12, D13, D15, D16, D18, D19, D24, D27, V02, V03 | **Nuevas** (16) | DOI o PMID en Europe PMC, salvo D12, D15 y D18, que no están allí y se comprobaron en su página o en el repositorio de su universidad |
+
+### Matriz por pregunta
+
+| Pregunta | Respuesta breve | Confianza | Muestra y fecha de publicación | Enlace | Sección consultada y alcance | Límites |
+|---|---|---|---|---|---|---|
+| ¿Qué repeticiones para ganar músculo? | Rangos muy distintos sirven si la serie cuesta. 6–8, 8–10 y 8–12 son opciones prácticas, no una ventaja demostrada de una sobre otra | Media en el principio; baja para elegir una cifra | D02: 119 estudios en la red de músculo, 6/7/2023. D04: 14 entrenados, 9 semanas, 19/8/2025. D07: 7 parejas de gemelos, 13 semanas, 14/12/2026. D08: 8 estudios y 195 personas, 6/10/2026 | [D02](https://doi.org/10.1136/bjsports-2023-106807) · [D04](https://doi.org/10.1152/japplphysiol.00353.2025) · [D07](https://doi.org/10.1186/s13102-026-02343-y) · [D08](https://doi.org/10.3389/fphys.2026.1953601) | D02 y D04: RES. D07: TA, resumen, discusión y límites. D08: TA, resumen, límites y conclusión | D07 no permite decir ni ganador ni equivalencia, no tiene grupo de control, se registró después de hacerse y el grupo de 20 movió más kilos. En D08 todos los intervalos incluyen el cero y no hay datos entre el 53 y el 70 % |
+| ¿Y para subir la marca? | Practicar ese levantamiento con mucho peso | Alta | D01: 137 revisiones, 5/3/2026. D02: 178 estudios en la red de fuerza | [D01](https://doi.org/10.1249/MSS.0000000000003897) | D01: leído el 15/12/2026 (copia en PDF). D02: RES | El ejercicio importa: en D04 la ventaja del peso alto salió en el de una articulación y no en el de varias |
+| ¿Se pueden pasar los kilos de un rango a otro? | No con una tabla fija: al 80 % salen de media 13,1 repeticiones en prensa (IC 95 % 9,8–17,5) y 8,8 en banca (7,7–10,1) | Alta para no usar una tabla universal | D05: 952 pruebas, 7289 personas, 269 estudios, 4/10/2023 | [D05](https://doi.org/10.1007/s40279-023-01937-7) | TA: resumen, parte de la discusión y límites | Los intervalos son de la media, no de una persona |
+| ¿Hay que llegar al límite? | No. Parar antes dio algo más de fuerza (0,24; IC 0,06 a 0,42) y sin diferencia clara en músculo (−0,15; IC −0,39 a 0,09) | Media | D10: 20 ensayos, 556 personas, 6/7/2026. D11: 18 entrenados. D09: metarregresión exploratoria, 6/7/2024. V03: 19 entrenados, 19/8/2026 | [D10](https://doi.org/10.1186/s13102-026-01861-z) · [D11](https://doi.org/10.1080/02640414.2024.2321021) · [D09](https://doi.org/10.1007/s40279-024-02069-2) · [V03](https://pubmed.ncbi.nlm.nih.gov/42617172/) | D10: TA, resultados, discusión, límites y conclusión. D11: leído el 15/12/2026. D09 y V03: RES | Con el volumen igualado, la ventaja de fuerza incluye el cero (0,21; −0,03 a 0,45). Son unidades estandarizadas, no porcentajes. D09 sí asocia acercarse al fallo con más músculo, con un RIR reconstruido |
+| ¿Es fiable el RIR? | Es una estimación que mejora con la práctica. El primer día el error medio iba de 1,2 a 4,6 repeticiones; se acierta más con 2 que con 4 y en banca que en prensa | Media | D13: 26 personas, seis sesiones en seis semanas, 20/8/2026. D12: 31 entrenados, 10 semanas, 2025 | [D13](https://doi.org/10.1186/s13102-026-01997-y) · [D12](https://doi.org/10.1007/s42978-025-00338-8) | D13: TA, resultados, discusión y conclusión. D12: PÁG | Muestras pequeñas; en D13 la prensa siempre iba primero y todas las series llegaban al fallo, cosa que la app no pide |
+| ¿Dos o tres series? | Una más suele sumar algo, cada vez menos. Ninguno de estos estudios compara justo dos con tres | Media en la tendencia; baja en la cifra | D16: 34 hombres entrenados, 1, 3 o 5 series por ejercicio tres días por semana, 8 semanas, enero de 2019. D14: 67 estudios, 2058 personas, 4/12/2025 | [D16](https://pmc.ncbi.nlm.nih.gov/articles/PMC6303131/) · [D14](https://doi.org/10.1007/s40279-025-02344-w) | D16: TA, resumen y límites. D14: leído el 15/12/2026 | En D16 una serie por ejercicio no era una serie semanal por músculo |
+| ¿Más series por ser avanzado? | No por defecto. Deportistas con 1,5 veces las series no mejoraron más | Baja-media | D15: 27 hombres deportistas, 10 + 7 semanas, 2026. D24: revisión narrativa, 2/11/2026 | [D15](https://doi.org/10.1007/s42978-026-00387-7) · [D24](https://doi.org/10.3390/jfmk11040454) | D15: PÁG (copia del repositorio de la universidad). D24: TA, resumen y límites | **Partían de unas 40 series semanales por músculo y subieron a unas 60**: no dice nada de pasar de 8 a 12. Potencia solo para diferencias medianas o grandes. El árbol de decisiones de D24 está sin comprobar, según sus autores |
+| ¿Cuántos días por músculo? | Con las mismas series, importa poco para el músculo y algo más para la fuerza | Media | D14 | [D14](https://doi.org/10.1007/s40279-025-02344-w) | Leído el 15/12/2026 | El 0,5 de las series en las que el músculo ayuda es un supuesto del modelo |
+| ¿Cuánto descanso? | Más de un minuto parece algo mejor para el músculo. Para la fuerza no hay un ganador ni se ha demostrado que dé igual | Baja-media | D17: 9 estudios, 14/8/2024. D18: 21 ensayos (10 en los cálculos), búsqueda del 8/9/2026, 1/12/2026 | [D17](https://doi.org/10.3389/fspor.2024.1429789) · [D18](https://doi.org/10.3389/fphys.2026.2032957) | D17: leído el 15/12/2026. D18: PÁG | En D18 «más» y «menos» son relativos a cada ensayo (de 20 a 300 s). Tren superior 0,12 (−0,60 a 0,85); inferior 0,23 (−0,36 a 0,81) |
+| ¿Subir peso o subir repeticiones? | Las dos maneras sirven | Media; baja para la regla exacta de la app | D19: lo terminaron 38 personas con experiencia, 8 semanas de pierna, 30/9/2022. E10: resumen | [D19](https://doi.org/10.7717/peerj.14142) · [E10](https://doi.org/10.1055/a-2256-5857) | D19: TA, resumen, participantes y límites | No prueba la doble progresión ni el tren superior |
+| ¿Con cuánto peso como poco? | Con poco también se progresa si la serie cuesta; el 20 % del máximo se quedó corto en un ensayo | Media; baja para un corte | D06: revisión narrativa, 12/5/2023. D27: 30 hombres, 12 semanas, 22/3/2018 | [D06](https://doi.org/10.1186/s40798-023-00578-4) · [D27](https://doi.org/10.1080/17461391.2018.1450898) | RES las dos | No hay una frontera universal |
+| ¿Despacio, recorrido parcial, técnicas? | Ninguna gana por sistema: lento frente a rápido, 0,09 (−0,04 a 0,22) a favor de lo rápido; las parciales con el músculo estirado, como el recorrido completo; las técnicas ahorran tiempo | Media en que no hace falta imponerlas | D20: 14 estudios, 1/12/2025. D21: 30 entrenados, 8 semanas, 12/2/2025. D22: 6 estudios, 31/7/2023. D23: 19 estudios, 4/2/2025. D25: red bayesiana, 8/4/2026. D26: 23 estudios, 16/2/2026 | [D20](https://doi.org/10.1519/JSC.0000000000005302) · [D21](https://doi.org/10.7717/peerj.18904) · [D22](https://doi.org/10.1186/s40798-023-00620-5) · [D23](https://doi.org/10.1007/s40279-025-02176-8) · [D25](https://doi.org/10.1007/s40279-026-02428-1) · [D26](https://doi.org/10.3390/jfmk11010080) | D20 y D25: RES. D21 y D26: TA, resumen y límites. D22 y D23: consulta anterior por apartados | D25 y D26 no coinciden en la fuerza: agrupan los métodos de forma distinta |
+| ¿Por qué crece? | Por la tensión repetida en las fibras; ni la congestión ni los picos de hormonas lo predicen | Media | D03: revisión de mecanismos, 21/11/2025 | [D03](https://pmc.ncbi.nlm.nih.gov/articles/PMC12927080/) | TA: puntos destacados | De un mecanismo no se deduce una dosis |
+| Para vigilar, sin regla | Series por sesión (V01: la ventaja deja de ser clara hacia 11 para músculo y 2 para fuerza, con un umbral elegido por los autores) y brazo con 20–30 repeticiones (V02) | Baja | V01: 8/12/2026. V02: 201 personas sin experiencia, 22/6/2026 | [V01](https://pubmed.ncbi.nlm.nih.gov/43155272/) · [V02](https://pubmed.ncbi.nlm.nih.gov/42319300/) | RES | Ni el 2 ni el 11 están programados en ningún sitio |
+
+### De la evidencia a la app: qué cambia y qué se mantiene
+
+Las cifras son decisiones de producto revisables. Los estudios apoyan la dirección, no estos números.
+
+| Regla de Forja | Antes (1.10) | Ahora (1.11) | Fundamento | Prueba |
+|---|---|---|---|---|
+| Un RIR conocido por debajo del objetivo | Si faltaba otro, se perdía: con 0/vacío/2 ofrecía 42,5 | Manda sobre los vacíos: se repite y no hay opción de subir | Diseño; D10, D11 y D13 | `progresion111` 03 y 04 |
+| Un 0 anotado | Con un objetivo de mínimo 0 podía subir | Nunca sube solo | Diseño; D10 y D11 | `progresion111` 07 |
+| Rango completo sin saber el margen | Proponía 42,5 y el ✓ lo guardaba | Se queda 40. «Probar 42,5 kg» es un botón aparte que no marca ninguna serie | Diseño; D13 (es una estimación) | `progresion111` 05, 06 y 14; e2e «Sin saber el margen» |
+| Pesos distintos en las series | Subía desde el más bajo | Cada fila conserva el suyo y no hay una subida común; con grupos, cada uno decide por separado | Diseño | `progresion111` 08 |
+| Estancamiento | Comparaba sumas aunque cambiara el número de series | Tres veces comparables de verdad (series, rango, margen pedido, máquina, lados, kilos) y en días distintos. Es una invitación a revisar, con un solo cambio cada vez | Diseño; D19 y E10 | `progresion111` 11 y 12 |
+| Pausa de un ejercicio | Más de 21 días | 21 o más, también si se rechaza la vuelta gradual | Diseño: ningún estudio da un día de corte | `progresion111` 16; e2e «A los 20 días» |
+| Repeticiones que se proponen | Las de esa serie, salvo con grupos | Las de esa serie siempre que el peso sea el mismo; con otro peso u otro rango, el principio del rango. Botones −1 y +1 | D19 | e2e «12/11/10» |
+| Otro rango u otra máquina | Salían los kilos de la última vez | No se proponen: el rango nuevo lleva su cuenta | D05 | `progresion111` 18 |
+| Día flojo | La subida seguía puesta y se avisaba dentro del «por qué» | Se repite el peso; subir es la opción | Diseño | e2e «Un día flojo» |
+| Después de una molestia | Salía el mismo peso | Se enseña, pero lo eliges tú | Diseño, prudencia | `progresion111` «tras una molestia» |
+| Por debajo del rango | Repetir | Repetir o bajar un paso, a elegir | Diseño | `progresion111` 15 |
+| Un dato borrado a propósito | Volvía a salir la propuesta | Se queda en blanco, también al recargar | Diseño | `progresion111` «Filas»; e2e |
+| Una serie olvidada, corregida en Progreso | Al deshacer quedaba hecha y sin kilos | Cuenta una vez y se deshace entera | Diseño | `progresion111` 10 |
+| Tres series por lado | Anotadas por lados contaban seis | Cuentan tres | Diseño | `progresion111` 10 |
+| De dónde salen las series | En rutinas generadas y editadas no se sabía | Plantilla, reparto de la semana, adaptación o cambio tuyo; si no consta, «Tu plan tiene 2 series» | Diseño | `series111` |
+| «¿Y con una serie más?» | Un músculo y los minutos | Todos los principales, los minutos recalculados y el aviso si no conviene ahora | D14, D15 y D16 | `series111`; e2e |
+| Saltos de más del 10 % | Los decide la persona | **Se mantiene**; el botón ya está a la vista | Aviso de producto, no un límite de seguridad | `progresion111` 15 |
+| Topes de 8 y 12 series directas en la propuesta | — | **Se mantienen**. Llegar a 7 no es «insuficiente» | Decisión de producto | `generador18` |
+| RIR 3–4 aprendiendo, 2–3 en básicos, 1–3 en accesorios | — | **Se mantiene** | D10, D11 y D12 | existentes |
+| Descansos de partida (120–180 s en compuestos, 60–120 en el resto) | — | **Se mantienen**, con +30 y +60 | D17 y D18 | existentes |
+| Las 38 plantillas y sus rangos | — | **Se mantienen**: la matriz de arriba no justifica migrarlas | — | `plantillas18` |
+| Tipo de fibras, «músculo ganado», recuperación en % | — | **No existen ni se añaden** | D07 y D08 no lo permiten | — |
+
+### Los dos relojes de 21 días
+
+Son dos preguntas distintas y por eso hay dos fechas. Las dos cuentan días del calendario local: ni la medianoche ni el cambio de hora suman o quitan uno.
+
+| | Pausa general | Pausa de un ejercicio |
+|---|---|---|
+| Pregunta | ¿Llevas tiempo sin entrenar? | ¿Llevas tiempo sin hacer ESTE ejercicio? |
+| Dónde | `program.ts`, `readaptationGapDays` | `progression.ts`, `RETURN_AFTER_DAYS` |
+| Desde | El último día válido (al menos el 70 % de las series), de cualquier ejercicio | La última vez que se hizo, aunque la sesión quedara a medias o fuera con otro rango |
+| A partir de | 21 días | 21 días (antes, 22) |
+| Qué hace | Ofrece cuatro días con la mitad de las series. Solo si lo aceptas | No propone peso: enseña el último con su fecha |
+| Si dices que no, o que has entrenado fuera | No insiste ni cambia las series | Sigue sin proponer peso hasta que lo hagas una vez |
+| Fundamento | Regla de producto | Regla de producto. No se supone ninguna pérdida de músculo |
+
+### Dudas que siguen abiertas
+
+- Cuál es la mejor cifra de repeticiones, RIR, series o segundos para una persona concreta. Nada de lo leído la da.
+- Si la regla exacta de subir al completar el rango (doble progresión) es mejor que otras. No se ha ensayado.
+- Dos series frente a tres con el resto igual, en personas entrenadas.
+- D25 y D26 no coinciden sobre si agrupar técnicas da más fuerza.
+- V02 (más brazo con 20–30 repeticiones) contradice a otros trabajos: habrá que leer el artículo completo.
+- D04, D09, D20, D27, V01, V02 y V03 no son de acceso abierto: solo se ha leído el resumen.
 
 ## Revisión del 15 de diciembre de 2026: cómo crece el músculo
 

@@ -6,13 +6,13 @@ import { db } from '../../data/db'
 import { backToVersion, createRoutine, saveRoutineVersion, setCurrentRoutine, setMeta } from '../../data/repo'
 import { dayDuration, weeklyRegionVolume } from '../../domain/engine/analysis'
 import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
-import { ENGINE_VERSION } from '../../domain/engine/params'
+import { PROPOSAL_VERSION } from '../../domain/engine/params'
 import { RECIPE_BY_ID, onMyDays, rankRecipes, type RecipeBuild } from '../../domain/engine/recipes'
 import type { Routine, RoutineVersion } from '../../domain/types'
 import { useToast } from '../components/overlay'
 import { RoutineDaysView } from '../components/RoutineParts'
 import { go } from '../router'
-import { useProgram } from './Phase'
+import { useProgram } from '../useProgram'
 
 /** a < b en versiones «x.y.z». La última cifra son correcciones pequeñas: no es motivo para proponer otra rutina. */
 export function olderVersion(a: string | undefined, b: string): boolean {
@@ -34,7 +34,7 @@ export function adoptionCandidate(routine: Routine, version: RoutineVersion): bo
     const r = RECIPE_BY_ID[t.id]
     return !!r && r.version > t.version
   }
-  return olderVersion(version.engineVersion, ENGINE_VERSION)
+  return olderVersion(version.engineVersion, PROPOSAL_VERSION)
 }
 
 /** Lo que ya se ha contestado: por versión de rutina (hasta la 1.7) o por rutina y propuesta, para no volver a preguntar tras editarla. */
@@ -43,7 +43,7 @@ function useDismissed(): Record<string, number> {
 }
 function offerKey(routine: Routine, version: RoutineVersion): string {
   const t = version.plan?.template
-  return `${routine.id}:${t ? `${t.id}@${RECIPE_BY_ID[t.id]?.version}` : ENGINE_VERSION.split('.').slice(0, 2).join('.')}`
+  return `${routine.id}:${t ? `${t.id}@${RECIPE_BY_ID[t.id]?.version}` : PROPOSAL_VERSION.split('.').slice(0, 2).join('.')}`
 }
 const pending = (routine: Routine, version: RoutineVersion, dismissed: Record<string, number>) => adoptionCandidate(routine, version) && !dismissed[version.id] && !dismissed[offerKey(routine, version)]
 
