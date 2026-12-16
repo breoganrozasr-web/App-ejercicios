@@ -109,7 +109,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
         <Segmented label="Sección de la ficha" value={tab} onChange={setTab} options={[{ value: 'como', label: 'Cómo hacerlo' }, { value: 'historial', label: 'Mi historial' }]} />
         {tab === 'como' && (
           <>
-            <DemoPlayer exerciseId={ex.id} onOpenReference={(id) => go(`ejercicios/${id}`)} />
+            <DemoPlayer exerciseId={ex.id} />
             {ex.custom && <OwnImages exerciseId={ex.id} />}
             <HowTo ex={ex} />
             <WhatItWorks ex={ex} />

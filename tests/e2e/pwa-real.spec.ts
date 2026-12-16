@@ -43,7 +43,7 @@ test.describe('PWA real en la subruta', () => {
   test.beforeEach(async () => { test.skip(!process.env.FORJA_SUB, 'Requiere FORJA_SUB'); site = new Site(process.env.FORJA_SUB!); await site.start() })
   test.afterEach(async () => { await site?.stop() })
 
-  test('manifiesto, alcance, iconos y rutas en /App-ejercicios/; con el servidor apagado abre, enseña los dibujos y guarda', async ({ page, request }) => {
+  test('manifiesto, alcance, iconos y rutas en /App-ejercicios/; con el servidor apagado abre, enseña vídeos e imágenes y guarda', async ({ page, request }) => {
     const errors = collectErrors(page)
     const man = await (await request.get(site.url + 'manifest.webmanifest')).json()
     const at = (u: string) => new URL(u, site.url + 'manifest.webmanifest').pathname
@@ -65,7 +65,8 @@ test.describe('PWA real en la subruta', () => {
       await page.goto(`${site.url}#/ejercicios/${id}`)
       await expect(page.locator('.demo img').first()).toBeVisible()
       await expect.poll(() => page.locator('.demo img').evaluateAll((l) => (l as HTMLImageElement[]).every((i) => i.complete && i.naturalWidth > 0)), { message: id }).toBe(true)
-      await expect(page.getByText('No se pudo cargar el dibujo')).toHaveCount(0)
+      await expect(page.getByText('No se pudieron cargar las imágenes')).toHaveCount(0)
+      if (await page.locator('.clip').count()) await expect.poll(() => page.locator('.clip video').evaluateAll((l) => (l as HTMLVideoElement[])[0]?.currentTime ?? 0), { message: `${id}: vídeo` }).toBeGreaterThan(0)
     }
     // Entrenar sin red: se anota, se recarga y sigue ahí
     await page.goto(site.url + '#/hoy')

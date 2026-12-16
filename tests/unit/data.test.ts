@@ -7,10 +7,10 @@ import { clearDemo, loadDemo } from '../../src/data/demo'
 import {
   createRoutine, deleteSession, familiarizationStatus, finishSession, flushWrites, getActiveSession, getRoutineBundle, makeSessionExercise, nextRoutineDay, recoverJournal, resumeSession, saveRoutineVersion, saveSession, setPartialAction, setRoutineStatus, startSessionFromDay,
 } from '../../src/data/repo'
-import { EXTERNAL_DEMOS, hasExternalDemo } from '../../src/domain/catalog/external'
+import { EXTERNAL_DEMOS } from '../../src/domain/catalog/external'
 import { getExercise } from '../../src/domain/catalog'
 import { EXERCISES } from '../../src/domain/catalog/exercises'
-import { ALL_MEDIA, MEDIA_MANIFEST, youTubeId } from '../../src/domain/catalog/media'
+import { ALL_MEDIA, MEDIA_MANIFEST, clipForExercise, youTubeId } from '../../src/domain/catalog/media'
 import { buildFromTemplate, generateRoutine } from '../../src/domain/engine/generator'
 import { historyFor, suggestNext } from '../../src/domain/engine/progression'
 import { alternativesFor } from '../../src/domain/engine/substitution'
@@ -296,6 +296,9 @@ describe('Caso 13 · rutinas incluidas con medios de la variante y atribuciones'
       } else if (m!.provider === 'repdb') {
         expect(m!.sourceUrl).toBe('https://repdb.co')
         expect(m!.frames!.length).toBeLessThanOrEqual(2)
+      } else if (m!.provider === 'wger') {
+        expect(m!.sourceUrl).toMatch(/^https:\/\/wger\.de\/en\/exercise\/\d+\/view\/$/)
+        expect(m!.attribution).toMatch(/Goulart/)
       } else {
         expect(m!.provider).toBe('wikimedia-commons')
         expect(m!.sourceUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)
@@ -304,42 +307,32 @@ describe('Caso 13 · rutinas incluidas con medios de la variante y atribuciones'
     }
     for (const m of ALL_MEDIA) expect(getExercise(m.exerciseId)?.demoStatus, m.exerciseId).toBe('verificada')
   })
-  // 1.7: el aviso «demostración pendiente» de cada rutina desaparece; la ficha dice «No hay dibujo» y ofrece buscar un vídeo.
-  it('las rutinas incluidas usan ejercicios con dibujo o con vídeo, y no llenan el plan de avisos por eso', () => {
+  it('las rutinas incluidas usan ejercicios con imágenes de inicio y final, y no llenan el plan de avisos por eso', () => {
     for (const t of TEMPLATES) {
       for (const level of ['beginner', 'intermediate'] as const) {
         const { draft } = buildFromTemplate(t, { ...defaultProfile(0), level })
         for (const d of draft.days) for (const e of d.exercises) {
           const ex = getExercise(e.exerciseId)!
-          expect(ex.demoStatus === 'verificada' || hasExternalDemo(ex.id), `${t.id}: ${e.exerciseId}`).toBe(true)
+          expect(ex.demoStatus, `${t.id}: ${e.exerciseId}`).toBe('verificada')
         }
         expect(draft.warnings.join(' ')).not.toMatch(/demostración/i)
       }
     }
   })
-  it('A19 · cada vídeo o página externa está asociado al ejercicio exacto', () => {
-    const byId = Object.fromEntries(EXTERNAL_DEMOS.map((d) => [d.exerciseId, d]))
-    expect(Object.keys(byId)).toHaveLength(EXTERNAL_DEMOS.length)
-    for (const d of EXTERNAL_DEMOS) {
-      expect(getExercise(d.exerciseId), d.exerciseId).toBeTruthy()
-      expect(!!d.videoUrl !== !!d.pageUrl, d.exerciseId).toBe(true)
-      if (d.videoUrl) expect(youTubeId(d.videoUrl), d.exerciseId).toMatch(/^[\w-]{11}$/)
-      else expect(d.pageUrl).toMatch(/^https:\/\//)
+  // 1.10: ya no se enlazan páginas de fuera. Los de YouTube se ven dentro de la app y solo donde no hay vídeo propio.
+  it('A19 · cada vídeo de YouTube está asociado al ejercicio exacto, y solo donde la app no trae el suyo', () => {
+    const byId = Object.fromEntries(EXTERNAL_DEMOS.map((d) => [d.exerciseId, youTubeId(d.videoUrl)]))
+    expect(byId).toEqual({
+      press_pecho_maquina: 'lRo9zZ7EwpM',
+      flexiones_inclinadas: '0JUrOH--Kdk',
+      puente_gluteo: 'Z3cY3d3BBo4',
+      remo_banda_anclaje: 'qykwviNOIyc',
+      zancada_atras_peso_corporal: 'gd1a7i7-CMY',
+    })
+    for (const id of Object.keys(byId)) {
+      expect(getExercise(id), id).toBeTruthy()
+      expect(clipForExercise(id), id).toBeUndefined()
     }
-    // Los de la especificación del 14/11 y del encargo 4 siguen en su ejercicio (sin fusionar convencional con rumano).
-    expect(byId.press_pecho_maquina.videoUrl).toContain('lRo9zZ7EwpM')
-    expect(byId.peso_muerto_rumano_mancuernas.videoUrl).toContain('V8Hdl1FiNt4')
-    expect(byId.curl_femoral_sentado.videoUrl).toContain('_2Kd0d-JEUM')
-    expect(byId.flexiones_inclinadas.videoUrl).toContain('0JUrOH--Kdk')
-    expect(byId.puente_gluteo.videoUrl).toContain('Z3cY3d3BBo4')
-    expect(byId.zancada_atras_peso_corporal.videoUrl).toContain('gd1a7i7-CMY')
-    expect(byId.peso_muerto_convencional.videoUrl).toContain('Z6gcRfPNcZo')
-    expect(byId.remo_banda_anclaje.videoUrl).toContain('qykwviNOIyc')
-    expect(byId.prensa_sentada.pageUrl).toContain('seated-leg-press')
-    expect(byId.flexiones_rodillas.pageUrl).toContain('bent-knee-push-up')
-    expect(byId.plancha_frontal.pageUrl).toContain('front-plank')
-    expect(byId.hip_thrust_barra.pageUrl).toContain('barbell-hip-thrust')
-    expect(byId.remo_pecho_apoyado.pageUrl).toContain('incline-row')
   })
   // A20 (las 99 fichas originales siguen ahí) está en catalogo17.test.ts, con la lista completa de IDs.
   it('el manifiesto de docs coincide con el de la app', () => {

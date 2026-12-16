@@ -60,10 +60,11 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            // Todas las carpetas de dibujos. Hasta la 1.9.0 faltaba la de RepDB (rd): se guardaban, pero sin red no salían.
+            // Todas las carpetas de vídeos e imágenes. Hasta la 1.9.0 faltaba la de RepDB (rd): se guardaban, pero sin red no
+            // salían. `rangeRequests`: si un navegador pide un trozo del vídeo, se le da el trozo de lo guardado.
             urlPattern: ({ url }) => url.pathname.includes('/media/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'forja-demos-v1', expiration: { maxEntries: 400 } },
+            options: { cacheName: 'forja-demos-v1', expiration: { maxEntries: 900 }, rangeRequests: true },
           },
         ],
       },

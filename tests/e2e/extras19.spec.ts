@@ -217,7 +217,7 @@ test('D · Hoy dice «Lista sin conexión» solo cuando es verdad; si falta algo
   await onboard(page)
   await acceptProposal(page)
   const line = page.getByTestId('offline-line')
-  await expect(line).toContainText(/^(Falta 1 dibujo|Faltan \d+ dibujos) ·/, { timeout: 25_000 })
+  await expect(line).toContainText(/^(Falta 1 ejercicio|Faltan \d+ ejercicios) por guardar ·/, { timeout: 25_000 })
   block = false
   await line.getByRole('button', { name: 'Reintentar' }).click()
   await expect(line).toHaveText('Lista sin conexión', { timeout: 15_000 })

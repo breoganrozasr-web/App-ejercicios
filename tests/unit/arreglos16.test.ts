@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { blankRoutineDraft, createRoutine, getMeta } from '../../src/data/repo'
 import { db, useDatabase } from '../../src/data/db'
-import { keepRoutineDrawings } from '../../src/data/offline'
+import { keepRoutineMedia } from '../../src/data/offline'
 import { EXERCISES } from '../../src/domain/catalog/exercises'
 import { contributionOf } from '../../src/domain/engine/contribution'
 import { dayDuration } from '../../src/domain/engine/analysis'
@@ -134,7 +134,7 @@ describe('6 · Todos los ejercicios cuentan para su músculo', () => {
   })
 })
 
-describe('8 · Dibujos de la rutina guardados solos', () => {
+describe('8 · Vídeos e imágenes de la rutina guardados solos', () => {
   it('descarga los que faltan; no hace nada sin permiso o con ahorro de datos', async () => {
     const store = new Map<string, Response>()
     const cache = { match: async (u: string) => store.get(u), put: async (u: string, r: Response) => void store.set(u, r), keys: async () => [...store.keys()].map((url) => ({ url })) }
@@ -142,16 +142,16 @@ describe('8 · Dibujos de la rutina guardados solos', () => {
     const fetchMock = vi.fn(async () => new Response('x'))
     vi.stubGlobal('fetch', fetchMock)
     try {
-      await keepRoutineDrawings(['press_banca_barra'], false)
+      await keepRoutineMedia(['press_banca_barra'], false)
       expect(fetchMock).not.toHaveBeenCalled()
       Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true })
-      await keepRoutineDrawings(['press_banca_barra'], true)
+      await keepRoutineMedia(['press_banca_barra'], true)
       expect(fetchMock).not.toHaveBeenCalled()
       Object.defineProperty(navigator, 'connection', { value: undefined, configurable: true })
-      await keepRoutineDrawings(['press_banca_barra', 'press_banca_barra'], true)
+      await keepRoutineMedia(['press_banca_barra', 'press_banca_barra'], true)
       const first = fetchMock.mock.calls.length
       expect(first).toBeGreaterThan(0)
-      await keepRoutineDrawings(['press_banca_barra'], true)
+      await keepRoutineMedia(['press_banca_barra'], true)
       expect(fetchMock.mock.calls.length).toBe(first)
     } finally {
       vi.unstubAllGlobals()

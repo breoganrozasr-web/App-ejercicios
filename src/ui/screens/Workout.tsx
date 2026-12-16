@@ -571,7 +571,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
       })()}
 
       <Sheet open={!!demoFor} onClose={() => setDemoFor(null)} title={demoFor ? getExercise(demoFor)?.name : ''}>
-        {demoFor && <DemoSheetBody exerciseId={demoFor} onReference={(id) => setDemoFor(id)} />}
+        {demoFor && <DemoSheetBody exerciseId={demoFor} />}
       </Sheet>
 
       <Sheet open={!!rirFor} onClose={() => setRirFor(null)} title="Repeticiones en reserva (RIR)">
@@ -640,12 +640,12 @@ function ActiveWorkout({ initial }: { initial: Session }) {
   )
 }
 
-function DemoSheetBody({ exerciseId, onReference }: { exerciseId: string; onReference: (id: string) => void }) {
+function DemoSheetBody({ exerciseId }: { exerciseId: string }) {
   const ex = getExercise(exerciseId)
   if (!ex) return null
   return (
     <div className="stack">
-      <DemoPlayer exerciseId={exerciseId} onOpenReference={onReference} />
+      <DemoPlayer exerciseId={exerciseId} />
       <HowTo ex={ex} links={false} />
       <WhatItWorks ex={ex} />
     </div>
@@ -768,7 +768,12 @@ function ExerciseBlock(props: {
         </div>
         <button className="icon-btn soft" onClick={props.onMenu} aria-label={`Opciones de ${e.nameSnapshot}`}><Ellipsis /></button>
       </div>
-      {props.focus && <div style={{ marginTop: 8 }}><DemoPlayer exerciseId={e.exerciseId} /></div>}
+      {props.focus && (
+        <div className="wk-focus-demo">
+          <DemoPlayer exerciseId={e.exerciseId} compact />
+          <button className="btn ghost small" onClick={props.onDemo}>Ver cómo se hace</button>
+        </div>
+      )}
       {props.pinned && <span className="small pinned" style={{ marginTop: 6 }}><Pin size={14} aria-hidden /> {props.pinned}</span>}
 
       <div className="stack-sm" style={{ marginTop: 8, gap: 2 }}>

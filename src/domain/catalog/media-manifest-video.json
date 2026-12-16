@@ -1,0 +1,1539 @@
+{
+ "generatedAt": "2026-12-16",
+ "clips": [
+  {
+   "id": "vd-abductores_maquina",
+   "exerciseId": "abductores_maquina",
+   "file": "media/vd/abductores_maquina.mp4",
+   "poster": "media/vd/abductores_maquina.webp",
+   "bytes": 231883,
+   "posterBytes": 17206,
+   "durationMs": 3033,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/1748/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/1748/56056cd6-fa65-4e96-83c3-25410d71cd47.mp4",
+   "cut": {
+    "start": 5.68,
+    "end": 8.72,
+    "crop": [
+     0,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-aductores_maquina",
+   "exerciseId": "aductores_maquina",
+   "file": "media/vd/aductores_maquina.mp4",
+   "poster": "media/vd/aductores_maquina.webp",
+   "bytes": 196628,
+   "posterBytes": 15842,
+   "durationMs": 3033,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/12/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/12/a79a9c84-d84f-4152-a8f1-8c524343f0c3.mp4",
+   "cut": {
+    "start": 4.72,
+    "end": 7.76,
+    "crop": [
+     0,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-aperturas_mancuernas",
+   "exerciseId": "aperturas_mancuernas",
+   "file": "media/vd/aperturas_mancuernas.mp4",
+   "poster": "media/vd/aperturas_mancuernas.webp",
+   "bytes": 374060,
+   "posterBytes": 21378,
+   "durationMs": 3600,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/238/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/238/8b5935a2-0cfb-4579-9e8f-40b6218d1d25.MP4",
+   "cut": {
+    "start": 41.2,
+    "end": 44.8,
+    "crop": [
+     244,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,6 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-cruce_poleas",
+   "exerciseId": "cruce_poleas",
+   "file": "media/vd/cruce_poleas.mp4",
+   "poster": "media/vd/cruce_poleas.webp",
+   "bytes": 372553,
+   "posterBytes": 26414,
+   "durationMs": 2933,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/1691/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/1691/d6f679ac-5ab1-489b-97e5-2425d4606698.MP4",
+   "cut": {
+    "start": 0.08,
+    "end": 3.04,
+    "crop": [
+     236,
+     56,
+     1364,
+     1022
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 2,9 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-curl_barra",
+   "exerciseId": "curl_barra",
+   "file": "media/vd/curl_barra.mp4",
+   "poster": "media/vd/curl_barra.webp",
+   "bytes": 192053,
+   "posterBytes": 16512,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/91/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/91/1dc0dbef-ae06-4938-991a-65c24cde5c38.mp4",
+   "cut": {
+    "start": 13.92,
+    "end": 16.88,
+    "crop": [
+     470,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-curl_femoral_sentado",
+   "exerciseId": "curl_femoral_sentado",
+   "file": "media/vd/curl_femoral_sentado.mp4",
+   "poster": "media/vd/curl_femoral_sentado.webp",
+   "bytes": 265581,
+   "posterBytes": 18966,
+   "durationMs": 3133,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/366/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/366/b230ec0b-1c08-4578-9d27-7e7fd5ff6392.mp4",
+   "cut": {
+    "start": 18.8,
+    "end": 21.92,
+    "crop": [
+     290,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,1 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-curl_femoral_tumbado",
+   "exerciseId": "curl_femoral_tumbado",
+   "file": "media/vd/curl_femoral_tumbado.mp4",
+   "poster": "media/vd/curl_femoral_tumbado.webp",
+   "bytes": 269501,
+   "posterBytes": 14584,
+   "durationMs": 3033,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/365/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/365/61c8c988-2a61-4254-b992-52f68b822eff.mp4",
+   "cut": {
+    "start": 3.28,
+    "end": 6.32,
+    "crop": [
+     334,
+     290,
+     1000,
+     750
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-curl_mancuernas",
+   "exerciseId": "curl_mancuernas",
+   "file": "media/vd/curl_mancuernas.mp4",
+   "poster": "media/vd/curl_mancuernas.webp",
+   "bytes": 156101,
+   "posterBytes": 14868,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/92/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/92/4b2bd6aa-6104-48c1-a7db-4a333dc2aff0.mp4",
+   "cut": {
+    "start": 4.16,
+    "end": 7.12,
+    "crop": [
+     310,
+     40,
+     1384,
+     1038
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-curl_maquina",
+   "exerciseId": "curl_maquina",
+   "file": "media/vd/curl_maquina.mp4",
+   "poster": "media/vd/curl_maquina.webp",
+   "bytes": 196333,
+   "posterBytes": 17096,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/465/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/465/994a909a-8780-4685-a131-d40075b010bf.mp4",
+   "cut": {
+    "start": 8.48,
+    "end": 11.44,
+    "crop": [
+     200,
+     70,
+     1346,
+     1008
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-curl_martillo",
+   "exerciseId": "curl_martillo",
+   "file": "media/vd/curl_martillo.mp4",
+   "poster": "media/vd/curl_martillo.webp",
+   "bytes": 154131,
+   "posterBytes": 15088,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/272/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/272/90caa959-13da-4620-94cb-d99212158bb8.mp4",
+   "cut": {
+    "start": 7.2,
+    "end": 10.16,
+    "crop": [
+     270,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-curl_polea",
+   "exerciseId": "curl_polea",
+   "file": "media/vd/curl_polea.mp4",
+   "poster": "media/vd/curl_polea.webp",
+   "bytes": 110694,
+   "posterBytes": 16652,
+   "durationMs": 2000,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/95/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/95/0cee0adc-4317-4e86-8c98-260bdcac4a79.mp4",
+   "cut": {
+    "start": 6.48,
+    "end": 8.48,
+    "crop": [
+     304,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 2,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-curl_predicador",
+   "exerciseId": "curl_predicador",
+   "file": "media/vd/curl_predicador.mp4",
+   "poster": "media/vd/curl_predicador.webp",
+   "bytes": 296507,
+   "posterBytes": 22150,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/465/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/465/e514eea3-7d8a-4e97-a3c1-0557854cfe1c.mp4",
+   "cut": {
+    "start": 20.32,
+    "end": 23.28,
+    "crop": [
+     380,
+     80,
+     1240,
+     930
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-dominadas",
+   "exerciseId": "dominadas",
+   "file": "media/vd/dominadas.mp4",
+   "poster": "media/vd/dominadas.webp",
+   "bytes": 198846,
+   "posterBytes": 6956,
+   "durationMs": 5500,
+   "author": "FitnessScape",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pull-ups_-_exercise_demonstration_video.webm",
+   "sourceFile": "https://commons.wikimedia.org/wiki/File:Pull-ups_-_exercise_demonstration_video.webm",
+   "cut": {
+    "start": 0.16,
+    "end": 5.68,
+    "crop": [
+     292,
+     0,
+     586,
+     440
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 5,5 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo.",
+   "originalUrl": "https://www.youtube.com/watch?v=0I6q9NqK9tM"
+  },
+  {
+   "id": "vd-elevacion_lateral_maquina",
+   "exerciseId": "elevacion_lateral_maquina",
+   "file": "media/vd/elevacion_lateral_maquina.mp4",
+   "poster": "media/vd/elevacion_lateral_maquina.webp",
+   "bytes": 381336,
+   "posterBytes": 17304,
+   "durationMs": 4067,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/1744/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/1744/578887d2-b964-47f7-85a3-5bc77485c491.mp4",
+   "cut": {
+    "start": 4.4,
+    "end": 8.48,
+    "crop": [
+     304,
+     134,
+     1260,
+     944
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,1 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-elevacion_lateral_polea",
+   "exerciseId": "elevacion_lateral_polea",
+   "file": "media/vd/elevacion_lateral_polea.mp4",
+   "poster": "media/vd/elevacion_lateral_polea.webp",
+   "bytes": 284661,
+   "posterBytes": 20786,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/349/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/349/c4f0a4e3-fac5-427e-952e-32f68f759730.mp4",
+   "cut": {
+    "start": 0.64,
+    "end": 3.6,
+    "crop": [
+     310,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-elevacion_piernas_colgado",
+   "exerciseId": "elevacion_piernas_colgado",
+   "file": "media/vd/elevacion_piernas_colgado.mp4",
+   "poster": "media/vd/elevacion_piernas_colgado.webp",
+   "bytes": 119295,
+   "posterBytes": 6262,
+   "durationMs": 2867,
+   "author": "FitnessScape",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "sourceUrl": "https://commons.wikimedia.org/wiki/File:Leg_raises_-_exercise_demonstration_video.webm",
+   "sourceFile": "https://commons.wikimedia.org/wiki/File:Leg_raises_-_exercise_demonstration_video.webm",
+   "cut": {
+    "start": 0.4,
+    "end": 3.28,
+    "crop": [
+     0,
+     152,
+     672,
+     504
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 2,9 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo.",
+   "originalUrl": "https://www.youtube.com/watch?v=0I6q9NqK9tM"
+  },
+  {
+   "id": "vd-elevaciones_laterales",
+   "exerciseId": "elevaciones_laterales",
+   "file": "media/vd/elevaciones_laterales.mp4",
+   "poster": "media/vd/elevaciones_laterales.webp",
+   "bytes": 337581,
+   "posterBytes": 22448,
+   "durationMs": 3600,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/348/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/348/db747ec0-6f38-4735-a0e4-5e5048a7536c.mp4",
+   "cut": {
+    "start": 3.84,
+    "end": 7.44,
+    "crop": [
+     208,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,6 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-encogimientos_mancuernas",
+   "exerciseId": "encogimientos_mancuernas",
+   "file": "media/vd/encogimientos_mancuernas.mp4",
+   "poster": "media/vd/encogimientos_mancuernas.webp",
+   "bytes": 382942,
+   "posterBytes": 18480,
+   "durationMs": 5833,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/572/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/572/06aa0297-4619-45d5-bc25-90cce4979d1a.mp4",
+   "cut": {
+    "start": 2.24,
+    "end": 8.08,
+    "crop": [
+     162,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 5,8 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-extension_triceps_cuerda",
+   "exerciseId": "extension_triceps_cuerda",
+   "file": "media/vd/extension_triceps_cuerda.mp4",
+   "poster": "media/vd/extension_triceps_cuerda.webp",
+   "bytes": 330844,
+   "posterBytes": 16776,
+   "durationMs": 3533,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/1900/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/1900/f7a3e1ae-0cc7-4988-a82e-58e7a5a8e215.MP4",
+   "cut": {
+    "start": 3.68,
+    "end": 7.2,
+    "crop": [
+     60,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,5 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-extension_triceps_polea",
+   "exerciseId": "extension_triceps_polea",
+   "file": "media/vd/extension_triceps_polea.mp4",
+   "poster": "media/vd/extension_triceps_polea.webp",
+   "bytes": 216057,
+   "posterBytes": 14908,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/660/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/660/be6eded8-0bbb-4590-8240-07fc3f1fee36.MP4",
+   "cut": {
+    "start": 8.88,
+    "end": 11.84,
+    "crop": [
+     270,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-extension_triceps_sobre_cabeza",
+   "exerciseId": "extension_triceps_sobre_cabeza",
+   "file": "media/vd/extension_triceps_sobre_cabeza.mp4",
+   "poster": "media/vd/extension_triceps_sobre_cabeza.webp",
+   "bytes": 282530,
+   "posterBytes": 23020,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/211/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/211/51160514-031e-45ef-a526-385b7d76dfbd.mp4",
+   "cut": {
+    "start": 5.12,
+    "end": 8.08,
+    "crop": [
+     100,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-face_pull",
+   "exerciseId": "face_pull",
+   "file": "media/vd/face_pull.mp4",
+   "poster": "media/vd/face_pull.webp",
+   "bytes": 360882,
+   "posterBytes": 20250,
+   "durationMs": 4067,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/222/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/222/4b173df5-6e30-4175-b3f7-5c70d254d9af.mp4",
+   "cut": {
+    "start": 0.8,
+    "end": 4.88,
+    "crop": [
+     298,
+     170,
+     1212,
+     908
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,1 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-fondos_paralelas",
+   "exerciseId": "fondos_paralelas",
+   "file": "media/vd/fondos_paralelas.mp4",
+   "poster": "media/vd/fondos_paralelas.webp",
+   "bytes": 469384,
+   "posterBytes": 20964,
+   "durationMs": 4400,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/194/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/194/d039ec90-474d-47a9-a3ad-bf0b00828c82.MP4",
+   "cut": {
+    "start": 5.04,
+    "end": 9.44,
+    "crop": [
+     306,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,4 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-gemelos_maquina_pie",
+   "exerciseId": "gemelos_maquina_pie",
+   "file": "media/vd/gemelos_maquina_pie.mp4",
+   "poster": "media/vd/gemelos_maquina_pie.webp",
+   "bytes": 163885,
+   "posterBytes": 12486,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/622/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/622/53776e4d-a2f3-4042-b3c1-b0f2be2d99af.mp4",
+   "cut": {
+    "start": 13.12,
+    "end": 16.08,
+    "crop": [
+     170,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo.",
+   "note": "En el vídeo lo hace en el multipower, con los pies en un escalón."
+  },
+  {
+   "id": "vd-gemelos_peso_corporal",
+   "exerciseId": "gemelos_peso_corporal",
+   "file": "media/vd/gemelos_peso_corporal.mp4",
+   "poster": "media/vd/gemelos_peso_corporal.webp",
+   "bytes": 197648,
+   "posterBytes": 18332,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/622/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/622/1eb8afcb-4c81-49d1-87be-bccec261473e.mp4",
+   "cut": {
+    "start": 10.08,
+    "end": 13.04,
+    "crop": [
+     116,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo.",
+   "note": "En el vídeo lo hace en el borde de un escalón."
+  },
+  {
+   "id": "vd-gemelos_sentado_maquina",
+   "exerciseId": "gemelos_sentado_maquina",
+   "file": "media/vd/gemelos_sentado_maquina.mp4",
+   "poster": "media/vd/gemelos_sentado_maquina.webp",
+   "bytes": 183198,
+   "posterBytes": 17002,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/590/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/590/aced4d22-1d08-49a0-90e8-09b2c07b7f00.mp4",
+   "cut": {
+    "start": 14.32,
+    "end": 17.28,
+    "crop": [
+     440,
+     0,
+     1184,
+     888
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-hip_thrust_barra",
+   "exerciseId": "hip_thrust_barra",
+   "file": "media/vd/hip_thrust_barra.mp4",
+   "poster": "media/vd/hip_thrust_barra.webp",
+   "bytes": 234220,
+   "posterBytes": 10492,
+   "durationMs": 3833,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/294/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/294/c6cf78b8-25b8-4afe-854b-6d29af10fcc9.mp4",
+   "cut": {
+    "start": 3.04,
+    "end": 6.88,
+    "crop": [
+     376,
+     224,
+     1102,
+     826
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,8 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-jalon_pecho",
+   "exerciseId": "jalon_pecho",
+   "file": "media/vd/jalon_pecho.mp4",
+   "poster": "media/vd/jalon_pecho.webp",
+   "bytes": 464351,
+   "posterBytes": 17946,
+   "durationMs": 6633,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/355/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/355/f4e760e3-bc34-4aa1-a1b4-650a07338377.mp4",
+   "cut": {
+    "start": 11.68,
+    "end": 18.32,
+    "crop": [
+     130,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 6,6 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-pajaros_maquina",
+   "exerciseId": "pajaros_maquina",
+   "file": "media/vd/pajaros_maquina.mp4",
+   "poster": "media/vd/pajaros_maquina.webp",
+   "bytes": 305185,
+   "posterBytes": 14936,
+   "durationMs": 4067,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/1775/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/1775/a0d24896-15c7-402b-ab00-3c8289b62615.mp4",
+   "cut": {
+    "start": 2.56,
+    "end": 6.64,
+    "crop": [
+     420,
+     284,
+     1060,
+     794
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,1 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-patada_triceps",
+   "exerciseId": "patada_triceps",
+   "file": "media/vd/patada_triceps.mp4",
+   "poster": "media/vd/patada_triceps.webp",
+   "bytes": 292248,
+   "posterBytes": 13934,
+   "durationMs": 3667,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/655/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/655/da2fafdb-4925-4d70-87f4-55b9161e7423.mp4",
+   "cut": {
+    "start": 6.72,
+    "end": 10.4,
+    "crop": [
+     0,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,7 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo.",
+   "note": "En el vídeo apoya solo la mano."
+  },
+  {
+   "id": "vd-peso_muerto_convencional",
+   "exerciseId": "peso_muerto_convencional",
+   "file": "media/vd/peso_muerto_convencional.mp4",
+   "poster": "media/vd/peso_muerto_convencional.webp",
+   "bytes": 430561,
+   "posterBytes": 18208,
+   "durationMs": 6000,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/184/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/184/264851ae-0fa3-4ff8-9f55-4208c7fe1f2d.mp4",
+   "cut": {
+    "start": 11.28,
+    "end": 17.28,
+    "crop": [
+     242,
+     12,
+     1294,
+     970
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 6,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-peso_muerto_rumano",
+   "exerciseId": "peso_muerto_rumano",
+   "file": "media/vd/peso_muerto_rumano.mp4",
+   "poster": "media/vd/peso_muerto_rumano.webp",
+   "bytes": 323786,
+   "posterBytes": 15120,
+   "durationMs": 4233,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/507/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/507/d665fe2c-ffc7-4479-af26-39a579593fa2.mp4",
+   "cut": {
+    "start": 2.64,
+    "end": 6.88,
+    "crop": [
+     250,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,2 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-peso_muerto_rumano_mancuernas",
+   "exerciseId": "peso_muerto_rumano_mancuernas",
+   "file": "media/vd/peso_muerto_rumano_mancuernas.mp4",
+   "poster": "media/vd/peso_muerto_rumano_mancuernas.webp",
+   "bytes": 287391,
+   "posterBytes": 19252,
+   "durationMs": 4633,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/507/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/507/7dbdf3ed-cd14-4a1a-8906-3f8bde7b87f1.mp4",
+   "cut": {
+    "start": 5.68,
+    "end": 10.32,
+    "crop": [
+     204,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,6 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-peso_muerto_sumo",
+   "exerciseId": "peso_muerto_sumo",
+   "file": "media/vd/peso_muerto_sumo.mp4",
+   "poster": "media/vd/peso_muerto_sumo.webp",
+   "bytes": 433789,
+   "posterBytes": 13040,
+   "durationMs": 5933,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/630/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/630/f5e3c55a-d660-446d-90ae-692b07cfaec0.mp4",
+   "cut": {
+    "start": 4.96,
+    "end": 10.88,
+    "crop": [
+     92,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 5,9 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-prensa",
+   "exerciseId": "prensa",
+   "file": "media/vd/prensa.mp4",
+   "poster": "media/vd/prensa.webp",
+   "bytes": 235902,
+   "posterBytes": 18650,
+   "durationMs": 3133,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/371/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/371/01bbfa4a-634b-483c-a111-9e5cd904832a.mp4",
+   "cut": {
+    "start": 12.24,
+    "end": 15.36,
+    "crop": [
+     308,
+     138,
+     1252,
+     940
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,1 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-prensa_sentada",
+   "exerciseId": "prensa_sentada",
+   "file": "media/vd/prensa_sentada.mp4",
+   "poster": "media/vd/prensa_sentada.webp",
+   "bytes": 225146,
+   "posterBytes": 15908,
+   "durationMs": 3767,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/371/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/371/ead7ed04-41e9-46f2-86c4-72694229ba72.mp4",
+   "cut": {
+    "start": 13.44,
+    "end": 17.2,
+    "crop": [
+     286,
+     44,
+     1380,
+     1034
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,8 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-press_banca_barra",
+   "exerciseId": "press_banca_barra",
+   "file": "media/vd/press_banca_barra.mp4",
+   "poster": "media/vd/press_banca_barra.webp",
+   "bytes": 228022,
+   "posterBytes": 14866,
+   "durationMs": 3367,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/73/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/73/47859f3d-7cba-4faf-8ce5-62508fa97e20.MP4",
+   "cut": {
+    "start": 20.08,
+    "end": 23.44,
+    "crop": [
+     386,
+     96,
+     1308,
+     982
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,4 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-press_banca_mancuernas",
+   "exerciseId": "press_banca_mancuernas",
+   "file": "media/vd/press_banca_mancuernas.mp4",
+   "poster": "media/vd/press_banca_mancuernas.webp",
+   "bytes": 299385,
+   "posterBytes": 21772,
+   "durationMs": 2933,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/75/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/75/e0877b54-4a5a-483f-8783-173a836b6fba.mp4",
+   "cut": {
+    "start": 8.0,
+    "end": 10.96,
+    "crop": [
+     448,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 2,9 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-press_frances",
+   "exerciseId": "press_frances",
+   "file": "media/vd/press_frances.mp4",
+   "poster": "media/vd/press_frances.webp",
+   "bytes": 411099,
+   "posterBytes": 12908,
+   "durationMs": 5667,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/246/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/246/75eb8c88-922e-45c5-8be3-ac073f62b63f.MP4",
+   "cut": {
+    "start": 5.6,
+    "end": 11.28,
+    "crop": [
+     0,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 5,7 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo.",
+   "note": "En el vídeo usa una barra Z."
+  },
+  {
+   "id": "vd-press_hombro_mancuernas",
+   "exerciseId": "press_hombro_mancuernas",
+   "file": "media/vd/press_hombro_mancuernas.mp4",
+   "poster": "media/vd/press_hombro_mancuernas.webp",
+   "bytes": 387439,
+   "posterBytes": 21624,
+   "durationMs": 3767,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/567/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/567/ba7c85db-40f6-4dde-87f2-c44bc4ff2616.mp4",
+   "cut": {
+    "start": 7.04,
+    "end": 10.8,
+    "crop": [
+     226,
+     74,
+     1340,
+     1004
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,8 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-press_hombro_maquina",
+   "exerciseId": "press_hombro_maquina",
+   "file": "media/vd/press_hombro_maquina.mp4",
+   "poster": "media/vd/press_hombro_maquina.webp",
+   "bytes": 256563,
+   "posterBytes": 13072,
+   "durationMs": 3767,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/543/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/543/73d2d156-0e3d-4a2b-8849-a3365863e83a.mp4",
+   "cut": {
+    "start": 6.08,
+    "end": 9.84,
+    "crop": [
+     196,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,8 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-press_inclinado_barra",
+   "exerciseId": "press_inclinado_barra",
+   "file": "media/vd/press_inclinado_barra.mp4",
+   "poster": "media/vd/press_inclinado_barra.webp",
+   "bytes": 339589,
+   "posterBytes": 14140,
+   "durationMs": 4067,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/538/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/538/1add5513-4c51-49d1-affe-e8ccfc6a4526.mp4",
+   "cut": {
+    "start": 15.28,
+    "end": 19.36,
+    "crop": [
+     118,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,1 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-press_inclinado_mancuernas",
+   "exerciseId": "press_inclinado_mancuernas",
+   "file": "media/vd/press_inclinado_mancuernas.mp4",
+   "poster": "media/vd/press_inclinado_mancuernas.webp",
+   "bytes": 339854,
+   "posterBytes": 20348,
+   "durationMs": 3433,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/537/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/537/e8987644-a057-43e4-a404-b9794dfe23ad.mp4",
+   "cut": {
+    "start": 18.72,
+    "end": 22.16,
+    "crop": [
+     300,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,4 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-press_inclinado_maquina",
+   "exerciseId": "press_inclinado_maquina",
+   "file": "media/vd/press_inclinado_maquina.mp4",
+   "poster": "media/vd/press_inclinado_maquina.webp",
+   "bytes": 370918,
+   "posterBytes": 16038,
+   "durationMs": 3667,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/1773/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/1773/616c91f9-2970-4632-958f-a41a4a699bdd.MP4",
+   "cut": {
+    "start": 2.56,
+    "end": 6.24,
+    "crop": [
+     344,
+     62,
+     1356,
+     1016
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,7 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-press_militar_barra_sentado",
+   "exerciseId": "press_militar_barra_sentado",
+   "file": "media/vd/press_militar_barra_sentado.mp4",
+   "poster": "media/vd/press_militar_barra_sentado.webp",
+   "bytes": 237920,
+   "posterBytes": 20534,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/566/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/566/7e0d9484-1226-486c-9c57-990fac0e258a.mp4",
+   "cut": {
+    "start": 3.28,
+    "end": 6.24,
+    "crop": [
+     64,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-pullover_mancuerna",
+   "exerciseId": "pullover_mancuerna",
+   "file": "media/vd/pullover_mancuerna.mp4",
+   "poster": "media/vd/pullover_mancuerna.webp",
+   "bytes": 472647,
+   "posterBytes": 20048,
+   "durationMs": 6000,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/161/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/161/3d9b72f6-22da-49f1-93eb-3d09ba7070e4.mp4",
+   "cut": {
+    "start": 2.64,
+    "end": 8.64,
+    "crop": [
+     180,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 6,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-pullover_polea",
+   "exerciseId": "pullover_polea",
+   "file": "media/vd/pullover_polea.mp4",
+   "poster": "media/vd/pullover_polea.webp",
+   "bytes": 286773,
+   "posterBytes": 14034,
+   "durationMs": 4167,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/1726/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/1726/5be24e07-c686-41e5-ba99-09155223bf89.mp4",
+   "cut": {
+    "start": 3.04,
+    "end": 7.2,
+    "crop": [
+     142,
+     32,
+     1394,
+     1046
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,2 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-remo_barra_prono",
+   "exerciseId": "remo_barra_prono",
+   "file": "media/vd/remo_barra_prono.mp4",
+   "poster": "media/vd/remo_barra_prono.webp",
+   "bytes": 227405,
+   "posterBytes": 14190,
+   "durationMs": 3033,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/83/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/83/3719fa1a-33f3-44f8-a521-44f26731f7cf.mp4",
+   "cut": {
+    "start": 3.84,
+    "end": 6.88,
+    "crop": [
+     256,
+     58,
+     1350,
+     1012
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-remo_mancuerna",
+   "exerciseId": "remo_mancuerna",
+   "file": "media/vd/remo_mancuerna.mp4",
+   "poster": "media/vd/remo_mancuerna.webp",
+   "bytes": 202208,
+   "posterBytes": 14284,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/81/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/81/e77555c7-8165-44c9-904d-2007471d8232.mp4",
+   "cut": {
+    "start": 19.28,
+    "end": 22.24,
+    "crop": [
+     426,
+     278,
+     1066,
+     800
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo.",
+   "note": "En el vídeo apoya la mano en el soporte de las mancuernas, sin la rodilla en el banco."
+  },
+  {
+   "id": "vd-remo_maquina",
+   "exerciseId": "remo_maquina",
+   "file": "media/vd/remo_maquina.mp4",
+   "poster": "media/vd/remo_maquina.webp",
+   "bytes": 328687,
+   "posterBytes": 20426,
+   "durationMs": 3933,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/380/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/380/ecf00a6d-4f92-4ee6-88eb-dbc4ba613120.mp4",
+   "cut": {
+    "start": 2.64,
+    "end": 6.56,
+    "crop": [
+     278,
+     70,
+     1344,
+     1008
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,9 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-remo_polea_baja",
+   "exerciseId": "remo_polea_baja",
+   "file": "media/vd/remo_polea_baja.mp4",
+   "poster": "media/vd/remo_polea_baja.webp",
+   "bytes": 437190,
+   "posterBytes": 19124,
+   "durationMs": 4700,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/1117/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/1117/164a6d0d-dacf-44f3-81f1-8e74a35b0300.mp4",
+   "cut": {
+    "start": 0.48,
+    "end": 5.2,
+    "crop": [
+     194,
+     72,
+     1308,
+     980
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,7 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-sentadilla_barra",
+   "exerciseId": "sentadilla_barra",
+   "file": "media/vd/sentadilla_barra.mp4",
+   "poster": "media/vd/sentadilla_barra.webp",
+   "bytes": 246552,
+   "posterBytes": 14470,
+   "durationMs": 3933,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/615/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/615/341081aa-218d-4011-8e71-fe3ffde3a20e.mp4",
+   "cut": {
+    "start": 7.52,
+    "end": 11.44,
+    "crop": [
+     268,
+     204,
+     1164,
+     874
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,9 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-sentadilla_bulgara",
+   "exerciseId": "sentadilla_bulgara",
+   "file": "media/vd/sentadilla_bulgara.mp4",
+   "poster": "media/vd/sentadilla_bulgara.webp",
+   "bytes": 358915,
+   "posterBytes": 13308,
+   "durationMs": 6233,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/1706/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/1706/b49070e3-e460-4ad5-be17-fbcaa13ba6e9.mp4",
+   "cut": {
+    "start": 7.68,
+    "end": 13.92,
+    "crop": [
+     26,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 6,2 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-sentadilla_frontal",
+   "exerciseId": "sentadilla_frontal",
+   "file": "media/vd/sentadilla_frontal.mp4",
+   "poster": "media/vd/sentadilla_frontal.webp",
+   "bytes": 300551,
+   "posterBytes": 15250,
+   "durationMs": 4233,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/257/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/257/54f5350c-967a-4c2c-ac61-6f36ad48493a.mp4",
+   "cut": {
+    "start": 7.68,
+    "end": 11.92,
+    "crop": [
+     170,
+     126,
+     1270,
+     952
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,2 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-sentadilla_hack",
+   "exerciseId": "sentadilla_hack",
+   "file": "media/vd/sentadilla_hack.mp4",
+   "poster": "media/vd/sentadilla_hack.webp",
+   "bytes": 375430,
+   "posterBytes": 21470,
+   "durationMs": 5200,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/375/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/375/042c0c50-5186-439f-acd7-653880231508.mp4",
+   "cut": {
+    "start": 26.72,
+    "end": 31.92,
+    "crop": [
+     178,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 5,2 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-sentadilla_multipower",
+   "exerciseId": "sentadilla_multipower",
+   "file": "media/vd/sentadilla_multipower.mp4",
+   "poster": "media/vd/sentadilla_multipower.webp",
+   "bytes": 230672,
+   "posterBytes": 21182,
+   "durationMs": 2967,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/341/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/341/cef007d0-38a1-4534-a7f9-bed5309e0c95.mp4",
+   "cut": {
+    "start": 6.0,
+    "end": 8.96,
+    "crop": [
+     152,
+     0,
+     1440,
+     1080
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 3,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-zancadas_barra",
+   "exerciseId": "zancadas_barra",
+   "file": "media/vd/zancadas_barra.mp4",
+   "poster": "media/vd/zancadas_barra.webp",
+   "bytes": 229284,
+   "posterBytes": 11570,
+   "durationMs": 4000,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/46/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/46/c029b425-3331-480e-9c40-a68a7fc39c15.mp4",
+   "cut": {
+    "start": 4.08,
+    "end": 8.08,
+    "crop": [
+     240,
+     42,
+     1380,
+     1036
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,0 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo.",
+   "note": "En el vídeo no da el paso: sube y baja con los pies ya separados."
+  },
+  {
+   "id": "vd-zancadas_caminando",
+   "exerciseId": "zancadas_caminando",
+   "file": "media/vd/zancadas_caminando.mp4",
+   "poster": "media/vd/zancadas_caminando.webp",
+   "bytes": 398659,
+   "posterBytes": 19440,
+   "durationMs": 5433,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/206/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/206/bbf28534-6771-4bb3-934a-e8a7cb7961b8.mp4",
+   "cut": {
+    "start": 3.28,
+    "end": 8.72,
+    "crop": [
+     378,
+     92,
+     1034,
+     774
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 5,4 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo."
+  },
+  {
+   "id": "vd-zancadas_mancuernas",
+   "exerciseId": "zancadas_mancuernas",
+   "file": "media/vd/zancadas_mancuernas.mp4",
+   "poster": "media/vd/zancadas_mancuernas.webp",
+   "bytes": 297876,
+   "posterBytes": 17830,
+   "durationMs": 4333,
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "sourceUrl": "https://wger.de/en/exercise/205/view/",
+   "sourceFile": "https://wger.de/media/exercise-video/205/93b5f6bd-bddc-4a47-9a7c-f1be45c52b1c.mp4",
+   "cut": {
+    "start": 12.4,
+    "end": 16.72,
+    "crop": [
+     286,
+     100,
+     1306,
+     978
+    ]
+   },
+   "modifications": "Recortado a la persona (4:3), sin sonido, 4,3 s en bucle con la unión fundida, 720×540 y 30 imágenes por segundo.",
+   "note": "En el vídeo no da el paso: sube y baja con los pies ya separados."
+  }
+ ],
+ "stills": [
+  {
+   "id": "vf-prensa_sentada",
+   "exerciseId": "prensa_sentada",
+   "kind": "frames",
+   "provider": "wger",
+   "frames": [
+    "media/vd/prensa_sentada-1.webp",
+    "media/vd/prensa_sentada-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://wger.de/en/exercise/371/view/",
+   "sourceFiles": [
+    "https://wger.de/media/exercise-video/371/ead7ed04-41e9-46f2-86c4-72694229ba72.mp4"
+   ],
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "attribution": "Fotogramas de un vídeo de Goulart (wger), CC BY-SA 4.0.",
+   "modifications": "Dos fotogramas recortados a 480 × 480.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-16",
+   "verification": "Revisión visual: corresponden a este ejercicio.",
+   "bytes": 37434
+  },
+  {
+   "id": "vf-press_inclinado_maquina",
+   "exerciseId": "press_inclinado_maquina",
+   "kind": "frames",
+   "provider": "wger",
+   "frames": [
+    "media/vd/press_inclinado_maquina-1.webp",
+    "media/vd/press_inclinado_maquina-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://wger.de/en/exercise/1773/view/",
+   "sourceFiles": [
+    "https://wger.de/media/exercise-video/1773/616c91f9-2970-4632-958f-a41a4a699bdd.MP4"
+   ],
+   "author": "Goulart (wger)",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "attribution": "Fotogramas de un vídeo de Goulart (wger), CC BY-SA 4.0.",
+   "modifications": "Dos fotogramas recortados a 480 × 480.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-16",
+   "verification": "Revisión visual: corresponden a este ejercicio.",
+   "bytes": 35348
+  }
+ ]
+}

@@ -113,11 +113,11 @@ test('4 · buscar en Ejercicios: erratas, filtros que esconden y crear lo que fa
   await expect(page.getByLabel('Nombre')).toHaveValue('Press marciano')
 })
 
-test('8 · los dibujos de la rutina se guardan solos', async ({ page }) => {
+test('8 · los vídeos e imágenes de la rutina se guardan solos', async ({ page }) => {
   await onboard(page)
   await acceptProposal(page)
   await page.goto('/#/ajustes/demos')
-  await expect(page.getByText(/Dibujos de tu rutina: (\d+) de \1 guardados/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Vídeos e imágenes de tu rutina: (\d+) de \1 ejercicios guardados/)).toBeVisible({ timeout: 20_000 })
 })
 
 test('9 · bienvenida: «Ya tengo una copia» recupera los datos sin pasar por el cuestionario', async ({ page, browser }) => {

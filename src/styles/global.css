@@ -293,13 +293,21 @@ details.set-row > summary::after { margin-left: 0; color: var(--faint); }
 .demo { position: relative; background: var(--demo-bg); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
 .demo .stage { position: relative; aspect-ratio: 4 / 3; }
 .demo .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: var(--demo-filter); padding: 10px; }
-.demo .stage img.frame { transition: opacity var(--fade, 450ms) ease-in-out; }
-.demo .controls { display: flex; align-items: center; gap: 6px; padding: 8px; border-top: 1px solid var(--border); background: var(--surface); }
-.demo .credit { font-size: 0.72rem; color: var(--muted); padding: 0 10px 8px; background: var(--surface); }
+.credit { margin: 0; font-size: 0.72rem; line-height: 1.45; color: var(--muted); }
+.clip { position: relative; aspect-ratio: 4 / 3; background: var(--surface-2); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+.clip img, .clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.clip-tap { position: absolute; inset: 0; width: 100%; border: 0; background: none; display: grid; place-items: center; color: #fff; cursor: pointer; border-radius: inherit; }
+.clip-tap span { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 0 0 / 0.62); }
+.clip-tap svg { width: 30px; height: 30px; fill: currentColor; margin-left: 3px; }
+.clip-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: -4px; }
+.wk-focus-demo { margin: 8px auto 0; width: min(100%, 300px); display: grid; gap: 2px; justify-items: stretch; }
 .demo-thumb { width: 64px; height: 52px; flex: none; border-radius: 10px; background: var(--demo-bg); border: 1px solid var(--border); overflow: hidden; display: grid; place-items: center; color: var(--faint, var(--muted)); }
 .demo-thumb img { width: 100%; height: 100%; object-fit: contain; filter: var(--demo-filter); padding: 3px; }
-.frames-static { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.frames-static { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
+.frames-static[data-one] { grid-template-columns: minmax(0, 260px); justify-content: center; }
 .frames-static figure { margin: 0; }
+.frames-static img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; filter: var(--demo-filter); }
+.frames-static img[data-colored] { filter: none; }
 .frames-static figcaption { font-size: 0.75rem; text-align: center; color: var(--muted); }
 
 /* ───────────── Entrenamiento ───────────── */

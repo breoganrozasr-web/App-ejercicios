@@ -1,10 +1,9 @@
 import { demoUrls } from '../domain/catalog/media'
-import { hasExternalDemo } from '../domain/catalog/external'
 
-/** Caché de demostraciones descargadas (contenido con licencia que permite uso offline). Nunca incluye vídeos de YouTube. */
+/** Caché de vídeos e imágenes guardados (contenido con licencia que permite uso offline). Nunca incluye vídeos de YouTube. */
 export const DEMO_CACHE = 'forja-demos-v1'
 
-/** Aviso de que los dibujos guardados han cambiado (se borraron o se completaron), para quien los esté contando. */
+/** Aviso de que lo guardado ha cambiado (se borró o se completó), para quien lo esté contando. */
 export const DEMOS_CHANGED = 'forja-dibujos'
 const changed = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(DEMOS_CHANGED)) }
 
@@ -62,10 +61,11 @@ export async function clearDemos(): Promise<void> {
 }
 
 /**
- * Guarda los dibujos de la rutina actual en cuanto hay conexión (unos 400 KB), para que se vean en un gimnasio sin
- * cobertura sin tener que pulsar nada. No hace nada con el ahorro de datos activo ni si la persona borró las descargas.
+ * Guarda las imágenes y los vídeos de la rutina actual en cuanto hay conexión (unos 5 MB una sola vez, primero las
+ * imágenes), para que se vean en un gimnasio sin cobertura sin tener que pulsar nada. No hace nada con el ahorro de datos
+ * activo ni si la persona borró lo guardado.
  */
-export async function keepRoutineDrawings(exerciseIds: string[], allowed: boolean): Promise<void> {
+export async function keepRoutineMedia(exerciseIds: string[], allowed: boolean): Promise<void> {
   const conn = typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
   if (!allowed || !exerciseIds.length || !cachesAvailable() || !navigator.onLine || conn?.saveData) return
   try {
@@ -82,20 +82,16 @@ export function formatBytes(n: number): string {
 }
 
 /** Estado sin conexión de una lista de ejercicios: comprueba la caché real y el service worker (no navigator.onLine). */
-export async function routineOfflineStatus(exerciseIds: string[]): Promise<{ total: number; local: number; prepared: number; external: number; none: number; appCached: boolean }> {
+export async function routineOfflineStatus(exerciseIds: string[]): Promise<{ total: number; local: number; prepared: number; appCached: boolean }> {
   const ids = [...new Set(exerciseIds)]
   const cached = await cachedUrls()
   let local = 0
   let prepared = 0
-  let external = 0
-  let none = 0
   for (const id of ids) {
     const urls = demoUrls([id])
-    if (urls.length) {
-      local++
-      if (urls.every((u) => cached.has(new URL(u, location.href).pathname))) prepared++
-    } else if (hasExternalDemo(id)) external++
-    else none++
+    if (!urls.length) continue
+    local++
+    if (urls.every((u) => cached.has(new URL(u, location.href).pathname))) prepared++
   }
   let appCached = false
   try {
@@ -106,5 +102,5 @@ export async function routineOfflineStatus(exerciseIds: string[]): Promise<{ tot
   } catch {
     appCached = false
   }
-  return { total: ids.length, local, prepared, external, none, appCached }
+  return { total: ids.length, local, prepared, appCached }
 }

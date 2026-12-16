@@ -1,6 +1,27 @@
 # Contenidos, demostraciones y licencias
 
-Fecha de comprobación: **15 de diciembre de 2026** (lo anterior, 13 de noviembre). Manifiestos de medios: [`media-manifest-repdb.json`](../src/domain/catalog/media-manifest-repdb.json) (RepDB, generado por `scripts/build_repdb_media.py`), [`media-manifest.json`](media-manifest.json) (Everkinetic, generado por `scripts/build_media.py`) y [`media-manifest-commons.json`](media-manifest-commons.json) (Wikimedia Commons, generado por `scripts/build_commons_media.py`); copias de los de `src/domain/catalog/`.
+Fecha de comprobación: **16 de diciembre de 2026** (lo anterior, 15 de diciembre y 13 de noviembre). Manifiestos de medios: [`media-manifest-video.json`](../src/domain/catalog/media-manifest-video.json) (vídeos), [`media-manifest-repdb.json`](../src/domain/catalog/media-manifest-repdb.json) (RepDB, generado por `scripts/build_repdb_media.py`), [`media-manifest.json`](media-manifest.json) (Everkinetic, generado por `scripts/build_media.py`) y [`media-manifest-commons.json`](media-manifest-commons.json) (Wikimedia Commons, generado por `scripts/build_commons_media.py`); copias de los de `src/domain/catalog/`.
+
+## Versión 1.10 (16/12/2026): vídeos dentro de la app
+
+Manifiesto: [`media-manifest-video.json`](../src/domain/catalog/media-manifest-video.json) (autor, licencia, página, archivo original, segundos y recuadro de cada corte). Se regeneran con `scripts/build_video_media.py`.
+
+| Origen | Vídeos | Licencia | Cómo se comprobó |
+|---|---|---|---|
+| [wger](https://wger.de/), de Goulart | 57 | CC BY-SA 4.0 | Campo de licencia y de autor de cada vídeo en la API pública de wger |
+| [FitnessScape](https://commons.wikimedia.org/wiki/File:Half_rack_resistance_exercise_workout.webm), en Wikimedia Commons | 2 | CC BY 3.0 | Ficha de Commons y, el 16/12/2026, la licencia que declara la página del vídeo original en YouTube |
+
+**Qué se ha hecho con ellos**: recortar a la persona (4:3), quedarse con una o varias repeticiones enteras, quitar el sonido, fundir el final con el principio y comprimir a 720×540. Los derivados de CC BY-SA mantienen esa licencia. El crédito va bajo cada vídeo y en Ajustes → Versión y créditos.
+
+**Cómo se eligieron**: se vieron por fotogramas los 178 vídeos de wger y los de Commons, y se comparó cada uno con la ficha (ejercicio, material, agarre, inclinación y apoyo). Las diferencias menores se dicen bajo el vídeo (barra Z en el press francés, multipower en los gemelos de pie, zancadas sin dar el paso, apoyo distinto en el remo a una mano). Es una revisión visual, no la de un entrenador.
+
+**Descartados**: press Arnold (no se aprecia el giro de muñeca), dos vídeos de wger de origen dudoso (animación 3D de aspecto comercial) y los cuatro de «Your Move» en Commons, con una petición de borrado abierta porque no se ve la licencia en su fuente. Esa empresa ofrece 25 vídeos en su web a cambio de un correo; no se han usado.
+
+**Fotos de inicio y final**: dos fotogramas del vídeo en «Prensa sentada» y «Press inclinado en máquina», que no tenían dibujo.
+
+**Siguen sin vídeo propio 69 ejercicios**, sobre todo bandas, abdomen, peso corporal y cardio, y tres muy habituales: extensión de cuádriceps, contractor y crunch en polea. Llevan inicio y final, y cada cual puede poner el suyo.
+
+**YouTube**: quedan cinco (cuatro de NASM y uno de la Universidad de Wyoming), solo donde no hay vídeo propio. Se ven dentro de la app, en modo de privacidad mejorada y después de pulsar. Ya no se enlazan MuscleWiki, ACE, PureGym ni búsquedas.
 
 ## Versión 1.7 (15/12/2026): 128 fichas, dibujos de RepDB y vídeos
 

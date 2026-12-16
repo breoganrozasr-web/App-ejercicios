@@ -99,7 +99,7 @@ test('A19/A11 · el vídeo solo se pide al pulsar; plancha con segundos y esfuer
   await expect(video).toContainText('Universidad de Wyoming')
   await expect(page.getByRole('region', { name: 'Cómo hacerlo' })).toContainText('Da el paso hacia atrás')
   await page.goto('/#/ejercicios/press_pecho_maquina')
-  await expect(page.getByRole('group', { name: /^Demostración animada/ })).toBeVisible()
+  await expect(page.getByRole('group', { name: /^Inicio y final/ })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Cómo hacerlo' })).toContainText('Asiento a la altura de tu pecho')
   await expect(page.locator('iframe')).toHaveCount(0)
   expect(asked).toEqual([])

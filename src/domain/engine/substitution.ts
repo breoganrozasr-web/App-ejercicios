@@ -1,4 +1,3 @@
-import { hasExternalDemo } from '../catalog/external'
 import { allExercises, getExercise, hasEquipment } from '../catalog'
 import { LEVEL_RANK } from '../catalog/exercises'
 import type { EquipmentId, Exercise, Level, Pattern } from '../types'
@@ -59,7 +58,6 @@ export function alternativesFor(exerciseId: string, equipment: EquipmentId[] | n
     if (trait !== variantTrait(ex.id)) score -= 4
     else if (trait) score += 5
     if (ex.demoStatus === 'verificada') score += 4
-    else if (hasExternalDemo(ex.id)) score += 2
     if (COMMON.has(ex.id)) score += 2
     const short = [swapReason(base, ex), available ? '' : 'no está en tu material', harder ? 'más técnico' : tough ? 'bastante más difícil' : ''].filter(Boolean).join(' · ')
     out.push({ exercise: ex, score, short, available })

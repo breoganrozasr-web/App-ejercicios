@@ -6,14 +6,14 @@ import { useOnline } from '../hooks'
 
 type Status = Awaited<ReturnType<typeof routineOfflineStatus>>
 
-/** Qué hay guardado de verdad para entrenar sin conexión (la app y los dibujos de la rutina). Los vídeos quedan fuera: siempre necesitan internet. */
+/** Qué hay guardado de verdad para entrenar sin conexión: la app y los vídeos e imágenes de la rutina. */
 export function useRoutineOffline(exerciseIds: string[]): { st: Status | null; busy: boolean; retry: () => Promise<void> } {
   const [st, setSt] = useState<Status | null>(null)
   const [busy, setBusy] = useState(false)
   const key = exerciseIds.join(',')
   const read = useCallback(() => routineOfflineStatus(key ? key.split(',') : []).then((s) => { setSt(s); return s }), [key])
   useEffect(() => {
-    // Se mira cada 3 segundos hasta que está todo, y otra vez si se borran o se guardan dibujos: no hace falta gastar más batería.
+    // Se mira cada 3 segundos hasta que está todo, y otra vez si se borra o se guarda algo: no hace falta gastar más batería.
     let t = 0
     let on = true
     const look = () => {
@@ -34,7 +34,7 @@ export function useRoutineOffline(exerciseIds: string[]): { st: Status | null; b
   return { st, busy, retry }
 }
 
-/** Una línea en Hoy: «Lista sin conexión» o «Faltan 2 dibujos · Reintentar». Mientras se guardan solos no dice nada. */
+/** Una línea en Hoy: «Lista sin conexión» o «Faltan 2 ejercicios por guardar · Reintentar». Mientras se guardan solos no dice nada. */
 export function OfflineLine({ exerciseIds }: { exerciseIds: string[] }) {
   const { st, busy, retry } = useRoutineOffline(exerciseIds)
   const online = useOnline()
@@ -47,7 +47,7 @@ export function OfflineLine({ exerciseIds }: { exerciseIds: string[] }) {
   const missing = st.local - st.prepared
   if (!missing) return <span className="tiny muted" data-testid="offline-line"><Check size={13} aria-hidden /> Lista sin conexión</span>
   if (!waited && online) return null
-  const text = missing === 1 ? 'Falta 1 dibujo' : `Faltan ${missing} dibujos`
+  const text = missing === 1 ? 'Falta 1 ejercicio por guardar' : `Faltan ${missing} ejercicios por guardar`
   return (
     <span className="tiny muted row" data-testid="offline-line" style={{ gap: 4 }}>
       {text}{online ? ' ·' : ' y no hay conexión'}

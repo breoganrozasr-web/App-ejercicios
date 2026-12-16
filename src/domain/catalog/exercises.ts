@@ -4,8 +4,8 @@ import { EXERCISES_16 } from './exercises16'
 
 /**
  * Catálogo inicial. Textos redactados para esta app (no copiados).
- * Cada ejercicio con demoStatus 'verificada' tiene ilustraciones Everkinetic revisadas una a una
- * para comprobar que muestran ESTA variante (ver docs/CONTENIDOS_Y_LICENCIAS.md).
+ * Cada ejercicio con demoStatus 'verificada' tiene imágenes de inicio y final revisadas una a una para comprobar que
+ * muestran ESTA variante, y muchos también un vídeo corto (ver docs/CONTENIDOS_Y_LICENCIAS.md).
  */
 
 const BASE_EXERCISES: Exercise[] = [
@@ -716,7 +716,7 @@ const BASE_EXERCISES: Exercise[] = [
   ex({
     id: 'prensa_sentada', name: 'Prensa sentada (horizontal)', syn: ['seated leg press', 'prensa horizontal'],
     p: ['quads', 'glutes'], s: ['adductors', 'hamstrings'], eq: ['machine'], pattern: 'squat', cat: 'compound',
-    load: 'machine', reps: 'moderate', demo: 'pendiente',
+    load: 'machine', reps: 'moderate', media: 'vf-prensa_sentada',
     ins: ['Regula el asiento y coloca los pies de forma estable en la plataforma.', 'Flexiona hasta donde puedas conservar espalda y pelvis apoyadas.', 'Vuelve sin rebote ni hiperextensión forzada.'],
     err: ['Despegar la pelvis o la espalda del asiento.', 'Rebotar al final del descenso.', 'Forzar la extensión de las rodillas.'],
     note: 'Es la prensa en la que vas sentado. La de 45° es «Prensa de piernas» y lleva otros kilos.',
@@ -783,7 +783,6 @@ const BASE_EXERCISES: Exercise[] = [
 
 export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...EXERCISES_16]
 
-/** Para ejercicios con demostración pendiente: ejercicio con demo que sirve de referencia APROXIMADA (otra variante). */
 /**
  * Tres claves de los ejercicios usados por las 26 plantillas (encargo del 15/11/2026, anexo D). Guías iniciales de Forja,
  * no una certificación profesional de técnica. Solo se aplican si la ficha no tenía ya sus claves.
@@ -829,11 +828,6 @@ const TEMPLATE_KEYS: Record<string, string[]> = {
   subida_escalon: ['Escalón estable', 'Pie entero sobre el escalón', 'Sube empujando con la pierna de arriba'],
 }
 for (const e of EXERCISES) if (!e.keys && TEMPLATE_KEYS[e.id]) e.keys = TEMPLATE_KEYS[e.id]
-
-export const APPROX_REFERENCE: Record<string, string> = {
-  press_inclinado_maquina: 'press_inclinado_multipower',
-  prensa_sentada: 'prensa',
-}
 
 export const EXERCISE_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]))
 

@@ -15,7 +15,7 @@ export const EXERCISES_16: Exercise[] = [
   }),
   ex({
     id: 'press_inclinado_maquina', name: 'Press inclinado en máquina', syn: ['press inclinado hammer', 'press superior en máquina', 'incline chest press'],
-    p: ['chest'], s: ['shoulders', 'triceps'], eq: ['machine'], pattern: 'push_h', cat: 'compound', load: 'machine', reps: 'moderate', demo: 'pendiente',
+    p: ['chest'], s: ['shoulders', 'triceps'], eq: ['machine'], pattern: 'push_h', cat: 'compound', load: 'machine', reps: 'moderate', media: 'vf-press_inclinado_maquina',
     ins: ['Ajusta el asiento para que las empuñaduras queden a la altura de la parte alta del pecho.', 'Empuja hacia arriba y hacia delante sin despegar la espalda.', 'Vuelve despacio hasta notar el pecho estirado.'],
     err: ['Asiento demasiado bajo: carga el hombro.', 'Encoger los hombros al empujar.', 'Cortar el recorrido al volver.'],
     keys: ['Empuñaduras a la altura del pecho alto', 'Espalda apoyada', 'Vuelve despacio'],

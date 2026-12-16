@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Clock, Dumbbell, Repeat, Timer } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { getExercise } from '../../domain/catalog'
-import { mediaForExercise, assetUrl } from '../../domain/catalog/media'
+import { assetUrl, mediaForExercise, positionsFor } from '../../domain/catalog/media'
 import { durationText, recoveryOverlaps, weeklyRegionVolume, type VersionLike } from '../../domain/engine/analysis'
 import { whySets } from '../../domain/explain'
 import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
@@ -13,7 +13,7 @@ import { WEEKDAY_NAME, formatDuration, listText, upperFirst } from '../../domain
 import { techniqueBeforeAfter } from '../../domain/techniques'
 import { ownImage } from './DemoPlayer'
 
-/** Dibujo pequeño. Sin dibujo (o si no está guardado y no hay conexión), siempre el mismo icono. */
+/** Imagen pequeña: la del final del movimiento. Sin imagen (o si no está guardada y no hay conexión), siempre el mismo icono. */
 export function Thumb({ exerciseId }: { exerciseId: string }) {
   const m = mediaForExercise(exerciseId)
   const own = useLiveQuery(async () => (mediaForExercise(exerciseId) ? undefined : (await ownImage(exerciseId))?.value), [exerciseId])
@@ -24,7 +24,8 @@ export function Thumb({ exerciseId }: { exerciseId: string }) {
     window.addEventListener('online', retry)
     return () => window.removeEventListener('online', retry)
   }, [broken])
-  const src = m?.frames ? assetUrl(m.frames[m.frames.length > 2 ? Math.floor(m.frames.length / 2) : m.frames.length > 1 ? 1 : 0]) : own
+  const last = positionsFor(exerciseId).at(-1)
+  const src = last ? assetUrl(last) : own
   return (
     <div className="demo-thumb" aria-hidden>
       {src && !broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} style={m?.colored || own ? { filter: 'none' } : undefined} /> : <Dumbbell size={20} strokeWidth={1.6} />}

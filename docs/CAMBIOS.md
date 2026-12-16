@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## 1.10.0 · motor 2.4.0 · copia formato 4 · esquema 3 (16/12/2026) · vídeos dentro de la app
+
+Lo pidió Breogán: «quiero tener los vídeos, o por lo menos como teníamos antes, una imagen del principio y una del final. No quiero que me lleve a YouTube». Pruebas en `tests/unit/videos110.test.ts` y `tests/e2e/videos110.spec.ts`.
+
+- **59 ejercicios con vídeo propio**: se ve en la ficha y al entrenar, arranca solo, en bucle y sin sonido (no corta la música). Un toque lo para. Son vídeos reales de licencia libre, recortados a la persona; 17 MB en total.
+- **Inicio y final, uno al lado del otro, en los 128 ejercicios** (cinco llevan una sola imagen: la postura se mantiene o es cardio). Antes los dibujos de línea se iban alternando y había que esperar. Se revisó uno a uno cuál es el principio. Los dos que no tenían dibujo («Prensa sentada» y «Press inclinado en máquina») llevan dos fotos de su vídeo.
+- **Nada saca de la app**: se quitan «Buscar vídeo», las páginas de MuscleWiki, ACE y PureGym y «Ábrelo en YouTube». Cinco ejercicios sin vídeo propio mantienen uno de YouTube que se ve dentro de la app al pulsarlo. «Mi vídeo» sigue igual y también se ve dentro.
+- **Sin conexión**: los vídeos e imágenes de la rutina se guardan solos (unos 5 MB, una vez; primero las imágenes). Hoy y Ajustes cuentan ejercicios, no dibujos.
+- Si el vídeo enseña otra barra u otro apoyo que la ficha, se dice debajo en una línea.
+- Biblioteca de fuentes: las de técnica enlazan su página, no el vídeo de YouTube.
+- «Press inclinado en máquina» pasa a poder salir en la propuesta automática, porque ya tiene imágenes. Las cifras de la matriz del generador no cambian.
+
 ## 1.9.1 · motor 2.4.0 · copia formato 4 · esquema 3 (16/12/2026) · repaso final
 
 Sale de las comprobaciones finales. Pruebas nuevas: `copias19.test.ts`, y `pantallas19`, `resistencia19`, `sinconexion19`, `pwa-real` y `upgrade150` en `tests/e2e`. El motor, las plantillas y las rutinas no cambian.

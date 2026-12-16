@@ -67,20 +67,27 @@ test('Cardio: se anota en minutos y no pide kilos, repeticiones ni margen', asyn
   expect(sec).toBe(1500)
 })
 
-test('Dibujos: dos posturas lado a lado con crédito; sin dibujo exacto se dice y se puede buscar el vídeo', async ({ page }) => {
+test('Inicio y final lado a lado en todos, con crédito; los que no tenían dibujo llevan fotos', async ({ page }) => {
   await onboard(page)
   await acceptProposal(page)
   await page.goto('/#/ejercicios/sentadilla_hack')
-  const demo = page.getByRole('group', { name: /^Dibujo: Sentadilla hack/ })
+  const demo = page.getByRole('group', { name: /^Inicio y final: Sentadilla hack/ })
   await expect(demo.locator('figcaption')).toHaveText(['Inicio', 'Final'])
-  await expect(demo.getByRole('link', { name: 'Exercise data by RepDB (repdb.co)' })).toHaveAttribute('href', 'https://repdb.co/')
+  await expect(page.getByRole('link', { name: 'Exercise data by RepDB (repdb.co)' })).toHaveAttribute('href', 'https://repdb.co/')
   for (const img of await demo.locator('img').all()) await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(420)
-  await expect(page.getByRole('link', { name: /Ver vídeo/ })).toHaveAttribute('href', 'https://musclewiki.com/es-es/exercise/machine-hack-squat')
+  // Dibujo de línea: también los dos a la vez, sin tener que esperar a que cambie
+  await page.goto('/#/ejercicios/contractor_pecho')
+  await expect(page.getByRole('group', { name: /^Inicio y final: Contractor/ }).locator('figcaption')).toHaveText(['Inicio', 'Final'])
   await page.goto('/#/ejercicios/press_inclinado_maquina')
-  await expect(page.getByText('No hay dibujo de este ejercicio.')).toBeVisible()
-  await expect(page.getByRole('link', { name: /Buscar vídeo/ })).toHaveAttribute('href', /search_query=Press%20inclinado%20en%20m%C3%A1quina%20t%C3%A9cnica$/)
+  const photos = page.getByRole('group', { name: /^Inicio y final: Press inclinado en máquina/ })
+  for (const img of await photos.locator('img').all()) await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(480)
+  await expect(page.getByText(/Fotos: Goulart/)).toBeVisible()
+  // Una postura que se mantiene lleva una sola imagen
+  await page.goto('/#/ejercicios/plancha_frontal')
+  await expect(page.getByRole('group', { name: 'Imagen: Plancha frontal' }).locator('img')).toHaveCount(1)
   await page.goto('/#/ajustes/licencias')
   await expect(page.getByRole('link', { name: 'Exercise data by RepDB (repdb.co)' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'wger' })).toBeVisible()
 })
 
 test('5000 kg se pregunta antes de guardarlo; deshacer quita solo esa serie y no el descanso de otra', async ({ page }) => {

@@ -8,7 +8,8 @@ import { SCHEMA_VERSION, TABLES, db } from '../../data/db'
 import { clearDemo, loadDemo } from '../../data/demo'
 import { clearDemos, demoCacheInfo, downloadDemos, formatBytes } from '../../data/offline'
 import { getMeta, getProgramState, getRoutineBundle, saveProfile, setMeta, updateProgramState } from '../../data/repo'
-import { ALL_MEDIA, COMMONS_MANIFEST, MEDIA_MANIFEST, REPDB_MANIFEST, demoBytes } from '../../domain/catalog/media'
+import { EXTERNAL_DEMOS } from '../../domain/catalog/external'
+import { ALL_MEDIA, COMMONS_MANIFEST, MEDIA_MANIFEST, REPDB_MANIFEST, VIDEO_MANIFEST, demoBytes } from '../../domain/catalog/media'
 import { ENGINE_VERSION } from '../../domain/engine/params'
 import { DEFAULT_PLATES, PLATE_CHOICES } from '../../domain/plates'
 import type { Increments, ProgramState, Session } from '../../domain/types'
@@ -238,19 +239,19 @@ export function SettingsScreen({ section }: { section?: string }) {
               </ol>
             </details>
           </Row>
-          <Row id="demos" title="Usarla sin conexión" value={!bundle || !st ? undefined : ready ? 'Lista' : st.prepared < st.local ? `Faltan ${st.local - st.prepared} dibujos` : undefined} open={is('demos')}>
+          <Row id="demos" title="Usarla sin conexión" value={!bundle || !st ? undefined : ready ? 'Lista' : st.prepared < st.local ? `Faltan ${st.local - st.prepared}` : undefined} open={is('demos')}>
             {bundle && st ? (
               <ul className="small stack-sm" style={{ margin: 0, paddingLeft: 18 }} aria-label="Estado sin conexión de tu rutina">
                 <li>La app: {st.appCached ? <strong>guardada</strong> : <strong>aún no; ábrela otra vez con conexión</strong>}.</li>
-                <li>Dibujos de tu rutina: <strong>{st.prepared} de {st.local}</strong> guardados.</li>
-                <li>Los vídeos siempre necesitan conexión.</li>
+                <li>Vídeos e imágenes de tu rutina: <strong>{st.prepared} de {st.local}</strong> ejercicios guardados.</li>
+                <li>Solo necesitan conexión los vídeos de YouTube que pongas tú.</li>
               </ul>
-            ) : <p className="small muted">Elige una rutina y sus dibujos se guardarán solos.</p>}
+            ) : <p className="small muted">Elige una rutina y sus vídeos e imágenes se guardarán solos.</p>}
             {dl && <p className="small" aria-live="polite">Guardando… {dl}</p>}
             {!online && <p className="small muted">Ahora no hay conexión.</p>}
-            {bundle && st && st.prepared < st.local && <button className="btn primary" disabled={!!dl || !online} onClick={() => void doDownload(routineExIds)}><Download size={18} /> Guardar los que faltan</button>}
-            <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(ALL_MEDIA.map((m) => m.exerciseId))}><Download size={18} /> Guardar los de todos los ejercicios ({formatBytes(demoBytes(ALL_MEDIA.map((m) => m.exerciseId)))})</button>
-            {!!cache?.files && <button className="btn ghost danger small" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (await confirm({ title: 'Borrar dibujos guardados', body: 'Podrás volver a guardarlos con conexión.', confirm: 'Borrar', danger: true })) { await setMeta('autoDrawings', false); await clearDemos(); setCache(await demoCacheInfo()); toast('Dibujos borrados') } }}><Trash2 size={16} /> Borrar los guardados ({formatBytes(cache.bytes)})</button>}
+            {bundle && st && st.prepared < st.local && <button className="btn primary" disabled={!!dl || !online} onClick={() => void doDownload(routineExIds)}><Download size={18} /> Guardar lo que falta ({formatBytes(demoBytes(routineExIds))})</button>}
+            <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(ALL_MEDIA.map((m) => m.exerciseId))}><Download size={18} /> Guardar todos los ejercicios ({formatBytes(demoBytes(ALL_MEDIA.map((m) => m.exerciseId)))})</button>
+            {!!cache?.files && <button className="btn ghost danger small" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (await confirm({ title: 'Borrar vídeos e imágenes guardados', body: 'Podrás volver a guardarlos con conexión.', confirm: 'Borrar', danger: true })) { await setMeta('autoDrawings', false); await clearDemos(); setCache(await demoCacheInfo()); toast('Borrados') } }}><Trash2 size={16} /> Borrar lo guardado ({formatBytes(cache.bytes)})</button>}
           </Row>
           <Row id="demo" title="Datos de ejemplo" value={demoCount > 0 ? 'Puestos' : undefined} open={is('demo')}>
             <p className="small muted">Sirven para ver cómo quedan los gráficos. No se mezclan con los tuyos.</p>
@@ -289,10 +290,11 @@ export function SettingsScreen({ section }: { section?: string }) {
           <a className="list-item" href={href('aprender')}><span className="grow" style={{ fontWeight: 650 }}>Aprender</span><ChevronRight size={18} className="faint" aria-hidden /></a>
           <Row id="licencias" title="Versión y créditos" value={APP_VERSION} open={is('licencias')}>
             <p className="small">App {APP_VERSION}. Sin anuncios ni cuentas: nada sale de tu teléfono.</p>
-            <p className="small">Dibujos de línea ({MEDIA_MANIFEST.items.length}): <a href={MEDIA_MANIFEST.source.repo} target="_blank" rel="noreferrer">Everkinetic</a> (Greg Priday), <a href={MEDIA_MANIFEST.source.licenseUrl} target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Adaptados: escala de grises, formato WebP, posiciones alternadas y colores invertidos en modo oscuro; misma licencia.</p>
+            <p className="small">Vídeos ({VIDEO_MANIFEST.clips.length}) y fotos: {VIDEO_MANIFEST.clips.filter((c) => c.author.startsWith('Goulart')).length} de Goulart en <a href="https://wger.de/" target="_blank" rel="noreferrer">wger</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>, y {VIDEO_MANIFEST.clips.filter((c) => c.author === 'FitnessScape').length} de FitnessScape en <a href="https://commons.wikimedia.org/wiki/File:Half_rack_resistance_exercise_workout.webm" target="_blank" rel="noreferrer">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>. Recortados, sin sonido y en bucle; los de CC BY-SA mantienen su licencia.</p>
+            <p className="small">Dibujos de línea ({MEDIA_MANIFEST.items.length}): <a href={MEDIA_MANIFEST.source.repo} target="_blank" rel="noreferrer">Everkinetic</a> (Greg Priday), <a href={MEDIA_MANIFEST.source.licenseUrl} target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Adaptados: escala de grises, formato WebP y colores invertidos en modo oscuro; misma licencia.</p>
             <p className="small">Dibujos en color ({REPDB_MANIFEST.items.length}): <a href="https://repdb.co/" target="_blank" rel="noreferrer">Exercise data by RepDB (repdb.co)</a>, <a href={REPDB_MANIFEST.items[0].licenseUrl} target="_blank" rel="noreferrer">RepDB Free Tier License</a>. Solo se ha cambiado el tamaño.</p>
-            <p className="small">Animaciones ({COMMONS_MANIFEST.items.length}): Wikimedia Commons. «Squats.gif» de Wensceslao y «Plank exercise.svg» de Pk0001 (CC BY-SA 4.0), y los CDC de EE. UU. (dominio público).</p>
-            <p className="small">Los vídeos se abren en YouTube o MuscleWiki al pulsarlos y son de sus autores. Código: licencia MIT. Letra Bricolage Grotesque (SIL Open Font License). Iconos Lucide (ISC).</p>
+            <p className="small">Otros dibujos ({COMMONS_MANIFEST.items.length}): Wikimedia Commons. «Squats.gif» de Wensceslao y «Plank exercise.svg» de Pk0001 (CC BY-SA 4.0), y los CDC de EE. UU. (dominio público).</p>
+            <p className="small">Los de YouTube (el que pongas tú y los de {EXTERNAL_DEMOS.length} ejercicios) se ven dentro de la app al pulsarlos y son de sus autores. Código: licencia MIT. Letra Bricolage Grotesque (SIL Open Font License). Iconos Lucide (ISC).</p>
             <p className="tiny muted">Para informar de un fallo: build <span data-testid="build-commit">{__BUILD_COMMIT__}</span> · reglas {ENGINE_VERSION} · datos v{SCHEMA_VERSION}</p>
           </Row>
         </Group>

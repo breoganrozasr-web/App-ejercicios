@@ -1,6 +1,5 @@
 import { allExercises, getExercise, hasEquipment } from '../catalog'
 import { LEVEL_RANK } from '../catalog/exercises'
-import { hasExternalDemo } from '../catalog/external'
 import type {
   EquipmentId, Exercise, FrequencyPref, Goal, Level, Location, Pattern, Prescription, Profile, Region, RoutineDay, RoutineExercise, RoutinePlanInfo, RoutineVersion, SessionFocus,
 } from '../types'
@@ -154,9 +153,9 @@ function levelOk(ex: Exercise, ctx: Pick<Ctx, 'youth' | 'level'>): boolean {
   return LEVEL_RANK[ex.minLevel] <= LEVEL_RANK[lvl]
 }
 
-/** Demostración disponible: local verificada o externa (requiere internet). */
+/** Tiene imágenes de inicio y final revisadas (desde la 1.10, todos los de la biblioteca). */
 export function hasDemo(ex: Exercise): boolean {
-  return ex.demoStatus === 'verificada' || hasExternalDemo(ex.id)
+  return ex.demoStatus === 'verificada'
 }
 
 function expandPrefer(prefer: string[] | undefined, level: Level): string[] {
@@ -168,7 +167,7 @@ function expandPrefer(prefer: string[] | undefined, level: Level): string[] {
   return out
 }
 
-/** Candidatos ordenados para un patrón. Solo ejercicios con demostración (local o externa), salvo último recurso declarado. */
+/** Candidatos ordenados para un patrón. Solo ejercicios con demostración, salvo último recurso declarado. */
 export function candidatesFor(pattern: Pattern, ctx: Pick<Ctx, 'youth' | 'level' | 'excluded' | 'equipment' | 'goal'>, prefer?: string[], allowPending = false, role: SlotRole = 'accessory'): Exercise[] {
   const ids = [...expandPrefer(prefer, ctx.level), ...PATTERN_PREFS[pattern]]
   const seen = new Set<string>()

@@ -3,8 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { getExercise, isCardio } from '../../src/domain/catalog'
 import { EXERCISES } from '../../src/domain/catalog/exercises'
-import { MUSCLEWIKI_IDS, externalDemoFor, muscleWikiUrl, videoSearchUrl } from '../../src/domain/catalog/external'
-import { REPDB_MANIFEST, mediaForExercise, youTubeId } from '../../src/domain/catalog/media'
+import { REPDB_MANIFEST, youTubeId } from '../../src/domain/catalog/media'
 import { WORKS_IDS, worksOf } from '../../src/domain/content/works'
 import { weeklyRegionVolume } from '../../src/domain/engine/analysis'
 import { contributionOf, directRegions } from '../../src/domain/engine/contribution'
@@ -118,16 +117,6 @@ describe('Vídeos y dibujos', () => {
     for (const u of ['https://www.youtube.com/watch?v=CayG6UYqL8g', 'https://youtu.be/CayG6UYqL8g?si=abc', 'https://youtube.com/shorts/CayG6UYqL8g', 'https://m.youtube.com/watch?v=CayG6UYqL8g&t=3s', ' https://www.youtube.com/embed/CayG6UYqL8g ']) expect(youTubeId(u), u).toBe('CayG6UYqL8g')
     for (const u of ['javascript:alert(1)', 'https://youtube.com.malo.es/watch?v=CayG6UYqL8g', 'https://notyoutube.com/watch?v=CayG6UYqL8g', 'https://www.youtube.com/watch?v=corto', 'https://www.youtube.com/@canal', 'data:text/html,x', 'ftp://youtu.be/CayG6UYqL8g', 'youtube', '']) expect(youTubeId(u), u).toBeNull()
   })
-  it('«Ver vídeo» lleva a la página de ese ejercicio y, si no hay, se busca por su nombre', () => {
-    expect(MUSCLEWIKI_IDS).toHaveLength(30)
-    for (const id of MUSCLEWIKI_IDS) {
-      expect(getExercise(id), id).toBeTruthy()
-      expect(muscleWikiUrl(id)).toMatch(/^https:\/\/musclewiki\.com\/es-es\/exercise\/[a-z-]+$/)
-    }
-    expect(muscleWikiUrl('toString')).toBeNull()
-    expect(videoSearchUrl('Curl de bíceps & más')).toBe('https://www.youtube.com/results?search_query=Curl%20de%20b%C3%ADceps%20%26%20m%C3%A1s%20t%C3%A9cnica')
-    expect(externalDemoFor('peso_muerto_convencional')?.videoUrl).toBeTruthy()
-  })
   it('de RepDB solo van los dibujos que se usan, y nunca se duplica una imagen sola', () => {
     const dir = resolve(__dirname, '../../public/media/rd')
     const used = REPDB_MANIFEST.items.flatMap((m) => m.frames!)
@@ -137,8 +126,5 @@ describe('Vídeos y dibujos', () => {
       expect(new Set(m.frames).size).toBe(m.frames!.length)
       for (const f of m.frames!) expect(existsSync(resolve(__dirname, '../../public', f)), f).toBe(true)
     }
-    // Sin dibujo exacto: se dice, no se tapa con el de otra variante.
-    expect(mediaForExercise('press_inclinado_maquina')).toBeUndefined()
-    expect(mediaForExercise('prensa_sentada')).toBeUndefined()
   })
 })

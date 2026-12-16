@@ -1,21 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ExternalLink, Play, Search, WifiOff } from 'lucide-react'
-import { useState } from 'react'
+import { ExternalLink, Play, WifiOff, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { db } from '../../data/db'
 import { getExercise } from '../../domain/catalog'
-import { externalDemoFor, muscleWikiUrl, videoSearchUrl } from '../../domain/catalog/external'
-import { youTubeEmbedUrl, youTubeId } from '../../domain/catalog/media'
+import { externalDemoFor } from '../../domain/catalog/external'
+import { clipForExercise, youTubeEmbedUrl, youTubeId } from '../../domain/catalog/media'
 import { useOnline } from '../hooks'
+import { ExerciseClip } from './ExerciseClip'
 import { useConfirm, useToast } from './overlay'
 
 /** Clave del vídeo propio: uno por ejercicio, va en las copias. */
 export const ownVideoKey = (exerciseId: string) => `video-${exerciseId}`
 
 /**
- * Vídeo de un ejercicio, igual en la ficha y durante el entrenamiento. Orden: «Mi vídeo» (el que haya puesto la persona),
- * «Ver vídeo» (dentro de la app o en MuscleWiki) y «Buscar vídeo». No se pide nada a YouTube hasta que se pulsa.
+ * Vídeo de un ejercicio, igual en la ficha y durante el entrenamiento, y siempre dentro de la app: el de la app (en
+ * bucle y sin conexión), «Mi vídeo» si la persona puso uno y, en unos pocos sin vídeo propio, uno de YouTube que se ve
+ * aquí mismo. No se pide nada a YouTube hasta que se pulsa. `children` son las imágenes de inicio y final.
  */
-export function ExerciseVideo({ exerciseId }: { exerciseId: string }) {
+export function ExerciseVideo({ exerciseId, children }: { exerciseId: string; children?: ReactNode }) {
   const ex = getExercise(exerciseId)
   const online = useOnline()
   const toast = useToast()
@@ -29,10 +31,9 @@ export function ExerciseVideo({ exerciseId }: { exerciseId: string }) {
   // El propio manda; los ejercicios creados antes de la 1.7 pueden tener un enlace guardado con otra clave.
   const own = links.find((m) => m.id === key) ?? [...links].sort((a, b) => b.createdAt - a.createdAt)[0]
   const ownId = own ? youTubeId(own.value) : null
-  const demo = externalDemoFor(exerciseId)
-  const wiki = muscleWikiUrl(exerciseId)
-  const demoId = demo?.videoUrl ? youTubeId(demo.videoUrl) : null
-  const page = wiki ?? demo?.pageUrl ?? null
+  const clip = clipForExercise(exerciseId)
+  const demo = clip ? undefined : externalDemoFor(exerciseId)
+  const demoId = demo ? youTubeId(demo.videoUrl) : null
   const typed = youTubeId(url)
   const save = async () => {
     if (!typed) return
@@ -51,10 +52,10 @@ export function ExerciseVideo({ exerciseId }: { exerciseId: string }) {
     setPlaying(null)
     toast('Vídeo quitado')
   }
-  const offline = <span className="row small muted" style={{ justifyContent: 'center' }}><WifiOff size={16} aria-hidden /> Sin conexión: los vídeos no se pueden ver</span>
+  const needsNet = !!own || !!demoId
   return (
     <section className="stack-sm" aria-label={`Vídeo de ${ex.name}`}>
-      {playing && online && (
+      {playing && online ? (
         <>
           <div className="demo" style={{ aspectRatio: '16 / 9' }}>
             <iframe
@@ -66,27 +67,24 @@ export function ExerciseVideo({ exerciseId }: { exerciseId: string }) {
               allowFullScreen
             />
           </div>
-          <a className="tiny" href={`https://www.youtube.com/watch?v=${playing}`} target="_blank" rel="noopener noreferrer">¿No carga? Ábrelo en YouTube</a>
+          <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => setPlaying(null)}><X size={16} aria-hidden /> Cerrar este vídeo</button>
+        </>
+      ) : clip && <ExerciseClip key={exerciseId} clip={clip} name={ex.name} />}
+      {needsNet && !online && <span className="row small muted"><WifiOff size={16} aria-hidden /> Sin conexión: {own ? 'tu vídeo' : 'el vídeo'} no se puede ver</span>}
+      {online && !playing && own && (ownId
+        ? <button className="btn primary block" onClick={() => setPlaying(ownId)}><Play size={18} aria-hidden /> Mi vídeo</button>
+        : <a className="btn primary block" href={own.value} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden /> Mi vídeo</a>)}
+      {online && !playing && demoId && (
+        <>
+          <button className={`btn block ${own ? 'soft' : 'primary'}`} onClick={() => setPlaying(demoId)}><Play size={18} aria-hidden /> Ver vídeo</button>
+          <span className="tiny muted center">{demo?.author}, en inglés. Se ve aquí mismo.</span>
         </>
       )}
-      {!online ? offline : !playing && (
-        <div className="stack-sm">
-          {own && (ownId
-            ? <button className="btn primary block" onClick={() => setPlaying(ownId)}><Play size={18} aria-hidden /> Mi vídeo</button>
-            : <a className="btn primary block" href={own.value} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden /> Mi vídeo</a>)}
-          {demoId
-            ? <button className={`btn block ${own ? 'soft' : 'primary'}`} onClick={() => setPlaying(demoId)}><Play size={18} aria-hidden /> Ver vídeo</button>
-            : page && <a className={`btn block ${own ? 'soft' : 'primary'}`} href={page} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden /> Ver vídeo</a>}
-          {(demoId || page) && <span className="tiny muted center">{demoId ? `${demo?.author}, en inglés` : wiki ? 'En MuscleWiki' : `En la web de ${demo?.author}, en inglés`}</span>}
-        </div>
-      )}
-      <div className="row" style={{ gap: 6 }}>
-        {online && <a className={`btn small grow ${own || demoId || page ? 'ghost' : 'soft'}`} href={videoSearchUrl(ex.name)} target="_blank" rel="noopener noreferrer"><Search size={16} aria-hidden /> Buscar vídeo</a>}
-        <button className="btn ghost small grow" aria-expanded={editing} onClick={() => { setUrl(''); setEditing(!editing) }}>{own ? 'Cambiar mi vídeo' : 'Poner mi vídeo'}</button>
-      </div>
+      {children}
+      <button className="btn ghost small" style={{ alignSelf: 'center' }} aria-expanded={editing} onClick={() => { setUrl(''); setEditing(!editing) }}>{own ? 'Cambiar mi vídeo' : 'Poner mi vídeo'}</button>
       {editing && (
         <div className="card flat stack-sm" style={{ background: 'var(--surface-2)' }}>
-          <span className="small">En YouTube: Compartir → Copiar enlace. Pégalo aquí.</span>
+          <span className="small">En YouTube: Compartir → Copiar enlace. Pégalo aquí y lo verás dentro de la app.</span>
           <input className="input" type="url" inputMode="url" autoComplete="off" placeholder="https://youtu.be/…" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Enlace de YouTube" />
           {url.trim() && !typed && <span className="small" role="alert">Ese enlace no es de un vídeo de YouTube.</span>}
           <div className="row">

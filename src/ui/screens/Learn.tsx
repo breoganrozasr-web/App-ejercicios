@@ -100,7 +100,7 @@ function SourcesScreen({ focus }: { focus: string | null }) {
                     {s.decision && <p><strong>En la app:</strong> {s.decision}</p>}
                     <p className="tiny muted">{s.scope}</p>
                     <div className="row wrap" style={{ gap: 6 }}>
-                      {s.urls.map((u) => <a key={u} className="btn small ghost" href={u} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden /> {u.includes('youtube') ? 'Vídeo' : u.includes('doi.org') ? 'DOI' : 'Abrir'}</a>)}
+                      {s.urls.filter((u) => !u.includes('youtube')).map((u) => <a key={u} className="btn small ghost" href={u} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden /> {u.includes('doi.org') ? 'DOI' : 'Abrir'}</a>)}
                     </div>
                   </div>
                 </details>

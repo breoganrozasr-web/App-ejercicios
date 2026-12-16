@@ -106,9 +106,9 @@ test('D05 · D12 · ficha en capas con esquema muscular; desde la sesión, la ho
   await expect(works).toContainText(/cuenta así: pecho 1 · /)
   await page.getByRole('button', { name: 'Mi historial' }).click()
   await expect(page.getByText(/Aún no lo has hecho|Tu historial/).first()).toBeVisible()
-  // Vídeo del convencional, sin carga automática de terceros
+  // Vídeo del convencional: el de la app, sin nada de terceros
   await page.goto('/#/ejercicios/peso_muerto_convencional')
-  await expect(page.getByRole('region', { name: /^Vídeo de / })).toContainText('NASM')
+  await expect(page.getByRole('region', { name: /^Vídeo de / })).toContainText('Vídeo: Goulart (wger), CC BY-SA 4.0')
   await expect(page.locator('iframe')).toHaveCount(0)
 })
 
@@ -154,8 +154,8 @@ test('D18 · D24 · Ajustes agrupados con estado sin conexión real; Progreso en
   await expect(page.locator('details.set-row[open]')).toHaveCount(0)
   await page.getByText('Usarla sin conexión').click()
   const st = page.getByRole('list', { name: 'Estado sin conexión de tu rutina' })
-  await expect(st).toContainText(/Dibujos de tu rutina: \d+ de \d+ guardados/)
-  await expect(st).toContainText('Los vídeos siempre necesitan conexión')
+  await expect(st).toContainText(/Vídeos e imágenes de tu rutina: \d+ de \d+ ejercicios guardados/)
+  await expect(st).toContainText('Solo necesitan conexión los vídeos de YouTube que pongas tú')
   await page.goto('/#/progreso')
   await expect(page.getByRole('region', { name: 'Reparto muscular' })).toBeVisible()
   await page.getByRole('button', { name: 'Planificado' }).click()

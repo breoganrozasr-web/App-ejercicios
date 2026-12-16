@@ -98,7 +98,7 @@ test('Con el móvil bloqueado o en otra app, el descanso y el tiempo siguen cont
   expect(await doneIn(page)).toBe(1)
 })
 
-test('Sin sitio para todos los dibujos, dice cuántos faltan, se puede entrenar y «Reintentar» completa solo los que faltan', async ({ page }) => {
+test('Sin sitio para guardarlo todo, dice cuántos ejercicios faltan, se puede entrenar y «Reintentar» completa solo los que faltan', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { sitio: number; guardados: string[] }
     w.sitio = 5
@@ -114,7 +114,7 @@ test('Sin sitio para todos los dibujos, dice cuántos faltan, se puede entrenar 
   await onboard(page, { level: 'Intermedio' })
   await acceptProposal(page)
   const line = page.getByTestId('offline-line')
-  await expect(line).toContainText(/^Faltan \d+ dibujos ·/, { timeout: 30_000 })
+  await expect(line).toContainText(/^Faltan \d+ ejercicios por guardar ·/, { timeout: 30_000 })
   const first = await page.evaluate(() => (window as unknown as { guardados: string[] }).guardados)
   expect(first).toHaveLength(5)
   await page.evaluate(() => { (window as unknown as { sitio: number }).sitio = 999 })
