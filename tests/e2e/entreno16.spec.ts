@@ -60,6 +60,9 @@ test('Cambiar un ejercicio: «Solo hoy» no toca la rutina; «Siempre» sale la 
     // Las cuatro mejores, con foto y motivo
     await expect(page.getByRole('dialog').locator('.list-item')).toHaveCount(4)
     await page.getByRole('dialog').locator('.list-item').first().click()
+    // Como una persona: la app no hace caso a un segundo toque en el mismo sitio en menos de 350 ms (sería un doble toque)
+    await page.getByRole('alertdialog').waitFor()
+    await page.waitForTimeout(400)
     await page.getByRole('alertdialog').getByRole('button', { name: choice }).click()
     await expect(page.locator('section.wk-ex').nth(1).locator('h3')).not.toContainText(name)
     return title(1)

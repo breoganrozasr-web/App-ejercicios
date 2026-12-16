@@ -14,6 +14,28 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.10.0 (16/12/2026): vídeos dentro de la app
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 329/329 (10 nuevas en `videos110.test.ts`) |
+| Generador | ✅ la matriz de 504 perfiles da lo mismo que en la 1.9.1: los vídeos no cambian ninguna rutina |
+| E2E Chromium | ✅ 102 a la primera y 1 que falló por la prueba, no por la app (ver abajo); corregida, pasa 10 de 10 con el equipo cargado. Tras el último arreglo del vídeo se repitieron solo las pruebas de vídeo y de sin conexión |
+| E2E WebKit (iPhone 13) | ✅ 93 a la primera, 3 omitidas y 1 que se quedó sin tiempo (ver abajo) |
+| Los 59 vídeos se abren, arrancan solos y sin sonido, y se paran al tocarlos | ✅ en los dos motores, en claro y en oscuro |
+| Modo avión (`sinconexion19`, `pwa-real`) | ✅ se ven los vídeos y las imágenes de todos los ejercicios de la rutina |
+| Un vídeo que falla | ✅ se dice, quedan las imágenes de inicio y final, y «Reintentar» lo carga |
+| Ninguna ficha saca a YouTube ni a un buscador de vídeos | ✅ recorrido automático de todas las fichas |
+| Actualización real 1.5.0 y 1.9.1 → 1.10.0 con un entrenamiento abierto, y copia de cada una restaurada en un móvil limpio | ✅ en los dos motores: no se recarga sola y los datos son idénticos |
+
+**Incidencias de la ejecución:**
+- «Cambiar un ejercicio» (`entreno16`) falló en Chromium porque el robot tocaba dos veces el mismo punto en menos de 0,35 s. La app ignora ese segundo toque a propósito, para que un doble toque no elija nada sin querer. Ahora la prueba espera lo que tarda una persona; la protección no se ha tocado.
+- «Todas las pantallas a 375 × 667» se quedó sin tiempo (150 s) en WebKit mientras el equipo compilaba otra cosa. Repetida sola, pasa en 34 s. No se ha cambiado.
+
+- El iPhone no carga un vídeo hasta que se le pide reproducir, y con el ahorro de batería no deja que arranque solo. La primera versión esperaba a que estuviera cargado, así que ahí no habría arrancado nunca ni habría salido el botón. Se imitó ese comportamiento en dos pruebas nuevas: fallan con el código anterior y pasan con el corregido, en los dos motores.
+
+**No probado:** nada de esto se ha visto en un iPhone físico. Imitar su comportamiento no es lo mismo: falta comprobar en él que el vídeo arranca solo y que, con el ahorro de batería puesto, sale el botón.
+
 ## Versión 1.9.1 (16/12/2026): repaso final
 
 | Comprobación | Resultado |

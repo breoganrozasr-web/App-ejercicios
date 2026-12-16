@@ -16,6 +16,7 @@ export function ExerciseClip({ clip, name }: { clip: Clip; name: string }) {
   const [playing, setPlaying] = useState(false)
   const [ready, setReady] = useState(false)
   const [poster, setPoster] = useState(true)
+  const [late, setLate] = useState(false)
   const [n, setN] = useState(0)
   const file = assetUrl(clip.file)
 
@@ -50,6 +51,15 @@ export function ExerciseClip({ clip, name }: { clip: Clip; name: string }) {
     v.muted = true
     void v.play().catch(() => undefined)
   }
+  // El iPhone no carga imágenes del vídeo hasta que se le pide reproducir, y con el ahorro de batería no lo deja arrancar
+  // solo. Por eso se pide en cuanto está el archivo, sin esperar a que avise, y si no arranca se enseña el botón.
+  useEffect(() => {
+    setLate(false)
+    if (!src) return
+    if (!reduced) start()
+    const t = window.setTimeout(() => setLate(true), 900)
+    return () => window.clearTimeout(t)
+  }, [src, reduced])
   const broke = () => {
     // Si el archivo local no arranca, se prueba una vez con la dirección normal antes de rendirse.
     if (src && src !== file) setSrc(file)
@@ -66,11 +76,12 @@ export function ExerciseClip({ clip, name }: { clip: Clip; name: string }) {
             muted
             loop
             playsInline
+            autoPlay={!reduced}
             disablePictureInPicture
             preload="auto"
             style={{ opacity: ready ? 1 : 0 }}
             onLoadedData={() => { setReady(true); if (!reduced) start() }}
-            onPlay={() => setPlaying(true)}
+            onPlaying={() => { setReady(true); setPlaying(true) }}
             onPause={() => setPlaying(false)}
             onError={broke}
             aria-hidden
@@ -78,7 +89,7 @@ export function ExerciseClip({ clip, name }: { clip: Clip; name: string }) {
         )}
         {src && !failed && (
           <button className="clip-tap" onClick={() => (playing ? video.current?.pause() : start())} aria-label={playing ? 'Parar el vídeo' : 'Ver el vídeo'}>
-            {!playing && ready && <span><Play aria-hidden /></span>}
+            {!playing && (ready || late || reduced) && <span><Play aria-hidden /></span>}
           </button>
         )}
       </div>

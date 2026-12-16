@@ -45,6 +45,42 @@ test('Con «reducir movimiento» no arranca solo: se ve la primera imagen y se p
   await ctx.close()
 })
 
+/**
+ * En el iPhone el vídeo no carga nada hasta que se le pide reproducir, y con el ahorro de batería no deja arrancarlo solo.
+ * Aquí se imita (no es un iPhone): sin carga previa, sin arranque automático y, en el segundo caso, rechazando `play()`.
+ */
+for (const saving of [false, true]) {
+  test(saving ? 'Con el ahorro de batería se ve la primera imagen con el botón, y un toque lo pone' : 'Aunque el móvil no cargue el vídeo por adelantado, arranca solo', async ({ page }) => {
+    await onboard(page)
+    await acceptProposal(page)
+    await page.addInitScript((block) => {
+      const w = window as unknown as { tapped: boolean }
+      w.tapped = !block
+      addEventListener('pointerdown', () => { w.tapped = true }, true)
+      const set = Element.prototype.setAttribute
+      const play = HTMLMediaElement.prototype.play
+      // La dirección se guarda aparte y no se pone hasta que se pide reproducir: antes no hay datos ni avisos de carga.
+      HTMLVideoElement.prototype.setAttribute = function (n: string, v: string) { if (n === 'src') this.dataset.wait = v; else if (!/^autoplay$/i.test(n)) set.call(this, n, v) }
+      HTMLMediaElement.prototype.play = function () {
+        if (!w.tapped) return Promise.reject(new DOMException('Hace falta tocar', 'NotAllowedError'))
+        if (this.dataset.wait) { set.call(this, 'src', this.dataset.wait); delete this.dataset.wait }
+        return play.call(this)
+      }
+    }, saving)
+    await page.goto('/#/ejercicios/press_banca_barra')
+    await page.reload()
+    if (saving) {
+      await expect(page.locator('.clip-tap svg')).toBeVisible() // el triángulo, sobre la primera imagen
+      expect(await page.locator('.clip img').evaluate((i: HTMLImageElement) => i.naturalWidth > 0)).toBe(true)
+      expect(await time(page)).toBe(0)
+      await page.getByRole('button', { name: 'Ver el vídeo' }).click()
+    }
+    await expect.poll(() => time(page)).toBeGreaterThan(0)
+    await expect(page.getByRole('button', { name: 'Parar el vídeo' })).toBeVisible()
+    await expect(clip(page)).toHaveCSS('opacity', '1')
+  })
+}
+
 test('Entrenando: la foto abre vídeo, inicio y final; y «uno por pantalla» enseña el vídeo sin alejar la serie', async ({ page }) => {
   await onboard(page, { level: 'Intermedio' })
   await acceptProposal(page)
