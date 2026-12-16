@@ -47,7 +47,7 @@ export function PhaseCard() {
   if (!view) return null
   return (
     <a className="card stack-sm" href={href('progreso/fase')} style={{ textDecoration: 'none', color: 'inherit' }} aria-label={`Tu programa: fase ${PHASE_LABEL[view.phase]}`}>
-      <div className="row between">
+      <div className="row wrap between">
         <h3 className="row" style={{ gap: 6 }}><Compass size={18} aria-hidden /> Tu programa</h3>
         <span className="badge accent">{PHASE_LABEL[view.phase]}</span>
       </div>

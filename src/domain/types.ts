@@ -551,6 +551,8 @@ export interface SessionExercise {
   bwMode?: 'added' | 'assist'
   /** 1.5: posición en el plan del día al crear la sesión (el orden real se deduce de las horas de las series). */
   plannedIndex?: number
+  /** 1.9.1: lo que lleva ahora la rutina en ese puesto, si se cambió «siempre» con la sesión abierta. Sin valor = lo planificado al empezar. */
+  plannedId?: string
   /** 1.5: «Hacer después» aplicado en esta sesión (solo reordena lo pendiente; no cambia la rutina). */
   movedLater?: boolean
   /** 1.5: contexto de material con nombre libre («Polea A»). Sin valor = contexto no especificado. No se comparan contextos distintos. */

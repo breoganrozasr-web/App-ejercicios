@@ -1,8 +1,8 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **16 de diciembre de 2026** (versión 1.9). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md).
+Última actualización: **16 de diciembre de 2026** (versión 1.9.1). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md).
 
-## Versiones 1.6, 1.7, 1.8 y 1.9 (15 y 16/12/2026)
+## Versiones 1.6 a 1.9.1 (15 y 16/12/2026)
 
 1. **Errores** — hecha (1.6). Detalle en [CAMBIOS.md](CAMBIOS.md).
 2. **Anotar más rápido** — hecha (1.6).
@@ -10,8 +10,19 @@
 4. **Investigación, 38 plantillas y propuesta a medida** — hecha (1.8).
 5. **Menos texto** en todas las pantallas — hecha (1.9).
 6. **Añadidos** (botones − y + del peso, serie que toca, últimas tres sesiones, estado sin conexión y tiempo real) — hecha (1.9).
+7. **Repaso final** (todas las pantallas, sin conexión de verdad, copias dañadas, móvil lleno o bloqueado, actualización desde cada versión) — hecha (1.9.1).
 
-No se ha probado en un iPhone físico: las pruebas usan Chromium y WebKit para Linux con tamaño de iPhone.
+### Qué falta de verdad y por qué
+
+| Pendiente | Motivo |
+|---|---|
+| Probarla en un iPhone físico: una mano, teclado de iOS, VoiceOver, sonido en silencio, suspensión | Todo se ha probado con Chromium y WebKit para Linux con tamaño de iPhone; no hay un iPhone disponible |
+| Importar el historial de Lyfta | Falta el archivo CSV real. Sin él no se inventan columnas |
+| Decidir si los 91 dibujos antiguos (84 de línea y 7 de Commons) pasan al estilo en color | Lo decide Breogán viendo la comparación de estilos |
+| Dibujo exacto de «Prensa sentada (horizontal)» y «Press inclinado en máquina» | No hay uno de esa variante con licencia; no se pone uno parecido. Tienen «Buscar vídeo» |
+| Leer enteras S8, S9 y S12 | De S8 y S9 solo se pudo leer una parte, y de S12 el borrador público. Ninguna regla depende solo de ellas. Detalle en [EVIDENCIA.md](EVIDENCIA.md) |
+| Páginas de MuscleWiki | Las abrió ChatGPT en su revisión; desde aquí no se han vuelto a abrir. En la app son enlaces externos |
+| Revisión por un profesional | No la ha habido: las rutinas, los umbrales y las fichas son decisiones editoriales |
 
 ## Versión 1.5 (15/11/2026): experiencia, mapa muscular y comodidad en el gimnasio
 

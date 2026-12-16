@@ -117,6 +117,20 @@ describe('Cambiar siempre: rutina y entrenamiento a la vez', () => {
     await saveRoutineVersion(r.id, { days: [{ ...days[0], exercises: [] }] }, 'vacía')
     expect(await swapAlways(s, s.exercises[1].uid, 'prensa', p)).toBeNull()
   })
+  it('«siempre», luego «solo hoy» y otra vez «siempre»: sigue siendo el mismo hueco de la rutina', async () => {
+    const { p, r, b, s } = await open()
+    const at = s.exercises.length - 1
+    const original = b.version.days[0].exercises[at].exerciseId
+    const ids = async () => (await getRoutineBundle(r.id))!.version.days[0].exercises.map((e) => e.exerciseId)
+    const before = await ids()
+    const [first, second] = ['curl_martillo', 'curl_polea', 'curl_mancuernas'].filter((x) => !before.includes(x))
+    const one = (await swapAlways(s, s.exercises[at].uid, first, p))!.session
+    const two = replaceInSession(one, one.exercises[at].uid, second, p)
+    expect(two.exercises[at]).toMatchObject({ exerciseId: second, replacedFrom: original, plannedId: first })
+    const back = await swapAlways(two, two.exercises[at].uid, original, p)
+    expect(back).not.toBeNull()
+    expect(await ids()).toEqual(before)
+  })
   it('deshacerlo no pisa una edición posterior de la rutina', async () => {
     const { p, r, b, s } = await open()
     const res = (await swapAlways(s, s.exercises[1].uid, 'press_banca_mancuernas', p))!

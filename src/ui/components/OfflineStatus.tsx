@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { downloadDemos, routineOfflineStatus } from '../../data/offline'
+import { DEMOS_CHANGED, downloadDemos, routineOfflineStatus } from '../../data/offline'
 import { setMeta } from '../../data/repo'
 import { useOnline } from '../hooks'
 
@@ -11,11 +11,18 @@ export function useRoutineOffline(exerciseIds: string[]): { st: Status | null; b
   const [st, setSt] = useState<Status | null>(null)
   const [busy, setBusy] = useState(false)
   const key = exerciseIds.join(',')
-  const read = useCallback(() => routineOfflineStatus(key ? key.split(',') : []).then(setSt), [key])
+  const read = useCallback(() => routineOfflineStatus(key ? key.split(',') : []).then((s) => { setSt(s); return s }), [key])
   useEffect(() => {
-    void read()
-    const t = window.setInterval(() => void read(), 3000)
-    return () => window.clearInterval(t)
+    // Se mira cada 3 segundos hasta que está todo, y otra vez si se borran o se guardan dibujos: no hace falta gastar más batería.
+    let t = 0
+    let on = true
+    const look = () => {
+      window.clearTimeout(t)
+      void read().then((s) => { if (on && !(s.appCached && s.prepared === s.local)) t = window.setTimeout(look, 3000) }, () => undefined)
+    }
+    look()
+    window.addEventListener(DEMOS_CHANGED, look)
+    return () => { on = false; window.clearTimeout(t); window.removeEventListener(DEMOS_CHANGED, look) }
   }, [read])
   const retry = async () => {
     setBusy(true)

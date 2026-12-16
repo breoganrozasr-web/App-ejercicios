@@ -1,5 +1,25 @@
 # Registro de cambios
 
+## 1.9.1 · motor 2.4.0 · copia formato 4 · esquema 3 (16/12/2026) · repaso final
+
+Sale de las comprobaciones finales. Pruebas nuevas: `copias19.test.ts`, y `pantallas19`, `resistencia19`, `sinconexion19`, `pwa-real` y `upgrade150` en `tests/e2e`. El motor, las plantillas y las rutinas no cambian.
+
+**Fallos encontrados y corregidos**
+
+- **Los dibujos en color no se veían sin conexión** (desde la 1.7). Se guardaban, pero la app no los buscaba en su carpeta. Hoy decía «Lista sin conexión» y no era verdad en las rutinas con máquinas.
+- **Cambiar un ejercicio «Siempre», luego «Solo hoy» y otra vez «Siempre»**: la app perdía el hueco de la rutina y el último cambio se quedaba solo en la sesión. Se añade el campo opcional `plannedId` a la sesión (el formato de copia sigue siendo el 4).
+- **Una copia dañada por dentro** (series negativas, un ejercicio sin dosis, kilos que son texto…) pasaba la vista previa. Ahora se rechaza entera antes de escribir nada. Las copias buenas de cualquier versión, desde la 1.0, pasan igual.
+- **Marcar la primera serie ya no mueve la pantalla**: se quitaba «¿Cómo llegas hoy?» y todo subía bajo el dedo.
+- **El cronómetro no tapa la serie recién marcada ni la siguiente**: en pantallas pequeñas la página sube despacio lo justo. Si no las tapa, no se mueve.
+- **Con el texto al doble de tamaño** había desplazamiento lateral en Progreso, Tu programa, el resumen de la sesión y las plantillas (Safari), botones con el texto cortado y el final de alguna pantalla debajo de las barras.
+- Una pregunta abierta («¿Terminar?», «¿Borrar?») se quedaba encima de otra pantalla al volver atrás con el gesto. Ahora se cierra como «Cancelar», también con Escape.
+
+**Mejoras**
+
+- Si el móvil no deja guardar (por ejemplo, está lleno), la app lo sigue intentando sola cada pocos segundos, sin esperar a otro cambio.
+- Busca versiones nuevas también al volver a la app después de una hora, y no solo al abrirla de cero. Solo avisa: nunca recarga.
+- Hoy deja de mirar cada tres segundos si faltan dibujos cuando ya están todos.
+
 ## 1.9.0 · motor 2.4.0 · copia formato 4 · esquema 3 (16/12/2026) · menos texto y cinco añadidos
 
 Pruebas en `tests/unit/extras19.test.ts` y `tests/e2e/extras19.spec.ts`. El motor, las plantillas, los datos y el formato de copia no cambian.

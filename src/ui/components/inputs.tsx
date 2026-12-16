@@ -53,7 +53,8 @@ export function DecimalInput({
         focused.current = true
         onEditing?.(true)
         // Evita que la barra inferior tape el campo en iPhone.
-        setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250)
+        const box = e.target
+        setTimeout(() => { if (document.activeElement === box) box.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, 250)
       }}
       onChange={(e) => {
         const t = e.target.value.replace(/[^0-9.,]/g, '')

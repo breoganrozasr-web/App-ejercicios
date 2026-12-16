@@ -15,7 +15,8 @@ Encargos que se están cumpliendo a la vez:
 | 5. 38 plantillas, A19 v2, vista previa con cambios y generador | Hecha (1.8.0) |
 | 6. Menos texto en todas las pantallas | Hecha (1.9.0) |
 | 7. Añadidos 10.A–E del encargo | Hechos (1.9.0) |
-| 8. Prueba final, capturas e informe | Pendiente |
+| 8. Repaso final y arreglos | Hecho (1.9.1) |
+| 9. Capturas, comparación de dibujos e informe | [INFORME.md](INFORME.md) |
 
 ## Qué versión se queda en cada cosa repetida
 

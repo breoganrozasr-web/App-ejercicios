@@ -102,6 +102,12 @@ function ActiveWorkout({ initial }: { initial: Session }) {
     setS(next)
     void saveSession(next).then(() => setSaveFailed(false), () => { setSaveFailed(true); toast('No se pudo guardar en el móvil. Lo escrito sigue en pantalla: no cierres la app y libera espacio.') })
   }, [toast])
+  // Si el móvil no dejó guardar, se reintenta solo, sin esperar a otro cambio.
+  useEffect(() => {
+    if (!saveFailed) return
+    const t = window.setInterval(() => void saveSession(sRef.current).then(() => setSaveFailed(false), () => undefined), 4000)
+    return () => window.clearInterval(t)
+  }, [saveFailed])
   const update = useCallback<Upd>((f, undoLabel) => {
     const prev = sRef.current
     const next = f(structuredClone(prev))
@@ -157,6 +163,23 @@ function ActiveWorkout({ initial }: { initial: Session }) {
       if (document.visibilityState === 'visible' && s.rest.kind !== 'transition') restDoneAlert()
     }
   }, [restRemaining, s.rest])
+
+  // El cronómetro sale abajo. Si tapa la serie recién marcada o la siguiente de ese ejercicio, la página sube despacio lo
+  // justo para verlas; si no las tapa, no se mueve nada, y tampoco si se está mirando otra parte.
+  const restSeen = useRef(s.rest?.startedAt)
+  const restAt = s.rest?.startedAt
+  useEffect(() => {
+    if (!restAt || restSeen.current === restAt) return
+    restSeen.current = restAt
+    const row = document.querySelector(`[data-set="${CSS.escape(sRef.current.rest?.setId ?? '')}"]`)
+    const bar = document.querySelector('.restbar')?.getBoundingClientRect()
+    if (!row || !bar || row.getBoundingClientRect().top > window.innerHeight || row.getBoundingClientRect().bottom < 0) return
+    const low = (row.closest('.wk-ex')?.querySelector('.set-line.next') ?? row).getBoundingClientRect().bottom
+    const up = Math.max(low, row.getBoundingClientRect().bottom) + 8 - bar.top
+    if (up <= 0 || up > 170) return
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    window.scrollBy({ top: up, behavior: calm ? 'auto' : 'smooth' })
+  }, [restAt])
 
   const updEx = (uid: string, f: (e: SessionExercise) => SessionExercise, undo?: string) => update((x) => ({ ...x, exercises: x.exercises.map((e) => (e.uid === uid ? f(e) : e)) }), undo)
   const updSet = (exUid: string, setId: string, patch: Partial<SetEntry>) => updEx(exUid, (e) => ({ ...e, sets: e.sets.map((x) => (x.id === setId ? { ...x, ...patch } : x)) }))
@@ -308,6 +331,8 @@ function ActiveWorkout({ initial }: { initial: Session }) {
   const canRemovePending = s.exercises.some((ee) => ee.sets.filter((st) => st.kind === 'work' && !st.completed && !(st.block?.segments.length)).length >= 2)
   const level = readinessLevel(s.readiness)
   const anyDone = s.exercises.some((ee) => ee.sets.some((st) => st.completed))
+  // La pregunta de cómo llegas no se quita al marcar la primera serie: todo subiría de golpe bajo el dedo. Al volver a abrir, ya no sale.
+  const [askReady] = useState(!anyDone)
 
   const addSet = (e: SessionExercise, kind: 'work' | 'warmup' = 'work') => {
     const t = Date.now()
@@ -396,7 +421,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
       const done = await swapAlways(before, uid, newExId, profile)
       if (!done) return replaceExercise(uid, newExId)
       // Si mientras se guardaba se anotó algo más, se respeta y el cambio se aplica encima.
-      const after = sRef.current === before ? done.session : replaceInSession(sRef.current, uid, newExId, profile)
+      const after = sRef.current === before ? done.session : replaceInSession(sRef.current, uid, newExId, profile, true)
       const base = sRef.current
       put(after)
       toast(`Tu rutina lleva ahora ${target.name}`, {
@@ -435,14 +460,14 @@ function ActiveWorkout({ initial }: { initial: Session }) {
         </div>
       </header>
       <main className="page full" style={{ paddingTop: 12 }}>
-        {saveFailed && <div className="note danger" role="alert"><TriangleAlert aria-hidden /><span className="small"><strong>No se ha guardado el último cambio.</strong> No cierres la app: lo intento otra vez con cada cambio. Si el móvil está lleno, libera espacio.</span></div>}
+        {saveFailed && <div className="note danger" role="alert"><TriangleAlert aria-hidden /><span className="small"><strong>No se ha guardado el último cambio.</strong> No cierres la app: lo sigo intentando. Si el móvil está lleno, libera espacio.</span></div>}
         {s.pausedAt && (
           <div className="note info"><Pause aria-hidden /><span className="small">En pausa. Puedes cerrar la app y volver.</span></div>
         )}
         {backdated && (
           <div className="note info"><Pin aria-hidden /><span className="small">Entrenamiento pasado: aquí no hay reloj ni descansos.</span></div>
         )}
-        {!backdated && s.readiness === undefined && !anyDone && s.exercises.length > 0 && (
+        {!backdated && s.readiness === undefined && askReady && s.exercises.length > 0 && (
           <ReadinessCard onAnswer={(r) => update((x) => ({ ...x, readiness: r }))} onSkip={() => update((x) => ({ ...x, readiness: null }))} />
         )}
         {level === 'low' && s.readiness && (
@@ -1070,7 +1095,7 @@ function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, next, step, barK
   const shown = set[field] ?? (field === 'addedKg' ? 0 : ph[field]) ?? null
   const bump = (dir: 1 | -1) => { if (step && shown !== null) onSet({ [field]: bumpWeight(shown, dir, step, lt, barKg) }) }
   return (
-    <div className={`set-line${next ? ' next' : ''}`}>
+    <div className={`set-line${next ? ' next' : ''}`} data-set={set.id}>
       <button className={`set-tag ${set.kind === 'warmup' ? 'warm' : ''}`} onClick={onMenu} aria-label={`Opciones de ${setName}`}>{tag}{sideTxt}</button>
       {lt === 'time' ? (
         <>

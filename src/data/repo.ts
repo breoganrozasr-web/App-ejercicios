@@ -130,12 +130,17 @@ export async function saveRoutineVersion(
 }
 
 /** El ejercicio de la sesión dentro de su día de la rutina: por su puesto en el plan y, si se movió, por su nombre. */
-export function plannedSlot(day: RoutineDay | undefined, e: Pick<SessionExercise, 'exerciseId' | 'replacedFrom' | 'plannedIndex'>): number {
+export function plannedSlot(day: RoutineDay | undefined, e: Pick<SessionExercise, 'exerciseId' | 'replacedFrom' | 'plannedIndex' | 'plannedId'>): number {
   if (!day) return -1
-  const ids = [e.exerciseId, e.replacedFrom]
+  // Primero lo que la rutina lleva en ese puesto: el de hoy puede estar también en otro sitio del día.
+  const ids = [e.plannedId, e.replacedFrom, e.exerciseId].filter((x): x is string => !!x)
   const at = e.plannedIndex
   if (at !== undefined && day.exercises[at] && ids.includes(day.exercises[at].exerciseId)) return at
-  return day.exercises.findIndex((x) => ids.includes(x.exerciseId))
+  for (const id of ids) {
+    const i = day.exercises.findIndex((x) => x.exerciseId === id)
+    if (i >= 0) return i
+  }
+  return -1
 }
 
 /**
@@ -168,7 +173,7 @@ export async function backToVersion(routineId: string, versionId: string, from?:
  * Cambia un ejercicio del entrenamiento abierto. Las series ya hechas se quedan con el ejercicio anterior y las que
  * faltan pasan al nuevo, sin trasladar kilos.
  */
-export function replaceInSession(x: Session, uid: string, toId: string, profile: Profile): Session {
+export function replaceInSession(x: Session, uid: string, toId: string, profile: Profile, always = false): Session {
   const idx = x.exercises.findIndex((e) => e.uid === uid)
   if (idx < 0) return x
   const old = x.exercises[idx]
@@ -178,6 +183,8 @@ export function replaceInSession(x: Session, uid: string, toId: string, profile:
   // Si se cambia dos veces, se recuerda el que estaba en el plan.
   fresh.replacedFrom = old.replacedFrom ?? old.exerciseId
   fresh.plannedIndex = old.plannedIndex
+  const planned = always ? toId : old.plannedId
+  if (planned) fresh.plannedId = planned
   const list = [...x.exercises]
   if (old.sets.some((st) => st.completed)) {
     list[idx] = { ...old, sets: old.sets.filter((st) => st.completed) }
@@ -200,7 +207,7 @@ export async function swapAlways(session: Session, uid: string, toId: string, pr
     const before = await swapInRoutine(session, e, toId, profile)
     const after = (await db().routines.get(routineId))?.currentVersionId
     if (!before || !after) return null
-    const next = { ...replaceInSession(session, uid, toId, profile), updatedAt: Math.max(Date.now(), (session.updatedAt ?? 0) + 1) }
+    const next = { ...replaceInSession(session, uid, toId, profile, true), updatedAt: Math.max(Date.now(), (session.updatedAt ?? 0) + 1) }
     await db().sessions.put(next)
     return { session: next, before, after }
   })

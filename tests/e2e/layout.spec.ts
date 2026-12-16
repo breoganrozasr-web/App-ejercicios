@@ -50,10 +50,15 @@ test('Caso 14 · entrenamiento: campos y botones táctiles, teclado decimal y ba
   const lastCard = page.locator('section.wk-ex').last()
   const lastInput = lastCard.getByRole('textbox').last()
   await lastInput.focus()
-  await page.waitForTimeout(700)
-  const ib = await lastInput.boundingBox()
-  const rb = await page.getByRole('timer', { name: 'Descanso' }).boundingBox()
-  expect(ib!.y + ib!.height).toBeLessThanOrEqual(rb!.y + 1)
+  // La página baja hasta la casilla con suavidad: se espera a que llegue y se comprueba que ahí se queda.
+  const clear = async () => {
+    const ib = (await lastInput.boundingBox())!
+    const rb = (await page.getByRole('timer', { name: 'Descanso' }).boundingBox())!
+    return ib.y + ib.height - rb.y
+  }
+  await expect.poll(clear, { timeout: 5000 }).toBeLessThanOrEqual(1)
+  await page.waitForTimeout(500)
+  expect(await clear()).toBeLessThanOrEqual(1)
   await noHorizontalOverflow(page)
   await shot(page, 'workout')
   await page.emulateMedia({ colorScheme: 'dark' })

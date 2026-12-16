@@ -4,6 +4,10 @@ import { hasExternalDemo } from '../domain/catalog/external'
 /** Caché de demostraciones descargadas (contenido con licencia que permite uso offline). Nunca incluye vídeos de YouTube. */
 export const DEMO_CACHE = 'forja-demos-v1'
 
+/** Aviso de que los dibujos guardados han cambiado (se borraron o se completaron), para quien los esté contando. */
+export const DEMOS_CHANGED = 'forja-dibujos'
+const changed = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(DEMOS_CHANGED)) }
+
 function cachesAvailable(): boolean {
   return typeof caches !== 'undefined'
 }
@@ -29,6 +33,7 @@ export async function downloadDemos(exerciseIds: string[], onProgress?: (done: n
     }
     onProgress?.(++i, urls.length)
   }
+  changed()
   return { ok, failed }
 }
 
@@ -53,6 +58,7 @@ export async function cachedUrls(): Promise<Set<string>> {
 export async function clearDemos(): Promise<void> {
   if (!cachesAvailable()) return
   await caches.delete(DEMO_CACHE)
+  changed()
 }
 
 /**

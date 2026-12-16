@@ -91,12 +91,23 @@ test('A · botones − y +: 62,5 + 2,5 son 65 sin marcar la serie ni cerrar el t
 })
 
 test('B · al marcar, se señala la siguiente fila sin mover la pantalla ni abrir el teclado; en superserie, la pareja', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }) // como instalada: sin las barras de Safari
   await onboard(page, { level: 'Intermedio' })
   await acceptProposal(page)
   await page.getByRole('button', { name: /^Empezar$/ }).click()
   const first = page.locator('section.wk-ex').first()
-  await markDone(first, 1, '50')
+  // La primera de todas tampoco mueve nada: ni lo de arriba se quita ni la fila cambia de sitio bajo el dedo
+  await first.getByRole('textbox', { name: /^kg.*, serie 1$/ }).fill('50')
+  await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0) })
+  await page.waitForTimeout(700)
+  const top = (await first.getByRole('button', { name: 'Marcar serie 1 como hecha' }).boundingBox())!.y
+  await first.getByRole('button', { name: 'Marcar serie 1 como hecha' }).click()
+  await expect(first.getByRole('button', { name: 'Desmarcar serie 1' })).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(Math.abs((await first.getByRole('button', { name: 'Desmarcar serie 1' }).boundingBox())!.y - top)).toBeLessThan(1)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await expect(first.locator('[aria-current="step"]')).toHaveAttribute('aria-label', 'Marcar serie 2 como hecha')
+  await page.evaluate(() => window.scrollTo(0, 220)) // las dos filas a la vista, lejos del cronómetro
   await page.waitForTimeout(700)
   const before = await page.evaluate(() => window.scrollY)
   const row1 = (await first.getByRole('button', { name: 'Desmarcar serie 1' }).boundingBox())!
@@ -119,6 +130,38 @@ test('B · al marcar, se señala la siguiente fila sin mover la pantalla ni abri
   await expect(a2.locator('[aria-current="step"]')).toHaveAttribute('aria-label', 'Marcar serie 1 como hecha')
   await markDone(a2, 1)
   await expect(a1.locator('[aria-current="step"]')).toHaveAttribute('aria-label', 'Marcar serie 2 como hecha')
+})
+
+test('B · en una pantalla pequeña el descanso no tapa la serie recién marcada ni la siguiente; en una grande no se mueve nada', async ({ page }) => {
+  for (const [height, moves] of [[667, true], [844, false]] as const) {
+    await page.setViewportSize({ width: 375, height })
+    await page.goto('/')
+    if (height === 667) { await onboard(page, { level: 'Intermedio' }); await acceptProposal(page) }
+    await page.goto('/#/hoy')
+    await page.getByRole('button', { name: /^Empezar$/ }).click()
+    const first = page.locator('section.wk-ex').first()
+    await first.getByRole('textbox', { name: /^kg.*, serie 1$/ }).fill('50')
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.waitForTimeout(700)
+    // La fila que se va a marcar, pegada al borde de abajo en la pantalla pequeña; arriba del todo en la grande
+    await page.evaluate((small) => { const r = document.querySelector('[aria-label="Marcar serie 1 como hecha"]')!.getBoundingClientRect(); window.scrollTo(0, small ? window.scrollY + r.bottom - window.innerHeight + 12 : 0) }, height === 667)
+    await page.waitForTimeout(200)
+    const before = await page.evaluate(() => window.scrollY)
+    const box = (await first.getByRole('button', { name: 'Marcar serie 1 como hecha' }).boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    const bar = page.getByRole('timer', { name: 'Descanso' })
+    await expect(bar).toBeVisible()
+    await page.waitForTimeout(900)
+    const top = (await bar.boundingBox())!.y
+    for (const name of ['Desmarcar serie 1', 'Marcar serie 2 como hecha']) {
+      const b = (await first.getByRole('button', { name }).boundingBox())!
+      expect(b.y + b.height, `${name} a ${height}`).toBeLessThanOrEqual(top)
+    }
+    expect((await page.evaluate(() => window.scrollY)) !== before).toBe(moves)
+    await page.getByRole('button', { name: 'Terminar' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar así' }).click()
+    await page.getByRole('button', { name: 'Repetirla otro día' }).click()
+  }
 })
 
 test('C · E · «Última vez» enseña las tres últimas con su RIR y aparta otra máquina; Hoy dice lo que sueles tardar', async ({ page }) => {

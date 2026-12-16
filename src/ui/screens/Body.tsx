@@ -69,7 +69,7 @@ export function BodyweightCard() {
       {bw.length > 0 && <p className="small">Último: <strong>{formatNumber(bw[bw.length - 1].kg)} kg</strong> ({formatDateShort(bw[bw.length - 1].date)})</p>}
       <div className="row">
         <DecimalInput className="input grow" label="Peso corporal de hoy en kg" value={val} onChange={setVal} placeholder="kg hoy" max={400} />
-        <button className="btn soft" disabled={!val} onClick={async () => { if (!val) return; await db().bodyweight.put({ id: newId('bw'), date: today, kg: val }); setVal(null); toast('Peso anotado') }}>Anotar</button>
+        <button className="btn soft" style={{ flex: 'none' }} disabled={!val} onClick={async () => { if (!val) return; await db().bodyweight.put({ id: newId('bw'), date: today, kg: val }); setVal(null); toast('Peso anotado') }}>Anotar</button>
       </div>
       {bw.length > 0 && (
         <details className="more">
@@ -130,7 +130,7 @@ export function MeasurementsCard() {
       <p className="small muted">{SITE_LABEL[site]}: {SITE_HOW[site]}.</p>
       <div className="row">
         <DecimalInput className="input grow" label={`${SITE_LABEL[site]} en centímetros`} value={cm} onChange={setCm} placeholder="cm hoy" max={300} />
-        <button className="btn soft" disabled={!cm || cm < 10} onClick={async () => { if (!cm) return; await db().measurements.put({ id: newId('ms'), date: today, site, cm }); setCm(null); toast(`${SITE_LABEL[site]} anotada`) }}>Anotar</button>
+        <button className="btn soft" style={{ flex: 'none' }} disabled={!cm || cm < 10} onClick={async () => { if (!cm) return; await db().measurements.put({ id: newId('ms'), date: today, site, cm }); setCm(null); toast(`${SITE_LABEL[site]} anotada`) }}>Anotar</button>
       </div>
       {sel.length >= 2 && <LineChart points={sel.map((m) => ({ x: m.date, y: m.cm }))} yLabel="cm" label={`Evolución de ${SITE_LABEL[site].toLowerCase()}`} />}
       {sel.length > 0 && (

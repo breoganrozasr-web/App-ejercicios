@@ -101,10 +101,10 @@ function useDoubleTapGuard() {
 
 export function OverlayProvider({ children }: { children: ReactNode }) {
   useDoubleTapGuard()
-  const [dlg, setDlg] = useState<(ConfirmOpts & { resolve: (v: string | boolean) => void }) | null>(null)
+  const [dlg, setDlg] = useState<(ConfirmOpts & { resolve: (v: string | boolean) => void; from: Element | null }) | null>(null)
   const [toast, setToast] = useState<ToastItem | null>(null)
   const timer = useRef<number | undefined>(undefined)
-  const confirm = useCallback<ConfirmFn>((o) => new Promise((resolve) => setDlg({ ...o, resolve })), [])
+  const confirm = useCallback<ConfirmFn>((o) => new Promise((resolve) => setDlg({ ...o, resolve, from: document.activeElement })), [])
   // Un aviso dura lo justo para leerlo (unas 15 letras por segundo); con «Deshacer» se deja más tiempo para reaccionar.
   const show = useCallback((text: string, action?: ToastItem['action'], ms = action ? 6000 : Math.min(6000, Math.max(2500, text.length * 65))) => {
     window.clearTimeout(timer.current)
@@ -115,6 +115,24 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
     dlg?.resolve(v)
     setDlg(null)
   }
+  useEffect(() => {
+    if (!dlg) return
+    const at = window.location.hash
+    const cancel = () => { dlg.resolve(false); setDlg(null) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); cancel() } }
+    // Si se vuelve atrás con el gesto, la pregunta no se queda encima de otra pantalla: cuenta como «Cancelar».
+    const onHash = () => { if (window.location.hash !== at) cancel() }
+    document.addEventListener('keydown', onKey, true)
+    window.addEventListener('hashchange', onHash)
+    return () => {
+      document.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('hashchange', onHash)
+      // El foco vuelve al botón que preguntó; nunca a una casilla, que abriría el teclado.
+      const { from } = dlg
+      const now = document.activeElement
+      if (from instanceof HTMLElement && from.isConnected && !from.matches('input, textarea, select') && (!now || now === document.body)) from.focus({ preventScroll: true })
+    }
+  }, [dlg])
   const overWorkout = typeof window !== 'undefined' && window.location.hash.startsWith('#/entreno')
   return (
     <ConfirmCtx.Provider value={confirm}>

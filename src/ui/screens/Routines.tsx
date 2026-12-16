@@ -55,7 +55,7 @@ export function RoutinesScreen() {
       <main className="page">
         <div className="stack-sm">
           <a className="btn primary block" href={href('rutinas/plantillas')}><Search size={18} /> Ver plantillas ({RECIPES.length})</a>
-          <div className="row">
+          <div className="row wrap">
             <a className="btn soft grow" href={href('rutinas/generar')}><Wand2 size={18} /> Proponerme una</a>
             <a className="btn soft grow" href={href('rutinas/nueva/editar')}><FilePlus2 size={18} /> Crear la mía</a>
           </div>
@@ -291,7 +291,7 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
                   <strong>{WEEKDAY_NAME[weekdayMon0(p.date)]}</strong> {formatDateShort(p.date)} · {p.dayName}
                   {p.moved && <span className="badge" style={{ marginLeft: 6 }}>Movida</span>}
                 </span>
-                <button className="btn ghost small" onClick={() => setMoving({ date: p.originalDate, dayId: p.dayId })}>Mover</button>
+                <button className="btn ghost small" style={{ flex: 'none' }} onClick={() => setMoving({ date: p.originalDate, dayId: p.dayId })}>Mover</button>
               </div>
             ))}
             {weekCheck && (

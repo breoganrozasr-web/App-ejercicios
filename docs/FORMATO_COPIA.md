@@ -72,7 +72,7 @@ Aditiva sobre la 3. Novedades:
 - `profile.experience` (`beginner` | `intermediate` | `advanced` | `unconfirmed`) y `profile.continuity` (`regular` | `returning` | `not_started` | `unconfirmed`). `profile.level` se conserva como **nivel efectivo del motor** derivado de la experiencia (principiante → `beginner`; intermedio y avanzado → `intermediate`; sin confirmar → `returning`). «Avanzado» no añade series.
 - **Esquema Dexie 3** (sin tablas ni índices nuevos): migración transaccional del perfil desde cero → principiante + continuidad sin confirmar; intermedio → intermedio + sin confirmar; vuelvo → experiencia sin confirmar + «vuelvo tras una pausa». No se regeneran rutinas ni se tocan sesiones. **Al restaurar una copia 1–3**, el perfil se migra igual.
 - Prescripción (en rutinas y en la copia que guarda cada sesión): `setGroups?: [{ id, label ('principal' | 'complementaria' | null), count, repMin, repMax, rirMin, rirMax, restSec }]` (objetivos por serie; el `id` es estable y la progresión se calcula por grupo). Serie: `groupId?`.
-- Ejercicio de sesión: `plannedIndex?` (orden planificado), `movedLater?` («Hacer después») y `equipmentContext?` (material o máquina concreta usada ese día: «Polea A»). Ajustes por ejercicio: `contexts?` (materiales guardados). La sugerencia de carga solo compara el mismo contexto; sin contexto se usa la clave antigua.
+- Ejercicio de sesión: `plannedIndex?` (orden planificado), `plannedId?` (desde la 1.9.1: lo que lleva ahora la rutina en ese puesto, si se cambió «Siempre» con la sesión abierta; las versiones anteriores lo ignoran), `movedLater?` («Hacer después») y `equipmentContext?` (material o máquina concreta usada ese día: «Polea A»). Ajustes por ejercicio: `contexts?` (materiales guardados). La sugerencia de carga solo compara el mismo contexto; sin contexto se usa la clave antigua.
 - `meta.favoriteExercises` (ejercicios favoritos). `meta.program.readaptation`: decisión `trained_outside` («he entrenado fuera de Forja»), `manual?` (vuelta preparada a mano con «Preparar mi vuelta») y `endReviewed?`.
 - Las notas siguen en dos sitios: `exerciseSettings.note` (para próximas veces) y `sessions[].exercises[].note` / `sessions[].note` (solo esa sesión).
 
@@ -80,7 +80,7 @@ Las copias 1, 2 y 3 se restauran igual. **Una app 1.4 o anterior rechaza la vers
 
 ## Restauración
 
-1. Se aceptan copias de los esquemas 1, 2 y 3 y de los formatos de copia 1 a 4. Se valida tamaño (≤ 100 MB), JSON, `format`, versiones (no se aceptan copias de versiones más nuevas), identificadores y estructura de sesiones/rutinas.
+1. Se aceptan copias de los esquemas 1, 2 y 3 y de los formatos de copia 1 a 4. Se valida tamaño (≤ 100 MB), JSON, `format`, versiones (no se aceptan copias de versiones más nuevas), identificadores y estructura de sesiones/rutinas. Desde la 1.9.1 también se mira por dentro lo imprescindible para poder enseñarlas (la dosis de cada ejercicio, los días, cada serie y los bloques): si algo está roto, se rechaza la copia entera. Solo se exigen campos que existen desde la 1.0.
 2. Se limpian caracteres de control y claves peligrosas (`__proto__`…). Las imágenes deben ser `data:image/(png|jpeg|webp|gif);base64`.
 3. Vista previa: número de sesiones, rango de fechas, rutinas, registros que ya existen.
 4. Modos:

@@ -12,16 +12,22 @@ let needRefresh = false
 
 export async function registerPWA(): Promise<void> {
   if (!('serviceWorker' in navigator) || import.meta.env.DEV) return
-  const { registerSW } = await import('virtual:pwa-register')
-  updateFn = registerSW({
+  const pwa = await import('virtual:pwa-register').catch(() => null)
+  if (!pwa) return // sin conexión en la primera visita o al cerrarse la página: se intenta en la próxima
+  updateFn = pwa.registerSW({
     immediate: true,
     onNeedRefresh() {
       needRefresh = true
       listeners.forEach((l) => l(true))
     },
     onRegisteredSW(_url, reg) {
-      // Comprobación periódica de actualizaciones (cada 6 h) sin interrumpir.
-      if (reg) setInterval(() => reg.update().catch(() => undefined), 6 * 3600 * 1000)
+      if (!reg) return
+      // Busca una versión nueva cada 6 h y, como en el iPhone la app se queda abierta por detrás, también al volver a ella
+      // si ha pasado una hora. Solo avisa: nunca recarga.
+      let last = Date.now()
+      const check = () => { last = Date.now(); reg.update().catch(() => undefined) }
+      setInterval(check, 6 * 3600 * 1000)
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 3600 * 1000) check() })
     },
   })
 }

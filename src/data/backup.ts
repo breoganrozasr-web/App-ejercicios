@@ -27,7 +27,7 @@ import { loadCustomExercises, log, setMeta } from './repo'
 export const BACKUP_FORMAT = 'forja-backup'
 export const BACKUP_FORMAT_VERSION = 4
 export const MAX_BACKUP_BYTES = 100 * 1024 * 1024
-export const APP_VERSION = '1.9.0'
+export const APP_VERSION = '1.9.1'
 
 export interface BackupFile {
   format: string
@@ -102,6 +102,31 @@ function isStr(v: unknown): v is string {
   return typeof v === 'string' && v.length > 0
 }
 
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const optNum = (v: unknown) => v === undefined || v === null || isNum(v)
+const optList = (v: unknown) => v === undefined || v === null || Array.isArray(v)
+const asObj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
+
+/**
+ * Por dentro, lo imprescindible para poder enseñar una rutina o una sesión. Solo se mira lo que existe desde la 1.0: una copia
+ * de cualquier versión anterior pasa igual, y una dañada se rechaza entera antes de escribir nada.
+ */
+function badDose(v: unknown): boolean {
+  const d = asObj(v)
+  return !d || !isNum(d.sets) || d.sets < 0 || d.sets > 100 || !optList(d.setGroups) || ['repMin', 'repMax', 'rirMin', 'rirMax', 'restSec', 'warmupSets', 'timeMinSec', 'timeMaxSec'].some((k) => !optNum(d[k]))
+}
+function badDay(v: unknown): boolean {
+  const d = asObj(v)
+  return !d || !isStr(d.id) || typeof d.name !== 'string' || !Array.isArray(d.exercises) || d.exercises.some((e) => {
+    const x = asObj(e)
+    return !x || !isStr(x.uid) || !isStr(x.exerciseId) || badDose(x.prescription)
+  })
+}
+function badSet(v: unknown): boolean {
+  const s = asObj(v)
+  return !s || !isStr(s.id) || typeof s.completed !== 'boolean' || ['weightKg', 'reps', 'rir', 'durationSec', 'distanceM', 'assistKg', 'addedKg'].some((k) => !optNum(s[k])) || (!!s.block && !Array.isArray(asObj(s.block)?.segments))
+}
+
 function validateRow(table: TableName, row: unknown): string | null {
   if (!row || typeof row !== 'object') return 'registro no válido'
   const r = row as Record<string, unknown>
@@ -112,12 +137,14 @@ function validateRow(table: TableName, row: unknown): string | null {
     if (!['active', 'completed', 'partial', 'discarded'].includes(r.status as string)) return 'sesión con estado desconocido'
     for (const e of r.exercises as unknown[]) {
       const ex = e as Record<string, unknown>
-      if (!isStr(ex?.exerciseId) || !Array.isArray(ex?.sets)) return 'ejercicio de sesión no válido'
+      if (!isStr(ex?.exerciseId) || !Array.isArray(ex?.sets) || (!!ex.prescription && badDose(ex.prescription))) return 'ejercicio de sesión no válido'
+      if (ex.sets.some(badSet)) return 'serie no válida'
     }
   }
-  if (table === 'routineVersions' && (!Array.isArray(r.days) || !Array.isArray(r.schedule))) return 'versión de rutina no válida'
+  if (table === 'routineVersions' && (!Array.isArray(r.days) || !Array.isArray(r.schedule) || r.days.some(badDay) || r.schedule.some((x) => !isNum(asObj(x)?.weekday) || !isStr(asObj(x)?.dayId)))) return 'versión de rutina no válida'
   if (table === 'routines' && !isStr(r.currentVersionId)) return 'rutina sin versión'
-  if (table === 'profile' && r.id !== 'me') return 'perfil no válido'
+  if (table === 'profile' && (r.id !== 'me' || !Array.isArray(r.days) || !Array.isArray(r.equipment) || ['locations', 'excludedExercises', 'priorityMuscles', 'priorityRegions', 'strengthRefs'].some((k) => !optList(r[k])))) return 'perfil no válido'
+  if (table === 'customExercises' && (!isStr(r.name) || !Array.isArray(r.primary) || ['secondary', 'equipment', 'synonyms', 'instructions', 'errors', 'media'].some((k) => !optList(r[k])))) return 'ejercicio propio no válido'
   if (table === 'bodyweight' && typeof r.kg !== 'number') return 'peso corporal no válido'
   if (table === 'measurements' && (typeof r.cm !== 'number' || !isStr(r.site) || !isStr(r.date))) return 'medida no válida'
   if (table === 'photos' && (!isStr(r.dataUrl) || !isStr(r.date))) return 'foto no válida'

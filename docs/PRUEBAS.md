@@ -1,5 +1,44 @@
 # Pruebas: comandos, resultados reales y comprobaciones pendientes
 
+## Cómo repetirlas todas
+
+```bash
+npm ci && npm test && BASE=/ npm run build
+# Versión 1.5.0 original, en otra carpeta, para las pruebas de actualización
+git worktree add ../forja-150 e6507b5 && (cd ../forja-150 && npm ci && BASE=/ npm run build && BASE=/App-ejercicios/ npx vite build --outDir dist-sub)
+BASE=/App-ejercicios/ npx vite build --outDir /tmp/forja-sub
+export FORJA_150=$PWD/../forja-150/dist FORJA_150_SUB=$PWD/../forja-150/dist-sub FORJA_SUB=/tmp/forja-sub
+npx playwright test                                              # Chromium
+PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor de Safari para Linux)
+```
+
+Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
+
+## Versión 1.9.1 (16/12/2026): repaso final
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 319/319 (12 nuevas: 11 en `copias19.test.ts` y 1 en `entreno17.test.ts`). Las 11 que reproducen un fallo se ejecutaron antes contra la 1.9.0: fallan las 11 |
+| E2E Chromium (iPhone 13, SE, 15 Pro Max) | ✅ 96/96 (20 nuevas) |
+| E2E WebKit (iPhone 13) | ✅ 88 y 2 omitidas: simular «sin conexión» en WebKit corta también el service worker. Ese caso se prueba de otra manera en `pwa-real`, apagando el servidor, y ahí sí pasa |
+| Todas las pantallas (28 rutas) a 375×667, 390×844 y 430×932, en claro y en oscuro, con el texto normal y al 200 %, en los dos motores | ✅ sin desplazamiento lateral, sin nada tocable debajo de las barras, sin botones ni números cortados y sin palabras partidas. También el alta, las hojas y cada fila abierta de Ajustes |
+| Primera serie de verdad a 390×844, con la página arriba del todo | ✅ la primera vez ocupa de 566 a 614 px; la segunda, con tres calentamientos encima, de 519 a 567 px. La ventana llega a 844 px. Igual en los dos motores, en claro y en oscuro |
+| Teclado abierto (ventana de 508 px) y descanso en marcha | ✅ ninguna casilla del entrenamiento queda debajo de la cabecera ni del cronómetro |
+| PWA real en `/App-ejercicios/` (`pwa-real`): manifiesto, alcance, iconos, rutas; servidor apagado | ✅ en los dos motores: abre, enseña los dibujos (también los de color), anota 47,5 × 9, aguanta una recarga y sigue al volver la red |
+| Actualización real desde la 1.5.0 con un entrenamiento abierto (`pwa-real`) | ✅ en los dos motores: no se recarga sola, los datos son idénticos y queda una sola versión guardada |
+| Datos de la 1.5.0 en uso y su copia en un móvil limpio (`upgrade150`) | ✅ en los dos motores: 52,5 × 9 |
+| Actualización real 1.5, 1.7, 1.8 y 1.9.0 → 1.9.1 con un entrenamiento abierto, y copia de cada versión restaurada en un móvil limpio | ✅ en los dos motores |
+| Escritura que falla, app cerrada sin haber podido guardar, móvil bloqueado 90 s y 3 min, sin sitio para los dibujos (`resistencia19`) | ✅ en los dos motores |
+| Cambiar de ejercicio con 40 kg ya hechos: cancelar, solo hoy, siempre dos veces, solo hoy encima, volver al original, recargar y repetir ese día | ✅ en los dos motores |
+
+**Incidencias de la ejecución:** en la primera pasada de WebKit falló «Caso 14 · entrenamiento» (`layout`): esperaba 0,7 s a que la página bajara con suavidad hasta la última casilla y el equipo iba cargado. Ahora espera a que llegue y comprueba que se queda; pasa 10 de 10 con el procesador ocupado. El límite no cambia.
+
+**Aviso de tamaño:** Vite avisa de que el archivo principal pasa de 500 KB (984 KB; 261 KB comprimido). Se deja así: se descarga una vez, queda guardado y abre sin conexión. Partirlo en trozos añadiría formas de fallar sin red. La app guardada ocupa 1,2 MB y todos los dibujos 2,7 MB (solo se bajan solos los de tu rutina).
+
+**No probado:** nada de esto se ha hecho en un iPhone físico. Falta ver en él VoiceOver, el teclado de iOS, el sonido con el móvil en silencio y la suspensión real.
+
+Pruebas antiguas que cambian: `extras19` B (ahora mide también la primera serie, a 390×844) y `layout` «Caso 14 · entrenamiento» (ver arriba).
+
 ## Versión 1.9 (16/12/2026)
 
 | Comprobación | Resultado |

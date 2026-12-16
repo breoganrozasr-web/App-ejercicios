@@ -60,7 +60,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.includes('/media/ek/') || url.pathname.includes('/media/wc/'),
+            // Todas las carpetas de dibujos. Hasta la 1.9.0 faltaba la de RepDB (rd): se guardaban, pero sin red no salían.
+            urlPattern: ({ url }) => url.pathname.includes('/media/'),
             handler: 'CacheFirst',
             options: { cacheName: 'forja-demos-v1', expiration: { maxEntries: 400 } },
           },
