@@ -19,7 +19,7 @@ Encargos que se están cumpliendo a la vez:
 | 9. Capturas, comparación de dibujos e informe | [INFORME.md](INFORME.md) |
 | 10. Vídeos dentro de la app e imágenes de inicio y final | Hecho (1.10.0) |
 | 11. Encargo científico del 16/12/2026, partes 1 y 2: progresión, textos, fuentes y «Por qué» | Hecho (1.11.0) |
-| 12. Encargo científico, parte 3: preferencia de repeticiones, e informe | En curso (1.12.0) |
+| 12. Encargo científico, parte 3: preferencia de repeticiones, e informe | Hecho (1.12.0) |
 
 ## Qué versión se queda en cada cosa repetida
 

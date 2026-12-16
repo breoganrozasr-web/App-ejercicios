@@ -1,8 +1,8 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **16 de diciembre de 2026** (versión 1.11.0). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
+Última actualización: **16 de diciembre de 2026** (versión 1.12.0). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
-## Versiones 1.6 a 1.11 (15 y 16/12/2026)
+## Versiones 1.6 a 1.12 (15 y 16/12/2026)
 
 1. **Errores** — hecha (1.6). Detalle en [CAMBIOS.md](CAMBIOS.md).
 2. **Anotar más rápido** — hecha (1.6).
@@ -12,7 +12,8 @@
 6. **Añadidos** (botones − y + del peso, serie que toca, últimas tres sesiones, estado sin conexión y tiempo real) — hecha (1.9).
 7. **Repaso final** (todas las pantallas, sin conexión de verdad, copias dañadas, móvil lleno o bloqueado, actualización desde cada versión) — hecha (1.9.1).
 8. **Vídeos dentro de la app e imágenes de inicio y final** en todos los ejercicios, sin enlaces a YouTube — hecha (1.10).
-9. **Encargo científico, partes 1 y 2**: pesos y progresión, textos, fuentes y «Por qué 3 series» — hechas (1.11). Detalle en [EVIDENCIA.md](EVIDENCIA.md). Falta la parte 3, la preferencia de repeticiones.
+9. **Encargo científico, partes 1 y 2**: pesos y progresión, textos, fuentes y «Por qué 3 series» — hechas (1.11). Detalle en [EVIDENCIA.md](EVIDENCIA.md).
+10. **Encargo científico, parte 3**: repeticiones a elegir en los ejercicios principales — hecha (1.12). Informe en [INFORME_CIENTIFICO.md](INFORME_CIENTIFICO.md).
 
 ### Qué falta de verdad y por qué
 
@@ -22,7 +23,7 @@
 | Importar el historial de Lyfta | Falta el archivo CSV real. Sin él no se inventan columnas |
 | Decidir si los 91 dibujos antiguos (84 de línea y 7 de Commons) pasan al estilo en color | Lo decide Breogán viendo la comparación de estilos |
 | Vídeo propio de 69 ejercicios (bandas, abdomen, peso corporal, cardio y tres muy habituales: extensión de cuádriceps, contractor y crunch en polea) | No se encontró uno de licencia libre y clara de esa variante. Llevan imagen de inicio y de final, y se puede poner uno propio |
-| Leer enteras S8, S9 y S12 | De S8 y S9 solo se pudo leer una parte, y de S12 el borrador público. Ninguna regla depende solo de ellas. Detalle en [EVIDENCIA.md](EVIDENCIA.md) |
+| Leer enteras varias fuentes | De S8 y S9 solo se pudo leer una parte. D04, D09, D20, D27, V01 (S12), V02 y V03 no son de acceso abierto: solo el resumen. Ninguna regla depende solo de ellas. Detalle en [EVIDENCIA.md](EVIDENCIA.md) |
 | Revisión por un profesional | No la ha habido: las rutinas, los umbrales y las fichas son decisiones editoriales |
 
 ## Versión 1.5 (15/11/2026): experiencia, mapa muscular y comodidad en el gimnasio

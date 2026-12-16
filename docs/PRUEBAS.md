@@ -28,9 +28,9 @@ Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHu
 | Menores, avisos de salud, aprendizaje, vuelta poco a poco y entrenamiento abierto | ✅ no sale o dice cuándo se podrá |
 | «Por qué 3 series» después de usarla | ✅ sigue diciendo si salen del reparto de la app o de ti. Si no consta, no inventa una razón |
 | Generador | ✅ sin cambios: misma matriz |
-| E2E Chromium | ✅ @@C@@ |
-| E2E WebKit (iPhone 13) | ✅ @@W@@ |
-| Actualización real 1.5.0, 1.10.0 y 1.11.0 → 1.12.0 con un entrenamiento abierto, y copia de cada una en un móvil limpio | ✅ @@U@@ |
+| E2E Chromium | ✅ 123/123 a la primera |
+| E2E WebKit (iPhone 13) | ✅ 114 a la primera y 3 omitidas (las mismas que en la 1.11). Un pase anterior, con la 1.12 a medio hacer, falló en «Todas las pantallas»: era la tarjeta nueva de la rutina, que salía tarde y empujaba lo de debajo. Se corrigió en la app |
+| Actualización real 1.5.0, 1.10.0 y 1.11.0 → 1.12.0 con un entrenamiento abierto, y copia de cada una en un móvil limpio | ✅ en los dos motores, seis recorridos: no se recarga sola y los datos son idénticos |
 
 **No probado:** un iPhone físico.
 
