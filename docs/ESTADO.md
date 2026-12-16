@@ -1,8 +1,8 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **16 de diciembre de 2026** (versión 1.10.0). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
+Última actualización: **16 de diciembre de 2026** (versión 1.11.0). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
-## Versiones 1.6 a 1.10 (15 y 16/12/2026)
+## Versiones 1.6 a 1.11 (15 y 16/12/2026)
 
 1. **Errores** — hecha (1.6). Detalle en [CAMBIOS.md](CAMBIOS.md).
 2. **Anotar más rápido** — hecha (1.6).
@@ -12,6 +12,7 @@
 6. **Añadidos** (botones − y + del peso, serie que toca, últimas tres sesiones, estado sin conexión y tiempo real) — hecha (1.9).
 7. **Repaso final** (todas las pantallas, sin conexión de verdad, copias dañadas, móvil lleno o bloqueado, actualización desde cada versión) — hecha (1.9.1).
 8. **Vídeos dentro de la app e imágenes de inicio y final** en todos los ejercicios, sin enlaces a YouTube — hecha (1.10).
+9. **Encargo científico, partes 1 y 2**: pesos y progresión, textos, fuentes y «Por qué 3 series» — hechas (1.11). Detalle en [EVIDENCIA.md](EVIDENCIA.md). Falta la parte 3, la preferencia de repeticiones.
 
 ### Qué falta de verdad y por qué
 

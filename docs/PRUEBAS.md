@@ -37,9 +37,9 @@ Y en la pantalla, que es lo que cuenta (qué guarda el ✓ de un toque, sin escr
 | Casos 19 y 20 | ✅ `progresion111.spec.ts`: 52,5 kg, RIR 0, RIR vacío y kilos por mancuerna sin conexión, recargar, deshacer una sin tocar la otra, copia y restauración; primera serie a la vista a 390 × 844 en claro y en oscuro; tocar la opción no marca ninguna serie ni mueve la fila |
 | Caso 17 (cambiar de rango) | Va con la preferencia de repeticiones, en la 1.12 |
 | Generador | ✅ sin cambios: misma matriz que en la 1.8 |
-| E2E Chromium | ✅ @@C@@ |
-| E2E WebKit (iPhone 13) | ✅ @@W@@ |
-| Actualización real 1.5.0, 1.9.1 y 1.10.0 → 1.11.0 con un entrenamiento abierto, y copia de cada una en un móvil limpio | ✅ @@U@@ |
+| E2E Chromium | ✅ 118/118 a la primera |
+| E2E WebKit (iPhone 13) | ✅ 108 a la primera, 3 omitidas (simular «sin conexión» en WebKit corta también el service worker; ese caso se prueba en `pwa-real` apagando el servidor, y pasa) y 1 que se quedó sin tiempo: «Todas las pantallas a 430 × 932» llegó al límite de 150 s con el equipo cargado. Repetida sola, pasa en 38 s |
+| Actualización real 1.5.0, 1.9.1 y 1.10.0 → 1.11.0 con un entrenamiento abierto, y copia de cada una en un móvil limpio | ✅ en los dos motores, seis recorridos: no se recarga sola y los datos son idénticos |
 
 **Incidencia:** «Caso 10 · exportar copia» falló una vez en Chromium porque el robot pulsó dos botones en el mismo sitio en menos de 0,35 s, y la app lo ignora a propósito. La prueba espera ahora lo que tarda una persona (igual en otras tres que hacían lo mismo). La protección no se ha tocado.
 
