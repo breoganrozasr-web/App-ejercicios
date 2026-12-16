@@ -1,4 +1,158 @@
-# Forja 1.12.0: pesos, progresión y ciencia. Informe para revisar
+# Forja 1.13.0: última revisión científica y funcional. Informe para revisar
+
+16 de diciembre de 2026. Responde a la revisión que hizo ChatGPT del informe de la 1.12.0: ocho decisiones, siete matices y cuatro encargos más (personalización, documentación, pruebas y entrega).
+
+Está hecho y publicado en la dirección de siempre, https://breoganrozasr-web.github.io/App-ejercicios/. Los datos guardados se conservan al actualizar. No se ha tocado el diseño: **Brasa Plus no está empezado**. **Nada se ha probado en un iPhone físico**: las pruebas usan los motores de Safari (WebKit) y de Chrome (Chromium) con tamaño de iPhone.
+
+| Dato | Valor |
+|---|---|
+| App | 1.13.0 (antes, 1.12.0) |
+| Motor | 2.6.0: cambian las sugerencias de peso. La propuesta automática de rutinas es la misma que en la 2.4.0 |
+| Datos | Copia formato 4 y esquema 3, los mismos. Ningún campo nuevo y ninguna migración |
+| Commit con código | `dc60507` |
+| Despliegue | Correcto: [GitHub Actions 49921062205](https://github.com/breoganrozasr-web/App-ejercicios/actions/runs/49921062205), 23:29 (hora de Madrid) |
+| Pruebas | 463 unitarias, 135 en Chromium y 126 en WebKit, todas en verde con la versión publicada |
+
+## Qué ha cambiado
+
+| Decisión | En la 1.12 | En la 1.13 |
+|---|---|---|
+| 1. Tras una molestia, sin peso | Si molestaba en 8–12 y luego se hacía 4–6 sin molestia, en 8–12 proponía **subir**. Con un aviso de salud, el ✓ guardaba el peso que molestó | Cuenta también la última vez en ese rango. El peso de entonces solo se enseña |
+| 2. Un rango con 21 días sin hacer | Si el ejercicio era reciente, proponía los kilos viejos, ofrecía subir y el ✓ los guardaba, aunque hiciera 60 días | Enseña el último con su fecha y deja la casilla vacía: el ✓ pide los kilos. «Usar último peso (40 kg)» es un toque aparte que no marca nada. No se sube hasta tener una vez reciente |
+| 3. Cada ejercicio, variante, rango y máquina, su cuenta | Ya era así | Se mantiene, también con el reloj nuevo |
+| 4. Por debajo del rango | Un día malo después de dos buenos salía como «Llevas 3 veces igual» y perdía la opción de bajar | Distingue un día suelto de varios seguidos, dice qué tuvo de distinto ese día y ofrece bajar un paso. Nunca baja sola |
+| 5. Series por lado | Tres izquierdas y dos derechas contaban 3 | Son 2 completas y 1 de un solo lado, a la vista. Progreso explica el cambio de criterio y la sesión no se toca |
+| 6. 8 y 12 series | El editor dejaba poner más sin decir nada | Antes de guardar se ve la semana: series, días, reparto y minutos. Avisa al pasarlas, sin llamarlas máximo, y no lo impide |
+| 7. Cuatro días no son dominio | Con cuatro días ponía «Conocido», y elegir repeticiones para un ejercicio lo dejaba confirmado | Van por separado lo declarado, los días hechos aquí y lo que confirma la persona. Elegir repeticiones ya no confirma nada |
+| 8. Repeticiones en superseries | No se podía | Se puede marcar uno. No sale marcado, y su pareja, el orden, las series y los descansos no cambian |
+
+**Aparecieron seis fallos más que no estaban en el encargo**, ya corregidos:
+
+- Un bloque descendente rellenaba el peso de hace 45 días o el que molestó.
+- En un plan con objetivos distintos por serie no se veía la molestia de ayer si se había hecho con otro reparto.
+- Tres veces iguales con una pausa de semanas por medio contaban como estancamiento.
+- Si el móvil no dejaba guardar la rutina elegida, la app no decía nada. Ahora lo dice y todo sigue como estaba.
+- Un doble toque en «Usar esta rutina» la guardaba dos veces.
+- En un móvil que va justo, la casilla en la que se iba a escribir podía quedar debajo de la barra de descanso.
+
+### Revisar un músculo
+
+En Progreso, toca un músculo y después «Pecho, semana a semana». Sale lo que consta de las últimas cuatro semanas: series directas, series de ayuda (que cuentan la mitad, y se dice que es una estimación), días, evolución en cada ejercicio, series hechas de las que tocaban, dificultad, molestias y tiempo. Reúne lo que la app ya calculaba; no guarda nada ni pregunta nada nuevo.
+
+Debajo dice una de cuatro cosas: seguir igual, probar una serie más, probar una menos o que faltan días para comparar. Elegir una abre la vista previa de la semana, y aceptarla crea una versión nueva que se puede deshacer.
+
+- **«Una más»** solo sale si todos los ejercicios comparables están parados, se ha hecho al menos el 90 % de las series y no hay molestias ni días muy duros.
+- **Nunca** sale por tener tiempo libre, por declararse avanzado ni porque pasen semanas. Después de añadir una serie empieza otra comparación, así que no pide otra enseguida.
+- No habla de recuperación, fatiga ni crecimiento. Lo dice en la pantalla.
+- Con un aviso de salud, o en menores, enseña los datos y no ofrece cambiar nada.
+
+### Matices en los textos
+
+| Referencia | Qué dice ahora la app |
+|---|---|
+| D14 | Más series dan más, cada vez menos. No hay una cantidad semanal que sea la mejor para todos |
+| V01 | Habla de series POR SESIÓN: unas 11 fraccionadas para músculo y unas 2 directas para fuerza, dos maneras distintas de contar. Son estimaciones con incertidumbre. Ninguna regla las usa |
+| D10 | En conjunto, parar antes dio algo más de fuerza, pero con el mismo volumen el margen de error incluye el cero. Acercarse al límite no es llegar |
+| V02 | Un solo músculo, gente sin experiencia, seis semanas y siempre al límite. No cambia el generador |
+| D21 | El crecimiento solo se midió en bíceps y tríceps. El recorrido completo y controlado sigue siendo lo normal |
+| D23 | Ahorran tiempo, con más esfuerzo. No todas las parejas valen igual: con movimientos parecidos se hace menos trabajo |
+| D19 | Sirvieron las dos maneras de progresar. No demuestra que la regla de Forja sea mejor |
+
+No hay artículos nuevos. Entrenando, la línea de debajo de cada ejercicio cambia de contenido, pero con el mismo límite de longitud.
+
+### EVIDENCIA.md
+
+[El documento](EVIDENCIA.md) empieza ahora con **46 reglas vigentes** en una tabla: qué hace la app, versión, tipo, fundamento, confianza y referencia. El tipo separa lo observado en un estudio, la interpretación práctica, la regla de Forja y la hipótesis. Cada regla antigua lleva una marca (vigente, cambiada o sustituida) y el código de la que manda hoy. No se ha borrado ninguna.
+
+## Qué he decidido mantener y por qué
+
+- **El registro de un toque.** Si la propuesta vale, el ✓ la guarda como siempre. Solo pide los kilos cuando no hay peso propuesto.
+- **El generador y las 38 plantillas.** Ninguno de los matices da motivo para cambiarlos.
+- **Las 8 y 12 series** en lo que la app propone sola, como prudencia y no como límite.
+- **Los cuatro días** como referencia para ofrecer técnicas, siempre con la confirmación de la persona.
+- **Lo que ya guardó la 1.12.** Si al elegir repeticiones se dio por conocido un ejercicio, sigue así: la app no puede distinguirlo de una confirmación de verdad. Se quita en su ficha, en «¿Conoces este ejercicio?».
+- **Los bloqueos** por salud y por edad.
+
+## Qué sigue siendo una decisión editorial
+
+Son cifras de la app. Ningún estudio las fija.
+
+- **21 días** para la pausa general, la de un ejercicio y la de un rango. Es prudencia: no se dice que ese día se haya perdido fuerza ni músculo.
+- **Dos veces o más** para decir que son «varias» por debajo del rango, y **tres** para hablar de estancamiento.
+- **10 %** para preguntar antes de un salto de peso.
+- **8 y 12 series** que propone sola, y **16** como tope de lo que suma si se lo pides.
+- **Cuatro semanas, tres veces comparables, 80 % y 90 %** en la revisión de un músculo.
+- **Cuatro días válidos** de aprendizaje, y **12 días y 42 días** para la revisión de fase.
+- **Las 38 plantillas** y los descansos de partida.
+
+## Qué conviene que revises
+
+Cosas que el encargo no cerraba y he decidido yo.
+
+1. **Una pausa de 21 días corta también la racha** de días por debajo del rango y el aviso de estancamiento.
+2. **En una superserie ningún ejercicio sale marcado**, ni los que ya se conocen. En los demás, siguen saliendo marcados los que se han hecho cuatro días o más.
+3. **La revisión de fase pide datos.** Antes ofrecía una serie más con prioridad, tiempo y buenas respuestas. Ahora, además, los datos de ese músculo la tienen que apoyar.
+4. **Las series de un solo lado se enseñan aparte** y no suman al total del músculo. En semanas pasadas con un lado sin pareja, ese total baja.
+5. **Con molestias en dos días del mismo ejercicio**, la revisión sugiere primero cambiar el ejercicio y, si no, quitar una serie.
+
+## Pruebas
+
+| Comprobación | Resultado |
+|---|---|
+| Unitarias | 463 de 463 (49 nuevas) |
+| Las pruebas nuevas contra el código de la 1.12 | De 52, fallan 44: 25 por lo que hacía la app y 19 porque la función no existía |
+| Tres pruebas en masa, ampliadas | 20.000 historiales, 6.000 entrenamientos con toques en cualquier orden, y las 38 plantillas con 45 propuestas. Bien |
+| Tipos y compilación | Bien |
+| Chromium, tamaño iPhone | 135 de 135 |
+| WebKit, iPhone 13 | 126 pasan y 3 se omiten: simular «sin conexión» no funciona en ese motor. Ese caso se prueba de otra forma y pasa |
+| Actualizar con un entrenamiento abierto, en los dos motores | Desde la 1.5.0, 1.10.0, 1.11.0 y 1.12.0: 80 comprobaciones, ningún fallo. Sesiones, rutinas y perfil, idénticos |
+| Copia de la 1.13 abierta con la 1.12 | Bien en los dos motores |
+| Toques al azar por toda la app | 1.114 acciones, ningún error |
+| Web publicada | Versión y commit correctos, pesos, vídeo y ninguna petición a otros sitios, en los dos motores; uso sin conexión, en Chromium. Las 27 pruebas de pantalla de la 1.11, la 1.12 y la 1.13, repetidas allí en los dos motores: bien |
+
+**Lo que falló por el camino.** Está contado entero en [PRUEBAS.md](PRUEBAS.md); esto es lo principal:
+
+- Un estilo nuevo pisaba a otro y partía palabras en la ficha del ejercicio. Lo detectó una prueba que ya existía. Corregido.
+- WebKit para Linux se cuelga alguna vez al salir deprisa de una ficha con vídeo. Se siguió con un depurador hasta GStreamer, su biblioteca de vídeo, que el iPhone no usa. Solo se ha cambiado esa prueba.
+- **Una prueba falló una vez y no se sabe por qué.** Tras elegir una plantilla, seguía puesta la rutina de antes. En 230 repeticiones no ha vuelto a pasar. Encaja con un guardado que falló sin avisar, y por eso ahora la app avisa, pero no está demostrado.
+
+**Pruebas antiguas que han cambiado, porque cambió la regla que comprobaban:**
+
+| Prueba | Antes pedía | Ahora pide |
+|---|---|---|
+| `progresion111` y `entreno16`, rango con 21 días | El peso viejo puesto y la subida como opción | Sin peso puesto y «Usar último peso» |
+| `tecnicas`, familiaridad | Los nombres «en aprendizaje» y «conocido» | Solo los días que constan |
+| `repeticiones112`, superseries | Que quedaran fuera | Que se puedan marcar |
+| `repeticiones112`, marcar un ejercicio | Que lo diera por conocido | Que no lo haga |
+
+`masivas112` conserva lo que comprobaba y añade las garantías nuevas. Ninguna prueba se ha quitado.
+
+## Qué falta de verdad
+
+| Pendiente | Motivo |
+|---|---|
+| Probarla en un iPhone físico | No hay ninguno disponible para las pruebas |
+| Leer enteros los artículos | De ninguno consta la lectura íntegra. D04, D09, D20, D27, V01, V02 y V03 no son de acceso abierto: solo el resumen. Ninguna regla depende solo de ellos |
+| Revisión de un entrenador o de un profesional sanitario | No la ha habido |
+| Importar el historial de Lyfta | Falta el archivo CSV real |
+| Vídeo propio de 69 ejercicios | No se encontró uno de licencia libre de esa variante. Llevan imagen de inicio y de final |
+| Brasa Plus | Es el siguiente encargo. En [ESTADO.md](ESTADO.md), «Antes del rediseño», está lo que no puede perder una pantalla nueva |
+
+## Comprobación rápida en el iPhone
+
+1. **Versión.** Si sale «Hay una versión nueva de la app», pulsa «Actualizar ahora». En Ajustes → Versión y créditos debe poner 1.13.0, y tus entrenamientos tienen que seguir ahí.
+2. **Un músculo.** Progreso → toca «Pecho» → «Pecho, semana a semana». Salen las semanas, cómo te va y «¿Cambiar las series?». Pulsa «Una más»: enseña cómo queda la semana sin guardar nada.
+3. **Editar.** Rutinas → tu rutina → Editar → sube una serie → Guardar. Antes de aceptar se ve el cambio. Puedes cancelar.
+4. **Un rango parado.** Si tienes un ejercicio con unas repeticiones que no haces desde hace tres semanas, la casilla del peso sale vacía y debajo está «Usar último peso».
+5. **Lo de siempre.** Un toque en ✓ sigue guardando el peso propuesto en los demás ejercicios.
+
+---
+
+# Parte anterior: el encargo de la 1.11.0 y la 1.12.0
+
+Se conserva como se entregó, salvo la lista del iPhone y los pendientes, que están al día arriba. Describe aquellas versiones: si algo no coincide con la primera parte, manda la primera parte.
+
+## Forja 1.12.0: pesos, progresión y ciencia
 
 16 de diciembre de 2026. Responde al encargo «Fuerza, hipertrofia, esfuerzo y progresión», del mismo día.
 
@@ -13,20 +167,20 @@ El encargo está hecho y publicado en la dirección de siempre, https://breoganr
 | Despliegues | 1.11.0: [49798783946](https://github.com/breoganrozasr-web/App-ejercicios/actions/runs/49798783946) · 1.12.0: [49841568990](https://github.com/breoganrozasr-web/App-ejercicios/actions/runs/49841568990). Los dos, correctos |
 | Pruebas de la 1.12.0 | 414 unitarias, 123 en Chromium y 114 en WebKit, todas bien a la primera. 3 omitidas en WebKit |
 
-## Qué conviene que revises
+### Las ocho decisiones, y qué se respondió
 
-Son decisiones mías que el encargo no cerraba, o que van un paso más allá.
+Eran decisiones mías que el encargo no cerraba, o que iban un paso más allá. Entre corchetes, lo que se decidió en la 1.13.
 
-1. **Después de una molestia no hay ningún peso puesto.** La 1.10 ya no proponía subir, pero dejaba el peso anterior en gris y el ✓ lo guardaba. Ahora se enseña y lo elige la persona.
-2. **Un rango antiguo.** Si el ejercicio se hizo hace poco con otro rango, pero el de hoy lleva 21 días o más sin hacerse, se queda el peso de aquel día y subir es opcional. El encargo solo hablaba de la pausa del ejercicio.
-3. **Aprender con otro rango o en otra máquina tampoco hereda kilos.** La casilla sale vacía y el ✓ los pide.
-4. **Por debajo del rango.** Si ninguna serie llega al mínimo, además de repetir sale la opción de bajar un paso.
-5. **Tres series por lado son tres.** Antes, si se apuntaba cada lado en su fila, contaban seis. Los registros no se tocan, pero los totales de semanas pasadas que enseña Progreso bajan en esos ejercicios.
-6. **«¿Y con una serie más?» avisa, no bloquea.** Si la semana pasa de 8 series directas en principiantes o de 12 en el resto, dice que son más de las que la app propone sola y que se pueden hacer igual.
-7. **La preferencia de repeticiones no supone que domines un ejercicio.** Los que se han hecho menos de cuatro días salen sin marcar. Marcarlos equivale a decir que ya se conocían. Los cuatro días son la regla que Forja ya usaba para las técnicas; ningún estudio los fija.
-8. **Las superseries quedan fuera de esa preferencia**, igual que los bloques especiales.
+1. **Después de una molestia no hay ningún peso puesto.** La 1.10 ya no proponía subir, pero dejaba el peso anterior en gris y el ✓ lo guardaba. Ahora se enseña y lo elige la persona. [Aprobada. Ahora cuenta también la última vez en ese rango.]
+2. **Un rango antiguo.** Si el ejercicio se hizo hace poco con otro rango, pero el de hoy lleva 21 días o más sin hacerse, se queda el peso de aquel día y subir es opcional. El encargo solo hablaba de la pausa del ejercicio. [Cambiada: ese peso ya no se pone solo.]
+3. **Aprender con otro rango o en otra máquina tampoco hereda kilos.** La casilla sale vacía y el ✓ los pide. [Aprobada.]
+4. **Por debajo del rango.** Si ninguna serie llega al mínimo, además de repetir sale la opción de bajar un paso. [Aprobada. Ahora distingue un día suelto de varios seguidos.]
+5. **Tres series por lado son tres.** Antes, si se apuntaba cada lado en su fila, contaban seis. Los registros no se tocan, pero los totales de semanas pasadas que enseña Progreso bajan en esos ejercicios. [Aprobada. Ahora tres y dos son dos completas y una suelta.]
+6. **«¿Y con una serie más?» avisa, no bloquea.** Si la semana pasa de 8 series directas en principiantes o de 12 en el resto, dice que son más de las que la app propone sola y que se pueden hacer igual. [Aprobada. Ahora se ve también al editar la rutina.]
+7. **La preferencia de repeticiones no supone que domines un ejercicio.** Los que se han hecho menos de cuatro días salen sin marcar. Marcarlos equivale a decir que ya se conocían. Los cuatro días son la regla que Forja ya usaba para las técnicas; ningún estudio los fija. [Cambiada en parte: marcarlos ya no dice que se conozcan.]
+8. **Las superseries quedan fuera de esa preferencia**, igual que los bloques especiales. [Cambiada: ya se pueden marcar, uno a uno.]
 
-## Qué cambia al entrenar
+### Qué cambia al entrenar
 
 Los seis hallazgos del encargo existían en la 1.10.0. Se reprodujeron antes de tocar nada, con la función real y también en la pantalla.
 
@@ -56,13 +210,13 @@ También aparecieron y se corrigieron estos fallos, que no estaban en el encargo
 - Una sola serie de un ejercicio suelto, sin plan, bastaba para proponer subir en un plan de tres.
 - En la pantalla de la rutina, alguna tarjeta salía un instante después que el resto y empujaba lo de debajo.
 
-## De dónde salen las series
+### De dónde salen las series
 
 «Por qué 3 series» se abre en la ayuda del ejercicio y en la rutina. Dice si la cifra viene de la plantilla, del reparto de la semana, de la adaptación de los primeros días o de un cambio de la persona. Si no consta, dice «Tu plan tiene 3 series» y no inventa un motivo.
 
 «¿Y con una serie más?» compara sin guardar nada: todos los músculos principales que sumarían, los minutos del día recalculados y el motivo si ahora no conviene. En la A15, el inclinado del lunes pasa el pecho de 10 a 11 series directas en dos días, como decía el encargo.
 
-## Repeticiones en ejercicios principales
+### Repeticiones en ejercicios principales
 
 Está plegada en la pantalla de la rutina: como está, 6–8, 8–10 u 8–12. Enseña el antes y el después, lo que se queda igual y por qué, y los minutos. Se puede quitar cualquier ejercicio de un día sin tocar el resto de la semana. «Mantener» no guarda nada. «Usar» crea una versión nueva y se puede deshacer.
 
@@ -73,7 +227,7 @@ Está plegada en la pantalla de la rutina: como está, 6–8, 8–10 u 8–12. E
 - **No se presenta como mejor.** El texto es: «Elige las que te resulten más cómodas. Para ganar músculo valen todas si la serie te cuesta».
 - No se guarda como gusto general: si se hace otra rutina, se elige otra vez. Así no hace falta ninguna migración.
 
-## Textos y fuentes
+### Textos y fuentes
 
 Se han revisado once textos de Aprender con las frases del encargo, sin crear uno por estudio. El RIR y el 1RM se explican encima de la serie y se cierran en el mismo sitio.
 
@@ -96,7 +250,7 @@ No consta la lectura íntegra de ninguna. Tampoco hay revisión de un entrenador
 - **V01** estaba como borrador y se ha publicado. Ni el 2 ni el 11 están programados en ningún sitio.
 - **P5** ya funcionaba en el flujo normal de la 1.10. Solo fallaba en los planes con objetivos por serie.
 
-## Pruebas
+### Pruebas
 
 Las 56 pruebas nuevas de progresión de la 1.11 se pasaron también contra el código de la 1.10.0: 36 fallan por lo que hacía o explicaba la app, 11 no se pueden ejecutar porque la función no existía y 9 ya pasaban. Con el código actual pasan todas.
 
@@ -132,30 +286,10 @@ Además de los casos del encargo hay tres pruebas en masa, con datos inventados 
 - **Dos fallos de verdad que encontró WebKit:** el «Primera vez» que salía un instante al entrenar y la tarjeta de la rutina que llegaba tarde. Se corrigieron en la app, no en las pruebas.
 - **Fallos que no eran de la app:** en la 1.11, una prueba larga de WebKit agotó sus 150 s con el equipo cargado; sola, pasa en 38 s. En la web real, dos recorridos de WebKit acabaron en rojo por avisos de Safari sobre dibujos que se estaban descargando al recargar. Esos avisos se descartan ahora, como ya hacía otra prueba, y los dos pasan.
 
-## Dudas científicas que siguen abiertas
+### Dudas científicas que siguen abiertas
 
 - Cuál es la mejor cifra de repeticiones, RIR, series o segundos para una persona concreta. Nada de lo leído la da.
 - Si subir al completar el rango es mejor que otras maneras de progresar. No se ha ensayado.
 - Dos series frente a tres con el resto igual, en personas entrenadas.
 - D25 y D26 no coinciden sobre si agrupar técnicas da más fuerza.
 - V02 (más brazo con 20–30 repeticiones) contradice a otros trabajos. Falta leer el artículo completo.
-
-## Comprobación rápida en el iPhone
-
-1. **Versión.** Si sale «Hay una versión nueva de la app», pulsa «Actualizar ahora». En Ajustes → Versión y créditos debe poner 1.12.0, y tus entrenamientos tienen que seguir ahí.
-2. **El peso de siempre.** Abre un ejercicio en el que la última vez llegaste arriba en todas las series sin anotar el RIR. Tiene que salir «Probar…» y el ✓ tiene que guardar el peso de siempre.
-3. **La opción.** Pulsa «Probar…»: cambia el peso de las series que faltan y no marca ninguna. «Volver a…» lo quita.
-4. **Las repeticiones.** Toca la casilla de repeticiones: salen − 1 y + 1 y lo que hiciste en esa serie.
-5. **El RIR.** Abre «por qué» y «Qué es el RIR», y ciérralo: sigues en la misma serie.
-6. **6–8.** Rutinas → tu rutina → «Repeticiones en ejercicios principales» → 6–8. Mira la lista y pulsa «Mantener»: no cambia nada.
-7. **Modo avión.** Anota una serie, cierra la app y ábrela: sigue ahí.
-
-## Qué falta
-
-| Pendiente | Motivo |
-|---|---|
-| Probarla en un iPhone físico | No hay ninguno disponible para las pruebas |
-| Leer enteros los artículos | De ninguno consta la lectura íntegra. D04, D09, D20, D27, V01, V02 y V03 no son de acceso abierto: solo el resumen. Ninguna regla depende solo de ellos |
-| Revisión de un entrenador o de un profesional sanitario | No la ha habido |
-| Importar el historial de Lyfta | Falta el archivo CSV real |
-| Vídeo propio de 69 ejercicios | No se encontró uno de licencia libre de esa variante. Llevan imagen de inicio y de final |

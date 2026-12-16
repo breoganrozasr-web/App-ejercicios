@@ -53,7 +53,7 @@ De las 52 pruebas unitarias nuevas o ampliadas, pasadas contra el código de la 
 | Actualización real con un entrenamiento abierto, y copia de cada versión en un móvil limpio | ✅ 1.5.0, 1.10.0, 1.11.0 y 1.12.0 → 1.13.0, en los dos motores: 80 comprobaciones, ningún fallo |
 | Copia de la 1.13 abierta con la 1.12 | ✅ en los dos motores, con los mismos datos |
 | Toques al azar por toda la app | ✅ 1.114 acciones con cuatro semillas, una en WebKit y otra centrada en la revisión por músculo: ningún error |
-| Web publicada | Se comprueba al publicar: resultado en el siguiente cambio de este documento |
+| Web publicada | ✅ despliegue 49921062205 correcto; App 1.13.0, build `dc60507`, reglas 2.6.0. En los dos motores: alta, pesos, vídeo, imágenes y ninguna petición a otros sitios; uso sin conexión, en Chromium. Además, `progresion111`, `repeticiones112` y `revision113` enteros contra la web: 27/27 en Chromium y 27/27 en WebKit |
 
 **Incidencias**
 
@@ -62,7 +62,7 @@ De las 52 pruebas unitarias nuevas o ampliadas, pasadas contra el código de la 
 - **«Con el teclado abierto», en rojo una vez en WebKit.** Esta vez sí se pudo repetir: con cinco navegadores a la vez, en 7 de 40 recorridos alguna casilla se quedaba debajo de la barra de descanso. El navegador movía la página a la vez que la app y pisaba su movimiento. Era un fallo de la app, ya presente en la 1.12. Corregido y medido igual: 0 de 40.
 - **«Todas las pantallas», sin terminar alguna vez en WebKit con el equipo cargado.** Ya había pasado en la 1.11. Ahora consta la causa: el navegador se queda colgado dentro de GStreamer, la biblioteca de vídeo de WebKit para Linux, al salir deprisa de una ficha con vídeo. Se vio con un depurador, en 3 de 400 cambios de pantalla. No es la app, y el iPhone usa otro reproductor. En esa prueba, que mira dónde cae cada cosa, el vídeo se queda en su imagen solo en WebKit; que se reproduce lo sigue comprobando `videos110`. Repetida 39 veces con cuatro a la vez, ningún cuelgue.
 - **La misma prueba, en rojo 2 veces de 66 con el equipo cargado**: «Serie», «kg» y «Rep.» debajo de la barra en Entreno. La prueba medía antes de que la página terminara de crecer. Ahora baja hasta que deja de crecer: 18 de 18.
-- **«Context is stopped»** en la consola de WebKit al recargar mientras se guardan dibujos. Es el aviso que ya se descartaba en otras tres pruebas; ahora hay una sola lista para todas.
+- **Avisos en la consola de WebKit al recargar mientras se guardan dibujos o vídeos** («Context is stopped»; en la web publicada, «due to access control checks»). Son descargas cortadas por la recarga, que se retoman después, y ya se descartaban en otras pruebas. Ahora hay una sola lista para las que recargan.
 
 **Pruebas antiguas que cambian, porque cambió la regla que comprobaban** (ninguna se ha quitado):
 

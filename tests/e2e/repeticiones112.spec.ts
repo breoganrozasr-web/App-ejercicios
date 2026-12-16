@@ -79,7 +79,7 @@ test('Elegir 6–8: antes y después, «Mantener» no guarda nada, «Usar» crea
   await page.getByRole('button', { name: 'Deshacer', exact: true }).click()
   await expect(page.getByText(/Versiones guardadas/)).toBeVisible()
   await expect.poll(async () => (await routine(page)).current).toBe(before.current)
-  expect(errors).toEqual([])
+  expect(appErrors(errors)).toEqual([])
 })
 
 /** Los dos días de press de banca de la semana, ya hechos y con margen: 4–6 con 60 kg y 8–10 con 50 kg. */
@@ -185,7 +185,7 @@ test('Lo que has hecho pocos días sale sin marcar: marcarlo solo cambia sus rep
   await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Deshacer', exact: true }).click()
   await expect.poll(async () => [(await routine(page)).current, (await known()).length]).toEqual([before.current, 0])
-  expect(errors).toEqual([])
+  expect(appErrors(errors)).toEqual([])
 })
 
 test('Con un entrenamiento abierto espera, y lo que hay abierto no cambia', async ({ page }) => {
