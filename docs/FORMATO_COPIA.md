@@ -1,5 +1,7 @@
 # Formato de la copia de seguridad
 
+> La 1.13 no añade ni cambia ningún campo: las copias de la 1.5 a la 1.12 se importan igual, y una copia de la 1.13 la abre cualquiera de ellas. Lo único que deja de escribir es `knownExercises` al elegir repeticiones: ahora solo lo guarda la persona desde la ficha del ejercicio.
+
 Archivo JSON (UTF-8) exportado desde Ajustes → Copias de seguridad → Exportar copia completa. Nombre: `forja-copia-AAAA-MM-DD.json`.
 
 ```json

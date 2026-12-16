@@ -3,7 +3,7 @@ import type { Exercise, Pattern } from '../types'
 /**
  * «Qué trabaja»: qué articulación se mueve y quién la mueve, dónde se suele notar y qué cambia con el agarre o el ángulo.
  * Textos de Forja a partir de los 50 de la revisión de ChatGPT. Solo las comparaciones de curl femoral, gemelo, tríceps,
- * bíceps, recto femoral y lateral en polea salen de ensayos (docs/EVIDENCIA.md, S6, S7, M1 y M2); lo demás es anatomía e
+ * bíceps, recto femoral y lateral en polea salen de ensayos (docs/EVIDENCIA.md, RV30); lo demás es anatomía e
  * inferencia práctica y por eso dice «suele». No notar quemazón no significa hacerlo mal.
  */
 type Row = [move: string, feel: string, change?: string]

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptProposal, collectErrors, markDone, onboard } from './helpers'
+import { acceptProposal, applyTemplate, collectErrors, markDone, onboard } from './helpers'
 
 /** 1.10 · El vídeo se ve dentro de la app, solo, en bucle y sin sonido; debajo, inicio y final. Nada saca a YouTube. */
 
@@ -85,8 +85,7 @@ test('Entrenando: la foto abre vídeo, inicio y final; y «uno por pantalla» en
   await onboard(page, { level: 'Intermedio' })
   await acceptProposal(page)
   await page.goto('/#/rutinas/plantillas/sh4')
-  await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
-  await page.goto('/#/hoy')
+  await applyTemplate(page)
   await page.getByRole('button', { name: /^Empezar$/ }).click()
   const first = page.locator('section.wk-ex').first()
   await first.getByRole('button', { name: 'Ver cómo se hace' }).click()

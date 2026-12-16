@@ -28,6 +28,7 @@ function random(seed: number): () => number {
   }
 }
 const TODAY = '2026-12-14'
+const sameRange = (h: HistoryItem[], p: Prescription, time: boolean) => h.find((x) => !!x.ex.prescription && (time ? x.ex.prescription.timeMinSec === p.timeMinSec && x.ex.prescription.timeMaxSec === p.timeMaxSec : x.ex.prescription.repMin === p.repMin && x.ex.prescription.repMax === p.repMax))
 
 describe('20.000 historiales inventados', () => {
   it('no sube sin el rango completo, el margen anotado y menos de 21 días; no escribe nada raro ni toca el historial', () => {
@@ -87,15 +88,26 @@ describe('20.000 historiales inventados', () => {
         check(done.every((x) => x.rir !== null && x.rir > 0 && x.rir <= 10 && x.rir >= p.rirMin), 'sube sin margen anotado', s)
         check(daysBetween(ref.date, TODAY) < 21 && daysBetween(last.date, TODAY) < 21, 'sube tras una pausa', s)
         check(!last.ex.painFlag, 'sube después de una molestia', s)
+        // 1.13: tampoco si molestó la última vez que se hizo este rango, aunque después se hiciera otro.
+        check(!ref.ex.painFlag && !(sameRange(history, p, time)?.ex.painFlag), 'sube con el peso que molestó en este rango', s)
       } else if (last && s.targetWeightKg !== undefined) {
         check(s.targetWeightKg <= Math.max(...ref.ex.sets.filter((x) => x.completed).map((x) => x.weightKg ?? 0)), 'propone más peso del que se hizo', s)
       }
       const row = workPlaceholder({ lt, sug: s, last: last?.ex.sets.filter((x) => x.kind === 'work' && x.completed)[0], assistMode: helped && lt === 'bodyweight', repMin, timeMin: p.timeMinSec })
       check(!s.fresh || [row.weightKg, row.assistKg, row.addedKg].every((x) => x === undefined), 'peso puesto sin referencia', s)
+      // 1.13: un peso que se guarda con solo tocar ✓ sale siempre de los últimos 20 días y de una vez que no molestó.
+      const used = referenceOf(history, p, time, undefined, TODAY)
+      const mine = workPlaceholder({ lt, sug: s, last: used ? conventionalWork(used.ex.sets).filter((x) => x.completed)[0] : undefined, assistMode: helped && lt === 'bodyweight', repMin, timeMin: p.timeMinSec })
+      if (used && [mine.weightKg, mine.assistKg, mine.addedKg].some((x) => x !== undefined)) {
+        check(daysBetween(used.date, TODAY) < 21, 'el ✓ guardaría un peso de hace 21 días o más', s)
+        check(!used.ex.painFlag && !last.ex.painFlag, 'el ✓ guardaría el peso que molestó', s)
+      }
+      check(s.kind !== 'range_idle' || (daysBetween(last.date, TODAY) < 21 && (s.gapDays ?? 0) >= 21 && s.incrementPct === undefined), 'rango abandonado mal contado', s)
+      check((s.below ?? 1) === 1 || s.altReason === 'easier', 'racha sin opción de bajar', s)
     }
     expect(problems.slice(0, 5)).toEqual([])
     // Si algún tipo de sugerencia no hubiera salido nunca, la prueba no diría nada de él.
-    for (const k of ['increase', 'increase_optional', 'increment_review', 'reduce_assistance', 'repeat', 'mixed_loads', 'check_data', 'stalled', 'return_after_break', 'scheme_changed', 'paused_pain', 'familiarization']) expect(seen).toContain(k)
+    for (const k of ['increase', 'increase_optional', 'increment_review', 'reduce_assistance', 'repeat', 'mixed_loads', 'check_data', 'stalled', 'return_after_break', 'scheme_changed', 'range_idle', 'paused_pain', 'familiarization']) expect(seen).toContain(k)
   })
 })
 

@@ -1,17 +1,18 @@
 import { Hash } from 'lucide-react'
 import { useState } from 'react'
 import { useApp } from '../../App'
-import { backToVersion, saveRoutineVersion, updateProgramState } from '../../data/repo'
+import { backToVersion, saveRoutineVersion } from '../../data/repo'
 import { KEEP_TEXT, REP_CHOICES, rangeText, repGate, repPreview } from '../../domain/repPreference'
 import type { Routine, RoutineVersion } from '../../domain/types'
 import { formatDateShort } from '../../domain/util'
 import type { ProgramData } from '../useProgram'
-import { useToast } from './overlay'
+import { useSave, useToast } from './overlay'
 
 /** Preferencia opcional de repeticiones en los ejercicios grandes: vista previa y, si se acepta, versión nueva. */
 export function RepPreference({ routine, version, program: { view, state, sessions } }: { routine: Routine; version: RoutineVersion; program: ProgramData }) {
   const { activeSession } = useApp()
   const toast = useToast()
+  const save = useSave()
   const [choice, setChoice] = useState<number | null>(null)
   const [pick, setPick] = useState<Record<string, boolean>>({})
   if (!view) return null
@@ -23,20 +24,14 @@ export function RepPreference({ routine, version, program: { view, state, sessio
   const use = async () => {
     if (!p || !picked.length) return
     const to = rangeText(p.to)
-    const at = Date.now()
-    await saveRoutineVersion(routine.id, { days: repPreview(version, p.to, { sessions, state, pick, at }).days }, `Principales a ${to} repeticiones`)
-    // Marcar uno que aún estaba conociendo es decir que ya lo hacía bien: queda igual que si lo dijera en su ficha.
-    const fresh = picked.filter((c) => !c.known)
-    const told = [...new Set(fresh.map((c) => c.exerciseId))]
-    const names = [...new Set(fresh.map((c) => c.name))].join(', ')
-    if (told.length) await updateProgramState((s) => ({ ...s, knownExercises: { ...s.knownExercises, ...Object.fromEntries(told.map((id) => [id, { at, basis: 'prior' as const }])) } }), `Dijiste que ya conocías: ${names}`)
+    // Solo cambia las repeticiones. Marcar un ejercicio aquí no dice que se domine: eso se confirma en su ficha.
+    if (!(await save(() => saveRoutineVersion(routine.id, { days: repPreview(version, p.to, { sessions, state, pick, at: Date.now() }).days }, `Principales a ${to} repeticiones`)))) return
     reset()
-    const undo = async () => {
-      await backToVersion(routine.id, version.id)
-      if (told.length) await updateProgramState((s) => ({ ...s, knownExercises: Object.fromEntries(Object.entries(s.knownExercises ?? {}).filter(([id]) => !told.includes(id))) }), `Declaración retirada: ${names}`)
-    }
-    toast(`${picked.length === 1 ? 'Un ejercicio' : `${picked.length} ejercicios`} a ${to} repeticiones`, { label: 'Deshacer', run: () => void undo() })
+    toast(`${picked.length === 1 ? 'Un ejercicio' : `${picked.length} ejercicios`} a ${to} repeticiones`, { label: 'Deshacer', run: () => void backToVersion(routine.id, version.id) })
   }
+  const fewDays = p?.changes.some((c) => !c.familiar && !c.pair)
+  const paired = p?.changes.some((c) => c.pair)
+  const unticked = [fewDays && 'los que has hecho aquí menos de cuatro días', paired && 'los que van en superserie'].filter(Boolean).join(' y ')
   return (
     <details className="more card flat">
       <summary><Hash size={18} aria-hidden /> Repeticiones en ejercicios principales</summary>
@@ -50,15 +45,16 @@ export function RepPreference({ routine, version, program: { view, state, sessio
             {!p && <p className="small muted">Elige las que te resulten más cómodas. Para ganar músculo valen todas si la serie te cuesta.</p>}
             {p && p.changes.length > 0 && (
               <>
-                {p.changes.some((c) => !c.known) && <p className="small muted" id="rep-new">Sin marcar, los que aún estás conociendo. Márcalos solo si ya los hacías bien de antes.</p>}
+                {unticked && <p className="small muted" id="rep-new">Salen sin marcar {unticked}. Si marcas uno, solo cambian sus repeticiones{paired ? ', no las de su pareja' : ''}.</p>}
                 <ul className="list" aria-label="Ejercicios que cambian" style={{ margin: 0, padding: 0 }}>
                   {p.changes.map((c) => (
                     <li key={c.uid} style={{ listStyle: 'none' }}>
                       <label className="list-item" style={{ gap: 12 }}>
-                        <input type="checkbox" className="check" checked={c.on} onChange={() => setPick({ ...pick, [c.uid]: !c.on })} aria-label={`Cambiar ${c.name}, ${c.dayName}`} aria-describedby={c.known ? undefined : 'rep-new'} />
+                        <input type="checkbox" className="check" checked={c.on} onChange={() => setPick({ ...pick, [c.uid]: !c.on })} aria-label={`Cambiar ${c.name}, ${c.dayName}`} aria-describedby={c.familiar && !c.pair ? undefined : 'rep-new'} />
                         <span className="grow stack-sm" style={{ gap: 0 }}>
                           <span style={{ fontWeight: 650 }}>{c.name}</span>
                           <span className="small muted">{c.dayName} · <span style={{ whiteSpace: 'nowrap' }}>{c.on ? `${rangeText(c.from)} → ${rangeText(p.to)}` : `sigue con ${rangeText(c.from)}`}</span></span>
+                          {c.pair && <span className="tiny muted">En superserie con {c.pair.name}, que {c.pair.on ? `pasa también a ${c.pair.dose}` : `sigue con ${c.pair.dose}`}.</span>}
                           {c.on && c.since && <span className="tiny muted">Sigues desde el {formatDateShort(c.since)}, la última vez con {rangeText(p.to)}.</span>}
                         </span>
                       </label>

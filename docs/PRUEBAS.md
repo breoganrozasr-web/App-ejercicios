@@ -14,6 +14,66 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.13.0 (16/12/2026): última revisión científica y funcional
+
+**Primero se reprodujo**, con la 1.12.0 y con datos inventados:
+
+| Caso | 1.12.0 | 1.13.0 |
+|---|---|---|
+| 8–12 hace 20 días, 4–6 hace 3 | Propone 42,5 y un toque lo guarda | Igual |
+| 8–12 hace 21, 22 o 60 días, 4–6 hace 3 | Pone 40 kg, el ✓ los guarda y ofrece 42,5 | Casilla vacía, «Hace 21 días que no haces 8–12», el ✓ pide los kilos y «Usar último peso (40 kg)» va aparte |
+| Molestia en 8–12 hace 5 días, 4–6 sin molestia hace 2 | «Sube a 42,5 kg» | Sin peso: «No subas: te molestó» |
+| Aviso de salud y última vez con molestia | El ✓ guarda 40 | Sin peso puesto |
+| Bloque descendente de hace 45 días, o con molestia | Rellena 40 | Sin rellenar: pide los kilos |
+| Dos días buenos y uno malo (6/6/5 en 8–12) | «Llevas 3 veces igual», sin opción de bajar | «Un día suelto no dice mucho: repite», y «Bajar a 40 kg» aparte |
+| Dos o tres seguidos por debajo | Igual que un día suelto, o estancado | «Van 2 veces sin llegar a 8» |
+| Tres izquierdas y dos derechas | 3 series | 2 completas y 1 de un solo lado |
+| Cuatro días hechos sin confirmar nada | «Conocido» | «4 días aquí», sin confirmar |
+| Press de banca en superserie, con la preferencia 6–8 | No se puede | Se puede marcar; su pareja no cambia |
+
+De las 52 pruebas unitarias nuevas o ampliadas, pasadas contra el código de la 1.12: **44 fallan** (25 por lo que hacía la app y 19 porque la función no existía) y 8 ya pasaban. Con el código actual pasan todas.
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 463/463 (49 nuevas en `revision113.test.ts`; las tres pruebas en masa comprueban además las reglas nuevas) |
+| `npx tsc -b` y `npm run build` | ✅ |
+| Rango abandonado 20, 21 y 22 días; ejercicio reciente con otro rango; peso antiguo elegido a propósito | ✅ unitarias «Decisión 2» y e2e «Rango abandonado» |
+| Series por lado sin completar | ✅ «Decisión 5»; e2e «Tres de la izquierda y dos de la derecha». La sesión guardada queda idéntica |
+| Preferencia en superseries | ✅ «Decisión 8», también en las 38 plantillas; e2e |
+| Más series que las automáticas, sin bloqueo | ✅ guarda 20 series de un músculo y conserva la versión anterior; e2e de 12 a más |
+| Familiaridad sin confirmación | ✅ «Decisión 7»; e2e «Cuatro días hechos no son un aprobado» |
+| Un día flojo frente a varios | ✅ «Decisión 4»; e2e |
+| Historial y copias de versiones anteriores | ✅ «Compatibilidad»; además, las actualizaciones reales de abajo |
+| Registro de un toque | ✅ a los 20 días, un toque guarda 52,5 × 8; con un día flojo, el peso de siempre |
+| Generador | ✅ sin cambios: mismas propuestas y mismas 38 plantillas |
+| Guardar una rutina sin espacio, y con un doble toque | ✅ dos pruebas nuevas en `resistencia19`. Con la 1.12 fallan las dos: no decía nada y guardaba dos rutinas iguales |
+| La casilla en la que se escribe, siempre a la vista | ✅ una prueba nueva en `pantallas19`, que con la 1.12 falla. Con el equipo muy cargado, antes quedaba tapada en 9 de 1.840 toques; ahora, en 0 de 1.840 |
+| E2E Chromium | ✅ 135/135 con la versión final. Después se corrigieron tres esperas de las propias pruebas y se repitieron los cuatro archivos tocados: 35/35 |
+| E2E WebKit (iPhone 13) | ✅ 126 pasan y 3 se omiten, las de siempre: simular «sin conexión» en WebKit corta también el service worker. Ese caso se prueba en `pwa-real` apagando el servidor, y pasa |
+| Actualización real con un entrenamiento abierto, y copia de cada versión en un móvil limpio | ✅ 1.5.0, 1.10.0, 1.11.0 y 1.12.0 → 1.13.0, en los dos motores: 80 comprobaciones, ningún fallo |
+| Copia de la 1.13 abierta con la 1.12 | ✅ en los dos motores, con los mismos datos |
+| Toques al azar por toda la app | ✅ 1.114 acciones con cuatro semillas, una en WebKit y otra centrada en la revisión por músculo: ningún error |
+| Web publicada | Se comprueba al publicar: resultado en el siguiente cambio de este documento |
+
+**Incidencias**
+
+- **`pantallas19`, cuatro pruebas en rojo en el primer pase de Chromium.** Una clase de estilo nueva, `.facts`, se llamaba igual que otra que ya usaba la ficha del ejercicio, y partía palabras como «Pecho» en dos líneas. Lo encontró `pantallas19`, que ya existía. Se corrigió en la app cambiándole el nombre, y esa prueba mira ahora también la pantalla nueva en los tres tamaños, en claro, en oscuro y con el texto al 200 %.
+- **«La primera serie de verdad», en rojo una vez en WebKit.** Tras pulsar «Usar esta plantilla», la rutina de antes seguía puesta tres minutos después. No se ha podido repetir: 12 veces esa prueba y 218 veces los mismos pasos, con el equipo muy cargado, y siempre bien. **La causa no consta.** Encaja con un guardado que falló sin avisar, pero no se ha podido comprobar. Al buscarla salieron los dos fallos de guardar una rutina, que ya existían y están corregidos. Además, cinco pruebas cambiaban de pantalla sin esperar a que la app confirmara la rutina; ahora esperan, como haría una persona.
+- **«Con el teclado abierto», en rojo una vez en WebKit.** Esta vez sí se pudo repetir: con cinco navegadores a la vez, en 7 de 40 recorridos alguna casilla se quedaba debajo de la barra de descanso. El navegador movía la página a la vez que la app y pisaba su movimiento. Era un fallo de la app, ya presente en la 1.12. Corregido y medido igual: 0 de 40.
+- **«Todas las pantallas», sin terminar alguna vez en WebKit con el equipo cargado.** Ya había pasado en la 1.11. Ahora consta la causa: el navegador se queda colgado dentro de GStreamer, la biblioteca de vídeo de WebKit para Linux, al salir deprisa de una ficha con vídeo. Se vio con un depurador, en 3 de 400 cambios de pantalla. No es la app, y el iPhone usa otro reproductor. En esa prueba, que mira dónde cae cada cosa, el vídeo se queda en su imagen solo en WebKit; que se reproduce lo sigue comprobando `videos110`. Repetida 39 veces con cuatro a la vez, ningún cuelgue.
+- **La misma prueba, en rojo 2 veces de 66 con el equipo cargado**: «Serie», «kg» y «Rep.» debajo de la barra en Entreno. La prueba medía antes de que la página terminara de crecer. Ahora baja hasta que deja de crecer: 18 de 18.
+- **«Context is stopped»** en la consola de WebKit al recargar mientras se guardan dibujos. Es el aviso que ya se descartaba en otras tres pruebas; ahora hay una sola lista para todas.
+
+**Pruebas antiguas que cambian, porque cambió la regla que comprobaban** (ninguna se ha quitado):
+
+- `progresion111`: un rango con 25 días sin hacer ya no deja el peso puesto ni la subida como opción.
+- `entreno16`: la línea corta se prueba también con los tipos nuevos, con los mismos límites de longitud.
+- `tecnicas`: la familiaridad dice solo los días que constan. Sigue comprobando cuándo se puede proponer una técnica.
+- `repeticiones112` (unitaria): una superserie ya no queda fuera.
+- `repeticiones112` (e2e): marcar un ejercicio ya no lo da por conocido.
+
+**No probado:** un iPhone físico. WebKit para Linux no es Safari de iOS.
+
 ## Versión 1.12.0 (16/12/2026): repeticiones a tu gusto
 
 | Comprobación | Resultado |

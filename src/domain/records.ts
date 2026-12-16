@@ -1,12 +1,12 @@
 import { getExercise } from './catalog'
 import { INDIRECT_WEIGHT } from './engine/analysis'
 import { PANEL_REGIONS, contributionOf, muscleMapFor } from './engine/contribution'
-import { countSets, blocksOf, contextKey, conventionalWork, exerciseTonnage, isBlock } from './techniques'
+import { blocksOf, contextKey, conventionalWork, countSides, exerciseTonnage, isBlock, type SideCount } from './techniques'
 import type { LoadType, Region, Session, SetEntry } from './types'
 import { addDays, round2, weekStart, timeLabel } from './util'
 
 /**
- * Récords y estimaciones con criterios explícitos (EVIDENCIA, regla R11):
+ * Récords y estimaciones con criterios explícitos (EVIDENCIA, RV40):
  *  - Solo series de TRABAJO completadas del MISMO ejercicio (id) y mismo tipo de carga.
  *  - "Mejor carga para N repeticiones": la carga más alta con al menos N repeticiones.
  *  - 1RM estimado (Epley) solo con series de 1–10 repeticiones y en ejercicios con carga externa comparable.
@@ -144,8 +144,10 @@ export function exerciseTrend(sessions: Session[], exerciseId: string, allowE1rm
 
 export interface WeekRegionSets {
   week: string
-  /** Series convencionales de trabajo hechas con contribución principal (peso 1). */
+  /** Series convencionales de trabajo hechas con contribución principal (peso 1). Por lados, las completas. */
   direct: Record<string, number>
+  /** Series directas de un solo lado que se quedaron sin pareja: aparte, para que se vean. */
+  oneSide: Record<string, number>
   /** Series convencionales con contribución secundaria (sin ponderar). */
   secondary: Record<string, number>
   /** Bloques especiales hechos con contribución principal y sus tramos reales: aparte, sin conversión a series. */
@@ -156,20 +158,21 @@ export interface WeekRegionSets {
 export function weeklyRegionSets(sessions: Session[], weeks: number, today: string): WeekRegionSets[] {
   const start = addDays(weekStart(today), -7 * (weeks - 1))
   const res = new Map<string, Omit<WeekRegionSets, 'week'>>()
-  for (let i = 0; i < weeks; i++) res.set(addDays(start, i * 7), { direct: {}, secondary: {}, blocks: {} })
+  for (let i = 0; i < weeks; i++) res.set(addDays(start, i * 7), { direct: {}, oneSide: {}, secondary: {}, blocks: {} })
   for (const s of sessions) {
     if (s.status !== 'completed' && s.status !== 'partial') continue
     const bucket = res.get(weekStart(s.date))
     if (!bucket) continue
     for (const ex of s.exercises) {
-      const n = countSets(conventionalWork(ex.sets).filter((x) => x.completed))
+      const { full: n, extra } = countSides(conventionalWork(ex.sets).filter((x) => x.completed))
       const doneBlocks = blocksOf(ex.sets).filter((x) => x.completed)
       const segs = doneBlocks.reduce((a, b) => a + (b.block?.segments.length ?? 0), 0)
-      if (!n && !doneBlocks.length) continue
+      if (!n && !extra && !doneBlocks.length) continue
       // Cada sesión se cuenta con el mapa de su versión de motor (no se reescribe el cálculo del historial).
       for (const c of contributionOf(ex.exerciseId, muscleMapFor(s)).items) {
         if (c.weight === 1) {
           if (n) bucket.direct[c.region] = (bucket.direct[c.region] ?? 0) + n
+          if (extra) bucket.oneSide[c.region] = (bucket.oneSide[c.region] ?? 0) + extra
           if (doneBlocks.length) {
             const cur = bucket.blocks[c.region] ?? { blocks: 0, segments: 0 }
             bucket.blocks[c.region] = { blocks: cur.blocks + doneBlocks.length, segments: cur.segments + segs }
@@ -208,7 +211,7 @@ export const TRACKED_REGIONS: Region[] = PANEL_REGIONS
 
 /**
  * Fecha más reciente con al menos una serie de trabajo completada con trabajo DIRECTO de la región
- * (EVIDENCIA, regla R20; política de familias del motor 2). Es un dato, no una medida de recuperación.
+ * (EVIDENCIA, RV46; política de familias del motor 2). Es un dato, no una medida de recuperación.
  */
 export function lastTrainedByRegion(sessions: Session[], regions: Region[] = PANEL_REGIONS): Record<string, string | null> {
   const out: Record<string, string | null> = Object.fromEntries(regions.map((m) => [m, null]))
@@ -240,7 +243,7 @@ export interface SetRecord {
 }
 
 /**
- * ¿Supera esta serie a todo lo registrado ANTES en el mismo ejercicio? (EVIDENCIA, regla R22)
+ * ¿Supera esta serie a todo lo registrado ANTES en el mismo ejercicio? (EVIDENCIA, RV40)
  * Solo cuenta si hay historial con el que comparar (la primera vez no es un récord):
  *  - Con carga: más kg que nunca con al menos esas repeticiones, o más repeticiones que nunca con al menos esa carga.
  *  - Peso corporal / banda: más repeticiones sin asistencia. Tiempo: más segundos. Asistida: menos asistencia con ≥ repeticiones.
@@ -328,9 +331,30 @@ export function previousComparable(session: Session, all: Session[]): Session | 
   return cands.sort((a, b) => b.startedAt - a.startedAt)[0] ?? null
 }
 
+/**
+ * Series de una sesión para enseñarlas: tres por lado son tres, la que se quedó sin pareja va aparte y un bloque especial
+ * cuenta como una. (El porcentaje hecho, que decide si el día es válido, sigue mirando fila a fila.)
+ */
+export function setsText(s: Pick<Session, 'exercises' | 'status'>): string {
+  let [done, oneSide, planned] = [0, 0, 0]
+  for (const e of s.exercises) {
+    const work = e.sets.filter((x) => x.kind === 'work')
+    const d = countSides(work.filter((x) => x.completed))
+    const all = countSides(work)
+    done += d.full
+    oneSide += d.extra
+    planned += all.full + all.extra
+  }
+  const one = oneSide ? `${oneSide} de un solo lado` : ''
+  if (s.status !== 'completed') return `${done} de ${planned} series${one ? `, y ${one}` : ''}`
+  return `${done} ${done === 1 ? 'serie' : 'series'}${one ? ` y ${one}` : ''}`
+}
+
 export interface SessionTotals {
-  /** Series convencionales de trabajo hechas. */
+  /** Series convencionales de trabajo hechas. Por lados, las completas. */
   sets: number
+  /** Series de un solo lado que se quedaron sin pareja. */
+  oneSide: number
   /** Repeticiones de las series convencionales (las de los tramos van aparte). */
   reps: number
   exercises: number
@@ -344,12 +368,14 @@ export interface SessionTotals {
 }
 
 export function sessionTotals(s: Session): SessionTotals {
-  const t: SessionTotals = { sets: 0, reps: 0, exercises: 0, blocks: 0, segments: 0, segmentReps: 0, tonnage: 0, tonnageBlocks: 0 }
+  const t: SessionTotals = { sets: 0, oneSide: 0, reps: 0, exercises: 0, blocks: 0, segments: 0, segmentReps: 0, tonnage: 0, tonnageBlocks: 0 }
   for (const e of s.exercises) {
     const done = conventionalWork(e.sets).filter((x) => x.completed)
     const blocks = blocksOf(e.sets).filter((x) => x.completed)
     if (done.length || blocks.length) t.exercises++
-    t.sets += countSets(done)
+    const c = countSides(done)
+    t.sets += c.full
+    t.oneSide += c.extra
     for (const x of done) t.reps += x.reps ?? 0
     t.blocks += blocks.length
     for (const b of blocks) for (const seg of b.block?.segments ?? []) {
@@ -366,11 +392,12 @@ export function sessionTotals(s: Session): SessionTotals {
 }
 
 /**
- * ¿Tienen dos sesiones la misma estructura? (mismos ejercicios con los mismos bloques especiales y el mismo contexto de
- * superserie). Si no, no se comparan automáticamente.
+ * ¿Tienen dos sesiones la misma estructura? (mismos ejercicios con los mismos bloques especiales, el mismo contexto de
+ * superserie y anotados igual: por lados o los dos a la vez, que no suman las mismas repeticiones). Si no, no se comparan.
  */
 export function sameStructure(a: Session, b: Session): boolean {
-  const sig = (s: Session) => s.exercises.map((e) => `${e.exerciseId}:${contextKey(e, s.exercises)}`).sort().join(';')
+  const bySide = (sets: SetEntry[]) => (sets.some((x) => x.kind === 'work' && x.completed && x.side !== 'both') ? ':lados' : '')
+  const sig = (s: Session) => s.exercises.map((e) => `${e.exerciseId}:${contextKey(e, s.exercises)}${bySide(e.sets)}`).sort().join(';')
   return sig(a) === sig(b)
 }
 
@@ -380,8 +407,11 @@ export interface DoneSource {
   exerciseId: string
   name: string
   date: string
-  /** Series de trabajo convencionales completadas (unilateral: por lado, sin duplicar). */
+  /** Series de trabajo convencionales completas (tres por lado son tres). */
   sets: number
+  /** Las que se quedaron en un solo lado, y cuál. */
+  extra: number
+  side: SideCount['side']
   /** Bloques especiales completados: aparte, sin «series equivalentes». */
   blocks: number
   weight: 1 | 0.5 | 0
@@ -390,6 +420,8 @@ export interface DoneSource {
 export interface DoneRegion {
   region: Region
   direct: number
+  /** Series directas de un solo lado, sin pareja: no están en `direct`. */
+  oneSide: number
   secondary: number
   blocks: number
   days: number
@@ -406,20 +438,20 @@ export function doneByRegion(sessions: Session[], monday: string): DoneRegion[] 
   const out = new Map<Region, DoneRegion & { dayset: Set<string> }>()
   const get = (r: Region) => {
     let v = out.get(r)
-    if (!v) { v = { region: r, direct: 0, secondary: 0, blocks: 0, days: 0, sources: [], dayset: new Set() }; out.set(r, v) }
+    if (!v) { v = { region: r, direct: 0, oneSide: 0, secondary: 0, blocks: 0, days: 0, sources: [], dayset: new Set() }; out.set(r, v) }
     return v
   }
   for (const s of sessions) {
     if ((s.status !== 'completed' && s.status !== 'partial') || s.isDemo || s.date < monday || s.date > sunday) continue
     for (const ex of s.exercises) {
-      const n = countSets(conventionalWork(ex.sets).filter((x) => x.completed))
+      const { full: n, extra, side } = countSides(conventionalWork(ex.sets).filter((x) => x.completed))
       const b = blocksOf(ex.sets).filter((x) => x.completed || (x.block?.segments.length ?? 0) > 0).length
-      if (!n && !b) continue
+      if (!n && !extra && !b) continue
       for (const c of contributionOf(ex.exerciseId, muscleMapFor(s)).items) {
         if (c.weight === 0) continue
         const v = get(c.region)
-        if (c.weight === 1) { v.direct += n; v.blocks += b; v.dayset.add(s.date) } else v.secondary += n
-        v.sources.push({ exerciseId: ex.exerciseId, name: ex.nameSnapshot, date: s.date, sets: n, blocks: c.weight === 1 ? b : 0, weight: c.weight })
+        if (c.weight === 1) { v.direct += n; v.oneSide += extra; v.blocks += b; v.dayset.add(s.date) } else v.secondary += n
+        v.sources.push({ exerciseId: ex.exerciseId, name: ex.nameSnapshot, date: s.date, sets: n, extra, side, blocks: c.weight === 1 ? b : 0, weight: c.weight })
       }
     }
   }

@@ -70,6 +70,28 @@ const ToastCtx = createContext<(text: string, action?: ToastItem['action'], ms?:
 export const useToast = () => useContext(ToastCtx)
 
 /**
+ * Guardar algo de la rutina: si el móvil no deja, se dice y todo sigue como estaba; mientras se guarda, otro toque no lo repite.
+ * Devuelve si se guardó.
+ */
+export function useSave(): (fn: () => Promise<unknown>) => Promise<boolean> {
+  const toast = useToast()
+  const busy = useRef(false)
+  return async (fn) => {
+    if (busy.current) return false
+    busy.current = true
+    try {
+      await fn()
+      return true
+    } catch {
+      toast('No se pudo guardar. Prueba otra vez.')
+      return false
+    } finally {
+      busy.current = false
+    }
+  }
+}
+
+/**
  * Un doble toque no pulsa lo que acaba de aparecer debajo del dedo (el cronómetro al marcar una serie, una pregunta al
  * guardar…): se ignora el segundo toque si cae en el mismo sitio, enseguida y sobre algo que antes no estaba ahí.
  */

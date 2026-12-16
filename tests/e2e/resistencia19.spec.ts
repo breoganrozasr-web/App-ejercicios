@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptProposal, collectErrors, markDone, onboard } from './helpers'
+import { acceptProposal, applyTemplate, collectErrors, markDone, onboard, readAll } from './helpers'
 
 /** Lo que pasa en un gimnasio de verdad: el móvil lleno, la pantalla bloqueada, cambios de idea y copias a medias. */
 
@@ -226,4 +226,52 @@ test('Mirar una copia y cancelar no cambia la base; con datos inválidos dentro,
   await input.setInputFiles({ name: 'rota.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) })
   await expect(page.getByRole('alert')).toContainText('No se ha restaurado nada')
   expect(await dump(page)).toEqual(before)
+})
+
+test('Si el móvil no deja guardar una rutina, lo dice y todo sigue como estaba; al volver a probar, se guarda', async ({ page }) => {
+  await page.addInitScript(() => {
+    const add = IDBObjectStore.prototype.add
+    IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...a: Parameters<typeof add>) {
+      if ((window as unknown as { lleno?: boolean }).lleno && this.name === 'routineVersions') throw new DOMException('Sin espacio', 'QuotaExceededError')
+      return add.apply(this, a)
+    }
+  })
+  const full = (on: boolean) => page.evaluate((x) => { (window as unknown as { lleno: boolean }).lleno = x }, on)
+  const names = async () => (await readAll<{ name: string }>(page, 'routines')).map((r) => r.name)
+  const said = page.getByRole('status').filter({ hasText: 'No se pudo guardar. Prueba otra vez.' })
+  await onboard(page, { level: 'Intermedio' })
+  // La propuesta
+  await full(true)
+  await page.getByRole('button', { name: 'Usar esta rutina' }).click()
+  await expect(said).toBeVisible()
+  await expect(page.locator('header .title', { hasText: 'Propuesta' })).toBeVisible()
+  expect(await names()).toEqual([])
+  await full(false)
+  await acceptProposal(page)
+  expect(await names()).toHaveLength(1)
+  // Una plantilla: la rutina de antes sigue siendo la actual hasta que la nueva se guarda de verdad
+  const before = (await readAll<{ key: string; value: unknown }>(page, 'meta')).find((m) => m.key === 'currentRoutineId')!.value
+  await page.goto('/#/rutinas/plantillas/sh4')
+  await full(true)
+  await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
+  await expect(said).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Usar esta plantilla' })).toBeVisible()
+  expect(await names()).toHaveLength(1)
+  expect((await readAll<{ key: string; value: unknown }>(page, 'meta')).find((m) => m.key === 'currentRoutineId')!.value).toBe(before)
+  await full(false)
+  await applyTemplate(page)
+  expect(await names()).toHaveLength(2)
+})
+
+test('Un doble toque al elegir una rutina guarda una sola', async ({ page }) => {
+  await onboard(page, { level: 'Intermedio' })
+  await page.getByRole('button', { name: 'Usar esta rutina' }).dblclick()
+  await expect(page.getByRole('heading', { name: 'Hoy' })).toBeVisible()
+  await page.waitForTimeout(400)
+  expect(await readAll(page, 'routines')).toHaveLength(1)
+  await page.goto('/#/rutinas/plantillas/sh4')
+  await page.getByRole('button', { name: 'Usar esta plantilla' }).dblclick()
+  await expect(page.getByText('Tu rutina ahora es')).toBeVisible()
+  await page.waitForTimeout(400)
+  expect(await readAll(page, 'routines')).toHaveLength(2)
 })

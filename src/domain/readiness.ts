@@ -1,7 +1,7 @@
 import type { Readiness } from './types'
 
 /**
- * Preparación del día (EVIDENCIA, regla R19). Autoevaluación breve; no es un diagnóstico.
+ * Preparación del día (EVIDENCIA, RV43). Autoevaluación breve; no es un diagnóstico.
  * - 'low' si dormiste mal (≤2), tienes la energía baja (≤2) o muchas agujetas (≥4).
  * - 'ok' en otro caso.
  * Con 'low' se ofrece entrenar de forma más conservadora (sin buscar récords, +1 RIR, una serie menos opcional).

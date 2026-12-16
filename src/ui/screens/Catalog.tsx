@@ -15,7 +15,7 @@ import type { Goal, SplitPref } from '../../domain/types'
 import { WEEKDAY_NAME, listText, upperFirst } from '../../domain/util'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { Chip } from '../components/inputs'
-import { useToast } from '../components/overlay'
+import { useSave, useToast } from '../components/overlay'
 import { RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
 import { back, go, href } from '../router'
 import { useProgram } from '../useProgram'
@@ -38,14 +38,16 @@ function useFits(changes?: { id: string; map: RecipeChanges }): RecipeFit[] | nu
 }
 
 /** Guardar la plantilla como rutina actual. La anterior no se borra: se puede volver a ella desde el aviso o en Rutinas. */
-function useTemplate(): (draft: RoutineDraft, name: string) => Promise<void> {
+function useTemplate(): (draft: RoutineDraft, name: string) => Promise<boolean> {
   const { currentRoutineId } = useApp()
   const toast = useToast()
+  const save = useSave()
   return async (draft, name) => {
     const before = currentRoutineId
-    await createRoutine(draft, { makeCurrent: true, changeNote: `Plantilla «${name}»` })
+    if (!(await save(() => createRoutine(draft, { makeCurrent: true, changeNote: `Plantilla «${name}»` })))) return false
     toast(`Tu rutina ahora es «${name}»`, before ? { label: 'Deshacer', run: () => void setCurrentRoutine(before) } : undefined)
     go('hoy')
+    return true
   }
 }
 
@@ -360,7 +362,7 @@ export function TemplatePreviewScreen({ templateId }: { templateId: string }) {
       </main>
       <div className="use-bar">
         {blockedReason && <p className="small" role="status">{blockedReason}</p>}
-        <button className="btn primary big block" disabled={!!blockedReason} onClick={async () => { drafts.delete(templateId); await apply({ ...b.draft, schedule: sched }, r.name) }}>Usar esta plantilla</button>
+        <button className="btn primary big block" disabled={!!blockedReason} onClick={async () => { if (await apply({ ...b.draft, schedule: sched }, r.name)) drafts.delete(templateId) }}>Usar esta plantilla</button>
       </div>
       <ExercisePicker
         open={!!row}

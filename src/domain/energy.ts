@@ -1,7 +1,7 @@
 import type { BodyWeightEntry, Session } from './types'
 
 /**
- * Estimación de gasto energético de una sesión de fuerza (EVIDENCIA, regla R18).
+ * Estimación de gasto energético de una sesión de fuerza (EVIDENCIA, RV41).
  * Compendio de Actividades Físicas para adultos 2024 (Herrmann et al.):
  *  - 02054 «ejercicios de fuerza múltiples, 8–15 repeticiones a esfuerzo variable»: 3,5 MET.
  *  - 02052 «sentadillas, peso muerto… lento o explosivo»: 5,0 MET.

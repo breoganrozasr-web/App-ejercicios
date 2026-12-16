@@ -64,7 +64,7 @@ describe('Vista previa: solo lo que se puede cambiar', () => {
     const v = A15()
     const p = repPreview(v, [6, 8], { sessions: [], state: {} })
     expect(p.changes.length).toBeGreaterThan(3)
-    expect(p.changes.some((c) => c.known || c.on)).toBe(false)
+    expect(p.changes.some((c) => c.familiar || c.on)).toBe(false)
     expect([ranges(p), p.minutes]).toEqual([ranges(v), []])
     const on = (sessions: Session[], pick?: Record<string, boolean>) => repPreview(v, [6, 8], { sessions, state: {}, pick }).changes.filter((c) => c.on).map((c) => c.exerciseId)
     const days = (n: number) => Array.from({ length: n }, (_, i) => done('press_banca_barra', [8, 10], 50, addDays('2026-12-01', i)))
@@ -86,7 +86,7 @@ describe('Vista previa: solo lo que se puede cambiar', () => {
     expect(why({ prescription: { ...base.prescription, reference: true } })).toBe('strength')
     expect(why({ prescription: { ...base.prescription, setGroups: [{ id: 'a', label: 'principal', count: 1, repMin: 4, repMax: 6, rirMin: 2, rirMax: 3, restSec: 180 }] } })).toBe('groups')
     expect(why({ technique: { method: 'drop', mode: 'extend', extra: 1 } })).toBe('block')
-    expect(why({ superset: 'g1' })).toBe('block')
+    expect(why({ superset: 'g1' })).toBe('change') // 1.13, decisión 8: en superserie sí se puede; más en revision113
     expect(why({ prescription: { ...base.prescription, repMin: 6, repMax: 8 } })).toBe('same')
     expect(why({ origin: { adaptations: [{ kind: 'range', text: 'Cambiaste las repeticiones de 8–12 a 6–10.', at: 1 }] } })).toBe('mine')
     expect(why({ origin: { base: { templateId: 'sh4', templateVersion: 1, sets: 3, repMin: 10, repMax: 12 } } })).toBe('mine')

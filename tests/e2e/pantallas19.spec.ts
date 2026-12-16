@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptProposal, collectErrors, markDone, onboard } from './helpers'
+import { acceptProposal, appErrors, applyTemplate, collectErrors, markDone, onboard } from './helpers'
 
 /**
  * Repaso final de la 1.9: todas las pantallas con datos inventados en los tres tamaños de iPhone, en claro y en oscuro, con
@@ -72,8 +72,14 @@ const spill = (page: Page) => page.evaluate(() => {
 
 /** Al llegar abajo del todo, ¿queda algo tocable o algún texto debajo de las barras fijas? */
 const covered = (page: Page) => page.evaluate(async () => {
-  window.scrollTo(0, document.documentElement.scrollHeight)
-  await new Promise((r) => setTimeout(r, 60))
+  // Abajo del todo de verdad: si la página todavía está creciendo, se vuelve a bajar.
+  for (let k = 0, before = -1; k < 25; k++) {
+    const height = document.documentElement.scrollHeight
+    window.scrollTo(0, height)
+    await new Promise((r) => setTimeout(r, 60))
+    if (height === before && document.documentElement.scrollHeight === height) break
+    before = height
+  }
   const bars = [...document.querySelectorAll('.tabbar, .wk-foot, .restbar, .use-bar')].map((b) => b.getBoundingClientRect().top)
   const top = Math.min(window.innerHeight, ...bars)
   // Ni lo plegado ni lo que tiene su propio desplazamiento (listas con alto fijo) cuenta como tapado.
@@ -85,10 +91,20 @@ const covered = (page: Page) => page.evaluate(async () => {
   return low.slice(0, 3).map((e) => `${e.tagName} «${(e.textContent ?? '').slice(0, 30)}»`)
 })
 
+/**
+ * Deja cada vídeo en su imagen, con el mismo sitio. WebKit para Linux se cuelga alguna vez al cambiar deprisa de una ficha a otra: se
+ * bloquea su biblioteca de vídeo, GStreamer, que el iPhone no usa. Aquí se mira dónde cae cada cosa; que se reproducen, en «videos110».
+ */
+const stillVideos = (page: Page) => page.addInitScript(() => {
+  const set = Element.prototype.setAttribute
+  Element.prototype.setAttribute = function (name: string, value: string) { if (!(this instanceof HTMLVideoElement && name === 'src')) set.call(this, name, value) }
+})
+
 for (const [w, h] of SIZES) {
-  test(`Todas las pantallas a ${w} × ${h}: sin desplazamiento lateral ni nada tapado, en claro, en oscuro y con el texto al 200 %`, async ({ page }) => {
+  test(`Todas las pantallas a ${w} × ${h}: sin desplazamiento lateral ni nada tapado, en claro, en oscuro y con el texto al 200 %`, async ({ page, browserName }) => {
     test.setTimeout(150_000)
     const errors = collectErrors(page)
+    if (browserName === 'webkit') await stillVideos(page)
     await page.setViewportSize({ width: w, height: h })
     await onboard(page, { level: 'Intermedio' })
     await acceptProposal(page)
@@ -98,7 +114,7 @@ for (const [w, h] of SIZES) {
     await page.reload()
     const workout = page.url().split('#/')[1]
     const routes = ['hoy', 'rutinas', `rutinas/${routine}`, `rutinas/${routine}/editar`, 'rutinas/plantillas', 'rutinas/plantillas/sh4', 'rutinas/plantillas/guided4', 'rutinas/plantillas/comparar?ids=ul4_gym,sh4,antpost4', 'rutinas/generar',
-      'ejercicios', 'ejercicios/nuevo', 'ejercicios/press_banca_barra', 'ejercicios/sentadilla_hack', 'ejercicios/plancha', 'progreso', 'progreso?vista=ejercicios', 'progreso?vista=cuerpo', 'progreso/fase', `progreso/sesion/${done}`,
+      'ejercicios', 'ejercicios/nuevo', 'ejercicios/press_banca_barra', 'ejercicios/sentadilla_hack', 'ejercicios/plancha', 'progreso', 'progreso?vista=ejercicios', 'progreso?vista=cuerpo', 'progreso/fase', `progreso/sesion/${done}`, 'progreso/musculo/chest', 'progreso/musculo/core_iso',
       'ajustes', 'ajustes/copias', 'ajustes/material', 'ajustes/entreno', 'ajustes/licencias', 'perfil', 'aprender', 'aprender/fuentes', workout]
     const wrong: string[] = []
     for (const zoom of ['', '200%']) {
@@ -116,8 +132,7 @@ for (const [w, h] of SIZES) {
       }
     }
     expect(wrong).toEqual([])
-    // Recargar corta los dibujos que se estaban guardando; Safari lo apunta en la consola.
-    expect(errors.filter((e) => !/\/media\/|Context is stopped/.test(e))).toEqual([])
+    expect(appErrors(errors)).toEqual([])
   })
 }
 
@@ -214,8 +229,7 @@ test('A 390 × 844, la primera serie de verdad se ve entera al abrir: la primera
   await acceptProposal(page)
   // Una rutina con barra, que pide series de aproximación
   await page.goto('/#/rutinas/plantillas/sh4')
-  await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
-  await page.goto('/#/hoy')
+  await applyTemplate(page)
   /** Borde inferior de la fila de la serie 1 y borde superior de lo primero que tapa por abajo, con la página arriba del todo. */
   const measure = async (when: string) => {
     for (const scheme of ['light', 'dark'] as const) {
@@ -275,4 +289,35 @@ test('Con el teclado abierto, la casilla en la que se escribe no queda debajo de
     if (m.top < m.head - 1 || m.bottom > m.rest + 1) hidden.push(`${m.name}: ${Math.round(m.top)}–${Math.round(m.bottom)} entre ${Math.round(m.head)} y ${Math.round(m.rest)}`)
   }
   expect(hidden).toEqual([])
+})
+
+test('Si el navegador pisa el movimiento, la casilla acaba a la vista; si la persona desliza, se queda donde la deja', async ({ page }) => {
+  await onboard(page, { level: 'Intermedio' })
+  await acceptProposal(page)
+  await page.getByRole('button', { name: /^Empezar$/ }).click()
+  await markDone(page.locator('section.wk-ex').first(), 1, '50')
+  await expect(page.getByRole('timer', { name: 'Descanso' })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 508 })
+  // Un móvil que va justo: el movimiento suave se queda en nada porque el navegador está moviendo la página a la vez.
+  await page.evaluate(() => {
+    const go = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (a) { if (typeof a !== 'object' || a.behavior !== 'smooth') go.call(this, a) }
+  })
+  const box = page.locator('section.wk-ex').nth(1).getByRole('textbox', { name: /^kg.*, serie 1$/ })
+  const seen = () => box.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].every((y) => document.elementFromPoint(r.left + r.width / 2, y) === e) })
+  /** Se enfoca cuando está justo debajo de la barra de descanso. */
+  const focusUnder = (drag: boolean) => box.evaluate((e, drag) => {
+    ;(e as HTMLInputElement).blur()
+    window.scrollTo(0, window.scrollY + e.getBoundingClientRect().top - document.querySelector('.restbar')!.getBoundingClientRect().top - 10)
+    ;(e as HTMLInputElement).focus({ preventScroll: true })
+    if (drag) window.dispatchEvent(new Event('touchmove'))
+  }, drag)
+  await focusUnder(false)
+  expect(await seen()).toBe(false)
+  await expect.poll(seen).toBe(true)
+  await page.waitForTimeout(1300)
+  await focusUnder(true)
+  const y = await page.evaluate(() => window.scrollY)
+  await page.waitForTimeout(1600)
+  expect(await page.evaluate(() => window.scrollY)).toBe(y)
 })

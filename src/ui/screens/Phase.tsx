@@ -5,6 +5,9 @@ import { saveRoutineVersion, updateProgramState } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
 import { noteDoseEdits } from '../../domain/explain'
 import { REGION_LABEL } from '../../domain/engine/contribution'
+import { priorityRegionsOf } from '../../domain/engine/generator'
+import { reviewMuscle } from '../../domain/muscleReview'
+import type { Region } from '../../domain/types'
 import {
   PHASE_LABEL, PHASE_RULES, acceptManualReturn, addOneSet, endReadaptation, decideReview, enterProgression, nextReviewText, reviewProposal, techniqueGate, type ProgramView, type ReviewAnswers,
 } from '../../domain/program'
@@ -14,7 +17,7 @@ import { nextRoutineDay } from '../../data/repo'
 import { formatDateShort, toLocalDate } from '../../domain/util'
 import { useProgram, type ProgramData } from '../useProgram'
 import { Toggle } from '../components/inputs'
-import { useConfirm, useToast } from '../components/overlay'
+import { useConfirm, useSave, useToast } from '../components/overlay'
 import { back, href } from '../router'
 
 const days = (n: number) => `${n} ${n === 1 ? 'día válido' : 'días válidos'}`
@@ -120,15 +123,21 @@ function YesNo({ label, value, onChange }: { label: string; value: boolean | nul
 export function PhaseScreen() {
   const { profile, activeSession } = useApp()
   const program = useProgram()
-  const { view, state, bundle } = program
+  const { view, state, bundle, sessions } = program
   const toast = useToast()
+  const save = useSave()
   const confirm = useConfirm()
   const today = toLocalDate()
   const [answers, setAnswers] = useState<ReviewAnswers>({ control: null, tolerance: null, time: null })
   const [extra, setExtra] = useState(false)
   if (!view || !profile) return null
   const answered = answers.control !== null && answers.tolerance !== null && answers.time !== null
-  const proposal = bundle && answered ? reviewProposal(bundle.version, profile, answers) : null
+  // Que hayan pasado semanas no basta para ofrecer más series: antes se mira cómo va ese músculo.
+  const read = (region: Region) => {
+    const r = reviewMuscle({ region, sessions, today, version: bundle?.version, routineId: bundle?.routine.id })
+    return { ok: r.advice === 'more', why: r.why }
+  }
+  const proposal = bundle && answered ? reviewProposal(bundle.version, profile, answers, read) : null
   const gate = techniqueGate(view, state)
   const steps: ('learning' | 'consolidation' | 'progression')[] = ['learning', 'consolidation', 'progression']
 
@@ -144,9 +153,11 @@ export function PhaseScreen() {
       confirm: 'Aceptar',
     })
     if (!ok) return
-    if (change && bundle) await saveRoutineVersion(bundle.routine.id, { days: noteDoseEdits(bundle.version.days, addOneSet(bundle.version.days, change.uid), Date.now()) }, `Una serie más de ${REGION_LABEL[change.region].toLowerCase()}`)
-    await updateProgramState((s) => enterProgression(s, today, change ? `+1 serie de ${REGION_LABEL[change.region].toLowerCase()}` : 'rutina sin cambios'))
-    toast('Ya estás en Progresión')
+    const saved = await save(async () => {
+      if (change && bundle) await saveRoutineVersion(bundle.routine.id, { days: noteDoseEdits(bundle.version.days, addOneSet(bundle.version.days, change.uid), Date.now()) }, `Una serie más de ${REGION_LABEL[change.region].toLowerCase()}`)
+      await updateProgramState((s) => enterProgression(s, today, change ? `+1 serie de ${REGION_LABEL[change.region].toLowerCase()}` : 'rutina sin cambios'))
+    })
+    if (saved) toast('Ya estás en Progresión')
   }
 
   return (
@@ -198,6 +209,7 @@ export function PhaseScreen() {
                   </label>
                 )}
                 {proposal.notes.map((n) => <p key={n} className="small muted">{n}</p>)}
+                {!proposal.extra && profile.goal !== 'strength' && priorityRegionsOf(profile).slice(0, 2).map((r) => <a key={r} className="small" href={href(`progreso/musculo/${r}`)}>Ver {REGION_LABEL[r].toLowerCase()} semana a semana</a>)}
                 <button className="btn primary" onClick={() => void accept()}><Check size={18} /> Aceptar y pasar a Progresión</button>
               </div>
             )}

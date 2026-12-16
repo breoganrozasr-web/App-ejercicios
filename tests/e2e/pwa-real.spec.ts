@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join } from 'node:path'
-import { acceptProposal, collectErrors, onboard } from './helpers'
+import { acceptProposal, applyTemplate, collectErrors, onboard } from './helpers'
 
 /**
  * La PWA de verdad: servida en /App-ejercicios/ con su service worker, desde un servidor propio que se puede apagar (modo
@@ -52,8 +52,7 @@ test.describe('PWA real en la subruta', () => {
     await page.goto(site.url)
     await start(page, site.url)
     await page.goto(site.url + '#/rutinas/plantillas/guided4')
-    await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
-    await page.goto(site.url + '#/hoy')
+    await applyTemplate(page)
     await expect(page.getByTestId('offline-line')).toHaveText('Lista sin conexión', { timeout: 25_000 })
     await ready(page)
     await page.reload()

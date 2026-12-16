@@ -68,7 +68,7 @@ export interface WarmupStep {
 }
 
 /**
- * Series de aproximación (EVIDENCIA, regla R21; convención práctica, no una prescripción con evidencia fuerte):
+ * Series de aproximación (EVIDENCIA, RV42; convención práctica, no una prescripción con evidencia fuerte):
  * cargas crecientes con pocas repeticiones para no fatigar antes de las series de trabajo.
  */
 const SCHEMES: Record<number, { pct: number; reps: number }[]> = {

@@ -6,7 +6,7 @@ export type ScopeResult =
   | { kind: 'out'; reasons: string[]; message: string }
 
 /**
- * Decide si un generador GENERAL puede proponer un programa (R13, R14 en docs/EVIDENCIA.md).
+ * Decide si un generador GENERAL puede proponer un programa (RV44 y RV45 en docs/EVIDENCIA.md).
  * - Dolor, lesión reciente, enfermedad cardiometabólica o síntomas, embarazo/posparto u otra condición → fuera de alcance
  *   (cuestionario tipo PAR-Q+ / ACSM 2015): se recomienda valoración profesional. El registro manual sigue disponible.
  * - Menores: no se aplica el motor de adultos. 14–17 años → programa conservador específico con supervisión adulta cualificada.

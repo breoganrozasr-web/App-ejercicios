@@ -2,7 +2,7 @@ import { getExercise } from '../catalog'
 import type { Exercise, MuscleId, MuscleMapVersion, Region } from '../types'
 
 /**
- * Contabilidad muscular del panel orientativo (motor 2, docs/EVIDENCIA.md · R23).
+ * Contabilidad muscular del panel orientativo (motor 2, docs/EVIDENCIA.md, RV21).
  * Política conservadora por FAMILIAS de ejercicios, asignadas a mano por id (no por parecido del nombre):
  *   principal = 1 · secundario definido = 0,5 · estabilizador = 0.
  * NO son porcentajes de crecimiento medidos: «no lo contamos» no significa «no recibe estímulo».

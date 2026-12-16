@@ -143,16 +143,19 @@ export function withoutBlanks(ph: Partial<SetEntry>, set: SetEntry): Partial<Set
 }
 
 /**
- * La persona elige una opción de carga («Probar 42,5») o vuelve atrás (`to` = null). `ids`: las series que enseñan el peso
- * que se cambia; lo dice la pantalla, porque una fila vacía puede estar proponiendo otro (el que ya llevas hoy). No toca lo
- * hecho, los calentamientos, los bloques, otro peso ni un dato borrado a propósito. Tampoco rellena el RIR ni marca nada.
+ * La persona elige una opción de carga («Probar 42,5», «Usar último peso») o vuelve atrás (`to` = null). `ids`: las series que
+ * enseñan el peso que se cambia; lo dice la pantalla, porque una fila vacía puede estar proponiendo otro (el que ya llevas
+ * hoy). `from` = null: hoy no se proponía ninguno y solo se rellenan las vacías. No toca lo hecho, los calentamientos, los
+ * bloques, otro peso ni un dato borrado a propósito. Tampoco rellena el RIR ni marca nada.
  */
-export function adoptLoad<T extends { sets: SetEntry[] }>(ex: T, field: LoadField, from: number, to: number | null, ids: readonly string[]): T {
+export function adoptLoad<T extends { sets: SetEntry[] }>(ex: T, field: LoadField, from: number | null, to: number | null, ids: readonly string[]): T {
   return {
     ...ex,
     sets: ex.sets.map((s) => {
       if (s.kind !== 'work' || s.completed || (s.method && s.block) || !ids.includes(s.id)) return s
       const v = s[field]
+      // Con las filas vacías no hay nada propuesto que respetar: pedir el último peso también rellena la que se borró.
+      if (from === null) return v === null ? editSet(s, { [field]: to }) : s
       return (v === null ? s.blank?.includes(field) : !sameKg(v, from)) ? s : { ...s, [field]: to }
     }),
   }
@@ -162,9 +165,9 @@ export function adoptLoad<T extends { sets: SetEntry[] }>(ex: T, field: LoadFiel
  * Deja de usar la opción elegida. Las filas se vacían y vuelven a proponer solas el de antes. Si hoy ya hay una serie hecha
  * con otro peso, propondrían ese: entonces el de antes se escribe.
  */
-export function leaveLoad<T extends { sets: SetEntry[] }>(ex: T, field: LoadField, from: number, to: number, ids: readonly string[]): T {
+export function leaveLoad<T extends { sets: SetEntry[] }>(ex: T, field: LoadField, from: number | null, to: number, ids: readonly string[]): T {
   const groupId = ex.sets.find((s) => ids.includes(s.id))?.groupId
-  const moved = ex.sets.some((s) => s.kind === 'work' && s.completed && !(s.method && s.block) && s.groupId === groupId && s[field] !== null && !sameKg(s[field] as number, from))
+  const moved = from !== null && ex.sets.some((s) => s.kind === 'work' && s.completed && !(s.method && s.block) && s.groupId === groupId && s[field] !== null && !sameKg(s[field] as number, from))
   return adoptLoad(ex, field, to, moved ? from : null, ids)
 }
 

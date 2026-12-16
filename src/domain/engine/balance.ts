@@ -6,7 +6,7 @@ import { BUDGET_REGIONS, directRegions } from './contribution'
 /**
  * Último repaso de la propuesta automática (adultos): que no falte ningún grupo grande, que quepa en el tiempo, que no haya
  * sesiones de dos ejercicios y que no quede media sesión vacía. Las cifras son decisiones de producto, no límites biológicos,
- * y no se aplican a las plantillas, al editor ni a rutinas guardadas (docs/EVIDENCIA.md, «Reglas de la app»).
+ * y no se aplican a las plantillas, al editor ni a rutinas guardadas (docs/EVIDENCIA.md, RV18, RV26 y RV29).
  */
 
 /** Series directas por semana y grupo grande que la propuesta no supera sin que se pida. */

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { acceptProposal, collectErrors, onboard } from './helpers'
+import { acceptProposal, appErrors, applyTemplate, collectErrors, onboard } from './helpers'
 
 /**
  * 1.11 · Lo que de verdad se guarda al entrenar (casos 05, 14, 16, 19 y 20 del encargo científico). Datos inventados: se
@@ -305,8 +305,7 @@ test('Qué es el RIR y por qué esas series se leen encima de la serie y se cier
   await onboard(page, { level: 'Intermedio' })
   await acceptProposal(page)
   await page.goto('/#/rutinas/plantillas/sh4')
-  await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
-  await page.goto('/#/hoy')
+  await applyTemplate(page)
   await page.getByRole('button', { name: /^Empezar$/ }).click()
   const s = ex(page, 0)
   // El RIR: un ejemplo y la opción de no saberlo.
@@ -387,5 +386,5 @@ test('Flujo completo sin conexión: 52,5 kg, RIR 0, RIR vacío y kg por mancuern
   await expect.poll(read).toEqual(before)
   if (browserName === 'chromium') await context.setOffline(false)
   // Recargar o cambiar de pantalla corta los dibujos que se estaban guardando; Safari lo apunta en la consola.
-  expect(errors.filter((e) => !/\/media\/|Context is stopped/.test(e))).toEqual([])
+  expect(appErrors(errors)).toEqual([])
 })

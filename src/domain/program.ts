@@ -8,11 +8,12 @@ import { validDates } from './sessions'
 import { MAX_WEEKLY_BLOCKS, TECHNIQUE_FRIENDLY, blocksOf, canUseMethod, conventionalWork, pairKind } from './techniques'
 import type { Level, Profile, ProgramPhase, ProgramState, Region, Routine, RoutineDay, RoutineTechnique, RoutineVersion, Session, SetMethod } from './types'
 import { addDays, daysBetween, newId } from './util'
+import { changeSets } from './volume'
 
 /**
  * Fases del programa (ampliación del 14/11/2026, apartado 2): Aprendizaje → Consolidación → Progresión.
  * Tres cosas distintas: la experiencia DECLARADA (perfil; nunca cambia sola), la FASE (cómo organiza Forja sus propuestas)
- * y la FAMILIARIDAD con cada ejercicio (historial y declaración).
+ * y cada ejercicio, donde tampoco se mezcla lo que consta (los días que se ha hecho aquí) con lo que la persona confirma.
  * Los umbrales son REGLAS DE PRODUCTO para proponer una revisión: ningún estudio valida que 12 sesiones o seis semanas
  * conviertan a alguien en intermedio. No certifican técnica ni dominio físico.
  */
@@ -56,23 +57,29 @@ export function ordinaryExposures(exerciseId: string, sessions: Session[]): stri
   return [...dates].sort()
 }
 
-export type Familiarity = 'unknown' | 'learning' | 'known'
-export const FAMILIARITY_LABEL: Record<Familiarity, string> = { unknown: 'Desconocido', learning: 'En aprendizaje', known: 'Conocido' }
+/** Lo que consta: cuántos días se ha hecho aquí. Haberlo hecho muchas veces no dice si la técnica es buena. */
+export type Familiarity = 'none' | 'some' | 'familiar'
 
+/**
+ * Tres cosas que no se confunden (1.13):
+ *  - la experiencia declarada en el perfil vale para entrenar en general: no dice nada de un ejercicio concreto y aquí no cuenta;
+ *  - la familiaridad REGISTRADA (`level`, `exposures`) sale de los días hechos. Cuatro es una referencia, no un aprobado;
+ *  - la confirmación PERSONAL (`declared`) solo la da la persona, en la ficha del ejercicio. Nada la escribe por ella.
+ */
 export interface FamiliarityInfo {
   level: Familiarity
   exposures: number
-  /** Confirmación de la persona: con historial («lo manejo con control») o experiencia previa sin historial. */
+  /** Confirmación de la persona: con historial («lo hago con control») o «ya lo conocía de antes», sin historial. */
   declared: 'history' | 'prior' | null
-  /** Se le puede proponer una técnica: 4 exposiciones ordinarias + confirmación, o experiencia previa declarada. */
+  /** Se le puede proponer una técnica. Pide siempre la confirmación: con 4 exposiciones ordinarias o de antes. */
   techniqueReady: boolean
 }
 
-/** Familiaridad con un ejercicio. Un ejercicio nuevo no hereda el dominio de otros ni de la fase general. */
+/** Lo que consta y lo que se ha confirmado de un ejercicio. Uno nuevo no hereda nada de otros ni de la fase general. */
 export function exerciseFamiliarity(exerciseId: string, sessions: Session[], state: ProgramState): FamiliarityInfo {
   const exposures = ordinaryExposures(exerciseId, sessions).length
   const declared = state.knownExercises?.[exerciseId]?.basis ?? null
-  const level: Familiarity = declared === 'prior' || exposures >= PHASE_RULES.techniqueExposures ? 'known' : exposures > 0 ? 'learning' : 'unknown'
+  const level: Familiarity = exposures >= PHASE_RULES.techniqueExposures ? 'familiar' : exposures > 0 ? 'some' : 'none'
   const techniqueReady = declared === 'prior' || (declared === 'history' && exposures >= PHASE_RULES.techniqueExposures)
   return { level, exposures, declared, techniqueReady }
 }
@@ -247,8 +254,10 @@ function dayOccurrences(version: Pick<RoutineVersion, 'days' | 'schedule'>): Map
  * dificultad ni días. Solo con una prioridad expresa, tiempo disponible y respuestas favorables se ofrece, como opción,
  * +1 serie semanal para ESE grupo (un ejercicio que trabaje la región, en un día que se hace una vez por semana).
  * Fuerza: se prioriza la práctica de las referencias; no se introducen máximos ni se pasa todo a 4–6 repeticiones.
+ * `read` (1.13): lo que dicen los datos de ese músculo. Que hayan pasado semanas no basta: si va a más, si faltan datos o si
+ * algo pesa en contra, se explica y no se ofrece. La persona puede cambiar sus series cuando quiera en la pantalla del músculo.
  */
-export function reviewProposal(version: Pick<RoutineVersion, 'days' | 'schedule'>, profile: Profile, a: ReviewAnswers): { extra: ReviewExtra | null; notes: string[] } {
+export function reviewProposal(version: Pick<RoutineVersion, 'days' | 'schedule'>, profile: Profile, a: ReviewAnswers, read?: (region: Region) => { ok: boolean; why: string }): { extra: ReviewExtra | null; notes: string[] } {
   const notes: string[] = []
   if (a.control === false) notes.push('Mejor no añadir nada hasta que controles los ejercicios.')
   if (a.tolerance === false) notes.push('Si se te hace pesada, no añado series. Puedes pedir una propuesta más corta en Rutinas.')
@@ -259,6 +268,8 @@ export function reviewProposal(version: Pick<RoutineVersion, 'days' | 'schedule'
   const occ = dayOccurrences(version)
   const volume = weeklyRegionVolume(version)
   for (const region of priorityRegionsOf(profile)) {
+    const data = read?.(region)
+    if (data && !data.ok) { notes.push(`${REGION_LABEL[region]}. ${data.why}`); continue }
     const budget = weeklyBudget(region, profile.level, profile.goal, true)
     const limit = budget ? PRIORITY_CEILING : optionalAim(region, true, profile.goal)
     const cur = volume.find((v) => v.region === region)?.direct ?? 0
@@ -284,9 +295,7 @@ export function reviewProposal(version: Pick<RoutineVersion, 'days' | 'schedule'
 }
 
 /** Aplica +1 serie a un ejercicio (nueva versión; nunca se toca una sesión en curso). */
-export function addOneSet(days: RoutineDay[], uid: string): RoutineDay[] {
-  return days.map((d) => ({ ...d, exercises: d.exercises.map((e) => (e.uid === uid ? { ...e, prescription: { ...e.prescription, sets: e.prescription.sets + 1 } } : e)) }))
-}
+export const addOneSet = (days: RoutineDay[], uid: string): RoutineDay[] => changeSets(days, uid, 1)
 
 // ───────────────────────── Técnicas: elegibilidad y propuestas ─────────────────────────
 

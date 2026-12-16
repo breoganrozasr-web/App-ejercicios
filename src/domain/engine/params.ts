@@ -3,10 +3,12 @@ import { BUDGET_REGIONS } from './contribution'
 
 /**
  * Parámetros del motor 2. Son VALORES INICIALES DE FORJA (decisiones prácticas revisables), no cifras óptimas
- * universales: los estudios justifican principios generales, no validan este algoritmo (docs/EVIDENCIA.md, sección 2.3).
+ * universales: los estudios justifican principios generales, no validan este algoritmo (docs/EVIDENCIA.md, «Reglas vigentes»).
  */
 
 /**
+ * 2.6.0 (app 1.13): un rango sin hacer en 21 días no propone peso aunque el ejercicio sea reciente; la molestia cuenta también
+ * si fue la última vez en ese rango; un día flojo se distingue de varios seguidos. El generador no cambia.
  * 2.5.1 (app 1.12): si no consta cuántas series tocaban (un ejercicio suelto), se comparan con las de hoy antes de subir.
  * 2.5.0 (app 1.11): progresión. El margen conocido manda sobre el que falta; subir sin saberlo, con un salto grande o en un
  * día flojo es una opción aparte; pesos distintos por serie; estancamiento solo entre veces comparables; 21 días inclusive.
@@ -18,7 +20,7 @@ import { BUDGET_REGIONS } from './contribution'
  * 2.2.0: 26 recetas editoriales con dosis propia, mapa muscular 2 (anexo B), contexto de prescripción y modelo de tiempo
  * con aproximaciones por básico (encargo del 15/11/2026). 2.1.0: días válidos, fases y técnicas registrables.
  */
-export const ENGINE_VERSION = '2.5.1'
+export const ENGINE_VERSION = '2.6.0'
 /**
  * Última versión en la que cambió lo que PROPONE el generador. La tarjeta «Hay una propuesta más nueva» mira esta: un cambio
  * en las sugerencias de peso no es motivo para revisar la rutina.

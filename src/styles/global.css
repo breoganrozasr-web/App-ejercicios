@@ -462,6 +462,9 @@ label.btn[aria-disabled='true'] { opacity: 0.5; pointer-events: none; }
 .freq-table { table-layout: fixed; font-size: 0.85rem; }
 .freq-table th:first-child { width: 42%; }
 .freq-table th, .freq-table td { overflow-wrap: anywhere; }
+.muscle-facts { display: grid; grid-template-columns: minmax(88px, 28%) 1fr; gap: 6px 12px; margin: 0; align-items: start; }
+.muscle-facts dt { color: var(--muted); }
+.muscle-facts dd { margin: 0; overflow-wrap: anywhere; }
 
 /* ───── Bloques especiales (descendente / rest-pause) ───── */
 .block-row { grid-column: 1 / -1; border: 1.5px solid var(--accent-soft); border-radius: 12px; padding: 8px 10px; background: var(--surface); }

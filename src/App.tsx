@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from 're
 import { db } from './data/db'
 import { keepRoutineMedia } from './data/offline'
 import { getActiveSession, getMeta, getRoutineBundle } from './data/repo'
+import { isRegion } from './domain/muscleReview'
 import type { Profile, Session } from './domain/types'
 import { OverlayProvider } from './ui/components/overlay'
 import { useOnline } from './ui/hooks'
@@ -12,6 +13,7 @@ import { go, href, useRoute } from './ui/router'
 import { ExerciseDetailScreen, ExercisesScreen, NewExerciseScreen } from './ui/screens/Exercises'
 import { LearnScreen } from './ui/screens/Learn'
 import { OnboardingScreen } from './ui/screens/Onboarding'
+import { MuscleScreen } from './ui/screens/Muscle'
 import { PhaseScreen } from './ui/screens/Phase'
 import { ProgressScreen, SessionDetailScreen } from './ui/screens/Progress'
 import { TemplateCompareScreen, TemplatePreviewScreen, TemplatesScreen } from './ui/screens/Catalog'
@@ -76,6 +78,7 @@ export function App() {
       case 'progreso':
         if (route.path[1] === 'sesion' && route.path[2]) screen = <SessionDetailScreen sessionId={route.path[2]} />
         else if (route.path[1] === 'fase') screen = <PhaseScreen />
+        else if (route.path[1] === 'musculo' && isRegion(route.path[2])) screen = <MuscleScreen key={route.path[2]} region={route.path[2]} />
         else screen = <ProgressScreen />
         break
       case 'ajustes':

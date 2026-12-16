@@ -3,7 +3,7 @@ import { CalendarPlus, Check, ChevronRight, Clock, Dumbbell, HardDriveDownload, 
 import { useEffect, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
-import { familiarizationStatus, getMeta, getRoutineBundle, localDateTime, nextRoutineDay, plannedForWeek, resumeSession, sessionWorkSummary, setMeta, setPartialAction, startFreeSession, startSessionFromDay } from '../../data/repo'
+import { familiarizationStatus, getMeta, getRoutineBundle, localDateTime, nextRoutineDay, plannedForWeek, resumeSession, setMeta, setPartialAction, startFreeSession, startSessionFromDay } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
 import { durationText } from '../../domain/engine/analysis'
 import { usualPace } from '../../domain/pace'
@@ -18,6 +18,7 @@ import { go, href } from '../router'
 import { TodayProgramCards } from './Phase'
 import { useProgram } from '../useProgram'
 import { toughStreak } from '../../domain/explain'
+import { setsText } from '../../domain/records'
 import { useAdoptionPending } from './Adoption'
 import { applyFamiliarization } from '../../domain/engine/prescription'
 
@@ -125,7 +126,7 @@ export function TodayScreen() {
           <section className="card stack" aria-label="Entrenamiento a medias">
             <span className="small muted">A medias · {formatDateShort(openPartial.date)}</span>
             <div className="hero-day" style={{ fontSize: '1.3rem' }}>{openPartial.title}</div>
-            <span className="small">Hiciste {sessionWorkSummary(openPartial).done} de {sessionWorkSummary(openPartial).planned} series. Están guardadas.</span>
+            <span className="small">Hiciste {setsText(openPartial)}. Están guardadas.</span>
             <button className="btn primary block" disabled={busy} onClick={async () => { try { const s = await resumeSession(openPartial.id); go(`entreno/${s.id}`) } catch (e) { toast((e as Error).message) } }}><Play size={18} /> Seguir donde lo dejé</button>
             <div className="row">
               <button className="btn soft small grow" onClick={() => void setPartialAction(openPartial.id, 'next')}><SkipForward size={16} /> Pasar a la siguiente</button>

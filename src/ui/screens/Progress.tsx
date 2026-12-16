@@ -11,12 +11,12 @@ import { checkScope } from '../../domain/engine/scope'
 import { bodyweightOn, kcalRange, sessionMinutes } from '../../domain/energy'
 import { plannedMinutes, realMinutes, usualPace } from '../../domain/pace'
 import { READINESS_SCALES, readinessLevel } from '../../domain/readiness'
-import { doneByRegion, exerciseTrend, previousComparable, sameStructure, sessionRecords, sessionTotals, sessionsPerWeek, weeklyRegionSets } from '../../domain/records'
-import { METHOD_LABEL, blockText, isBlock } from '../../domain/techniques'
+import { doneByRegion, exerciseTrend, previousComparable, sameStructure, sessionRecords, sessionTotals, sessionsPerWeek, setsText, weeklyRegionSets } from '../../domain/records'
+import { METHOD_LABEL, blockText, countSides, isBlock, sideText } from '../../domain/techniques'
 import { PhaseCard } from './Phase'
 import { PANEL_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
 import { priorityRegionsOf } from '../../domain/engine/generator'
-import type { BlockSegment, Session, SessionTolerance, SetEntry } from '../../domain/types'
+import type { BlockSegment, Region, Session, SessionTolerance, SetEntry } from '../../domain/types'
 import { describeChanges, diffCorrection, lastOpenCorrection, undoLastCorrection, withStatus } from '../../domain/corrections'
 import { newId } from '../../domain/util'
 import { WEEKDAY_SHORT, addDays, weekStart, formatDateLong, formatDateShort, formatNumber, formatTime, timeLabel, toLocalDate } from '../../domain/util'
@@ -30,6 +30,8 @@ import { weeklyRegionVolume } from '../../domain/engine/analysis'
 import { getRoutineBundle } from '../../data/repo'
 import { BodyweightCard, MeasurementsCard, MuscleRecencyCard, PhotosCard } from './Body'
 
+const muscleLink = (r: Region) => href(`progreso/musculo/${r}`)
+
 export function ProgressScreen() {
   const { profile, currentRoutineId } = useApp()
   const today = toLocalDate()
@@ -41,8 +43,11 @@ export function ProgressScreen() {
   const finished = sessions.filter((s) => s.status === 'completed' || s.status === 'partial').sort((a, b) => b.startedAt - a.startedAt)
   const perWeek = sessionsPerWeek(finished, 12, today)
   const regionWeeks = weeklyRegionSets(finished, 2, today)
-  const thisWeek = regionWeeks[regionWeeks.length - 1] ?? { direct: {}, secondary: {}, blocks: {} }
-  const lastWeek = regionWeeks[0] ?? { direct: {}, secondary: {}, blocks: {} }
+  const none = { direct: {}, oneSide: {}, secondary: {}, blocks: {} }
+  const thisWeek = regionWeeks[regionWeeks.length - 1] ?? none
+  const lastWeek = regionWeeks[0] ?? none
+  /** Solo a quien anota por lados le cambió alguna cuenta. */
+  const bySide = finished.some((s) => s.exercises.some((e) => e.sets.some((x) => x.kind === 'work' && x.completed && x.side !== 'both')))
   const exIds = useMemo(() => {
     const count = new Map<string, number>()
     for (const s of finished) for (const e of s.exercises) if (e.sets.some((x) => x.kind === 'work' && x.completed)) count.set(e.exerciseId, (count.get(e.exerciseId) ?? 0) + 1)
@@ -92,12 +97,12 @@ export function ProgressScreen() {
                     <span className="small">Semana del {formatDateShort(monday)} al {formatDateShort(addDays(monday, 6))}</span>
                     <button className="btn ghost small" aria-label="Semana siguiente" disabled={weekOffset === 0} onClick={() => setWeekOffset(Math.max(0, weekOffset - 1))}>›</button>
                   </div>
-                  <VolumeMap rows={doneRows} title="Realizado esta semana" empty="Esta semana no hay series hechas." />
+                  <VolumeMap rows={doneRows} title="Realizado esta semana" empty="Esta semana no hay series hechas." linkTo={muscleLink} />
                 </>
               ) : (
                 <>
                   <span className="small muted">{bundle ? `Una semana de «${bundle.routine.name}».` : 'No tienes rutina.'}</span>
-                  <VolumeMap rows={planRows} title="Planificado en tu rutina" empty="Tu rutina no tiene series." />
+                  <VolumeMap rows={planRows} title="Planificado en tu rutina" empty="Tu rutina no tiene series." linkTo={muscleLink} />
                 </>
               )}
             </section>
@@ -114,17 +119,19 @@ export function ProgressScreen() {
                       <div key={r} className="vol-row">
                         <span>{REGION_LABEL[r]}</span>
                         {r === 'core_iso' ? <span className="small muted">{d} {d === 1 ? 'serie' : 'series'} por tiempo</span> : (
-                          <div className="vol-track" role="img" aria-label={`${REGION_LABEL[r]}: ${formatNumber(d)} series directas y ${formatNumber(ind)} de ayuda esta semana${b ? `; lo habitual, ${b.min}–${b.max}` : ''}`}>
+                          <div className="vol-track" role="img" aria-label={`${REGION_LABEL[r]}: ${formatNumber(d)} series directas y ${formatNumber(ind)} de ayuda esta semana${b ? `; la app propone sola de ${b.min} a ${b.max}` : ''}`}>
                             <div className="vol-fill ind" style={{ width: `${((d + ind) / scale) * 100}%` }} />
                             <div className="vol-fill" style={{ width: `${(d / scale) * 100}%` }} />
                           </div>
                         )}
                         <span className="small num" style={{ textAlign: 'right' }}>{r === 'core_iso' ? '' : `${formatNumber(d)} + ${formatNumber(ind)}`} <span className="muted">({formatNumber(lastWeek.direct[r] ?? 0)})</span></span>
+                        {thisWeek.oneSide[r] && <span className="tiny muted" style={{ gridColumn: '1 / -1', paddingLeft: 4 }}>+ {thisWeek.oneSide[r]} de un solo lado, sin pareja</span>}
                         {thisWeek.blocks[r] && <span className="tiny muted" style={{ gridColumn: '1 / -1', paddingLeft: 4 }}>+ {thisWeek.blocks[r].blocks} {thisWeek.blocks[r].blocks === 1 ? 'bloque especial' : 'bloques especiales'} ({thisWeek.blocks[r].segments} tramos)</span>}
                       </div>
                     )
                   })}
                   <p className="tiny muted">Series directas + las que solo ayudan, que cuentan la mitad. Entre paréntesis, las directas de la semana pasada.</p>
+                  {bySide && <p className="tiny muted">Por lados se cuentan parejas: 3 y 3 son 3, y la que queda suelta va aparte. Es la cuenta de ahora para todas las semanas: hasta la 1.10 se sumaban los dos lados, y en la 1.11 y la 1.12 valía el que más hizo. Lo que apuntaste no ha cambiado.</p>}
                 </div>
               </details>
             )}
@@ -135,12 +142,11 @@ export function ProgressScreen() {
                 <h2 className="section-title">Historial</h2>
                 <div className="card flat list" style={{ padding: '0 12px' }}>
                   {finished.slice(0, 60).map((s) => {
-                    const sum = sessionWorkSummary(s)
                     return (
                       <a key={s.id} className="list-item" href={href(`progreso/sesion/${s.id}`)}>
                         <span className="grow stack-sm" style={{ gap: 2 }}>
                           <span style={{ fontWeight: 650 }}>{s.title}</span>
-                          <span className="small muted">{formatDateShort(s.date)} · {sum.done} series{s.status === 'partial' ? ` de ${sum.planned}` : ''}</span>
+                          <span className="small muted">{formatDateShort(s.date)} · {setsText(s)}</span>
                         </span>
                         {s.status === 'partial' && <span className="badge warn">Parcial</span>}
                         {s.isDemo && <span className="badge demo">Ejemplo</span>}
@@ -259,7 +265,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
             {s.backdated && <span className="badge">Registrada después</span>}
           </div>
           <h1 style={{ fontSize: '1.6rem' }}>{s.title}</h1>
-          <span className="small muted">{formatDateLong(s.date)}, {formatTime(s.startedAt)}{sum.done < sum.planned ? ` · ${sum.done} de ${sum.planned} series` : ''}</span>
+          <span className="small muted">{formatDateLong(s.date)}, {formatTime(s.startedAt)}{sum.done < sum.planned ? ` · ${setsText({ ...view, status: 'partial' })}` : ''}</span>
         </div>
         {edit && when && (
           <section className="card stack-sm">
@@ -343,6 +349,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                     </div>
                   )
                 })}
+                {!edit && (() => { const c = countSides(e.sets.filter((x) => x.kind === 'work' && x.completed)); return c.extra > 0 && <span className="small">{c.full} {c.full === 1 ? 'serie completa' : 'series completas'} y {sideText(c)}.</span> })()}
                 {!edit && (() => { const k = e.sets.filter((x) => x.kind === 'work' && !x.completed && !x.block?.segments.length).length; return k > 0 && <span className="small muted">{k === e.sets.filter((x) => x.kind === 'work').length ? 'Sin hacer' : `${k} ${k === 1 ? 'serie' : 'series'} sin hacer`}</span> })()}
               </div>
               {e.notes && <p className="small muted">“{e.notes}”</p>}
@@ -410,6 +417,7 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
           </ul>
         </div>
       )}
+      {t.oneSide > 0 && <p className="small muted">Y {t.oneSide} {t.oneSide === 1 ? 'serie' : 'series'} de un solo lado, sin pareja.</p>}
       {t.blocks > 0 && (
         <p className="small muted">Y {t.blocks} {t.blocks === 1 ? 'bloque especial' : 'bloques especiales'}: {t.segments} tramos, {t.segmentReps} repeticiones.</p>
       )}

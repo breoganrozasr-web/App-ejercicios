@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { acceptProposal, onboard } from './helpers'
+import { acceptProposal, applyTemplate, onboard } from './helpers'
 
 /**
  * Modo avión de verdad: con la rutina en máquinas (muchos dibujos de RepDB), «Lista sin conexión» tiene que significar que
@@ -10,8 +10,7 @@ test('En modo avión se ven todas las imágenes y todos los vídeos de la rutina
   await onboard(page, { level: 'Intermedio' })
   await acceptProposal(page)
   await page.goto('/#/rutinas/plantillas/guided4')
-  await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
-  await page.goto('/#/hoy')
+  await applyTemplate(page)
   await expect(page.getByTestId('offline-line')).toHaveText('Lista sin conexión', { timeout: 25_000 })
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await page.reload() // como al abrirla otro día: ya la sirve el service worker

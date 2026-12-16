@@ -1,8 +1,8 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **16 de diciembre de 2026** (versión 1.12.0). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
+Última actualización: **16 de diciembre de 2026** (versión 1.13.0). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
-## Versiones 1.6 a 1.12 (15 y 16/12/2026)
+## Versiones 1.6 a 1.13 (15 y 16/12/2026)
 
 1. **Errores** — hecha (1.6). Detalle en [CAMBIOS.md](CAMBIOS.md).
 2. **Anotar más rápido** — hecha (1.6).
@@ -14,6 +14,16 @@
 8. **Vídeos dentro de la app e imágenes de inicio y final** en todos los ejercicios, sin enlaces a YouTube — hecha (1.10).
 9. **Encargo científico, partes 1 y 2**: pesos y progresión, textos, fuentes y «Por qué 3 series» — hechas (1.11). Detalle en [EVIDENCIA.md](EVIDENCIA.md).
 10. **Encargo científico, parte 3**: repeticiones a elegir en los ejercicios principales — hecha (1.12). Informe en [INFORME_CIENTIFICO.md](INFORME_CIENTIFICO.md).
+11. **Última revisión científica y funcional**: ocho decisiones, siete matices, revisión por músculo y tabla de reglas vigentes — hecha (1.13).
+
+**Lo siguiente es Brasa Plus**, el rediseño visual completo. No está empezado. Para integrarlo sin romper nada, ver «Antes del rediseño».
+
+### Antes del rediseño
+
+- **La lógica está separada de las pantallas.** Las reglas viven en `src/domain/` y no dependen de React: `engine/progression.ts` (peso), `suggestionLine.ts` (la línea corta y el botón), `setEntry.ts` (qué guarda el ✓), `volume.ts` (vista previa de la semana), `muscleReview.ts` (revisión de un músculo) y `repPreference.ts`. Un rediseño cambia `src/ui/` y `src/styles/global.css`.
+- **Lo que una pantalla nueva no puede perder**: el ✓ guarda solo lo que se ve; una opción se elige con su propio toque; sin peso propuesto, la casilla va vacía; la primera serie se ve entera a 390 × 844; nada se sale ni queda tapado a 375, 390 y 430 px, en claro, en oscuro y con el texto al 200 %.
+- **Las pruebas que lo vigilan**: `pantallas19` (todas las pantallas y tamaños), `layout`, `entreno16`, `progresion111`, `revision113` y `pwa-real`. Buscan sobre todo por nombre accesible y por unas pocas clases (`wk-ex`, `wk-tip`, `wk-last`, `wk-opt`, `wk-foot`, `sets`, `set`, `list-item`, `card`, `restbar`, `use-bar`, `tabbar`). Si el rediseño cambia un texto o una de esas clases, hay que cambiarlo también ahí, y decirlo.
+- Las clases de `global.css` son globales. En la 1.13 una nueva pisó a otra que ya existía y lo detectó `pantallas19`.
 
 ### Qué falta de verdad y por qué
 

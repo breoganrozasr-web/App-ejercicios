@@ -70,14 +70,26 @@ export function conventionalWork<T extends SetEntry>(sets: T[]): T[] {
   return sets.filter((s) => s.kind === 'work' && !isBlock(s))
 }
 
-/**
- * Series contando los dos lados como una: tres por lado son tres, no seis para cada músculo. Si a un lado le falta alguna,
- * cuentan las del que más hizo.
- */
-export function countSets(sets: SetEntry[]): number {
-  const n = (side: SetEntry['side']) => sets.filter((s) => s.side === side).length
-  return n('both') + Math.max(n('left'), n('right'))
+export interface SideCount {
+  /** Series completas: las hechas con los dos lados y las parejas izquierda + derecha. */
+  full: number
+  /** Series de más de un solo lado, sin pareja. */
+  extra: number
+  side: 'left' | 'right' | null
 }
+/**
+ * Tres por lado son tres para cada músculo, no seis. Tres de la izquierda y dos de la derecha son dos completas y una de un
+ * solo lado: no se esconde (contando el lado que más hizo) ni se pierde (contando el que menos).
+ */
+export function countSides(sets: Pick<SetEntry, 'side'>[]): SideCount {
+  const n = (side: SetEntry['side']) => sets.filter((s) => s.side === side).length
+  const [l, r] = [n('left'), n('right')]
+  return { full: n('both') + Math.min(l, r), extra: Math.abs(l - r), side: l > r ? 'left' : r > l ? 'right' : null }
+}
+/** La letra del lado en una fila o en una lista: « I», « D» o nada. */
+export const sideMark = (s: Pick<SetEntry, 'side'>): string => (s.side === 'left' ? ' I' : s.side === 'right' ? ' D' : '')
+/** «1 solo del lado izquierdo», «2 solo del lado derecho». */
+export const sideText = (c: Pick<SideCount, 'extra' | 'side'>): string => (c.extra && c.side ? `${c.extra} solo del lado ${c.side === 'left' ? 'izquierdo' : 'derecho'}` : '')
 export function blocksOf<T extends SetEntry>(sets: T[]): T[] {
   return sets.filter((s) => s.kind === 'work' && isBlock(s))
 }

@@ -112,7 +112,7 @@ export function RoutineDaysView({ version, onOpenExercise, onChange }: { version
  * Series por músculo y semana, calculadas de la rutina. Una sola sección: la barra y la cifra siempre a la vista; al tocar un
  * músculo salen los ejercicios que suman. El tronco por tiempo va aparte y los días seguidos se avisan una vez.
  */
-export function VolumePanel({ version, targets, wanted = null }: { version: Pick<RoutineVersion, 'days' | 'schedule'>; targets?: Region[]; wanted?: number | null }) {
+export function VolumePanel({ version, targets, wanted = null, linkTo }: { version: Pick<RoutineVersion, 'days' | 'schedule'>; targets?: Region[]; wanted?: number | null; /** Pantalla de cada músculo (solo en la rutina que sigues). */ linkTo?: (r: Region) => string }) {
   const tgt = targets ?? DEFAULT_TARGET_REGIONS
   const vol = useMemo(() => weeklyRegionVolume(version), [version])
   const rec = useMemo(() => recoveryOverlaps(version, targets ?? DEFAULT_TARGET_REGIONS), [version, targets])
@@ -151,6 +151,7 @@ export function VolumePanel({ version, targets, wanted = null }: { version: Pick
                   ))}
                 </ul>
               )}
+              {open === v.region && linkTo && <a className="btn soft small" style={{ alignSelf: 'flex-start' }} href={linkTo(v.region)}>Cómo te va y cambiar sus series</a>}
             </div>
           )
         })}

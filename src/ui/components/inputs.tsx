@@ -1,6 +1,30 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { formatNumber, parseDecimal } from '../../domain/util'
 
+/** ¿Se ve entera? Ni fuera de la pantalla, ni debajo de la cabecera o de la barra de descanso. */
+const inSight = (box: Element): boolean => {
+  const r = box.getBoundingClientRect()
+  return [r.top + 3, r.bottom - 3].every((y) => document.elementFromPoint(r.left + r.width / 2, y) === box)
+}
+
+/**
+ * Lleva al centro la casilla en la que se va a escribir, para que la barra de abajo no la tape. El navegador también la mueve al
+ * abrir el teclado y, si el móvil va justo, su movimiento pisa a este: se mira dos veces más y, si sigue tapada, se repite.
+ * Si la persona desliza la página, se deja donde esté.
+ */
+function bringIntoView(box: HTMLElement): void {
+  let left = false
+  const leave = () => { left = true }
+  window.addEventListener('touchmove', leave, { passive: true })
+  const look = (time: number) => {
+    const on = !left && document.activeElement === box
+    if (on && (time === 0 || !inSight(box))) box.scrollIntoView({ block: 'center', behavior: time === 0 ? 'smooth' : 'auto' })
+    if (on && time < 2) setTimeout(look, 500, time + 1)
+    else window.removeEventListener('touchmove', leave)
+  }
+  setTimeout(look, 250, 0)
+}
+
 /**
  * Campo numérico con coma española. Mantiene el texto que escribe la persona ("12," mientras escribe)
  * y notifica el número (o null) al confirmar. Nunca genera NaN. 0 es válido.
@@ -52,9 +76,7 @@ export function DecimalInput({
       onFocus={(e) => {
         focused.current = true
         onEditing?.(true)
-        // Evita que la barra inferior tape el campo en iPhone.
-        const box = e.target
-        setTimeout(() => { if (document.activeElement === box) box.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, 250)
+        bringIntoView(e.target)
       }}
       onChange={(e) => {
         const t = e.target.value.replace(/[^0-9.,]/g, '')

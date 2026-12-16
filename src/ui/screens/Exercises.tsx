@@ -24,8 +24,8 @@ import { NewExerciseForm, PICK_MUSCLES } from '../components/NewExerciseForm'
 import { Thumb } from '../components/RoutineParts'
 import { searchExercises } from '../../domain/search'
 import { getProgramState, updateProgramState } from '../../data/repo'
-import { FAMILIARITY_LABEL, PHASE_RULES, exerciseFamiliarity } from '../../domain/program'
-import { METHOD_LABEL, blockText, blocksOf, conventionalWork } from '../../domain/techniques'
+import { PHASE_RULES, exerciseFamiliarity } from '../../domain/program'
+import { METHOD_LABEL, blockText, blocksOf, conventionalWork, sideMark } from '../../domain/techniques'
 import type { ProgramState, SetMethod } from '../../domain/types'
 import { back, go, href } from '../router'
 
@@ -237,9 +237,8 @@ export function NewExerciseScreen() {
 }
 
 /**
- * Familiaridad con el ejercicio (desconocido, en aprendizaje, conocido) según el historial y lo que declares.
- * Confirmar que lo manejas con control (con 4 sesiones completas) o declarar experiencia previa solo sirve para que, si
- * activas las técnicas opcionales, se puedan proponer en este ejercicio. No certifica la técnica.
+ * Lo que consta (los días que se ha hecho aquí) y, aparte, lo que confirma la persona. Confirmarlo solo sirve para que, si se
+ * activan las técnicas opcionales, se puedan proponer en este ejercicio. La app no da por buena la técnica de nadie.
  */
 function FamiliarityCard({ exerciseId, sessions }: { exerciseId: string; sessions: Session[] }) {
   const state = useLiveQuery(() => getProgramState(), [], {} as ProgramState)
@@ -258,8 +257,8 @@ function FamiliarityCard({ exerciseId, sessions }: { exerciseId: string; session
   if (!state.techniquesConsent) return null
   return (
     <section className="card stack-sm" aria-label="Tu familiaridad con este ejercicio">
-      <div className="row between"><h3>¿Lo dominas?</h3><span className="badge">{FAMILIARITY_LABEL[f.level]}</span></div>
-      <span className="small muted">Lo has hecho {f.exposures} {f.exposures === 1 ? 'vez' : 'veces'}{f.declared === 'prior' ? ' y ya lo conocías' : f.declared === 'history' ? ' y lo haces con control' : ''}.</span>
+      <div className="row between"><h3>¿Conoces este ejercicio?</h3><span className="badge">{f.exposures} {f.exposures === 1 ? 'día' : 'días'} aquí</span></div>
+      <span className="small muted">{f.declared === 'prior' ? 'Dijiste que ya lo conocías de antes.' : f.declared === 'history' ? 'Dijiste que lo haces con control.' : 'Hacerlo muchos días no dice si lo controlas: eso lo dices tú.'}</span>
       {!f.declared && f.exposures >= PHASE_RULES.techniqueExposures && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => void set('history')}>Lo hago con control</button>}
       {!f.declared && f.exposures < PHASE_RULES.techniqueExposures && <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => void set('prior')}>Ya lo conocía de antes</button>}
       {f.declared && <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => void set(null)}>Quitar</button>}
@@ -279,7 +278,7 @@ function ExerciseHistory({ exerciseId, sessions }: { exerciseId: string; session
           const work = conventionalWork(h.ex.sets).filter((x) => x.completed)
           const lt = h.ex.loadTypeSnapshot
           const txt = [
-            ...work.map((x) => lt === 'time' ? timeLabel(x.durationSec) : lt === 'assisted' ? `${x.reps ?? '?'} (asist. ${formatNumber(x.assistKg)})` : lt === 'bodyweight' || lt === 'band' ? `${x.reps ?? '?'}${x.addedKg ? ` +${formatNumber(x.addedKg)}` : ''}` : `${formatNumber(x.weightKg)}×${x.reps ?? '?'}`),
+            ...work.map((x) => lt === 'time' ? timeLabel(x.durationSec) : lt === 'assisted' ? `${x.reps ?? '?'} (asist. ${formatNumber(x.assistKg)})` : lt === 'bodyweight' || lt === 'band' ? `${x.reps ?? '?'}${x.addedKg ? ` +${formatNumber(x.addedKg)}` : ''}` : `${formatNumber(x.weightKg)}×${x.reps ?? '?'}`).map((t, i) => `${t}${sideMark(work[i])}`),
             ...blocksOf(h.ex.sets).filter((x) => x.block?.segments.length).map((x) => `${METHOD_LABEL[x.method as SetMethod].toLowerCase()}: ${blockText(x, lt, formatNumber)}`),
           ].join(' · ')
           return (

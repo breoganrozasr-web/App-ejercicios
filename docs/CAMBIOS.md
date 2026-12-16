@@ -1,5 +1,39 @@
 # Registro de cambios
 
+## 1.13.0 · motor 2.6.0 · copia formato 4 · esquema 3 (16/12/2026) · última revisión científica
+
+Las ocho decisiones y los siete matices que llegaron tras revisar la 1.12 con ChatGPT. Cada caso se reprodujo primero en la 1.12. Pruebas en `tests/unit/revision113.test.ts` y `tests/e2e/revision113.spec.ts`. Las reglas que valen hoy están juntas al principio de [EVIDENCIA.md](EVIDENCIA.md). **No hay rediseño**: eso es el siguiente encargo, Brasa Plus.
+
+**Pesos**
+
+- **Un rango que llevas 21 días o más sin hacer** ya no propone peso, aunque el ejercicio lo hicieras ayer con otras repeticiones. Sale el último con su fecha y la casilla vacía. «Usar último peso (40 kg)» lo pone en las series que faltan, sin marcar ninguna, y se puede quitar. No se ofrece subir hasta tener una vez reciente. El 21 es una decisión prudente de la app: no se dice que ese día se haya perdido nada.
+- **Después de una molestia**, sin peso propuesto también si la molestia fue la última vez en ese rango y luego hiciste otro. Antes volvía a proponer subir.
+- **Por debajo del rango**: un día suelto se cuenta como tal y se dice qué tuvo de distinto (menos descanso, otra máquina, más series, una molestia o un día muy duro). Con dos o más seguidos, dice cuántos van. «Bajar a 40 kg» sigue siendo un botón: nunca baja sola.
+- Un día malo después de dos buenos ya no sale como «Llevas 3 veces igual». Y tres veces iguales con una pausa de 21 días por medio tampoco.
+- Con un aviso de salud, o en un bloque descendente, el ✓ ya no guarda un peso viejo ni el que molestó.
+
+**Series**
+
+- **Por lados**: tres de la izquierda y dos de la derecha son «2 series y 1 de un solo lado», en el resumen, en Progreso y en cada músculo. Antes contaban 3. Las sesiones guardadas no se tocan; si tienes alguna así, Progreso explica que cambió la manera de contar.
+- **Revisar un músculo** (Progreso → toca el músculo → «Pecho, semana a semana»): series directas y de ayuda de cada semana, días, cómo te va en cada ejercicio, series hechas de las que tocaban, dificultad, molestias y tiempo. Dice si seguir igual, probar una más o una menos, o que faltan días para comparar. Todo cambio tiene vista previa, crea una versión nueva y se puede deshacer. Nunca propone más por tener tiempo de sobra, por ser avanzado ni porque pasen semanas.
+- **Editar una rutina** enseña antes de guardar cómo queda la semana: series, días, reparto y minutos. Al pasar de las 8 o 12 series que la app propone sola, lo dice y no lo impide.
+- La revisión de fase solo ofrece una serie más si los datos de ese músculo la apoyan.
+
+**Ejercicios**
+
+- **«¿Conoces este ejercicio?»** (en su ficha, si usas las técnicas opcionales) separa los días que lo has hecho aquí de lo que confirmas tú. Cuatro días son una referencia, no un aprobado. Marcar un ejercicio en la preferencia de repeticiones ya no lo da por confirmado; lo que confirmaste en la 1.12 se respeta.
+- **Repeticiones en ejercicios principales**, también en superseries: salen sin marcar y, si marcas uno, su pareja, el orden y los descansos no cambian.
+
+**Otros arreglos** (ya fallaban en la 1.12; los encontraron las pruebas)
+
+- Si el móvil no deja guardarla (por ejemplo, sin espacio), ahora lo dice y todo sigue como estaba. Antes, al elegir una propuesta o una plantilla, no salía nada.
+- Un doble toque en «Usar esta rutina» o «Usar esta plantilla» guardaba dos iguales. Ahora, una.
+- En un móvil que va justo, la casilla en la que ibas a escribir podía quedarse debajo de la barra de descanso. Ahora la app lo mira y, si sigue tapada, la sube.
+
+**Textos**: Aprender y las fichas de fuentes dicen hasta dónde llega cada estudio (series por semana y por sesión, fallo, 20–30 repeticiones, recorrido parcial, superseries y progresión). EVIDENCIA.md empieza con una tabla de reglas vigentes y marca las antiguas como vigentes, cambiadas o sustituidas.
+
+**Sin cambios**: lo que propone el generador, las 38 plantillas, el registro de un toque, los bloqueos por edad o salud y el formato de copia. No hay campos nuevos guardados.
+
 ## 1.12.0 · motor 2.5.1 · copia formato 4 · esquema 3 (16/12/2026) · repeticiones a tu gusto
 
 Última parte del encargo científico del 16/12/2026. Pruebas en `tests/unit/repeticiones112.test.ts`, `tests/unit/masivas112.test.ts` y `tests/e2e/repeticiones112.spec.ts`. Informe completo en [INFORME_CIENTIFICO.md](INFORME_CIENTIFICO.md).

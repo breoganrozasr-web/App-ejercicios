@@ -20,6 +20,8 @@ Encargos que se están cumpliendo a la vez:
 | 10. Vídeos dentro de la app e imágenes de inicio y final | Hecho (1.10.0) |
 | 11. Encargo científico del 16/12/2026, partes 1 y 2: progresión, textos, fuentes y «Por qué» | Hecho (1.11.0) |
 | 12. Encargo científico, parte 3: preferencia de repeticiones, e informe | Hecho (1.12.0) |
+| 13. Última revisión científica y funcional: ocho decisiones, matices, revisión por músculo y reglas vigentes | Hecho (1.13.0) |
+| 14. Rediseño visual «Brasa Plus» | Sin empezar: es el siguiente encargo |
 
 ## Qué versión se queda en cada cosa repetida
 

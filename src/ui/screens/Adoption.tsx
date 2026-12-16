@@ -9,7 +9,7 @@ import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contri
 import { PROPOSAL_VERSION } from '../../domain/engine/params'
 import { RECIPE_BY_ID, onMyDays, rankRecipes, type RecipeBuild } from '../../domain/engine/recipes'
 import type { Routine, RoutineVersion } from '../../domain/types'
-import { useToast } from '../components/overlay'
+import { useSave, useToast } from '../components/overlay'
 import { RoutineDaysView } from '../components/RoutineParts'
 import { go } from '../router'
 import { useProgram } from '../useProgram'
@@ -59,6 +59,7 @@ export function AdoptionCard({ routine, version }: { routine: Routine; version: 
   const { view: program } = useProgram()
   const [open, setOpen] = useState(false)
   const toast = useToast()
+  const save = useSave()
   const learningDone = !!program && program.phase !== 'learning' && (program.validDays > 0 || program.phase === 'progression')
   const proposal = useMemo<{ build: RecipeBuild; same: boolean } | null>(() => {
     if (!profile || !open) return null
@@ -92,8 +93,8 @@ export function AdoptionCard({ routine, version }: { routine: Routine; version: 
               disabled={!!activeSession}
               onClick={async () => {
                 const d = onMyDays(proposal.build, profile.days)
-                await saveRoutineVersion(routine.id, { days: d.days, schedule: d.schedule, rationale: d.rationale, warnings: d.warnings, engineVersion: d.engineVersion, plan: d.plan, familiarization: d.familiarization, rampWeeks: 0 }, `Plantilla actualizada: «${proposal.build.recipe.name}»`)
-                toast('Rutina actualizada', { label: 'Deshacer', run: () => void backToVersion(routine.id, version.id) })
+                const ok = await save(() => saveRoutineVersion(routine.id, { days: d.days, schedule: d.schedule, rationale: d.rationale, warnings: d.warnings, engineVersion: d.engineVersion, plan: d.plan, familiarization: d.familiarization, rampWeeks: 0 }, `Plantilla actualizada: «${proposal.build.recipe.name}»`))
+                if (ok) toast('Rutina actualizada', { label: 'Deshacer', run: () => void backToVersion(routine.id, version.id) })
               }}
             >
               Actualizar mi rutina
@@ -103,9 +104,11 @@ export function AdoptionCard({ routine, version }: { routine: Routine; version: 
             className={`btn ${proposal.same ? 'soft' : 'primary'} block`}
             disabled={!!activeSession}
             onClick={async () => {
-              const r = await createRoutine(onMyDays(proposal.build, profile.days), { makeCurrent: true, changeNote: `Plantilla «${proposal.build.recipe.name}»` })
+              let id = ''
+              const ok = await save(async () => { id = (await createRoutine(onMyDays(proposal.build, profile.days), { makeCurrent: true, changeNote: `Plantilla «${proposal.build.recipe.name}»` })).id })
+              if (!ok) return
               toast(`Tu rutina ahora es «${proposal.build.recipe.name}»`, { label: 'Deshacer', run: () => void setCurrentRoutine(routine.id) })
-              go(`rutinas/${r.id}`)
+              go(`rutinas/${id}`)
             }}
           >
             {proposal.same ? 'Guardarla como otra rutina' : 'Usar la nueva'}

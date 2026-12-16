@@ -195,11 +195,12 @@ describe('B08 · pausa larga y ejercicios nuevos', () => {
   it('un ejercicio nuevo no hereda dominio aunque la fase sea Progresión', () => {
     const s = steady(14, 3, '2026-08-20')
     const f = exerciseFamiliarity('curl_polea', s, enterProgression({}, '2026-10-01', ''))
-    expect(f.level).toBe('unknown')
+    // 1.13: el nivel solo dice lo que consta (días hechos aquí); antes «known» mezclaba los días con lo que dice la persona.
+    expect(f.level).toBe('none')
     expect(f.techniqueReady).toBe(false)
-    expect(exerciseFamiliarity('prensa', s, {}).level).toBe('known')
+    expect(exerciseFamiliarity('prensa', s, {})).toMatchObject({ level: 'familiar', declared: null })
     expect(exerciseFamiliarity('prensa', s, {}).techniqueReady).toBe(false) // falta la confirmación
-    expect(exerciseFamiliarity('curl_polea', [], { knownExercises: { curl_polea: { at: 1, basis: 'prior' } } }).techniqueReady).toBe(true)
+    expect(exerciseFamiliarity('curl_polea', [], { knownExercises: { curl_polea: { at: 1, basis: 'prior' } } })).toMatchObject({ level: 'none', declared: 'prior', techniqueReady: true })
   })
 })
 

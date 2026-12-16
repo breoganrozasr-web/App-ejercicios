@@ -298,10 +298,11 @@ describe('P4 y caso 16 · días 20, 21 y 22', () => {
     expect(suggestionLine(s, 'barbell_total')).toBe('Vuelta con calma: 40 kg')
     expect(ask([full(21)], fam).targetWeightKg).toBeUndefined()
   })
-  it('el reloj es del ejercicio: hacerlo con otro rango hace poco no lo convierte en pausa, pero la subida pasa a ser opcional', () => {
+  // Regla cambiada en la 1.13 (decisión 2 de la revisión): antes seguía saliendo 40 kg y el ✓ lo guardaba. Más en revision113.
+  it('el reloj es del ejercicio: hacerlo con otro rango hace poco no lo convierte en pausa, pero el peso de hace 25 días lo pone la persona', () => {
     const other = day(sets(60, [5, 5, 5], [2, 2, 2]), { date: addDays(TODAY, -3), rx: { ...RX, repMin: 4, repMax: 6 } })
     const s = ask([other, full(25)])
-    expect([s.kind, s.targetWeightKg, s.altWeightKg, s.altReason]).toEqual(['increase_optional', 40, 42.5, 'old'])
+    expect([s.kind, s.fresh, s.targetWeightKg, s.altWeightKg, s.altReason]).toEqual(['range_idle', true, undefined, 40, 'last'])
   })
   it('cuenta días del calendario: ni la medianoche ni el cambio de hora suman o quitan uno', () => {
     expect(daysBetween('2026-10-10', '2026-10-31')).toBe(21) // acaba el horario de verano (25/10)

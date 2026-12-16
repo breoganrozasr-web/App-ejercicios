@@ -22,8 +22,8 @@ export const ARTICLES: Article[] = [
   },
   {
     id: 'rir', title: 'Qué es el RIR', sources: ['E5', 'D10', 'D13', 'E4'],
-    body: 'Son las repeticiones que aún podrías hacer cuando paras. Si con la misma técnica te saldrían otras dos, marca 2. Si no te saldría otra, marca 0. Si dudas, déjalo en blanco. No hace falta agotarse: parar a una o dos del límite da un resultado parecido y cansa menos. Al principio se falla bastante y con la práctica se acierta más.',
-    certainty: 'Media en que no hace falta llegar al límite; baja en cuántas dejar exactamente.',
+    body: 'Son las repeticiones que aún podrías hacer cuando paras. Si con la misma técnica te saldrían otras dos, marca 2. Si no te saldría otra, marca 0. Si dudas, déjalo en blanco. Acercarse al límite no es lo mismo que llegar: parar a una o dos suele dar un resultado parecido y cansa menos. Al principio se falla bastante y con la práctica se acierta más.',
+    certainty: 'Media en que no hace falta llegar al límite. No está demostrado que parar antes sea siempre mejor, ni cuántas dejar exactamente.',
   },
   {
     id: 'descanso', title: 'Cuánto descansar', sources: ['E6', 'D18', 'E1'],
@@ -32,7 +32,7 @@ export const ARTICLES: Article[] = [
   },
   {
     id: 'dos-o-tres-series', title: '¿Dos o tres series?', sources: ['E1', 'E3', 'D16', 'D15'],
-    body: 'Cuenta las series que recibe cada músculo en la semana. Si hoy tienes tres de banca y dos de inclinado, ya llevas cinco de pecho. Más series suelen dar algo más, pero cada vez menos. Añadir otra puede ser útil si es una prioridad y sigues recuperándote bien. Si ya avanzas con dos, también vale.',
+    body: 'Cuenta las series que recibe cada músculo en la semana. Si hoy tienes tres de banca y dos de inclinado, ya llevas cinco de pecho. Más series suelen dar algo más, pero cada vez menos. Añadir otra puede ser útil si llevas un tiempo sin mejorar y haces bien todas las demás. No hay una cantidad buena para todo el mundo: si avanzas con dos, también vale.',
     certainty: 'Media en que más series ayudan; baja en la cifra exacta. Ninguno de estos estudios compara justo dos con tres.',
   },
   {
@@ -43,7 +43,7 @@ export const ARTICLES: Article[] = [
   {
     id: 'que-cuenta-mejora', title: 'Qué cuenta como mejora', sources: ['D19', 'E10', 'E1'],
     body: 'A igual peso, recorrido y esfuerzo parecido, una repetición más también cuenta. Más peso en el mismo rango, o lo mismo con más margen, también. Si has cambiado de máquina o de técnica, empieza una referencia nueva. Un día malo no significa nada. Si en tres veces parecidas no mejoras, mira primero el recorrido y el descanso; después, cambia una sola cosa.',
-    certainty: 'Media en que subir repeticiones sirve tanto como subir peso. La regla exacta que usa esta app para proponerte más no sale de un estudio: es práctica.',
+    certainty: 'Media en que valen las dos cosas, subir repeticiones y subir peso. La regla exacta de esta app para proponerte más no sale de un estudio: es práctica y nadie ha demostrado que sea mejor que otras.',
   },
   {
     id: 'como-crece', title: 'Cómo crece un músculo', sources: ['E1', 'F11', 'F12'],
@@ -74,7 +74,7 @@ export const ARTICLES: Article[] = [
   {
     id: 'recorrido-velocidad', title: 'Recorrido y velocidad', sources: ['F21', 'F16', 'E16', 'F15'],
     body: 'Controla la bajada y usa un recorrido amplio que puedas repetir sin molestias. Hacer cada repetición más lenta a propósito no garantiza más crecimiento. Trabajar con el músculo estirado y con peso ayuda a menudo, pero no siempre. Si el peso te obliga a acortar, es demasiado.',
-    certainty: 'Baja-media: estudios pequeños y de pocas semanas.',
+    certainty: 'Baja-media: estudios pequeños, de pocas semanas y de unos pocos músculos. Lo que vale para el brazo puede no valer para la espalda.',
   },
   {
     id: 'pierna-anterior-posterior', title: 'La pierna, por delante y por detrás', sources: ['F13', 'F14', 'F17', 'F19'],
@@ -83,11 +83,12 @@ export const ARTICLES: Article[] = [
   },
   {
     id: 'superseries', title: 'Superseries', sources: ['R2', 'R3'],
-    body: 'Haces dos ejercicios seguidos y descansas después de los dos. Ahorra tiempo con resultados parecidos, aunque se hace más duro. Mejor con músculos distintos, como bíceps y tríceps. Si falta un aparato o te ahogas, sepáralos: no pierdes lo apuntado.',
+    body: 'Haces dos ejercicios seguidos y descansas después de los dos. Puede ahorrar tiempo con resultados parecidos, pero se hace más duro. No todas las parejas valen igual: si los dos cansan el mismo músculo, harás menos. Mejor contrarios, como bíceps y tríceps. Si falta un aparato o te ahogas, sepáralos: no pierdes lo apuntado.',
+    certainty: 'Media en que ahorra tiempo; baja a la larga: casi todos los estudios miden un solo día.',
   },
   {
     id: 'descendentes', title: 'Series descendentes', sources: ['R1', 'R3'],
-    body: 'Acabas la serie, bajas el peso y sigues sin descansar. Ahorra tiempo, pero no da más músculo que las series normales. La app propone una sola bajada, de alrededor del 20 %, y sin llegar al límite.',
+    body: 'Acabas la serie, bajas el peso y sigues sin descansar. Ahorra tiempo, pero no se ha visto que dé más músculo que las series normales. La app propone una sola bajada, de alrededor del 20 %, y sin llegar al límite.',
   },
   {
     id: 'rest-pause', title: 'Rest-pause', sources: ['R4', 'R5', 'R3'],
@@ -135,7 +136,7 @@ export const SOURCES: SourceEntry[] = [
     title: 'ACSM 2026. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults.',
     urls: ['https://pubmed.ncbi.nlm.nih.gov/41843416/', 'https://doi.org/10.1249/MSS.0000000000003897'],
     scope: 'Revisión de 137 revisiones, más de 30 000 adultos sanos. Texto completo, leído el 15/12/2026.',
-    synthesis: 'Funcionan muchas maneras de entrenar si se va subiendo. El peso alto da más fuerza; más series semanales, más músculo, con un freno hacia 18–20. No hace falta llegar al fallo, y máquinas y pesas libres dan resultados parecidos.',
+    synthesis: 'Funcionan muchas maneras de entrenar si se va subiendo. El peso alto da más fuerza; más series semanales, más músculo, cada vez menos (sitúa ese freno hacia 18–20: no es un máximo). No hace falta llegar al fallo, y máquinas y pesas libres dan resultados parecidos.',
     decision: 'Distinguir objetivos y permitir empezar con dosis moderadas; no exigir 10 series como mínimo para que «cuente».',
   },
   {
@@ -151,7 +152,7 @@ export const SOURCES: SourceEntry[] = [
     title: 'Pelland et al., publicación online 2025, volumen impreso 2026. The Resistance Training Dose Response.',
     urls: ['https://pubmed.ncbi.nlm.nih.gov/41343037/', 'https://doi.org/10.1007/s40279-025-02344-w'],
     scope: '67 estudios, 2058 personas, la mayoría hombres jóvenes. Texto completo, leído el 15/12/2026.',
-    synthesis: 'Más series dan más músculo, cada vez menos: con unas 4 ya hay efecto medible. Contar media serie cuando el músculo ayuda es lo que mejor ajusta. Repartir en más días cambia poco el músculo y algo más la fuerza.',
+    synthesis: 'Más series dan más músculo, cada vez menos: con unas 4 ya hay efecto medible. Contar media serie cuando el músculo ayuda es lo que mejor ajusta. Repartir en más días cambia poco el músculo y algo más la fuerza. No señala una cantidad semanal que sea la mejor para todos.',
     decision: 'Separar dosis y frecuencia; mostrar el 0,5 indirecto como convención aproximada, no equivalencia biológica exacta ni permiso para contar cualquier estabilizador.',
   },
   {
@@ -257,8 +258,8 @@ export const SOURCES: SourceEntry[] = [
     title: 'Remmert et al., 2026. Series por sesión.',
     urls: ['https://pubmed.ncbi.nlm.nih.gov/43155272/', 'https://doi.org/10.1007/s40279-026-02590-6'],
     scope: 'Metarregresión publicada el 8/12/2026. Leídos el resumen de la versión publicada (16/12/2026) y la versión previa a la revisión por pares; el artículo completo, no.',
-    synthesis: 'Más series en una sesión dan algo más, cada vez menos. La ventaja deja de ser clara hacia 11 series por músculo y 2 para la fuerza, con un umbral elegido por los autores.',
-    decision: 'Para vigilar: ninguna regla de la app usa esas cifras.',
+    synthesis: 'Habla de series POR SESIÓN: más dan algo más, cada vez menos. Su modelo deja de ver una ventaja clara hacia 11 series fraccionadas (las de ayuda cuentan media) para músculo y hacia 2 directas para fuerza. Son estimaciones con incertidumbre y un criterio elegido por los autores, que piden cautela: no saben si más allá sobra o sigue sumando.',
+    decision: 'Para vigilar. Esas cifras no son un límite, un máximo, un mínimo ni una recomendación en ningún sitio de la app.',
   },
   {
     code: 'E18', kind: 'cientifica',
@@ -331,8 +332,8 @@ export const SOURCES: SourceEntry[] = [
     title: 'Wu et al., 2026. Parar antes del límite o llegar a él.',
     urls: ['https://doi.org/10.1186/s13102-026-01861-z', 'https://pubmed.ncbi.nlm.nih.gov/42410632/'],
     scope: 'Revisión con metaanálisis: 20 ensayos, 556 adultos sanos. Texto abierto: leídos resultados, discusión y límites, 16/12/2026.',
-    synthesis: 'Parar antes dio algo más de fuerza; con el mismo volumen, esa ventaja deja de ser clara. En músculo no hubo una diferencia clara. Muestras pequeñas.',
-    decision: 'Ninguna serie pide llegar al límite, y un 0 anotado no hace subir el peso.',
+    synthesis: 'En conjunto, parar antes dio algo más de fuerza; con el mismo volumen, el margen de error incluye el cero, así que no se puede decir que sea siempre mejor. En músculo no hubo una diferencia clara. Muestras pequeñas.',
+    decision: 'Ninguna serie pide llegar al límite, que no es lo mismo que acercarse, y un 0 anotado no hace subir el peso.',
   },
   {
     code: 'D12', kind: 'cientifica',
@@ -379,8 +380,8 @@ export const SOURCES: SourceEntry[] = [
     title: 'Plotkin et al., 2022. Progresar subiendo peso o subiendo repeticiones.',
     urls: ['https://doi.org/10.7717/peerj.14142', 'https://pubmed.ncbi.nlm.nih.gov/36199287/'],
     scope: 'Ensayo: lo terminaron 38 personas con experiencia, 8 semanas, solo pierna. Texto abierto: leídos el resumen y los límites, 16/12/2026.',
-    synthesis: 'Las dos maneras sirvieron, con diferencias pequeñas.',
-    decision: 'Sumar repeticiones cuenta como mejora. No valida la regla exacta de la app.',
+    synthesis: 'Las dos maneras sirvieron, con diferencias pequeñas y dudosas.',
+    decision: 'Sumar repeticiones cuenta como mejora. No demuestra que la regla exacta de la app sea mejor que otras.',
   },
   {
     code: 'D24', kind: 'cientifica',
@@ -403,8 +404,8 @@ export const SOURCES: SourceEntry[] = [
     title: 'Hammert et al., 2026. Bíceps con mucho o poco peso.',
     urls: ['https://doi.org/10.1249/MSS.0000000000004052', 'https://pubmed.ncbi.nlm.nih.gov/42319300/'],
     scope: 'Ensayo: 201 personas sin experiencia en cuatro grupos, 6 semanas. Solo se ha leído el resumen, 16/12/2026.',
-    synthesis: 'De 20 a 30 repeticiones hasta el límite engordaron algo más el brazo que de 8 a 12.',
-    decision: 'Para vigilar: ninguna regla depende de él.',
+    synthesis: 'En la parte de delante del brazo, seis semanas y siempre hasta el límite, de 20 a 30 repeticiones engordaron algo más que de 8 a 12. No dice nada de otros músculos, de otros ejercicios ni de quien ya entrena.',
+    decision: 'Para vigilar: un solo ensayo no cambia lo que propone la app.',
   },
   {
     code: 'V03', kind: 'cientifica',
@@ -435,9 +436,9 @@ export const SOURCES: SourceEntry[] = [
     code: 'R2', kind: 'avanzada',
     title: 'Zhang et al., 2025. Superseries frente a series normales.',
     urls: ['https://doi.org/10.1007/s40279-025-02176-8', 'https://pubmed.ncbi.nlm.nih.gov/39903375/'],
-    scope: 'Revisión sistemática con metaanálisis: 19 estudios, 313 personas. Consulta: resumen y secciones del texto abierto.',
-    synthesis: 'Sesiones más cortas con las mismas repeticiones, y más esfuerzo percibido. Pocos estudios miden el crecimiento a largo plazo.',
-    decision: 'Proponer parejas de grupos distintos para ahorrar tiempo; las del mismo músculo, solo por elección manual.',
+    scope: 'Revisión sistemática con metaanálisis: 19 estudios, 313 personas; solo 3 comparan semanas de entrenamiento. Consulta: resumen y secciones del texto abierto, 16/12/2026.',
+    synthesis: 'En conjunto, sesiones más cortas con las mismas repeticiones y más esfuerzo percibido. Depende de la pareja: con músculos contrarios salieron más repeticiones y con movimientos parecidos, menos trabajo. En las pocas semanas medidas, resultados parecidos.',
+    decision: 'Proponer parejas de grupos distintos para ahorrar tiempo; las del mismo músculo, solo por elección manual. No se dice que todas valgan igual.',
   },
   {
     code: 'R3', kind: 'avanzada',
@@ -481,7 +482,7 @@ export const SOURCES: SourceEntry[] = [
   { code: 'F13', kind: 'f2026', title: 'Kassiano et al., 2026. Back Squat and Leg Extension.', urls: ['https://pubmed.ncbi.nlm.nih.gov/41379528/'], scope: '63 mujeres jóvenes no entrenadas, 8 semanas (sentadilla en Smith frente a extensión). Consulta declarada: resumen.', synthesis: 'Diferencias regionales: más recto femoral con extensión; ventaja de sentadilla en una región del vasto lateral.', decision: 'La extensión complementa a sentadilla o prensa, sin ser obligatoria.' },
   { code: 'F14', kind: 'f2026', title: 'Kinoshita et al., 2026. Single- vs multi-joint: knee extension and leg press.', urls: ['https://pubmed.ncbi.nlm.nih.gov/41630124/'], scope: '17 adultos no entrenados, 12 semanas, resonancia. Consulta declarada: resumen indexado.', synthesis: 'Prensa y extensión no son idénticas en respuesta regional.', decision: 'No contar prensa como sustituto completo de la extensión ni del curl.' },
   { code: 'F15', kind: 'f2026', title: 'Varovic et al., 2025. Muscle length and regional hypertrophy.', urls: ['https://pubmed.ncbi.nlm.nih.gov/40570881/'], scope: 'Doce estudios. Consulta declarada: resumen completo.', synthesis: 'Diferencias medias pequeñas, con limitaciones.', decision: 'Evitar «más estiramiento siempre gana».' },
-  { code: 'F16', kind: 'f2026', title: 'Wolf et al., 2025. Lengthened partials vs full range of motion.', urls: ['https://pubmed.ncbi.nlm.nih.gov/39959841/', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11829627/'], scope: 'Ensayo. Consulta declarada: resumen y fragmentos indexados.', synthesis: 'Adaptaciones similares en el contexto estudiado.', decision: 'No implantar parciales como mejora automática.' },
+  { code: 'F16', kind: 'f2026', title: 'Wolf et al., 2025. Lengthened partials vs full range of motion.', urls: ['https://pubmed.ncbi.nlm.nih.gov/39959841/', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11829627/'], scope: 'Ensayo: 30 personas entrenadas, 8 semanas, un brazo con cada método, ocho ejercicios de torso y siempre hasta el límite. Texto abierto: leídos el resumen, el protocolo y los límites, 16/12/2026.', synthesis: 'Bíceps y tríceps engordaron parecido con el recorrido completo y quedándose en la mitad estirada. No se midieron pecho, espalda ni pierna.', decision: 'El recorrido completo y controlado sigue siendo lo normal: no se cambia por parciales ni se dice que den igual en cualquier ejercicio.' },
   { code: 'F17', kind: 'f2026', title: 'Plotkin et al., 2023. Hip thrust and back squat… gluteus hypertrophy.', urls: ['https://pmc.ncbi.nlm.nih.gov/articles/PMC10593473/'], scope: 'Ensayo en principiantes. Consulta declarada: resumen, resultados y discusión.', synthesis: 'Crecimiento glúteo parecido; la mayor señal EMG del hip thrust no predijo más crecimiento. Ninguno cubre por sí solo el trabajo específico de isquios.', decision: 'Hip thrust opcional; curl femoral aparte.' },
   { code: 'F18', kind: 'f2026', title: 'Krause Neto et al., 2025. Resistance training and gluteus maximus hypertrophy.', urls: ['https://pmc.ncbi.nlm.nih.gov/articles/PMC12018462/'], scope: 'Revisión. Consulta declarada: resumen y fragmentos.', synthesis: 'Varias extensiones de cadera pueden desarrollar el glúteo mayor.', decision: 'Sin ejercicio obligatorio ni dosis redundantes.' },
   { code: 'F19', kind: 'f2026', title: 'Triceps surae hypertrophy: standing vs seated calf raise, 2023.', urls: ['https://pubmed.ncbi.nlm.nih.gov/38156065/'], scope: '14 adultos no entrenados, 12 semanas, resonancia. Texto completo, leído el 15/12/2026.', synthesis: 'De pie, el gemelo creció mucho más (+12 % la parte de fuera, frente a +2 % sentado); el sóleo, parecido.', decision: 'Mantener elevación de talones de pie y sentado.' },

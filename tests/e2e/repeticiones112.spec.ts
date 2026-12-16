@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptProposal, collectErrors, onboard } from './helpers'
+import { acceptProposal, appErrors, collectErrors, onboard } from './helpers'
 
 /** 1.12 · «Repeticiones en ejercicios principales»: vista previa, dejarlo, usarlo, deshacer y qué pasa al entrenar (datos inventados). */
 
@@ -157,10 +157,11 @@ test('Caso 17 entrenando: con 6–8 el peso lo eliges tú; la banca de fuerza de
   await expect(line).toContainText('Sube a 62,5 kg × 4')
   expect(await past()).toBe(before)
   // Recargar o cambiar de pantalla corta los dibujos que se estaban guardando; Safari lo apunta en la consola.
-  expect(errors.filter((e) => !/\/media\/|Context is stopped/.test(e))).toEqual([])
+  expect(appErrors(errors)).toEqual([])
 })
 
-test('Lo que aún estás conociendo sale sin marcar: marcarlo es decir que ya lo hacías, y «Deshacer» quita las dos cosas', async ({ page }) => {
+// Regla cambiada en la 1.13 (decisión 7 de la revisión): antes, marcarlo guardaba además que ya lo conocías.
+test('Lo que has hecho pocos días sale sin marcar: marcarlo solo cambia sus repeticiones, no dice que lo domines, y se deshace', async ({ page }) => {
   const errors = collectErrors(page)
   await onboard(page, { level: 'Intermedio' })
   await acceptProposal(page)
@@ -174,13 +175,13 @@ test('Lo que aún estás conociendo sale sin marcar: marcarlo es decir que ya lo
   const checks = box.getByRole('list', { name: 'Ejercicios que cambian' }).getByRole('checkbox')
   expect(await checks.count()).toBeGreaterThan(1)
   expect(await checks.evaluateAll((l) => l.some((i) => (i as HTMLInputElement).checked))).toBe(false)
-  await expect(box.getByText('Sin marcar, los que aún estás conociendo. Márcalos solo si ya los hacías bien de antes.')).toBeVisible()
+  await expect(box.getByText('Salen sin marcar los que has hecho aquí menos de cuatro días. Si marcas uno, solo cambian sus repeticiones.')).toBeVisible()
   await expect(box.getByRole('button', { name: 'Usar', exact: true })).toBeDisabled()
   await checks.first().check()
   await box.getByRole('button', { name: 'Usar', exact: true }).click()
   await expect(page.getByText('Un ejercicio a 6–8 repeticiones')).toBeVisible()
-  await expect.poll(async () => (await known()).length).toBe(1)
   expect((await routine(page)).current).not.toBe(before.current)
+  expect(await known()).toEqual([])
   await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Deshacer', exact: true }).click()
   await expect.poll(async () => [(await routine(page)).current, (await known()).length]).toEqual([before.current, 0])

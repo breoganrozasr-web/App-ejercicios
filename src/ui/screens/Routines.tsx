@@ -22,6 +22,7 @@ import { PRIORITY_CEILING, weeklyBudget } from '../../domain/engine/params'
 import { plainNote, plainReasons } from '../../domain/engine/plainText'
 import { isTimePrescription, shortDose } from '../../domain/engine/prescription'
 import { checkScope } from '../../domain/engine/scope'
+import { weekChange, weekChangeLines, weekChangeNotes } from '../../domain/volume'
 import { pairExercises, setTechnique, supersetProposals, techniqueCandidates, techniqueGate } from '../../domain/program'
 import { METHOD_LABEL, canUseMethod, pairKind, techniqueBeforeAfter } from '../../domain/techniques'
 import type { Prescription, ProgramState, Region, SetGroup, Routine, RoutineDay, RoutineTechnique, RoutineVersion, ScheduleOverride, SetMethod } from '../../domain/types'
@@ -31,7 +32,7 @@ import { RepPreference } from '../components/RepPreference'
 import { experienceOf, wantsReturnAdaptation } from '../../domain/profile'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, listText, newId, toLocalDate, upperFirst, weekStart, weekdayMon0 } from '../../domain/util'
 import { Chip, DecimalInput } from '../components/inputs'
-import { useConfirm, useToast } from '../components/overlay'
+import { useConfirm, useSave, useToast } from '../components/overlay'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
 import { back, go, href } from '../router'
@@ -110,6 +111,7 @@ export function GenerateScreen() {
   const [options0, setOptions] = useState<GenerateOptions>({})
   const [youthOk, setYouthOk] = useState(false)
   const toast = useToast()
+  const store = useSave()
   const { view: program } = useProgram()
   // Fuera de Aprendizaje no se impone otra familiarización de rutina (la fase no retrocede al pedir otra propuesta).
   const learningDone = !!program && program.phase !== 'learning' && (program.validDays > 0 || program.phase === 'progression')
@@ -123,7 +125,7 @@ export function GenerateScreen() {
   const most = maxSessionsFor(profile, !adult)
   const accept = async (draft: RoutineDraft) => {
     const before = currentRoutineId
-    await createRoutine(draft, { makeCurrent: true, changeNote: 'Propuesta de la app' })
+    if (!(await store(() => createRoutine(draft, { makeCurrent: true, changeNote: 'Propuesta de la app' })))) return
     toast(`Tu rutina ahora es «${draft.name}»`, before ? { label: 'Deshacer', run: () => void setCurrentRoutine(before) } : undefined)
     go('hoy')
   }
@@ -209,6 +211,7 @@ export function GenerateScreen() {
                       )
                     })}
                   </div>
+                  {priorities.some((r) => (result.frequency.find((x) => x.region === r)?.direct ?? 0) >= PRIORITY_CEILING) && <p className="small muted">La propuesta se queda en {PRIORITY_CEILING}. Si quieres más, úsala y súbelas en «Editar».</p>}
                   {baseResult?.status === 'ok' && (
                     <p className="small" role="status">
                       {upperFirst(listText(priorities.flatMap((r) => {
@@ -322,7 +325,7 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
         <AdoptionCard routine={routine} version={version} />
         {isCurrent && <PrepareReturn compact program={program} />}
         <RoutineDaysView version={version} onOpenExercise={(id) => go(`ejercicios/${id}`)} />
-        <VolumePanel version={version} targets={version.plan?.targetRegions} />
+        <VolumePanel version={version} targets={version.plan?.targetRegions} linkTo={isCurrent ? (r) => href(`progreso/musculo/${r}`) : undefined} />
         {profile && routine.status === 'active' && <RepPreference routine={routine} version={version} program={program} />}
         {profile && <TechniquesSection routine={routine} version={version} program={program} />}
         <details className="more card flat">
@@ -397,8 +400,17 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
     go(`rutinas/${r.id}`, true)
   }
   const saveEdited = async () => {
-    const note = await confirm({ title: 'Guardar cambios', body: 'Lo que ya has entrenado no cambia.', confirm: 'Guardar' })
-    if (!note) return
+    // Antes de guardar se ve cómo queda la semana. Pasar de lo que la app propone sola se dice, pero no se impide.
+    const c = weekChange(bundle.version, { ...bundle.version, days: d, schedule: sched }, adultScope ? profile : null)
+    const lines = weekChangeLines(c)
+    const body = lines.length ? (
+      <div className="stack-sm">
+        <ul className="small" aria-label="Cómo queda la semana" style={{ margin: 0, paddingLeft: 18 }}>{lines.map((l) => <li key={l}>{l}</li>)}</ul>
+        {weekChangeNotes(c).map((x) => <p key={x} className="small" style={{ margin: 0 }}>{x}</p>)}
+        <span className="small muted">Lo que ya has entrenado no cambia.</span>
+      </div>
+    ) : 'Lo que ya has entrenado no cambia.'
+    if (!(await confirm({ title: 'Guardar cambios', body, confirm: 'Guardar' }))) return
     await saveRoutineVersion(routineId, { days: noteDoseEdits(bundle.version.days, d, Date.now()), schedule: sched.filter((s) => d.some((x) => x.id === s.dayId)) }, 'Edición manual', nm !== bundle.routine.name ? nm : undefined)
     toast('Cambios guardados')
     go(`rutinas/${routineId}`, true)
@@ -571,6 +583,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
 function TechniquesSection({ routine, version, program: { view, state, sessions } }: { routine: Routine; version: RoutineVersion; program: ProgramData }) {
   const { activeSession } = useApp()
   const toast = useToast()
+  const store = useSave()
   const [choice, setChoice] = useState<Record<string, { method: SetMethod; mode: 'reorganize' | 'extend' }>>({})
   if (!view) return null
   const busy = !!activeSession && activeSession.routineId === routine.id
@@ -583,8 +596,7 @@ function TechniquesSection({ routine, version, program: { view, state, sessions 
       toast('Termina antes el entrenamiento que tienes abierto')
       return
     }
-    await saveRoutineVersion(routine.id, { days }, note)
-    toast('Rutina actualizada')
+    if (await store(() => saveRoutineVersion(routine.id, { days }, note))) toast('Rutina actualizada')
   }
   // Se activan en Ajustes: sin eso, aquí no se dice nada.
   if (!existing.length && !state.techniquesConsent) return null
