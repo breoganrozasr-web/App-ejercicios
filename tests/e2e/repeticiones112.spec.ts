@@ -156,7 +156,8 @@ test('Caso 17 entrenando: con 6–8 el peso lo eliges tú; la banca de fuerza de
   await train('banca de fuerza')
   await expect(line).toContainText('Sube a 62,5 kg × 4')
   expect(await past()).toBe(before)
-  expect(errors).toEqual([])
+  // Recargar o cambiar de pantalla corta los dibujos que se estaban guardando; Safari lo apunta en la consola.
+  expect(errors.filter((e) => !/\/media\/|Context is stopped/.test(e))).toEqual([])
 })
 
 test('Lo que aún estás conociendo sale sin marcar: marcarlo es decir que ya lo hacías, y «Deshacer» quita las dos cosas', async ({ page }) => {

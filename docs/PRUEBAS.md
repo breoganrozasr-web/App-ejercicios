@@ -22,7 +22,7 @@ Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHu
 | 20.000 historiales inventados, siempre los mismos | ✅ Nunca sube sin el rango completo, el margen anotado y menos de 21 días. No propone más de lo que se hizo sin decirlo, no escribe nada raro y no toca el historial |
 | 6.000 entrenamientos con los toques en cualquier orden | ✅ El ✓ guarda lo que se ve. La opción solo cambia las filas que enseñan ese peso. No toca lo hecho, el calentamiento ni lo borrado |
 | La preferencia en las 38 plantillas y 45 propuestas, con los tres rangos | ✅ Solo cambia las repeticiones de multiarticulares con peso. Series, descansos, fuerza y volumen semanal, iguales |
-| 2.164 toques al azar por toda la app, en los dos motores | ✅ Ningún error ni texto roto (guion aparte, fuera del repositorio) |
+| 2.164 toques al azar por toda la app, en los dos motores | ✅ Ningún error de la app ni texto roto (guion aparte, fuera del repositorio) |
 | Caso 17 del encargo (de 8–12 a 6–8) | ✅ Mirarlo y dejarlo no cambia nada; aceptarlo crea una versión nueva sin tocar el historial ni pasar kilos; los minutos se recalculan. En la pantalla: la primera vez con 6–8 no hay peso puesto y el ✓ lo pide; la banca de 4–6 del lunes sigue con su propia referencia |
 | Lo que no debe cambiar | ✅ fuerza, tiempo, bandas, ayuda, peso corporal, objetivos por serie, superseries, bloques y repeticiones puestas a mano |
 | Menores, avisos de salud, aprendizaje, vuelta poco a poco y entrenamiento abierto | ✅ no sale o dice cuándo se podrá |
@@ -31,6 +31,7 @@ Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHu
 | E2E Chromium | ✅ 123/123 a la primera |
 | E2E WebKit (iPhone 13) | ✅ 114 a la primera y 3 omitidas (las mismas que en la 1.11). Un pase anterior, con la 1.12 a medio hacer, falló en «Todas las pantallas»: era la tarjeta nueva de la rutina, que salía tarde y empujaba lo de debajo. Se corrigió en la app |
 | Actualización real 1.5.0, 1.10.0 y 1.11.0 → 1.12.0 con un entrenamiento abierto, y copia de cada una en un móvil limpio | ✅ en los dos motores, seis recorridos: no se recarga sola y los datos son idénticos |
+| Web publicada, 1.12.0 (`03d7ded`) | ✅ en los dos motores: versión, «Lista sin conexión», vídeo, ningún error y ninguna petición a otros sitios. Los 36 recorridos de `progresion111` y `repeticiones112`, repetidos sobre la web real. Dos acabaron en rojo en WebKit por avisos de Safari sobre dibujos a medio descargar; se descartan, como en `pantallas19`, y pasan |
 
 **No probado:** un iPhone físico.
 
