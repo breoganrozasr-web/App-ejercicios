@@ -1,6 +1,6 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **16 de diciembre de 2026** (versión 1.9.1). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md).
+Última actualización: **16 de diciembre de 2026** (versión 1.9.1). Rama: `claude/forja-1.6`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
 ## Versiones 1.6 a 1.9.1 (15 y 16/12/2026)
 
