@@ -12,7 +12,7 @@ import { applyFamiliarization } from '../../domain/engine/prescription'
 import { durationText } from '../../domain/engine/analysis'
 import { nextRoutineDay } from '../../data/repo'
 import { formatDateShort, toLocalDate } from '../../domain/util'
-import { useProgram } from '../useProgram'
+import { useProgram, type ProgramData } from '../useProgram'
 import { Toggle } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
 import { back, href } from '../router'
@@ -119,7 +119,8 @@ function YesNo({ label, value, onChange }: { label: string; value: boolean | nul
 /** Detalle de la fase, revisión breve (autorregistro) y propuesta comparada. */
 export function PhaseScreen() {
   const { profile, activeSession } = useApp()
-  const { view, state, bundle } = useProgram()
+  const program = useProgram()
+  const { view, state, bundle } = program
   const toast = useToast()
   const confirm = useConfirm()
   const today = toLocalDate()
@@ -168,7 +169,7 @@ export function PhaseScreen() {
           {view.phase === 'learning' && view.learning && !view.learning.extended && view.learning.unit === 'days' && (
             <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={async () => { await updateProgramState((s) => ({ ...s, extendLearning: true }), 'Aprendizaje alargado'); toast('Seguirás con la mitad hasta que lo quites aquí') }}>Necesito más días con la mitad</button>
           )}
-          {!view.readaptation.active && !view.youth && <PrepareReturn />}
+          {!view.readaptation.active && !view.youth && <PrepareReturn program={program} />}
           <details className="more">
             <summary>Lo que llevas</summary>
             <ul className="milestones small" aria-label="Lo que llevas">
@@ -229,8 +230,7 @@ export function PhaseScreen() {
  * «Volver poco a poco»: vuelta gradual pedida a mano, también sin historial local. Antes de aceptar se compara la
  * sesión siguiente con el plan base (series, esfuerzo y duración). Se conserva la plantilla elegida.
  */
-export function PrepareReturn({ compact = false }: { compact?: boolean }) {
-  const { view, bundle, sessions } = useProgram()
+export function PrepareReturn({ compact = false, program: { view, bundle, sessions } }: { compact?: boolean; program: ProgramData }) {
   const { activeSession } = useApp()
   const [open, setOpen] = useState(false)
   const toast = useToast()

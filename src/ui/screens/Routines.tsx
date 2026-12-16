@@ -26,7 +26,8 @@ import { pairExercises, setTechnique, supersetProposals, techniqueCandidates, te
 import { METHOD_LABEL, canUseMethod, pairKind, techniqueBeforeAfter } from '../../domain/techniques'
 import type { Prescription, ProgramState, Region, SetGroup, Routine, RoutineDay, RoutineTechnique, RoutineVersion, ScheduleOverride, SetMethod } from '../../domain/types'
 import { PrepareReturn } from './Phase'
-import { useProgram } from '../useProgram'
+import { useProgram, type ProgramData } from '../useProgram'
+import { RepPreference } from '../components/RepPreference'
 import { experienceOf, wantsReturnAdaptation } from '../../domain/profile'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, listText, newId, toLocalDate, upperFirst, weekStart, weekdayMon0 } from '../../domain/util'
 import { Chip, DecimalInput } from '../components/inputs'
@@ -250,10 +251,11 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
   const { currentRoutineId, profile } = useApp()
   const bundle = useLiveQuery(() => getRoutineBundle(routineId), [routineId])
   const overrides = useLiveQuery(() => db().overrides.where('routineId').equals(routineId).toArray(), [routineId], [])
+  const program = useProgram()
   const confirm = useConfirm()
   const toast = useToast()
   const [moving, setMoving] = useState<{ date: string; dayId: string } | null>(null)
-  if (bundle === undefined) return null
+  if (bundle === undefined || !program.ready) return null
   if (!bundle) return <><Header title="Rutina" /><main className="page"><p>Esta rutina ya no existe.</p></main></>
   const { routine, version, versions } = bundle
   const isCurrent = routine.id === currentRoutineId
@@ -318,10 +320,11 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
 
         {plainReasons(version.warnings).filter((w) => /menores/i.test(w)).map((w) => <div key={w} className="note warn"><ShieldCheck aria-hidden /><span className="small">{w}</span></div>)}
         <AdoptionCard routine={routine} version={version} />
-        {isCurrent && <PrepareReturn compact />}
+        {isCurrent && <PrepareReturn compact program={program} />}
         <RoutineDaysView version={version} onOpenExercise={(id) => go(`ejercicios/${id}`)} />
         <VolumePanel version={version} targets={version.plan?.targetRegions} />
-        {profile && <TechniquesSection routine={routine} version={version} />}
+        {profile && routine.status === 'active' && <RepPreference routine={routine} version={version} program={program} />}
+        {profile && <TechniquesSection routine={routine} version={version} program={program} />}
         <details className="more card flat">
           <summary><Info size={18} aria-hidden /> Por qué está así</summary>
           <ul className="small stack-sm" style={{ paddingLeft: 18 }}>
@@ -565,9 +568,8 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
  * declarado, adulto, sin familiarización ni readaptación…). Siempre visible: las técnicas ya puestas y la vuelta a series
  * normales. Cada cambio crea una versión nueva; nunca durante un entrenamiento de esta rutina.
  */
-function TechniquesSection({ routine, version }: { routine: Routine; version: RoutineVersion }) {
+function TechniquesSection({ routine, version, program: { view, state, sessions } }: { routine: Routine; version: RoutineVersion; program: ProgramData }) {
   const { activeSession } = useApp()
-  const { view, state, sessions } = useProgram()
   const toast = useToast()
   const [choice, setChoice] = useState<Record<string, { method: SetMethod; mode: 'reorganize' | 'extend' }>>({})
   if (!view) return null

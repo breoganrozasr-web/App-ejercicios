@@ -5,7 +5,7 @@ import { BUDGET_REGIONS, REGION_LABEL, contributionOf, muscleMapFor } from './en
 import { RECIPE_BY_ID } from './engine/recipes'
 import type { ProgramView } from './program'
 import { plannedSlot } from './sessions'
-import type { Profile, Region, RoutineDay, RoutineExercise, Session, SessionExercise } from './types'
+import type { Profile, Region, RoutineDay, RoutineExercise, RoutineExerciseOrigin, RoutinePlanInfo, RoutineVersion, Session, SessionExercise } from './types'
 
 /**
  * «Por qué estas series»: explicación CALCULADA a partir de la rutina. Dice de dónde sale la cifra solo si consta: la
@@ -54,7 +54,10 @@ const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 const joined = (l: string[]) => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`)
 const nSets = (n: number) => `${n} ${n === 1 ? 'serie' : 'series'}`
 
-export function whySets(re: RoutineExercise, dayId: string, version: VersionLike & { version?: number }, opts: WhyOpts = {}): WhySets {
+/** ¿Consta que las series de esta versión son las que repartió la app? Lo que cambie la persona va apuntado en cada ejercicio. */
+export const setsFromSplit = (v: { plan?: Partial<RoutinePlanInfo> | null; version?: number; setsFrom?: 'split' }): boolean => !!v.plan && !v.plan.template && ((v.version ?? 1) === 1 || v.setsFrom === 'split')
+
+export function whySets(re: RoutineExercise, dayId: string, version: VersionLike & Partial<Pick<RoutineVersion, 'version' | 'setsFrom'>>, opts: WhyOpts = {}): WhySets {
   const map = muscleMapFor(version)
   const direct = contributionOf(re.exerciseId, map).items.filter((i) => i.weight === 1).map((i) => i.region)
   const main = direct[0] ?? null
@@ -67,7 +70,7 @@ export function whySets(re: RoutineExercise, dayId: string, version: VersionLike
   const r = base ? RECIPE_BY_ID[base.templateId] : undefined
   const name = r ? `la plantilla «${r.name}»` : 'la plantilla de origen'
   const changed = (re.origin?.adaptations ?? []).filter((a) => a.kind === 'dose').pop()
-  const source: WhySets['source'] = base ? (base.sets === re.prescription.sets ? 'template' : 'mine') : changed ? 'mine' : version.plan && !version.plan.template && (version.version ?? 1) === 1 ? 'split' : 'unknown'
+  const source: WhySets['source'] = base ? (base.sets === re.prescription.sets ? 'template' : 'mine') : changed ? 'mine' : setsFromSplit(version) ? 'split' : 'unknown'
   let reason = source === 'template' ? `Son las series que trae ${name}.`
     : source === 'mine' ? (base ? `${cap(name)} trae ${base.sets}; tú guardaste ${re.prescription.sets}.` : (changed as { text: string }).text)
     : source === 'split' ? 'Es su parte del trabajo de la semana, repartido entre tus días y tu tiempo.'
@@ -128,19 +131,26 @@ export function holdReason(exerciseId: string, program: Pick<ProgramView, 'phase
 }
 
 /**
- * Al guardar una edición a mano, deja apuntado el cambio de series de cada ejercicio. Los de plantilla ya guardan su dosis
- * de origen; en los demás, sin esto no se sabría si la cifra la puso la app o la persona.
+ * Al guardar una edición a mano, deja apuntado en cada ejercicio si lo pusiste tú o si cambiaste sus series o sus
+ * repeticiones. Sin esto no se sabría si la cifra es de la app o de la persona. (Las series de una plantilla ya se comparan
+ * con su dosis de origen.)
  */
 export function noteDoseEdits(before: RoutineDay[], after: RoutineDay[], at: number): RoutineDay[] {
-  const old = new Map(before.flatMap((d) => d.exercises).map((e) => [e.uid, e.prescription.sets]))
+  const old = new Map(before.flatMap((d) => d.exercises).map((e) => [e.uid, e.prescription]))
+  const range = (p: RoutineExercise['prescription']) => `${p.repMin}–${p.repMax}`
   return after.map((d) => ({
     ...d,
     exercises: d.exercises.map((e) => {
-      const from = old.get(e.uid)
-      const to = e.prescription.sets
-      if (from === undefined || from === to || e.origin?.base) return e
-      const rest = (e.origin?.adaptations ?? []).filter((a) => a.kind !== 'dose')
-      return { ...e, origin: { ...e.origin, adaptations: [...rest, { kind: 'dose' as const, text: `Las cambiaste tú de ${from} a ${to}.`, at }] } }
+      const was = old.get(e.uid)
+      const now = e.prescription
+      const mine: NonNullable<RoutineExerciseOrigin['adaptations']> = []
+      if (!was) {
+        if (!e.origin?.base) mine.push({ kind: 'dose', text: `Lo pusiste tú con ${nSets(now.sets)}.`, at })
+      } else if (was.sets !== now.sets && !e.origin?.base) mine.push({ kind: 'dose', text: `Las cambiaste tú de ${was.sets} a ${now.sets}.`, at })
+      if (was && now.unit !== 'time' && range(was) !== range(now)) mine.push({ kind: 'range', text: `Cambiaste las repeticiones de ${range(was)} a ${range(now)}.`, at })
+      if (!mine.length) return e
+      const rest = (e.origin?.adaptations ?? []).filter((a) => !mine.some((m) => m.kind === a.kind))
+      return { ...e, origin: { ...e.origin, adaptations: [...rest, ...mine] } }
     }),
   }))
 }

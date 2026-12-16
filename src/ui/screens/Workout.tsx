@@ -568,10 +568,10 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
               void _b
               return { ...rest, ...v }
             }) }), 'Valores puestos, sin marcar')}
-            onOption={(o, groupId) => {
+            onOption={(o, ids, groupId) => {
               // Un doble toque no la pone y la quita. Solo cambia filas sin hacer: aquí no se marca ninguna serie.
               if (!once(`opt-${e.uid}-${groupId ?? ''}`)) return
-              updEx(e.uid, (ee) => (o.on ? leaveLoad(ee, o.field, o.from, o.to, groupId) : adoptLoad(ee, o.field, o.from, o.to, groupId)))
+              updEx(e.uid, (ee) => (o.on ? leaveLoad(ee, o.field, o.from, o.to, ids) : adoptLoad(ee, o.field, o.from, o.to, ids)))
             }}
             onNotes={(notes) => updEx(e.uid, (ee) => ({ ...ee, notes }))}
           />
@@ -778,7 +778,7 @@ function ExerciseBlock(props: {
   onSetMenu: (setId: string) => void
   onFill: (f: (st: SetEntry) => Partial<SetEntry> | null) => void
   /** Elegir (o dejar) una opción de carga. Nunca marca una serie. */
-  onOption: (o: ShownOption, groupId?: string) => void
+  onOption: (o: ShownOption, ids: string[], groupId?: string) => void
   onNotes: (n: string) => void
   onEffort: (setId: string) => void
   onSwitchVariant: (exerciseId: string) => void
@@ -863,6 +863,8 @@ function ExerciseBlock(props: {
     const kg = kgOf(row, o.field)
     return sameKg(kg, o.to) ? { ...o, on: true } : sameKg(kg, o.from) ? { ...o, on: false } : null
   }
+  /** Las series que la opción cambia: las que faltan y enseñan ahora el peso propuesto (o, para dejarla, el suyo). */
+  const takers = (o: ShownOption, groupId?: string) => pendingRows.filter((r) => rows.get(r.id)?.groupId === groupId && sameKg(kgOf(r, o.field), o.on ? o.to : o.from)).map((r) => r.id)
   /** «Repetir lo de la última vez»: solo cuando lo que se propone no es eso. */
   const repeatFor = (x: Suggestion | null, groupId?: string): (() => void) | null => {
     const ref = groupId ? props.groups?.find((g) => g.g.id === groupId)?.last ?? [] : lastWork
@@ -921,10 +923,10 @@ function ExerciseBlock(props: {
         ) : <span className="small">{lastLine}</span>)}
         {props.groups?.map(({ g, sug: gs }) => {
           const name = `${g.label ? GROUP_LABEL[g.label] : 'Grupo'} ${g.count}×${g.repMin}–${g.repMax}`
-          return <Tip key={g.id} sug={gs} lt={lt} prefix={`${name}: `} label={`Sugerencia del grupo ${name}`} opt={optionFor(gs, g.id)} onOption={(o) => props.onOption(o, g.id)} onRepeat={repeatFor(gs, g.id)} onHelp={props.onHelp} {...(g === props.groups?.[0].g ? { onWhySets: props.onWhySets, sets: p?.sets } : {})} />
+          return <Tip key={g.id} sug={gs} lt={lt} prefix={`${name}: `} label={`Sugerencia del grupo ${name}`} opt={optionFor(gs, g.id)} onOption={(o) => props.onOption(o, takers(o, g.id), g.id)} onRepeat={repeatFor(gs, g.id)} onHelp={props.onHelp} {...(g === props.groups?.[0].g ? { onWhySets: props.onWhySets, sets: p?.sets } : {})} />
         })}
         {sug && !props.groups && (
-          <Tip sug={sug} lt={lt} open={props.explain && sug.kind === 'first_time'} opt={optionFor(sug)} onOption={(o) => props.onOption(o)} onRepeat={repeatFor(sug)} onSwitchVariant={props.onSwitchVariant} onHelp={props.onHelp} onWhySets={props.onWhySets} sets={p?.sets} />
+          <Tip sug={sug} lt={lt} open={props.explain && sug.kind === 'first_time'} opt={optionFor(sug)} onOption={(o) => props.onOption(o, takers(o))} onRepeat={repeatFor(sug)} onSwitchVariant={props.onSwitchVariant} onHelp={props.onHelp} onWhySets={props.onWhySets} sets={p?.sets} />
         )}
       </div>
 

@@ -15,6 +15,7 @@ import { Chip, Choice, DecimalInput, Segmented, Toggle } from '../components/inp
 import { useConfirm, useToast } from '../components/overlay'
 import { RestoreOnWelcome } from '../components/RestoreBackup'
 import { back, go } from '../router'
+import { useProgram } from '../useProgram'
 import { PrepareReturn } from './Phase'
 
 const EXPERIENCES: Exclude<Experience, 'unconfirmed'>[] = ['beginner', 'intermediate', 'advanced']
@@ -324,6 +325,7 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
  * puede tener experiencia y estar volviendo. Ninguna elección cambia una sesión activa ni aumenta series.
  */
 export function ExperienceFields({ p, setP }: { p: Profile; setP: (f: (x: Profile) => Profile) => void }) {
+  const program = useProgram()
   const exp = experienceOf(p)
   const cont = continuityOf(p)
   const setExp = (e: Exclude<Experience, 'unconfirmed'>) => setP((x) => ({ ...x, experience: e, level: effectiveLevel(e), continuity: (e !== 'beginner' && continuityOf(x) === 'not_started') ? 'regular' : continuityOf(x) }))
@@ -339,7 +341,7 @@ export function ExperienceFields({ p, setP }: { p: Profile; setP: (f: (x: Profil
       <div className="row wrap" role="group" aria-labelledby="cont-lbl">
         {CONTINUITIES.map((c) => <Chip key={c.v} on={cont === c.v} onClick={() => setCont(c.v)}>{CONTINUITY_LABEL[c.v]}</Chip>)}
       </div>
-      {cont === 'returning' && <PrepareReturn compact />}
+      {cont === 'returning' && <PrepareReturn compact program={program} />}
     </div>
   )
 }

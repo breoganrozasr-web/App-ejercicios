@@ -14,6 +14,26 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.12.0 (16/12/2026): repeticiones a tu gusto
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 414/414 (13 nuevas en `repeticiones112.test.ts`, 3 en `masivas112.test.ts` y 1 en `progresion111.test.ts`) |
+| 20.000 historiales inventados, siempre los mismos | ✅ Nunca sube sin el rango completo, el margen anotado y menos de 21 días. No propone más de lo que se hizo sin decirlo, no escribe nada raro y no toca el historial |
+| 6.000 entrenamientos con los toques en cualquier orden | ✅ El ✓ guarda lo que se ve. La opción solo cambia las filas que enseñan ese peso. No toca lo hecho, el calentamiento ni lo borrado |
+| La preferencia en las 38 plantillas y 45 propuestas, con los tres rangos | ✅ Solo cambia las repeticiones de multiarticulares con peso. Series, descansos, fuerza y volumen semanal, iguales |
+| 2.164 toques al azar por toda la app, en los dos motores | ✅ Ningún error ni texto roto (guion aparte, fuera del repositorio) |
+| Caso 17 del encargo (de 8–12 a 6–8) | ✅ Mirarlo y dejarlo no cambia nada; aceptarlo crea una versión nueva sin tocar el historial ni pasar kilos; los minutos se recalculan. En la pantalla: la primera vez con 6–8 no hay peso puesto y el ✓ lo pide; la banca de 4–6 del lunes sigue con su propia referencia |
+| Lo que no debe cambiar | ✅ fuerza, tiempo, bandas, ayuda, peso corporal, objetivos por serie, superseries, bloques y repeticiones puestas a mano |
+| Menores, avisos de salud, aprendizaje, vuelta poco a poco y entrenamiento abierto | ✅ no sale o dice cuándo se podrá |
+| «Por qué 3 series» después de usarla | ✅ sigue diciendo si salen del reparto de la app o de ti. Si no consta, no inventa una razón |
+| Generador | ✅ sin cambios: misma matriz |
+| E2E Chromium | ✅ @@C@@ |
+| E2E WebKit (iPhone 13) | ✅ @@W@@ |
+| Actualización real 1.5.0, 1.10.0 y 1.11.0 → 1.12.0 con un entrenamiento abierto, y copia de cada una en un móvil limpio | ✅ @@U@@ |
+
+**No probado:** un iPhone físico.
+
 ## Versión 1.11.0 (16/12/2026): pesos y progresión
 
 **Primero se reprodujo.** Los seis hallazgos del encargo, contra la 1.10.0, con la función real y con datos inventados:
@@ -23,7 +43,7 @@ Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHu
 | P1 · 40 kg × 12/12/12, RIR 0/vacío/2 (y 1/vacío/3) | Ofrece 42,5 | Repite 40, sin opción de subir |
 | P2 · lo mismo sin ningún RIR | Propone 42,5 | Propone 40 y «Probar 42,5 kg» aparte |
 | P2 · 30 kg de ayuda sin RIR | Propone 25 | Propone 30 y la opción de 25 aparte |
-| P3 · 10/10/10 → 11/11 → 12/11 con 3, 2 y 2 series | «Llevas 3 veces igual» | Reconoce la mejora |
+| P3 · 10/10/10 → 11/11 → 12/11 con 3, 2 y 2 series | «Llevas 3 sesiones igual» | Reconoce la mejora |
 | P4 · 20, 21 y 22 días | Sube, sube, vuelta gradual | Sube, vuelta gradual, vuelta gradual |
 | P5 · 12/11/10 a 40 kg | 12/11/10 en sus filas (bien), salvo en planes con grupos | 12/11/10 siempre |
 | P6 · 45/42,5/40 × 12, RIR 3 | Sube a 42,5 en las tres | Cada fila conserva su peso |
@@ -35,7 +55,7 @@ Y en la pantalla, que es lo que cuenta (qué guarda el ✓ de un toque, sin escr
 | `npm test` | ✅ 397/397 (68 nuevas: 56 en `progresion111.test.ts` y 12 en `series111.test.ts`) |
 | Casos 01–16 y 18 del encargo | ✅ `progresion111.test.ts` (01–12, 14–16, 18 y los dos rangos del 13) y `series111.test.ts` (13: de 10 a 11 series de pecho sin tocar la rutina) |
 | Casos 19 y 20 | ✅ `progresion111.spec.ts`: 52,5 kg, RIR 0, RIR vacío y kilos por mancuerna sin conexión, recargar, deshacer una sin tocar la otra, copia y restauración; primera serie a la vista a 390 × 844 en claro y en oscuro; tocar la opción no marca ninguna serie ni mueve la fila |
-| Caso 17 (cambiar de rango) | Va con la preferencia de repeticiones, en la 1.12 |
+| Caso 17 (cambiar de rango) | En la 1.12, con la preferencia de repeticiones |
 | Generador | ✅ sin cambios: misma matriz que en la 1.8 |
 | E2E Chromium | ✅ 118/118 a la primera |
 | E2E WebKit (iPhone 13) | ✅ 108 a la primera, 3 omitidas (simular «sin conexión» en WebKit corta también el service worker; ese caso se prueba en `pwa-real` apagando el servidor, y pasa) y 1 que se quedó sin tiempo: «Todas las pantallas a 430 × 932» llegó al límite de 150 s con el equipo cargado. Repetida sola, pasa en 38 s |

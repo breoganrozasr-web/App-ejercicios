@@ -434,7 +434,8 @@ export function suggestNext(input: SuggestInput): Suggestion {
   }
 
   // ───── 2 · Series previstas, hechas y con sus datos ─────
-  const need = plannedUnits(last.ex)
+  // Sin ficha (un ejercicio añadido sobre la marcha) no consta cuántas tocaban: se compara con las de hoy.
+  const need = lastRx ? plannedUnits(last.ex) : Math.max(plannedUnits(last.ex), p.sets)
   if (!workPlanned(last.ex).length) {
     return {
       kind: 'repeat',
@@ -450,7 +451,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'repeat',
       title: oneSide ? 'Falta un lado por apuntar' : 'Completa las series antes de subir',
-      detail: oneSide ? 'La última vez quedó un lado sin apuntar. Repite el peso y haz los dos antes de subir.' : `La última vez hiciste ${units(done)} de ${need} series. Repite el peso y hazlas todas antes de subir.`,
+      detail: oneSide ? 'La última vez quedó un lado sin apuntar. Repite el peso y haz los dos antes de subir.' : `La última vez hiciste ${units(done)} ${lastRx ? `de ${need} series` : `${units(done) === 1 ? 'serie' : 'series'} y hoy tocan ${need}`}. Repite el peso y hazlas todas antes de subir.`,
       ...keep,
       cue: oneSide ? 'side' : 'sets',
       targetReps,
@@ -633,7 +634,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
   return {
     kind: 'increase',
     title: `Propuesta: ${formatNumber(next)} ${unit}`,
-    detail: `${did} y RIR ${rirTxt}. Ahora tocan ${formatNumber(next)} ${unit}${lt === 'bodyweight' ? '' : ` (+${pct} %)`}, volviendo a ${repMin} repeticiones.`,
+    detail: `${did} y RIR ${rirTxt}. Ahora tocan ${formatNumber(next)} ${unit}${lt === 'bodyweight' || !pct ? '' : ` (+${pct} %)`}, volviendo a ${repMin} repeticiones.`,
     ...(lt === 'bodyweight' ? { targetAddedKg: next } : { targetWeightKg: next }),
     incrementPct: pct,
     targetReps,

@@ -1,5 +1,26 @@
 # Registro de cambios
 
+## 1.12.0 · motor 2.5.1 · copia formato 4 · esquema 3 (16/12/2026) · repeticiones a tu gusto
+
+Última parte del encargo científico del 16/12/2026. Pruebas en `tests/unit/repeticiones112.test.ts`, `tests/unit/masivas112.test.ts` y `tests/e2e/repeticiones112.spec.ts`. Informe completo en [INFORME_CIENTIFICO.md](INFORME_CIENTIFICO.md).
+
+- **«Repeticiones en ejercicios principales»**, plegada en la pantalla de la rutina: como está, 6–8, 8–10 u 8–12. Antes de guardar enseña qué cambia, qué se queda igual y por qué, y los minutos recalculados. Puedes quitar cualquier ejercicio de un día sin tocar el resto de la semana. «Mantener» no guarda nada. «Usar» crea una versión nueva de la rutina y se puede deshacer.
+- **Solo cambia** ejercicios multiarticulares para ganar músculo, con barra, mancuernas, máquina o polea. Los que has hecho menos de cuatro días salen sin marcar: la app no supone que los domines. Si ya los hacías bien de antes, los marcas tú.
+- **No cambia** la práctica de fuerza, lo que va por tiempo, las bandas, la ayuda, el peso corporal, los planes con objetivos por serie, las superseries, los bloques especiales ni las repeticiones que pusiste tú.
+- **Los kilos no pasan de un rango a otro.** Si ya hiciste ese ejercicio con el rango nuevo, sigue desde aquel día. Si no, la primera vez eliges tú el peso.
+- No sale a menores ni con avisos de salud. Aprendiendo, volviendo poco a poco o con un entrenamiento abierto, dice cuándo se podrá.
+- No se presenta como mejor: es comodidad. Para ganar músculo valen los tres rangos si la serie cuesta.
+- Al editar una rutina a mano se apunta también el cambio de repeticiones y los ejercicios que añades (antes, solo el cambio de series). Así «Por qué 3 series» sigue distinguiendo el reparto de la app de lo tuyo, también después de guardar una versión nueva.
+
+**Corregido** (los tres primeros los encontraron las pruebas en masa; el último, WebKit)
+
+- «Probar 42,5 kg» cambiaba también las filas que ya seguían otro peso apuntado hoy. Ahora solo cambia las que enseñan el peso propuesto, y una casilla que borraste se queda vacía. «Volver a 40 kg» deja siempre 40.
+- Si la última vez hiciste una sola serie de un ejercicio suelto, sin plan, la app ya proponía subir en un plan de tres. Ahora pide repetir el peso y hacerlas todas.
+- Desde 0 kg decía «(+0 %)».
+- En la pantalla de la rutina, alguna tarjeta salía un instante después que el resto y empujaba lo de debajo. Ahora sale todo a la vez.
+
+**Sin cambios**: plantillas, propuesta automática, historial y formato de copia. La preferencia no se guarda como gusto general: si haces otra rutina, se elige otra vez.
+
 ## 1.11.0 · motor 2.5.0 · copia formato 4 · esquema 3 (16/12/2026) · pesos y progresión
 
 Encargo científico de ChatGPT del 16/12/2026, partes 1 y 2. Sus seis hallazgos se reprodujeron primero en la 1.10.0, con la función y también con la pantalla: el ✓ guardaba de verdad 42,5 × 8 sin haberlo elegido. Pruebas en `tests/unit/progresion111.test.ts`, `tests/unit/series111.test.ts` y `tests/e2e/progresion111.spec.ts`. Fuentes y razones en [EVIDENCIA.md](EVIDENCIA.md). Las sesiones, las rutinas y los récords guardados no se tocan.

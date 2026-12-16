@@ -108,3 +108,11 @@ No hay migración. Una copia anterior se restaura igual y una 1.4 o posterior qu
 - Ejercicio de rutina: `origin.adaptations[]` con `kind: "dose"` también en rutinas generadas, cuando la persona cambia las series al editarlas.
 - El RIR sin anotar sigue siendo `null`; un 0 es un 0.
 
+## App 1.12 (16/12/2026): mismo formato 4, cuatro añadidos opcionales
+
+Tampoco hay migración.
+
+- Ejercicio de rutina: `origin.adaptations[]` con `kind: "range"` y `by: "preference"` cuando las repeticiones las puso «Repeticiones en ejercicios principales». Sin `by`, el cambio lo hizo la persona a mano y esa opción no lo toca.
+- Al editar una rutina a mano, `kind: "range"` también en rutinas generadas.
+- Ejercicio añadido a mano al editar: `kind: "dose"` con «Lo pusiste tú con 3 series».
+- Versión de rutina: `setsFrom: "split"` si consta que sus series salen del reparto de la app, salvo lo apuntado en cada ejercicio. Sin él, la app dice «Tu plan tiene 3 series» y no inventa una razón.

@@ -1,6 +1,6 @@
 # Evidencia científica y decisiones del motor de rutinas
 
-Versión vigente del motor: **2.5.0** (16 de diciembre de 2026, `src/domain/engine/params.ts`). App 1.11. La 2.5.0 cambia las sugerencias de peso; lo que propone el generador es lo mismo que en la 2.4.0 (`PROPOSAL_VERSION`).
+Versión vigente del motor: **2.5.1** (16 de diciembre de 2026, `src/domain/engine/params.ts`). App 1.12. La 2.5.0 cambia las sugerencias de peso y la 2.5.1 añade un caso; lo que propone el generador es lo mismo que en la 2.4.0 (`PROPOSAL_VERSION`).
 Las rutinas guardadas conservan la versión del motor con la que se crearon (`engineVersion` y `plan` en cada versión de rutina): las reglas nuevas solo se aplican a propuestas y versiones nuevas aceptadas; las sesiones pasadas no cambian.
 
 ## Revisión del 16 de diciembre de 2026: peso, esfuerzo, series y progresión
@@ -52,7 +52,7 @@ Alcance de la consulta de Claude (16/12/2026): **TA** = texto abierto en Europe 
 
 Las cifras son decisiones de producto revisables. Los estudios apoyan la dirección, no estos números.
 
-| Regla de Forja | Antes (1.10) | Ahora (1.11) | Fundamento | Prueba |
+| Regla de Forja | Antes (1.10) | Ahora (1.11 y 1.12) | Fundamento | Prueba |
 |---|---|---|---|---|
 | Un RIR conocido por debajo del objetivo | Si faltaba otro, se perdía: con 0/vacío/2 ofrecía 42,5 | Manda sobre los vacíos: se repite y no hay opción de subir | Diseño; D10, D11 y D13 | `progresion111` 03 y 04 |
 | Un 0 anotado | Con un objetivo de mínimo 0 podía subir | Nunca sube solo | Diseño; D10 y D11 | `progresion111` 07 |
@@ -70,6 +70,7 @@ Las cifras son decisiones de producto revisables. Los estudios apoyan la direcci
 | Tres series por lado | Anotadas por lados contaban seis | Cuentan tres | Diseño | `progresion111` 10 |
 | De dónde salen las series | En rutinas generadas y editadas no se sabía | Plantilla, reparto de la semana, adaptación o cambio tuyo; si no consta, «Tu plan tiene 2 series» | Diseño | `series111` |
 | «¿Y con una serie más?» | Un músculo y los minutos | Todos los principales, los minutos recalculados y el aviso si no conviene ahora | D14, D15 y D16 | `series111`; e2e |
+| Repeticiones en ejercicios principales (1.12) | No existía: había que editar cada ejercicio | Opcional, en la rutina: 6–8, 8–10 u 8–12 en multiarticulares con peso. Los que aún está conociendo salen sin marcar. Con vista previa, versión nueva y sin pasar kilos entre rangos. Se dice que es por comodidad | D02, D04, D07 y D08 (no hay un rango ganador); D05 (los kilos no se trasladan); lo demás, diseño | `repeticiones112` (unitarias y e2e) |
 | Saltos de más del 10 % | Los decide la persona | **Se mantiene**; el botón ya está a la vista | Aviso de producto, no un límite de seguridad | `progresion111` 15 |
 | Topes de 8 y 12 series directas en la propuesta | — | **Se mantienen**. Llegar a 7 no es «insuficiente» | Decisión de producto | `generador18` |
 | RIR 3–4 aprendiendo, 2–3 en básicos, 1–3 en accesorios | — | **Se mantiene** | D10, D11 y D12 | existentes |

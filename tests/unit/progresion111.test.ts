@@ -137,6 +137,13 @@ describe('Caso 09 · solo suben las series de trabajo que había que hacer', () 
   it('una serie borrada de la ficha también cuenta como no hecha', () => {
     expect(ask([day(sets(40, [12, 12], [2, 2]))]).cue).toBe('sets')
   })
+  it('si no consta cuántas tocaban, una serie suelta no basta para subir un plan de tres', () => {
+    const loose = (reps: number[]) => ask([day(sets(40, reps, reps.map(() => 3)), { ex: { prescription: null } })])
+    const s = loose([12])
+    expect([s.kind, s.targetWeightKg, s.altWeightKg]).toEqual(['repeat', 40, undefined])
+    expect(s.detail).toBe('La última vez hiciste 1 serie y hoy tocan 3. Repite el peso y hazlas todas antes de subir.')
+    expect(loose([12, 12, 12])).toMatchObject({ kind: 'increase', targetWeightKg: 42.5 })
+  })
   it('un calentamiento de 80 kg nunca fija el peso de trabajo', () => {
     const h = day([st({ kind: 'warmup', weightKg: 80, reps: 3 }), ...sets(40, [12, 12, 12], [2, 2, 2])])
     const s = ask([h])
@@ -387,21 +394,24 @@ describe('Filas: elegir una opción, volver atrás y borrar', () => {
   const rows = () => ({ sets: [st({ kind: 'warmup', weightKg: 20, reps: 8, completed: true }), st({ weightKg: 40, reps: 12 }), st({ completed: false }), st({ weightKg: 40, completed: false }), st({ weightKg: 35, completed: false })] })
   it('«Probar 42,5» solo cambia las que faltan y llevaban el peso propuesto: ni lo hecho, ni el calentamiento, ni otro peso a mano', () => {
     const before = rows()
-    const after = adoptLoad(before, 'weightKg', 40, 42.5)
+    const all = before.sets.map((s) => s.id)
+    const after = adoptLoad(before, 'weightKg', 40, 42.5, all)
     expect(after.sets.map((s) => s.weightKg)).toEqual([20, 40, 42.5, 42.5, 35])
     expect(after.sets.map((s) => s.completed)).toEqual(before.sets.map((s) => s.completed))
     expect(after.sets.every((s) => s.rir === null)).toBe(true)
     expect(after.sets[2].reps).toBeNull()
   })
   it('volver atrás: sin nada hecho, la fila vuelve a proponer; con una serie hecha con 42,5, se escribe el de antes', () => {
-    const tried = adoptLoad(rows(), 'weightKg', 40, 42.5)
-    expect(leaveLoad(tried, 'weightKg', 40, 42.5).sets.map((s) => s.weightKg)).toEqual([20, 40, null, null, 35])
+    const start = rows()
+    const all = start.sets.map((s) => s.id)
+    const tried = adoptLoad(start, 'weightKg', 40, 42.5, all)
+    expect(leaveLoad(tried, 'weightKg', 40, 42.5, all).sets.map((s) => s.weightKg)).toEqual([20, 40, null, null, 35])
     tried.sets[2] = { ...tried.sets[2], completed: true, reps: 8 }
-    expect(leaveLoad(tried, 'weightKg', 40, 42.5).sets.map((s) => s.weightKg)).toEqual([20, 40, 42.5, 40, 35])
+    expect(leaveLoad(tried, 'weightKg', 40, 42.5, all).sets.map((s) => s.weightKg)).toEqual([20, 40, 42.5, 40, 35])
   })
   it('con grupos, solo cambia las del suyo', () => {
     const ex = { sets: [st({ completed: false, groupId: 'a' }), st({ completed: false, groupId: 'b' })] }
-    expect(adoptLoad(ex, 'weightKg', 40, 42.5, 'b').sets.map((s) => s.weightKg)).toEqual([null, 42.5])
+    expect(adoptLoad(ex, 'weightKg', 40, 42.5, [ex.sets[1].id]).sets.map((s) => s.weightKg)).toEqual([null, 42.5])
   })
   it('un dato borrado a propósito no vuelve a salir solo, ni al recargar; al escribir otro, sí cuenta', () => {
     let s = editSet(st({ completed: false, weightKg: 45 }), { weightKg: null })

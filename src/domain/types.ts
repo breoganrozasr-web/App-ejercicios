@@ -325,7 +325,13 @@ export interface RoutineExerciseOrigin {
   /** Receta base de la plantilla (series y rango tal como los define la versión editorial). */
   base?: { templateId: string; templateVersion: number; sets: number; repMin: number; repMax: number; timeMinSec?: number; timeMaxSec?: number }
   /** Adaptaciones aceptadas por la persona, en orden. */
-  adaptations?: { kind: 'exclusion' | 'material' | 'dose' | 'range' | 'substitution'; text: string; at: number }[]
+  adaptations?: {
+    kind: 'exclusion' | 'material' | 'dose' | 'range' | 'substitution'
+    text: string
+    at: number
+    /** El rango lo puso la preferencia de repeticiones, no una edición a mano (1.12). */
+    by?: 'preference'
+  }[]
   /** Papel del ejercicio en la plantilla: práctica de fuerza o trabajo complementario. */
   role?: 'strength' | 'complement'
 }
@@ -400,6 +406,8 @@ export interface RoutineVersion {
   familiarization?: { sessions: number; reason: 'beginner' | 'returning' } | null
   /** Entradas del plan guardadas para reproducirlo (la cobertura real se calcula de days/schedule). */
   plan?: RoutinePlanInfo
+  /** Las series siguen siendo las del reparto de la app, salvo lo apuntado en cada ejercicio (1.12). Sin valor: no consta. */
+  setsFrom?: 'split'
 }
 
 export interface RoutinePlanInfo {

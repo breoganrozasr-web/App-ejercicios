@@ -15,7 +15,9 @@ export function swappedExercise(re: RoutineExercise, toId: string, profile: Prof
   if (next.technique && ex && !canUseMethod(next.technique.method, ex.loadType)) delete next.technique
   if (next.origin) {
     const from = getExercise(re.exerciseId)?.name ?? re.exerciseId
-    next.origin = { ...next.origin, base: undefined, adaptations: [...(next.origin.adaptations ?? []), { kind: 'substitution', text: `${from} → ${ex?.name ?? toId}`, at: Date.now() }] }
+    // El cambio de repeticiones era del ejercicio anterior: aquí se recalculan.
+    const kept = (next.origin.adaptations ?? []).filter((a) => !p || a.kind !== 'range')
+    next.origin = { ...next.origin, base: undefined, adaptations: [...kept, { kind: 'substitution', text: `${from} → ${ex?.name ?? toId}`, at: Date.now() }] }
   }
   return next
 }

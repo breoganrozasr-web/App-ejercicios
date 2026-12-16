@@ -2,6 +2,7 @@ import { getExercise, setCustomExercises } from '../domain/catalog'
 import { ENGINE_VERSION } from '../domain/engine/params'
 import { prescriptionFor, type RoutineDraft } from '../domain/engine/generator'
 import { swappedExercise } from '../domain/engine/swap'
+import { setsFromSplit } from '../domain/explain'
 import { applyFamiliarization, applyRamp } from '../domain/engine/prescription'
 import { computeProgram, logState } from '../domain/program'
 import { completionRatio, plannedSlot, sessionWorkSummary, validDates } from '../domain/sessions'
@@ -122,6 +123,9 @@ export async function saveRoutineVersion(
       createdAt: Date.now(),
       changeNote,
     }
+    // Se sabe de dónde salen las series mientras la rutina venga del reparto de la app y los cambios queden apuntados.
+    if (setsFromSplit(patch.plan ? { plan: patch.plan } : cur)) next.setsFrom = 'split'
+    else delete next.setsFrom
     await db().routineVersions.add(next)
     await db().routines.update(routineId, { currentVersionId: next.id, updatedAt: Date.now(), ...(rename ? { name: rename } : {}) })
     await log('routine', routineId, `${changeNote} (v${next.version})`)
