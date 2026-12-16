@@ -1,5 +1,20 @@
 # Pruebas: comandos, resultados reales y comprobaciones pendientes
 
+## Versión 1.9 (16/12/2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 307/307 (18 nuevas en `extras19.test.ts`) |
+| E2E Chromium (iPhone 13, SE, 15 Pro Max) | ✅ 76/76 (6 nuevas en `extras19.spec.ts`) |
+| E2E WebKit (iPhone 13) | ✅ 69/69 y 1 omitida (caso 9) |
+| Texto a la vista, pantalla por pantalla, con el mismo guion en la 1.5 y en la 1.9 | ✅ tabla en [CAMBIOS.md](CAMBIOS.md); ninguna de las expresiones que había que quitar queda en la app compilada |
+| Zonas de toque en 30 pantallas (¿responde el control a 21 px de su centro en las cuatro direcciones?) | ✅ todas, salvo los enlaces dentro de una frase |
+| Actualización real 1.5 → 1.9, 1.7 → 1.9 y 1.8 → 1.9 con un entrenamiento abierto (WebKit; 1.8 también en Chromium) | ✅ sin recarga forzada; sesiones, series, rutinas, versiones y perfil idénticos; una copia de cada versión se restaura en un móvil limpio |
+
+**Fallo encontrado por las pruebas y corregido:** en WebKit, una de cada cinco veces, escribir un peso justo al cerrarse la hoja de la nota fija perdía lo escrito: la hoja devolvía el cursor al botón que la abrió. Ahora no lo quita si ya se está escribiendo en otra casilla. 20 de 20 repeticiones pasan.
+
+Pruebas antiguas que han cambiado y por qué: `encargo4` D01–D03, D05, D08–D18, `arreglos16` 8, `flows` 1, 2, 3, 5 y 11, `mejoras`, `motor2` (a medias y Aprender), `offline-media` 9, `plantillas` C01, C02, C14, C16 y 6.1, `plantillas18` y `tecnicas` B04, B05, B08–B11 y B16, más siete comprobaciones unitarias de textos: los mismos comportamientos con las frases nuevas, los campos del editor dentro de su fila y los ajustes plegados. B05 comprueba ahora la experiencia declarada en Ajustes, y 9 exige además «Lista sin conexión» en Hoy.
+
 ## Versión 1.8 (15/12/2026)
 
 | Comprobación | Resultado |

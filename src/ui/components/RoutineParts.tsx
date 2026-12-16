@@ -7,7 +7,7 @@ import { durationText, recoveryOverlaps, weeklyRegionVolume, type VersionLike } 
 import { whySets } from '../../domain/explain'
 import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
 import type { FrequencyRow } from '../../domain/engine/generator'
-import { applyFamiliarization, shortDose } from '../../domain/engine/prescription'
+import { shortDose } from '../../domain/engine/prescription'
 import type { Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
 import { WEEKDAY_NAME, formatDuration, listText, upperFirst } from '../../domain/util'
 import { techniqueBeforeAfter } from '../../domain/techniques'
@@ -73,7 +73,6 @@ export function DayView({ day, weekdays, onOpenExercise, onChange, familiarizati
                     {shortDose(re.prescription, ex, false)} · <span style={{ whiteSpace: 'nowrap' }}><Timer size={13} aria-hidden /><span className="sr-only">descanso</span> {formatDuration(re.prescription.restSec)}</span>
                     {re.optional && ' · opcional'}
                   </span>
-                  {familiarization && <span className="tiny muted">Al principio: {shortDose(applyFamiliarization(re.prescription, ex), ex, false)}</span>}
                   {t && <span className="tiny">{t.after}</span>}
                   {re.prescription.note && !common && <span className="tiny muted">{re.prescription.note}</span>}
                 </span>
@@ -127,7 +126,7 @@ export function VolumePanel({ version, targets, wanted = null }: { version: Pick
           const short = wanted !== null && tgt.includes(v.region) && v.directDays < wanted
           return (
             <div key={v.region} className="stack-sm" style={{ gap: 4 }}>
-              <button className="vol-row" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer' }} aria-expanded={open === v.region} onClick={() => setOpen(open === v.region ? null : v.region)}>
+              <button className="vol-row" style={{ minHeight: 44, background: 'none', border: 0, padding: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer' }} aria-expanded={open === v.region} onClick={() => setOpen(open === v.region ? null : v.region)}>
                 <span>{REGION_LABEL[v.region]}</span>
                 {time ? (
                   <span className="small muted">{v.direct} {v.direct === 1 ? 'serie' : 'series'} por tiempo</span>

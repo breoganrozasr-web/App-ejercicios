@@ -49,7 +49,7 @@ export function whySets(re: RoutineExercise, dayId: string, version: VersionLike
   }
   const adapt = (re.origin?.adaptations ?? []).map((a) => a.text)
   if (adapt.length) reason += ` ${adapt.join(' ')}`
-  if (opts.adaptationToday != null && opts.adaptationToday !== sets) reason += ` Hoy es adaptación: ${opts.adaptationToday} en lugar de ${sets}.`
+  if (opts.adaptationToday != null && opts.adaptationToday !== sets) reason += ` Los primeros días, ${opts.adaptationToday} en lugar de ${sets}.`
   if (rows.blocks) reason += ' El bloque especial se cuenta aparte.'
   const regionLabel = main ? REGION_LABEL[main].toLowerCase() : 'ningún grupo contabilizado'
   const weeklyDirect = vol?.direct ?? 0
@@ -63,7 +63,7 @@ export function whySets(re: RoutineExercise, dayId: string, version: VersionLike
   }
   const unil = getExercise(re.exerciseId)?.unilateral ? ' Las series por lado no cuentan doble.' : ''
   const text = main
-    ? `${regionLabel.charAt(0).toUpperCase()}${regionLabel.slice(1)}: ${fmt(weeklyDirect)} series directas por semana${weeklyIndirect ? ` y unas ${fmt(weeklyIndirect)} indirectas` : ''}, contando las ${sets} de aquí.${unil} ${reason}`
+    ? `${regionLabel.charAt(0).toUpperCase()}${regionLabel.slice(1)}: ${fmt(weeklyDirect)} series directas por semana${weeklyIndirect ? ` y unas ${fmt(weeklyIndirect)} de ayuda` : ''}, contando las ${sets} de aquí.${unil} ${reason}`
     : reason
   return { sets, region: main, regionLabel, weeklyDirect, weeklyIndirect, reason, text, plusOne }
 }

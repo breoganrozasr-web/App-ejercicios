@@ -1,6 +1,6 @@
 # Seguimiento del trabajo (para retomar sin perder nada)
 
-Actualizado: 15/12/2026. Rama de trabajo: `claude/forja-1.6`. Se integra en `main` solo lo que pasa todas las pruebas.
+Actualizado: 16/12/2026. Rama de trabajo: `claude/forja-1.6`. Se integra en `main` solo lo que pasa todas las pruebas.
 
 Encargos que se están cumpliendo a la vez:
 - **Encargo de Claude (chat, 15/12/2026)**: cinco partes (errores, anotar rápido, ejercicios y vídeos, investigación y rutinas, menos texto).
@@ -13,8 +13,8 @@ Encargos que se están cumpliendo a la vez:
 | 3. Catálogo, dibujos, vídeos y unión con el parche (mapa 3, vídeo propio, fichas) | Publicada (b86e56d, 1.7.0) |
 | 4. Investigación (S1–S12) en EVIDENCIA.md | Hecha (1.8.0) |
 | 5. 38 plantillas, A19 v2, vista previa con cambios y generador | Hecha (1.8.0) |
-| 6. Menos texto en todas las pantallas | En curso (hecho en plantillas, propuesta, rutina y Aprender) |
-| 7. Añadidos 10.A–E del encargo | Pendiente |
+| 6. Menos texto en todas las pantallas | Hecha (1.9.0) |
+| 7. Añadidos 10.A–E del encargo | Hechos (1.9.0) |
 | 8. Prueba final, capturas e informe | Pendiente |
 
 ## Qué versión se queda en cada cosa repetida

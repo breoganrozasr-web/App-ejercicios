@@ -14,14 +14,17 @@ export function Sheet({ open, onClose, title, children, labelledBy }: { open: bo
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
-    ref.current?.focus()
+    const sheet = ref.current
+    sheet?.focus()
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
-      prev?.focus?.()
+      // El foco vuelve a donde estaba, salvo que ya se esté escribiendo en otra casilla: no se le quita el cursor.
+      const now = document.activeElement
+      if (!now || now === document.body || sheet?.contains(now)) prev?.focus?.({ preventScroll: true })
     }
   }, [open])
   if (!open) return null

@@ -129,7 +129,7 @@ export function historyContext(h: HistoryItem): string {
 }
 
 /** «con series normales», «con un bloque descendente», «en superserie»… */
-export function describeContext(key: string): string {
+export function describeContext(key: string, withMat = true): string {
   const [blocks, group, mat] = key.split('|')
   const parts: string[] = []
   if (blocks === 'convencional') parts.push('con series normales')
@@ -139,7 +139,8 @@ export function describeContext(key: string): string {
     parts.push(`con ${n === 1 ? 'un bloque' : `${n} bloques`} ${[...kinds].join(' y ')}`)
   }
   parts.push(group === 'superserie' ? 'en superserie' : 'por separado')
-  parts.push(mat ? `con «${mat.replace(/^mat:/, '')}»` : 'sin contexto de material especificado')
+  if (mat) parts.push(`con «${mat.replace(/^mat:/, '')}»`)
+  else if (withMat) parts.push('sin máquina apuntada')
   return parts.join(', ')
 }
 
@@ -196,13 +197,13 @@ export function suggestNext(input: SuggestInput): Suggestion {
   const ex = getExercise(input.exerciseId)
   const p = input.prescription
   if (!input.progressionAllowed) {
-    return { kind: 'paused_scope', title: 'Sugerencias de progresión en pausa', detail: 'Tu perfil indica una circunstancia (dolor, lesión, condición médica o embarazo) que queda fuera de lo que puede valorar un generador general. Registra con normalidad y consulta con un profesional antes de subir cargas.' }
+    return { kind: 'paused_scope', title: 'Sugerencias de progresión en pausa', detail: 'En tu perfil hay un aviso de salud, así que no te propongo subir peso. Anota lo que hagas y consulta a un profesional antes de subir.' }
   }
   const time = isTimePrescription(p, ex)
   const anyLast = input.history[0]
   if (ex?.pattern === 'cardio') {
     const prev = anyLast ? workDone(anyLast.ex)[0]?.durationSec ?? undefined : undefined
-    return { kind: 'cardio', title: 'Cardio', detail: 'Ve a un ritmo en el que puedas hablar a frases cortas. Para progresar, suma un par de minutos o un poco de resistencia, no las dos cosas a la vez.', targetTimeSec: prev ?? p.timeMinSec, basedOnDate: anyLast?.date }
+    return { kind: 'cardio', title: 'Cardio', detail: 'Ve a un ritmo en el que puedas hablar a frases cortas. Para progresar, suma un par de minutos o algo de resistencia, no las dos cosas.', targetTimeSec: prev ?? p.timeMinSec, basedOnDate: anyLast?.date }
   }
   if (!anyLast || !ex) return firstTime(ex, p, time)
   // Contexto de prescripción (2.2): con dos rangos del mismo ejercicio en la semana (banca 4–6 y banca 8–10), cada uno se
@@ -211,7 +212,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
   const lt = last.ex.loadTypeSnapshot
   const basedOnDate = last.date
   if (anyLast.ex.painFlag) {
-    return { kind: 'paused_pain', title: 'Sin subida: marcaste molestia', detail: 'La última vez marcaste molestia o dolor en este ejercicio. No sugerimos subir carga. Prueba una carga menor, un rango cómodo o una alternativa; si el dolor persiste o empeora, consulta a un profesional sanitario.', basedOnDate }
+    return { kind: 'paused_pain', title: 'Sin subida: marcaste molestia', detail: 'La última vez marcaste molestia. Baja el peso o cambia de ejercicio. Si el dolor sigue, consulta a un profesional sanitario.', basedOnDate }
   }
   const done = workDone(last.ex)
   const planned = workPlanned(last.ex)
@@ -229,7 +230,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'return_after_break',
       title: gap > RETURN_AFTER_DAYS ? `Vuelta gradual (${gap} días sin hacerlo)` : 'Vuelta gradual',
-      detail: `${lastTxt ? `La última vez: ${lastTxt}. ` : ''}Elige hoy una carga actual con la que te sobren 3–4 repeticiones. No calculamos un porcentaje «seguro»: la referencia anterior es solo un dato con fecha. Ajusta según cómo te sientas.`,
+      detail: `${lastTxt ? `La última vez: ${lastTxt}. ` : ''}Empieza hoy con un peso con el que te sobren 3 o 4 repeticiones, aunque sea bastante menos.`,
       targetReps: time ? undefined : [p.repMin, p.repMax],
       basedOnDate,
     }
@@ -240,8 +241,8 @@ export function suggestNext(input: SuggestInput): Suggestion {
       kind: 'familiarization',
       title: `Familiarización · sesión ${input.familiarization.index} de ${input.familiarization.total}`,
       detail: time
-        ? 'Mantén la postura con control y termina antes de perderla. Esta fase es para aprender: no proponemos alargar ni cambiar de variante todavía.'
-        : `Repite o ajusta la carga para que te queden 3–4 repeticiones en reserva. Esta fase es para aprender los movimientos: no proponemos subidas automáticas todavía.`,
+        ? 'Para antes de perder la postura. Estos días son para aprender: todavía no toca aguantar más.'
+        : 'Ajusta el peso para que te sobren 3 o 4 repeticiones. Estos días son para aprender el movimiento: todavía no toca subir.',
       targetWeightKg: keepWeight,
       targetAssistKg: keepAssist,
       basedOnDate,
@@ -251,10 +252,11 @@ export function suggestNext(input: SuggestInput): Suggestion {
   if (input.context) {
     const prevCtx = historyContext(last)
     if (prevCtx !== input.context) {
+      const withMat = `${prevCtx}${input.context}`.includes('|mat:')
       return {
         kind: 'context_changed',
         title: 'Nueva referencia: estructura distinta',
-        detail: `La última vez lo hiciste ${describeContext(prevCtx)}; hoy, ${describeContext(input.context)}. No se compara de forma automática ni se interpreta como un retroceso: esta sesión será la referencia para las siguientes.`,
+        detail: `La última vez lo hiciste ${describeContext(prevCtx, withMat)}; hoy, ${describeContext(input.context, withMat)}. No se puede comparar, así que hoy empiezas una referencia nueva: no es que vayas peor.`,
         targetWeightKg: keepWeight,
         targetAssistKg: keepAssist,
         targetReps: time ? undefined : [p.repMin, p.repMax],
@@ -269,8 +271,8 @@ export function suggestNext(input: SuggestInput): Suggestion {
       kind: 'scheme_changed',
       title: 'Rango distinto al de la última vez',
       detail: time
-        ? `La última vez el objetivo era ${lastRx.timeMinSec ?? '?'}–${lastRx.timeMaxSec ?? '?'} s y ahora es ${p.timeMinSec}–${p.timeMaxSec} s: no se compara de forma automática. Ajusta con control.`
-        : `La última vez el rango era ${lastRx.repMin}–${lastRx.repMax} y ahora es ${p.repMin}–${p.repMax}: no se compara de forma automática. Usa una carga con la que llegues a ${p.repMin} dejando margen.`,
+        ? `La última vez eran ${lastRx.timeMinSec ?? '?'}–${lastRx.timeMaxSec ?? '?'} s y ahora son ${p.timeMinSec}–${p.timeMaxSec} s.`
+        : `La última vez eran ${lastRx.repMin}–${lastRx.repMax} repeticiones y ahora son ${p.repMin}–${p.repMax}. Usa un peso con el que llegues a ${p.repMin} y te sobre alguna.`,
       targetWeightKg: keepWeight,
       targetAssistKg: keepAssist,
       basedOnDate,
@@ -282,7 +284,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'repeat',
       title: 'La última vez solo hubo bloques especiales',
-      detail: 'Los bloques (descendentes o rest-pause) no se usan para proponer subidas de carga. Ajusta la carga de las series normales a tu criterio.',
+      detail: 'La última vez solo hiciste series descendentes o rest-pause. Elige tú el peso de las normales.',
       targetWeightKg: keepWeight,
       targetAssistKg: keepAssist,
       basedOnDate,
@@ -292,7 +294,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'repeat',
       title: 'Completa las series antes de subir',
-      detail: `La última vez completaste ${done.length} de ${planned.length} series de trabajo de este ejercicio. Mantén la carga y completa todas antes de subir.`,
+      detail: `La última vez hiciste ${done.length} de ${planned.length} series. Repite el peso y hazlas todas antes de subir.`,
       targetWeightKg: keepWeight,
       targetAssistKg: keepAssist,
       targetReps: time ? undefined : [p.repMin, p.repMax],
@@ -309,7 +311,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
       return {
         kind: 'harder_variant',
         title: 'Máximo del rango con control',
-        detail: harder ? `Llegaste a ${maxT} s en todas las series. En vez de alargar más, puedes pasar a «${harder.name}» (con tu confirmación) o mantenerlo.` : `Llegaste a ${maxT} s en todas las series. En vez de alargar indefinidamente, mantén el tiempo o prueba una variante más exigente si la tienes.`,
+        detail: `Llegaste a ${maxT} s en todas las series. ${harder ? `Puedes pasar a «${harder.name}» o seguir igual.` : 'Sigue igual o prueba una variante más difícil.'}`,
         harderExerciseId: harder?.id,
         targetTimeSec: maxT,
         basedOnDate,
@@ -317,7 +319,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     }
     if (isStalled(input.history, p, lt, true, input.context)) return stalled(basedOnDate)
     const best = Math.max(...done.map((s) => s.durationSec ?? 0))
-    return { kind: 'more_time', title: 'Suma tiempo dentro del rango', detail: `La última vez: ${done.map((s) => `${s.durationSec ?? 0} s`).join(' / ')}. Intenta acercarte a ${maxT} s en todas las series terminando antes de perder la postura.`, targetTimeSec: Math.min(maxT, Math.max(p.timeMinSec ?? 15, best)), basedOnDate }
+    return { kind: 'more_time', title: 'Suma tiempo dentro del rango', detail: `La última vez: ${done.map((s) => `${s.durationSec ?? 0} s`).join(' / ')}. Acércate a ${maxT} s en todas, sin perder la postura.`, targetTimeSec: Math.min(maxT, Math.max(p.timeMinSec ?? 15, best)), basedOnDate }
   }
 
   const repMax = p.repMax
@@ -334,7 +336,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'repeat',
       title: 'Mantén la carga y suma repeticiones',
-      detail: `La última vez: ${repsTxt}. El objetivo es llegar a ${repMax} en todas las series${lt === 'assisted' ? ' con la misma asistencia' : lt === 'band' ? ' con la misma banda' : ' con la misma carga'} antes de subir. Sumar repeticiones también es progresar.${!sameLoad && loads.length ? ' Usaste cargas distintas entre series: tomamos la más baja como referencia.' : ''}`,
+      detail: `La última vez: ${repsTxt}. Cuando llegues a ${repMax} en todas las series${lt === 'assisted' ? ' con la misma ayuda, quita un poco' : lt === 'band' ? ', prueba una banda más dura' : ', toca subir'}.${!sameLoad && loads.length ? ' Usaste pesos distintos: cuento el más bajo.' : ''}`,
       targetWeightKg: keepWeight,
       targetAssistKg: keepAssist,
       targetReps: [repMin, repMax],
@@ -347,7 +349,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'repeat',
       title: 'Rango completo, pero con menos margen del objetivo',
-      detail: `${repsTxt} con RIR ${rirs.join('/')}; el objetivo es RIR ${p.rirMin}–${p.rirMax}. Repite la carga hasta completar el rango dejando al menos ${p.rirMin} en reserva.`,
+      detail: `Hiciste ${repsTxt} con RIR ${rirs.join('/')}; el objetivo es RIR ${p.rirMin}–${p.rirMax}. Repite el peso hasta que te ${p.rirMin === 1 ? 'sobre 1' : `sobren ${p.rirMin}`}.`,
       targetWeightKg: keepWeight,
       targetAssistKg: keepAssist,
       targetReps: [repMin, repMax],
@@ -359,7 +361,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'harder_variant',
       title: rirKnown ? 'Rango completado' : 'Rango completado: podrías avanzar si te quedó margen',
-      detail: `${repsTxt} en todas las series. ${harder ? `Puedes pasar a «${harder.name}» (con tu confirmación; empieza en el mínimo del rango) o ` : 'Puedes '}añadir lastre si tienes cómo.${!rirKnown ? ' No anotaste RIR en todas: decide tú si te sobraba margen.' : ''}`,
+      detail: `Hiciste ${repsTxt}: llegaste arriba en todas.${rirKnown ? '' : ' Si te sobraba alguna,'} ${harder ? `${rirKnown ? 'Puedes' : 'puedes'} pasar a «${harder.name}» o ` : rirKnown ? 'Puedes ' : 'puedes '}añadir lastre.`,
       harderExerciseId: harder?.id,
       targetAddedKg: refLoad !== null && refLoad > 0 ? round2(refLoad + step) : undefined,
       targetReps: [repMin, repMax],
@@ -369,10 +371,10 @@ export function suggestNext(input: SuggestInput): Suggestion {
   if (lt === 'assisted') {
     const cur = refLoad ?? 0
     const next = Math.max(0, round2(cur - step))
-    return { kind: 'reduce_assistance', title: rirKnown ? 'Reduce la asistencia' : 'Podrías reducir la asistencia si te quedó margen', detail: `Completaste el rango con ${formatNumber(cur)} kg de asistencia. Menos asistencia = más difícil: prueba ${formatNumber(next)} kg y vuelve a ${repMin} repeticiones.`, targetAssistKg: next, targetReps: [repMin, repMax], basedOnDate }
+    return { kind: 'reduce_assistance', title: rirKnown ? 'Reduce la asistencia' : 'Podrías reducir la asistencia si te quedó margen', detail: `Llegaste arriba con ${formatNumber(cur)} kg de ayuda. Prueba con ${formatNumber(next)} kg, que es más difícil, y vuelve a ${repMin} repeticiones.`, targetAssistKg: next, targetReps: [repMin, repMax], basedOnDate }
   }
   if (lt === 'band') {
-    return { kind: 'harder_variant', title: 'Rango completado', detail: 'Prueba una banda más dura (o cambia la configuración) y vuelve al mínimo del rango. Anota la banda y la configuración: las bandas no tienen kilos equivalentes.', targetReps: [repMin, repMax], basedOnDate }
+    return { kind: 'harder_variant', title: 'Rango completado', detail: `Prueba una banda más dura y vuelve a ${repMin} repeticiones. Apunta cuál usas: las bandas no tienen kilos equivalentes.`, targetReps: [repMin, repMax], basedOnDate }
   }
   if (refLoad === null) return firstTime(ex, p, false)
   const target = nextLoad(refLoad, step, lt, input.increments)
@@ -381,7 +383,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'increment_review',
       title: 'El siguiente salto es grande: elige tú',
-      detail: `${repsTxt} con ${formatNumber(refLoad)} kg${rirKnown ? '' : ' (sin RIR en todas las series)'}. El siguiente incremento disponible es ${formatNumber(target)} kg (+${pct} %). Puedes mantener ${formatNumber(refLoad)} kg y sumar repeticiones, o elegir el salto. El 10 % es solo un aviso de revisión, no un límite de seguridad.`,
+      detail: `Hiciste ${repsTxt} con ${formatNumber(refLoad)} kg. El siguiente peso que puedes poner es ${formatNumber(target)} kg (+${pct} %), un salto grande: súbelo o sigue sumando repeticiones con ${formatNumber(refLoad)} kg.`,
       targetWeightKg: refLoad,
       altWeightKg: target,
       incrementPct: pct,
@@ -393,7 +395,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return {
       kind: 'increase_optional',
       title: 'Podrías subir si te quedó margen',
-      detail: `${repsTxt} con ${formatNumber(refLoad)} kg: rango completado. Sin RIR en todas las series no sabemos el margen: si te quedaba${p.rirMin === 1 ? '' : 'n'} al menos ${p.rirMin} ${p.rirMin === 1 ? 'repetición' : 'repeticiones'} con buena técnica, sube a ${formatNumber(target)} kg y vuelve a ${repMin}; si no, repite la carga.`,
+      detail: `Hiciste ${repsTxt} con ${formatNumber(refLoad)} kg. Si te sobraba${p.rirMin === 1 ? '' : 'n'} al menos ${p.rirMin} ${p.rirMin === 1 ? 'repetición' : 'repeticiones'}, sube a ${formatNumber(target)} kg y vuelve a ${repMin}; si no, repite.`,
       targetWeightKg: target,
       targetReps: [repMin, repMax],
       basedOnDate,
@@ -402,7 +404,7 @@ export function suggestNext(input: SuggestInput): Suggestion {
   return {
     kind: 'increase',
     title: `Propuesta: ${formatNumber(target)} kg`,
-    detail: `${repsTxt} con ${formatNumber(refLoad)} kg y RIR ${rirs.join('/')} (objetivo ${p.rirMin}–${p.rirMax}). Siguiente incremento disponible: ${formatNumber(target)} kg (+${pct} %), volviendo a ${repMin} repeticiones.`,
+    detail: `Hiciste ${repsTxt} con ${formatNumber(refLoad)} kg y RIR ${rirs.join('/')}. Ahora tocan ${formatNumber(target)} kg (+${pct} %), volviendo a ${repMin} repeticiones.`,
     targetWeightKg: target,
     incrementPct: pct,
     targetReps: [repMin, repMax],
@@ -414,21 +416,21 @@ function stalled(basedOnDate: string): Suggestion {
   return {
     kind: 'stalled',
     title: 'Llevas varias sesiones parecido',
-    detail: 'Tres sesiones comparables sin mejora. No es un diagnóstico ni hace falta cambiarlo todo. Opciones:',
-    options: ['Mantener la carga y seguir sumando repeticiones', 'Revisar el descanso entre series (puedes añadir +30 o +60 s)', 'Revisar el ajuste de la carga (un poco menos y volver a subir)', 'Cambiar a otra variante (sin trasladar los kilos)'],
+    detail: 'Tres entrenamientos parecidos seguidos. Prueba una de estas cosas, no todas:',
+    options: ['Seguir con el mismo peso y sumar repeticiones', 'Descansar 30 o 60 s más entre series', 'Bajar un poco el peso y volver a subir', 'Cambiar a otra variante'],
     basedOnDate,
   }
 }
 
 function firstTime(ex: Exercise | undefined, p: Prescription, time: boolean): Suggestion {
   if (time) {
-    return { kind: 'first_time', title: 'Primera vez', detail: `Mantén la postura con control y termina antes de perderla o de dejar de respirar con normalidad. Objetivo: ${p.timeMinSec ?? 15}–${p.timeMaxSec ?? 30} s. Puedes anotar el esfuerzo percibido (0–10).` }
+    return { kind: 'first_time', title: 'Primera vez', detail: `Aguanta ${p.timeMinSec ?? 15}–${p.timeMaxSec ?? 30} s respirando normal y para antes de perder la postura.` }
   }
   if (ex?.loadType === 'bodyweight') {
-    return { kind: 'first_time', title: 'Primera vez', detail: 'Haz una serie con buena técnica para ver cuántas repeticiones te salen dejando margen. Si es demasiado fácil o difícil, cambia de variante (con tu confirmación).', targetReps: [p.repMin, p.repMax] }
+    return { kind: 'first_time', title: 'Primera vez', detail: 'Haz una serie para ver cuántas te salen bien. Si es muy fácil o muy difícil, cambia de variante.', targetReps: [p.repMin, p.repMax] }
   }
   if (ex?.loadType === 'assisted') {
-    return { kind: 'first_time', title: 'Primera vez', detail: 'Empieza con bastante asistencia y quítala poco a poco hasta que llegar al rango te deje 2–3 repeticiones en reserva. No es una prueba de máximo.' }
+    return { kind: 'first_time', title: 'Primera vez', detail: 'Empieza con bastante ayuda y quítala poco a poco hasta que te sobren 2 o 3 repeticiones.' }
   }
   return {
     kind: 'first_time',
@@ -469,8 +471,8 @@ export function blockAdvice(set: SetEntry, lt: LoadType, history: HistoryItem[],
     const sameLoads = a.length === b.length && a.every((s, i) => segmentLoad(s, lt) === segmentLoad(b[i], lt))
     if (sameLoads) {
       const d = a.map((s, i) => (s.reps ?? 0) - (b[i].reps ?? 0))
-      diff = `Con las mismas cargas: ${d.map((x) => (x > 0 ? `+${x}` : `${x}`)).join(' / ')} repeticiones por tramo respecto a la vez anterior.`
-    } else diff = 'Cargas distintas a la vez anterior: compáralo a tu criterio.'
+      diff = `Con los mismos pesos: ${d.map((x) => (x > 0 ? `+${x}` : `${x}`)).join(' / ')} repeticiones por tramo que la vez anterior.`
+    } else diff = 'Con otros pesos que la vez anterior.'
   }
   return {
     firstLoad: last ? segmentLoad(last.set.block?.segments[0] ?? { weightKg: null }, lt) : null,

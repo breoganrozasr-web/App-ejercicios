@@ -6,7 +6,7 @@ import { formatNumber, parseDecimal } from '../../domain/util'
  * y notifica el número (o null) al confirmar. Nunca genera NaN. 0 es válido.
  */
 export function DecimalInput({
-  value, onChange, placeholder, label, integer, className = 'num-input', id, min = 0, max = 1000,
+  value, onChange, placeholder, label, integer, className = 'num-input', id, min = 0, max = 1000, onEditing,
 }: {
   value: number | null
   onChange: (v: number | null) => void
@@ -17,11 +17,16 @@ export function DecimalInput({
   id?: string
   min?: number
   max?: number
+  /** Avisa al entrar y al salir del campo (para enseñar controles solo mientras se edita). */
+  onEditing?: (on: boolean) => void
 }) {
   const [text, setText] = useState(value === null ? '' : formatNumber(value))
   const focused = useRef(false)
+  /** Lo último que notificó este campo: si el valor cambia por otro lado (botones − y +), se enseña aunque tenga el cursor. */
+  const own = useRef<number | null>(value)
   useEffect(() => {
-    if (!focused.current) setText(value === null ? '' : formatNumber(value))
+    if (!focused.current || value !== own.current) setText(value === null ? '' : formatNumber(value))
+    own.current = value
   }, [value])
   const commit = (t: string) => {
     let n = parseDecimal(t)
@@ -29,6 +34,7 @@ export function DecimalInput({
       if (integer) n = Math.round(n)
       n = Math.min(max, Math.max(min, n))
     }
+    own.current = n
     if (n !== value) onChange(n)
   }
   return (
@@ -45,6 +51,7 @@ export function DecimalInput({
       value={text}
       onFocus={(e) => {
         focused.current = true
+        onEditing?.(true)
         // Evita que la barra inferior tape el campo en iPhone.
         setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250)
       }}
@@ -56,6 +63,7 @@ export function DecimalInput({
       }}
       onBlur={() => {
         focused.current = false
+        onEditing?.(false)
         commit(text)
         const n = parseDecimal(text)
         // Se enseña lo mismo que se guarda: antes una cifra por encima del máximo se veía entera y se guardaba recortada.

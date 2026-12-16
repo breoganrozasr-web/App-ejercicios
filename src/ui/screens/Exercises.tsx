@@ -146,7 +146,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
                 )}
                 {rec.bestLoadForReps.length > 0 && (
                   <div className="stack-sm">
-                    <span className="small muted">Mejor carga para N repeticiones (solo series de trabajo de este mismo ejercicio):</span>
+                    <span className="small muted">Tu mejor peso con cada número de repeticiones</span>
                     <div className="row wrap">
                       {rec.bestLoadForReps.map((r) => <span key={r.reps} className="badge ok num">{r.reps} rep: {formatNumber(r.kg)} kg</span>)}
                     </div>
@@ -154,16 +154,14 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
                 )}
                 {rec.bestE1rm && (
                   <p className="small">
-                    <strong>1RM estimado: {formatNumber(rec.bestE1rm.kg)} kg</strong> <span className="badge suggest">Estimación</span>
-                    <br />
-                    <span className="muted tiny">Fórmula de Epley a partir de {formatNumber(rec.bestE1rm.fromKg)} kg × {rec.bestE1rm.reps} ({formatDateShort(rec.bestE1rm.date)}). Solo con series de 1–10 repeticiones; puede desviarse varios kilos. No hace falta probar tu máximo real.</span>
+                    Máximo calculado: <strong>{formatNumber(rec.bestE1rm.kg)} kg</strong> <span className="muted">a partir de {formatNumber(rec.bestE1rm.fromKg)} × {rec.bestE1rm.reps} ({formatDateShort(rec.bestE1rm.date)}). Puede fallar varios kilos.</span>
                   </p>
                 )}
                 {rec.bestReps && <p className="small">Más repeticiones en una serie: <strong>{rec.bestReps.reps}</strong>{rec.bestReps.extraKg ? ` (con +${formatNumber(rec.bestReps.extraKg)} kg)` : ''} · {formatDateShort(rec.bestReps.date)}</p>}
-                {rec.minAssist && <p className="small">Menor asistencia usada: <strong>{formatNumber(rec.minAssist.kg)} kg</strong> ({rec.minAssist.reps} rep.) · {formatDateShort(rec.minAssist.date)}. Menos asistencia = más difícil.</p>}
+                {rec.minAssist && <p className="small">Con menos ayuda: <strong>{formatNumber(rec.minAssist.kg)} kg</strong> ({rec.minAssist.reps} rep.) · {formatDateShort(rec.minAssist.date)}</p>}
                 {rec.bestTimeSec && <p className="small">Mayor tiempo: <strong>{timeLabel(rec.bestTimeSec.sec)}</strong> · {formatDateShort(rec.bestTimeSec.date)}</p>}
               </section>
-            ) : <p className="small muted">Aún no hay registros de este ejercicio.</p>}
+            ) : <p className="small muted">Aún no lo has hecho.</p>}
             <FamiliarityCard exerciseId={ex.id} sessions={sessions} />
             <ExerciseHistory exerciseId={ex.id} sessions={sessions} />
             {(ex.loadType !== 'time' && ex.loadType !== 'band') && <ExerciseSettingsCard exerciseId={ex.id} />}
@@ -244,6 +242,7 @@ export function NewExerciseScreen() {
 function FamiliarityCard({ exerciseId, sessions }: { exerciseId: string; sessions: Session[] }) {
   const state = useLiveQuery(() => getProgramState(), [], {} as ProgramState)
   const toast = useToast()
+  // Solo cuenta para las técnicas de ahorrar tiempo: si no las usas, no se enseña.
   const f = exerciseFamiliarity(exerciseId, sessions, state)
   const set = async (basis: 'history' | 'prior' | null) => {
     await updateProgramState((st) => {
@@ -252,16 +251,16 @@ function FamiliarityCard({ exerciseId, sessions }: { exerciseId: string; session
       else delete known[exerciseId]
       return { ...st, knownExercises: known }
     }, basis ? `Ejercicio declarado conocido (${basis === 'prior' ? 'experiencia previa' : 'con historial'}): ${exerciseId}` : `Declaración retirada: ${exerciseId}`)
-    toast(basis ? 'Guardado' : 'Declaración retirada')
+    toast(basis ? 'Guardado' : 'Quitado')
   }
+  if (!state.techniquesConsent) return null
   return (
     <section className="card stack-sm" aria-label="Tu familiaridad con este ejercicio">
-      <div className="row between"><h3>Tu familiaridad</h3><span className="badge">{FAMILIARITY_LABEL[f.level]}</span></div>
-      <span className="small">{f.exposures} {f.exposures === 1 ? 'sesión completa' : 'sesiones completas'} con series normales{f.declared === 'prior' ? ' · declaraste que ya lo conocías' : f.declared === 'history' ? ' · confirmaste que lo manejas con control' : ''}.</span>
-      {!f.declared && f.exposures >= PHASE_RULES.techniqueExposures && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => void set('history')}>Confirmo que lo manejo con control</button>}
-      {!f.declared && f.exposures < PHASE_RULES.techniqueExposures && <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => void set('prior')}>Ya lo conocía antes de usar Forja</button>}
-      {f.declared && <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => void set(null)}>Retirar mi declaración</button>}
-      <span className="tiny muted">Un ejercicio nuevo tiene su propio aprendizaje aunque tu fase sea Progresión. Esto es tu declaración, no una evaluación técnica de la app; solo influye en las técnicas opcionales.</span>
+      <div className="row between"><h3>¿Lo dominas?</h3><span className="badge">{FAMILIARITY_LABEL[f.level]}</span></div>
+      <span className="small muted">Lo has hecho {f.exposures} {f.exposures === 1 ? 'vez' : 'veces'}{f.declared === 'prior' ? ' y ya lo conocías' : f.declared === 'history' ? ' y lo haces con control' : ''}.</span>
+      {!f.declared && f.exposures >= PHASE_RULES.techniqueExposures && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => void set('history')}>Lo hago con control</button>}
+      {!f.declared && f.exposures < PHASE_RULES.techniqueExposures && <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => void set('prior')}>Ya lo conocía de antes</button>}
+      {f.declared && <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => void set(null)}>Quitar</button>}
     </section>
   )
 }
@@ -310,17 +309,16 @@ function ExerciseSettingsCard({ exerciseId }: { exerciseId: string }) {
       <summary>Ajustes de este ejercicio</summary>
       <div className="row" style={{ paddingTop: 8 }}>
         <label className="stack-sm grow" style={{ gap: 2 }}>
-          <span className="small">{ex.loadType === 'assisted' ? 'Paso de asistencia (kg)' : 'Incremento mínimo (kg)'}</span>
-          <DecimalInput className="input" label="Incremento mínimo en kg" value={setting?.incrementKg ?? null} placeholder={formatNumber(defInc)} onChange={(v) => void save({ incrementKg: v ?? undefined })} max={50} />
+          <span className="small">{ex.loadType === 'assisted' ? 'Salto de ayuda (kg)' : 'Salto de peso (kg)'}</span>
+          <DecimalInput className="input" label="Salto de peso en kg" value={setting?.incrementKg ?? null} placeholder={formatNumber(defInc)} onChange={(v) => void save({ incrementKg: v ?? undefined })} max={50} />
         </label>
         <label className="stack-sm grow" style={{ gap: 2 }}>
           <span className="small">Descanso (s)</span>
           <DecimalInput className="input" integer label="Descanso en segundos" value={setting?.restSec ?? null} placeholder="según rutina" onChange={(v) => void save({ restSec: v ?? undefined })} max={900} />
         </label>
       </div>
-      <p className="tiny muted">Vacío = valor general de Ajustes ({formatNumber(defInc)} kg) o el descanso de la rutina. La sugerencia de subida usará este incremento.</p>
       <label className="stack-sm" style={{ gap: 2, paddingTop: 8 }}>
-        <span className="small">Nota fija (se ve en cada entrenamiento)</span>
+        <span className="small">Nota fija</span>
         <textarea key={setting?.note ?? ''} className="input" aria-label="Nota fija del ejercicio" maxLength={300} defaultValue={setting?.note ?? ''} placeholder="Ej.: asiento en 4, agarre ancho" onBlur={(ev) => { const v = ev.target.value.trim(); if (v !== (setting?.note ?? '')) void save({ note: v || undefined }) }} />
       </label>
     </details>

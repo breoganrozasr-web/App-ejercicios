@@ -113,7 +113,7 @@ export function WeekBars({ data, label, unit }: { data: { week: string; value: n
   const max = Math.max(1, ...data.map((d) => d.value))
   const bw = (W - PAD.l - PAD.r) / data.length
   const sy = (v: number) => PAD.t + (1 - v / max) * (H - PAD.t - PAD.b)
-  const ticks = niceTicks(0, max, 3)
+  const ticks = niceTicks(0, max, 3).filter(Number.isInteger)
   return (
     <figure className="stack-sm" style={{ margin: 0 }}>
       <div className="chart-wrap">

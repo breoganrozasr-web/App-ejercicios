@@ -93,7 +93,8 @@ export async function routineOfflineStatus(exerciseIds: string[]): Promise<{ tot
   }
   let appCached = false
   try {
-    const sw = typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? navigator.serviceWorker.controller : null
+    // Activo = ya guardó la app entera. La primera vez aún no controla la página, pero la próxima apertura sale de ahí.
+    const sw = typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? navigator.serviceWorker.controller ?? (await navigator.serviceWorker.getRegistration())?.active : null
     const names = cachesAvailable() ? await caches.keys() : []
     appCached = !!sw && names.some((n) => n.includes('precache'))
   } catch {

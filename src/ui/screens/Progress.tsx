@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChartLine, ChevronLeft, ChevronRight, Flame, Info, Pencil, Trash2, Trophy } from 'lucide-react'
+import { ArrowLeft, ChartLine, ChevronLeft, ChevronRight, Flame, Pencil, Trash2, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
@@ -9,6 +9,7 @@ import { KG_MAX } from '../../domain/setEntry'
 import { weeklyBudget } from '../../domain/engine/params'
 import { checkScope } from '../../domain/engine/scope'
 import { bodyweightOn, kcalRange, sessionMinutes } from '../../domain/energy'
+import { plannedMinutes, realMinutes, usualPace } from '../../domain/pace'
 import { READINESS_SCALES, readinessLevel } from '../../domain/readiness'
 import { doneByRegion, exerciseTrend, previousComparable, sameStructure, sessionRecords, sessionTotals, sessionsPerWeek, weeklyRegionSets } from '../../domain/records'
 import { METHOD_LABEL, blockText, isBlock } from '../../domain/techniques'
@@ -67,19 +68,18 @@ export function ProgressScreen() {
         {view === 'entreno' && (
           <>
             <PhaseCard />
-            {hasDemo && <div className="note warn"><span className="badge demo">Ejemplo</span><span className="small">Incluye datos de ejemplo (no cuentan en el mapa). Bórralos en Ajustes → Datos de ejemplo.</span></div>}
+            {hasDemo && <div className="note warn"><span className="badge demo">Ejemplo</span><span className="small">Hay datos de ejemplo. <a href={href('ajustes/demo')}>Quitarlos</a></span></div>}
             {finished.length === 0 && (
               <div className="card empty">
                 <ChartLine aria-hidden />
-                <p>Cuando registres sesiones verás aquí tu constancia, el reparto muscular y tu historial.</p>
+                <p>Aquí verás tus entrenamientos y lo que has trabajado.</p>
                 <a className="btn soft" href={href('ajustes/demo')}>Ver con datos de ejemplo</a>
               </div>
             )}
             {finished.length > 0 && (
               <section className="card stack">
-                <div className="row between"><h3>Constancia</h3><span className="small muted">{finished.length} {finished.length === 1 ? 'sesión' : 'sesiones'} en total</span></div>
+                <div className="row between"><h3>Constancia</h3><span className="small muted">{finished.length} {finished.length === 1 ? 'entrenamiento' : 'entrenamientos'} en total</span></div>
                 <WeekBars data={perWeek.map((w) => ({ week: w.week, value: w.count }))} label="Sesiones por semana" unit="sesiones" />
-                <p className="tiny muted">Sesiones por semana en las últimas 12 semanas. Sin rachas: perder un día no borra nada.</p>
               </section>
             )}
             <section className="card stack" aria-label="Reparto muscular">
@@ -92,18 +92,18 @@ export function ProgressScreen() {
                     <span className="small">Semana del {formatDateShort(monday)} al {formatDateShort(addDays(monday, 6))}</span>
                     <button className="btn ghost small" aria-label="Semana siguiente" disabled={weekOffset === 0} onClick={() => setWeekOffset(Math.max(0, weekOffset - 1))}>›</button>
                   </div>
-                  <VolumeMap rows={doneRows} title="Realizado esta semana" empty="Sin series de trabajo completadas esta semana (lunes a domingo)." />
+                  <VolumeMap rows={doneRows} title="Realizado esta semana" empty="Esta semana no hay series hechas." />
                 </>
               ) : (
                 <>
-                  <span className="small muted">{bundle ? `Semana tipo de «${bundle.routine.name}» (v${bundle.version.version}).` : 'Sin rutina actual.'}</span>
-                  <VolumeMap rows={planRows} title="Planificado en tu rutina" empty="Tu rutina no tiene ejercicios con series previstas." />
+                  <span className="small muted">{bundle ? `Una semana de «${bundle.routine.name}».` : 'No tienes rutina.'}</span>
+                  <VolumeMap rows={planRows} title="Planificado en tu rutina" empty="Tu rutina no tiene series." />
                 </>
               )}
             </section>
             {finished.length > 0 && (
               <details className="more card flat">
-                <summary>Tabla de series por grupo (esta semana y la anterior)</summary>
+                <summary>Series por músculo, en números</summary>
                 <div className="stack-sm" style={{ paddingTop: 8 }}>
                   {PANEL_REGIONS.map((r) => {
                     const d = thisWeek.direct[r] ?? 0
@@ -114,17 +114,17 @@ export function ProgressScreen() {
                       <div key={r} className="vol-row">
                         <span>{REGION_LABEL[r]}</span>
                         {r === 'core_iso' ? <span className="small muted">{d} {d === 1 ? 'serie' : 'series'} por tiempo</span> : (
-                          <div className="vol-track" role="img" aria-label={`${REGION_LABEL[r]}: ${formatNumber(d)} directas + ${formatNumber(ind)} indirectas estimadas esta semana${b ? `; presupuesto inicial ${b.min}–${b.max}` : ''}`}>
+                          <div className="vol-track" role="img" aria-label={`${REGION_LABEL[r]}: ${formatNumber(d)} series directas y ${formatNumber(ind)} de ayuda esta semana${b ? `; lo habitual, ${b.min}–${b.max}` : ''}`}>
                             <div className="vol-fill ind" style={{ width: `${((d + ind) / scale) * 100}%` }} />
                             <div className="vol-fill" style={{ width: `${(d / scale) * 100}%` }} />
                           </div>
                         )}
                         <span className="small num" style={{ textAlign: 'right' }}>{r === 'core_iso' ? '' : `${formatNumber(d)} + ${formatNumber(ind)}`} <span className="muted">({formatNumber(lastWeek.direct[r] ?? 0)})</span></span>
-                        {thisWeek.blocks[r] && <span className="tiny muted" style={{ gridColumn: '1 / -1', paddingLeft: 4 }}>+ {thisWeek.blocks[r].blocks} {thisWeek.blocks[r].blocks === 1 ? 'bloque especial' : 'bloques especiales'} ({thisWeek.blocks[r].segments} tramos reales), aparte</span>}
+                        {thisWeek.blocks[r] && <span className="tiny muted" style={{ gridColumn: '1 / -1', paddingLeft: 4 }}>+ {thisWeek.blocks[r].blocks} {thisWeek.blocks[r].blocks === 1 ? 'bloque especial' : 'bloques especiales'} ({thisWeek.blocks[r].segments} tramos)</span>}
                       </div>
                     )
                   })}
-                  <p className="tiny muted">Directas + indirectas estimadas (media serie); entre paréntesis, las directas de la semana pasada. Bloques aparte con sus tramos.</p>
+                  <p className="tiny muted">Series directas + las que solo ayudan, que cuentan la mitad. Entre paréntesis, las directas de la semana pasada.</p>
                 </div>
               </details>
             )}
@@ -170,19 +170,17 @@ export function ProgressScreen() {
                   label={`Evolución de ${selEx?.name ?? ''}`}
                 />
               ) : (
-                <p className="small muted">Hace falta al menos 2 sesiones con este ejercicio para ver una tendencia.</p>
+                <p className="small muted">Con dos días de este ejercicio verás aquí la gráfica.</p>
               )}
-              <a className="btn soft small" style={{ alignSelf: 'flex-start' }} href={href(`ejercicios/${sel}?vista=historial`)}>Récords e historial del ejercicio</a>
-              <p className="tiny muted">Solo se compara el mismo ejercicio y variante: los kilos de máquinas distintas o mancuernas frente a barra no se mezclan. Los récords usan solo series de trabajo convencionales; los bloques especiales no cuentan.</p>
+              <a className="btn soft small" style={{ alignSelf: 'flex-start' }} href={href(`ejercicios/${sel}?vista=historial`)}>Récords e historial</a>
             </section>
-          ) : <div className="card empty"><ChartLine aria-hidden /><p>Cuando registres ejercicios verás aquí su evolución y sus récords.</p></div>
+          ) : <div className="card empty"><ChartLine aria-hidden /><p>Aquí verás cómo avanzas en cada ejercicio.</p></div>
         )}
         {view === 'cuerpo' && (
           <>
             <BodyweightCard />
             <MeasurementsCard />
             <PhotosCard />
-            <div className="note info"><Info aria-hidden /><span className="small">Datos opcionales. Ninguna app puede medir el músculo que ganas ni tu “recuperación” con estos datos; las fotos no calculan grasa ni músculo. Cada sesión muestra un <strong>rango aproximado</strong> de calorías.</span></div>
           </>
         )}
       </main>
@@ -249,7 +247,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
         <button className="icon-btn" onClick={() => back('progreso')} aria-label="Volver"><ArrowLeft /></button>
         <span className="title grow">Sesión</span>
         {!edit && (
-          <button className="icon-btn" aria-label="Editar sesión" onClick={async () => { if (await confirm({ title: 'Editar sesión ya guardada', body: 'Puedes cambiar series, notas, fecha, hora y duración. Los cambios quedarán anotados en el registro de cambios de esta sesión.', confirm: 'Editar' })) startEdit() }}><Pencil /></button>
+          <button className="icon-btn" aria-label="Editar sesión" onClick={async () => { if (await confirm({ title: 'Editar sesión ya guardada', body: 'Puedes cambiar series, notas, fecha, hora y duración.', confirm: 'Editar' })) startEdit() }}><Pencil /></button>
         )}
       </header>
       <main className="page">
@@ -257,11 +255,11 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
           <div className="row wrap">
             {s.status === 'partial' && <span className="badge warn">Parcial</span>}
             {s.isDemo && <span className="badge demo">Ejemplo</span>}
-            {s.rampApplied && <span className="badge suggest">{s.familiarization?.reason === 'readaptation' ? 'Readaptación' : s.familiarization?.reason === 'extended' ? 'Aprendizaje prolongado' : 'Familiarización'}</span>}
+            {s.rampApplied && <span className="badge suggest">{s.familiarization?.reason === 'readaptation' ? 'Vuelta poco a poco' : 'Con menos series'}</span>}
             {s.backdated && <span className="badge">Registrada después</span>}
           </div>
           <h1 style={{ fontSize: '1.6rem' }}>{s.title}</h1>
-          <span className="small muted">{formatDateLong(s.date)} · {formatTime(s.startedAt)} · {durMin} min · {sum.done}/{sum.planned} series de trabajo</span>
+          <span className="small muted">{formatDateLong(s.date)}, {formatTime(s.startedAt)}{sum.done < sum.planned ? ` · ${sum.done} de ${sum.planned} series` : ''}</span>
         </div>
         {edit && when && (
           <section className="card stack-sm">
@@ -280,18 +278,18 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
           return (
             <section key={e.uid} className="card stack-sm">
               <div className="row between">
-                <a href={href(`ejercicios/${e.exerciseId}`)} style={{ fontWeight: 700, color: 'inherit' }}>{e.nameSnapshot}</a>
+                <a className="tap" href={href(`ejercicios/${e.exerciseId}`)} style={{ fontWeight: 700, color: 'inherit' }}>{e.nameSnapshot}</a>
                 {e.painFlag && <span className="badge danger">Molestia</span>}
               </div>
               <div className="stack-sm">
                 {e.sets.map((x, si) => {
                   if (x.kind === 'work') n++
-                  // Un calentamiento que no se hizo no aporta nada al resumen: solo se ve al corregir la sesión.
-                  if (x.kind === 'warmup' && !x.completed && !edit) return null
+                  // Lo que no se hizo se cuenta al final en una línea: fila a fila solo se ve al corregir.
+                  if (!x.completed && !edit && !x.block?.segments.length) return null
                   if (isBlock(x) && x.method && edit && x.block?.segments.length) {
                     return (
                       <div key={x.id} className="stack-sm" style={{ gap: 4 }}>
-                        <span className="small">Bloque {n} · {METHOD_LABEL[x.method]} <span className="tiny muted">(se corrigen los tramos; el método no cambia)</span></span>
+                        <span className="small">Bloque {n} · {METHOD_LABEL[x.method]} </span>
                         {x.block.segments.map((g, gi) => {
                           const t = gi === 0 ? 'tramo inicial' : `tramo ${gi + 1}`
                           return (
@@ -308,10 +306,9 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                   }
                   if (isBlock(x) && x.method) {
                     return (
-                      <div key={x.id} className={`row small ${x.completed || x.block?.segments.length ? '' : 'faint'}`} style={{ alignItems: 'flex-start' }}>
+                      <div key={x.id} className="row small" style={{ alignItems: 'flex-start' }}>
                         <span style={{ width: 110 }}>Bloque {n}<br /><span className="tiny muted">{METHOD_LABEL[x.method]}</span></span>
                         <span className="grow num">{blockText(x, e.loadTypeSnapshot, formatNumber)}</span>
-                        {!x.block?.segments.length && <span className="badge">No hecho</span>}
                       </div>
                     )
                   }
@@ -336,13 +333,13 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                     )
                   }
                   return (
-                    <div key={x.id} className={`row small ${x.completed ? '' : 'faint'}`}>
+                    <div key={x.id} className="row small">
                       <span style={{ width: 110 }} className={x.kind === 'warmup' ? 'muted' : ''}>{tag}</span>
-                      <span className="grow num">{setText(x, e.loadTypeSnapshot)}{x.rir !== null ? (e.loadTypeSnapshot === 'time' ? ` · RIR ${x.rir} (dato antiguo, no se usa)` : ` · RIR ${x.rir}`) : ''}</span>
-                      {!x.completed && <span className="badge">No hecha</span>}
+                      <span className="grow num">{setText(x, e.loadTypeSnapshot)}{x.rir !== null ? ` · RIR ${x.rir}` : ''}</span>
                     </div>
                   )
                 })}
+                {!edit && (() => { const k = e.sets.filter((x) => x.kind === 'work' && !x.completed && !x.block?.segments.length).length; return k > 0 && <span className="small muted">{k === e.sets.filter((x) => x.kind === 'work').length ? 'Sin hacer' : `${k} ${k === 1 ? 'serie' : 'series'} sin hacer`}</span> })()}
               </div>
               {e.notes && <p className="small muted">“{e.notes}”</p>}
               {e.replacedFrom && <p className="tiny muted">Sustituyó a {getExercise(e.replacedFrom)?.name ?? e.replacedFrom}.</p>}
@@ -390,6 +387,9 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
   const comparable = prev ? sameStructure(s, prev) : false
   const delta = (a: number, b: number) => (a === b ? 'igual' : `${a > b ? '+' : '−'}${Math.abs(a - b)}`)
   const lvl = readinessLevel(s.readiness)
+  // Previsto y real, solo si las marcas de tiempo se pueden creer. No cambia ninguna serie.
+  const planned = realMinutes(s) !== null ? plannedMinutes(s) : null
+  const pace = s.routineId && s.dayId ? usualPace(all, s.routineId, s.dayId, t.sets) : null
   return (
     <section className="card stack" aria-label="Resumen de la sesión">
       <div className="summary-grid">
@@ -400,30 +400,35 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
       </div>
       {recs.length > 0 && (
         <div className="stack-sm">
-          <span className="label"><Trophy size={16} aria-hidden /> Récords en esta sesión</span>
+          <span className="label"><Trophy size={16} aria-hidden /> Récords de hoy</span>
           <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
-            {recs.map((r) => <li key={r.exerciseId}><strong>{r.name}</strong>: <span className="num">{r.rec.value}</span>, {r.rec.detail}</li>)}
+            {recs.map((r) => <li key={r.exerciseId}>{r.name}: <strong className="num">{r.rec.value}</strong> <span className="muted">({r.rec.detail})</span></li>)}
           </ul>
         </div>
       )}
       {t.blocks > 0 && (
-        <p className="small muted">Además de las series normales: {t.blocks} {t.blocks === 1 ? 'bloque especial' : 'bloques especiales'} con {t.segments} tramos reales ({t.segmentReps} repeticiones en tramos, contadas aparte). No se convierten en series equivalentes.</p>
+        <p className="small muted">Y {t.blocks} {t.blocks === 1 ? 'bloque especial' : 'bloques especiales'}: {t.segments} tramos, {t.segmentReps} repeticiones.</p>
       )}
       {t.tonnage > 0 && (
-        <p className="tiny muted">Tonelaje anotado: {formatNumber(t.tonnage)} kg (carga × repeticiones de lo anotado{t.tonnageBlocks ? `; ${formatNumber(t.tonnageBlocks)} kg de tramos de bloques` : ''}; mancuernas: el peso de una). Es un dato de registro: no mide el crecimiento muscular.</p>
+        <p className="tiny muted">Peso × repeticiones: {formatNumber(t.tonnage)} kg (con mancuernas cuenta una).</p>
       )}
       {prev && pt && (comparable ? (
-        <p className="small muted">Respecto a la vez anterior ({formatDateShort(prev.date)}): series {delta(t.sets, pt.sets)}, repeticiones {delta(t.reps, pt.reps)}.</p>
+        <p className="small muted">Comparado con el {formatDateShort(prev.date)}: series {delta(t.sets, pt.sets)}, repeticiones {delta(t.reps, pt.reps)}.</p>
       ) : (
-        <p className="small muted">La vez anterior ({formatDateShort(prev.date)}) la estructura fue distinta (bloques especiales o superseries): no se compara de forma automática.</p>
+        <p className="small muted">El {formatDateShort(prev.date)} lo hiciste de otra forma: no se puede comparar.</p>
       ))}
+      {pace?.differs && pace.minutes > pace.planned ? (
+        <p className="small">Este día te suele llevar unos {pace.minutes} min, no {pace.planned}. <a href={href(`rutinas/${s.routineId}/editar`)}>Acortarlo</a></p>
+      ) : planned !== null && Math.abs(minutes - planned) >= 5 && (
+        <p className="small muted">Duró {minutes} min; calculaba unos {Math.max(5, Math.round(planned / 5) * 5)}.</p>
+      )}
       {showKcal && (
         <div className="row tiny muted" style={{ alignItems: 'flex-start' }}>
           <Flame size={14} aria-hidden />
           {kcal ? (
-            <span className="grow">Gasto estimado (muy aproximado): {formatNumber(kcal.lo)}–{formatNumber(kcal.hi)} kcal, con {formatNumber(bodyKg)} kg y {minutes} min; incluye lo que gastarías en reposo. No mide la calidad del entrenamiento.</span>
+            <span className="grow">Entre {formatNumber(kcal.lo)} y {formatNumber(kcal.hi)} kcal, muy aproximado.</span>
           ) : (
-            <span className="grow">{bodyKg ? 'Sesión demasiado corta para estimar calorías.' : 'Para ver un rango aproximado de calorías, anota tu peso corporal en Progreso (opcional).'}</span>
+            <span className="grow">{bodyKg ? 'Muy corto para estimar las calorías.' : <>Para ver las calorías, anota tu peso en <a href={href('progreso?vista=cuerpo')}>Cuerpo</a>.</>}</span>
           )}
         </div>
       )}
@@ -438,14 +443,13 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
 function PartialChoices({ s }: { s: Session }) {
   const toast = useToast()
   return (
-    <section className="card stack-sm" aria-label="Qué hacer con esta sesión parcial">
-      <strong>Sesión parcial: ¿qué prefieres?</strong>
-      <button className="btn primary" onClick={async () => { try { const r = await resumeSession(s.id); go(`entreno/${r.id}`) } catch (e) { toast((e as Error).message) } }}>Retomar lo pendiente</button>
+    <section className="card stack-sm" aria-label="Entrenamiento a medias">
+      <strong>Quedó a medias. ¿Qué hacemos?</strong>
+      <button className="btn primary" onClick={async () => { try { const r = await resumeSession(s.id); go(`entreno/${r.id}`) } catch (e) { toast((e as Error).message) } }}>Seguir donde lo dejé</button>
       <div className="row">
-        <button className="btn soft small grow" onClick={async () => { await setPartialAction(s.id, 'next'); toast('Pasamos a la siguiente sesión') }}>Cerrar y pasar a la siguiente</button>
-        <button className="btn soft small grow" onClick={async () => { await setPartialAction(s.id, 'repeat'); toast('La próxima vez se propondrá este mismo día') }}>Repetir esta sesión otro día</button>
+        <button className="btn soft small grow" onClick={async () => { await setPartialAction(s.id, 'next'); toast('Pasamos al siguiente día') }}>Pasar a la siguiente</button>
+        <button className="btn soft small grow" onClick={async () => { await setPartialAction(s.id, 'repeat'); toast('La próxima vez toca este mismo día') }}>Repetirla otro día</button>
       </div>
-      <span className="tiny muted">Retomar continúa esta misma sesión sin duplicar series ni récords. Repetir crea una sesión nueva más adelante.</span>
     </section>
   )
 }
@@ -527,15 +531,15 @@ function ToleranceCard({ s }: { s: Session }) {
   return (
     <section className="card flat stack-sm" aria-label="Cómo fue (opcional)">
       <h3>Cómo fue <span className="tiny muted">(opcional)</span></h3>
-      <div className="stack-sm" role="group" aria-label="Dificultad percibida" style={{ gap: 4 }}>
-        <span className="small">Dificultad percibida</span>
+      <div className="stack-sm" role="group" aria-label="Dificultad" style={{ gap: 4 }}>
+        <span className="small">Dificultad</span>
         <div className="row wrap" style={{ gap: 6 }}>
           {DIFF_OPTS.map((o) => <button key={o.v} className="chip" aria-pressed={t.difficulty === o.v} onClick={() => set({ difficulty: t.difficulty === o.v ? null : o.v })}>{o.label}</button>)}
         </div>
       </div>
-      {yesNo('¿Alguna molestia limitó el movimiento?', t.limitingDiscomfort, 'limitingDiscomfort')}
+      {yesNo('¿Alguna molestia te limitó?', t.limitingDiscomfort, 'limitingDiscomfort')}
       {yesNo('¿Tuviste tiempo suficiente?', t.enoughTime, 'enoughTime')}
-      <span className="tiny muted">No es una puntuación de recuperación ni un diagnóstico. Si una molestia persiste o empeora, consulta a un profesional sanitario.</span>
+      {t.limitingDiscomfort === true && <span className="small muted">Si sigue o va a peor, consulta a un profesional sanitario.</span>}
     </section>
   )
 }

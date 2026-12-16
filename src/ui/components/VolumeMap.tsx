@@ -30,14 +30,14 @@ function fmt(n: number): string {
 export function rowsFromPlan(vol: RegionVolume[]): Row[] {
   return vol.filter((v) => v.direct + v.secondary + v.blocks > 0).map((v) => ({
     region: v.region, direct: v.direct, secondary: v.secondary, blocks: v.blocks, days: v.directDays,
-    detail: v.sources.filter((s) => s.weight > 0 && s.sets + s.blocks > 0).map((s) => ({ text: `${getExercise(s.exerciseId)?.name ?? s.exerciseId} · ${s.dayName}${s.weekday !== null ? ` (${WEEKDAY_NAME[s.weekday]})` : ''}: ${s.sets} ${s.weight === 1 ? 'directas' : 'indirectas'}${s.blocks ? ` + ${s.blocks} bloque` : ''}` })),
+    detail: v.sources.filter((s) => s.weight > 0 && s.sets + s.blocks > 0).map((s) => ({ text: `${getExercise(s.exerciseId)?.name ?? s.exerciseId} · ${s.dayName}${s.weekday !== null ? ` (${WEEKDAY_NAME[s.weekday]})` : ''}: ${s.sets} ${s.sets === 1 ? 'serie' : 'series'}${s.weight === 1 ? '' : ', de ayuda'}${s.blocks ? ` + ${s.blocks} bloque` : ''}` })),
   }))
 }
 
 export function rowsFromDone(done: DoneRegion[]): Row[] {
   return done.filter((v) => v.direct + v.secondary + v.blocks > 0).map((v) => ({
     region: v.region, direct: v.direct, secondary: v.secondary, blocks: v.blocks, days: v.days,
-    detail: v.sources.filter((s) => s.sets + s.blocks > 0).map((s) => ({ text: `${s.name} · ${formatDateShort(s.date)}: ${s.sets} ${s.weight === 1 ? 'directas' : 'indirectas'}${s.blocks ? ` + ${s.blocks} bloque` : ''}` })),
+    detail: v.sources.filter((s) => s.sets + s.blocks > 0).map((s) => ({ text: `${s.name} · ${formatDateShort(s.date)}: ${s.sets} ${s.sets === 1 ? 'serie' : 'series'}${s.weight === 1 ? '' : ', de ayuda'}${s.blocks ? ` + ${s.blocks} bloque` : ''}` })),
   }))
 }
 
@@ -57,7 +57,7 @@ export function VolumeMap({ rows, title, empty }: { rows: Row[]; title: string; 
           <li key={r.region}>
             <button className="map-item" aria-pressed={sel === r.region} onClick={() => setSel(sel === r.region ? null : r.region)}>
               <span className="grow">{REGION_LABEL[r.region]}</span>
-              <span className="small muted num">{r.region === 'core_iso' ? `${r.direct} series por tiempo` : `${fmt(r.direct)} dir.${r.secondary ? ` + ${fmt(r.secondary * 0.5)} ind.` : ''} · ${r.days} d`}{r.blocks ? ` · ${r.blocks} bloque${r.blocks > 1 ? 's' : ''}` : ''}</span>
+              <span className="small muted num">{r.region === 'core_iso' ? `${r.direct} por tiempo` : `${fmt(r.direct)} ${r.direct === 1 ? 'serie' : 'series'}${r.secondary ? ` + ${fmt(r.secondary * 0.5)} de ayuda` : ''} · ${r.days} ${r.days === 1 ? 'día' : 'días'}`}{r.blocks ? ` · ${r.blocks} bloque${r.blocks > 1 ? 's' : ''}` : ''}</span>
             </button>
             {sel === r.region && (
               <ul className="tiny" style={{ margin: '4px 0 8px', paddingLeft: 18 }}>
@@ -67,7 +67,6 @@ export function VolumeMap({ rows, title, empty }: { rows: Row[]; title: string; 
           </li>
         ))}
       </ul>
-      <span className="tiny muted">Directas e indirectas (media serie, estimación) por separado; los bloques especiales aparte, sin «series equivalentes». Unilaterales: series por lado, sin duplicar. Comparación con tu plan, no un diagnóstico de desequilibrio ni de recuperación.</span>
     </div>
   )
 }

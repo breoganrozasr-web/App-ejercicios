@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  Archive, ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Copy, FilePlus2, History, Info, Link2, Pencil, Plus, Repeat, Search, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
+  Archive, ArrowDown, ArrowLeft, ArrowUp, CalendarDays, ChevronDown, Copy, FilePlus2, History, Info, Link2, Pencil, Plus, Repeat, Search, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { RECIPES, RETIRED_TEMPLATES } from '../../domain/engine/recipes'
@@ -10,7 +10,7 @@ import { RecommendedTemplates } from './Catalog'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import {
-  backToVersion, blankRoutineDraft, createRoutine, deleteRoutine, duplicateRoutine, getRoutineBundle, moveSession, plannedForWeek, saveRoutineVersion, setCurrentRoutine, setRoutineStatus, startFreeSession,
+  backToVersion, blankRoutineDraft, createRoutine, deleteRoutine, duplicateRoutine, getProgramState, getRoutineBundle, moveSession, plannedForWeek, saveRoutineVersion, setCurrentRoutine, setRoutineStatus, startFreeSession,
 } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
 import { analyzeRoutine, dayDuration, durationText } from '../../domain/engine/analysis'
@@ -19,11 +19,11 @@ import { swappedExercise } from '../../domain/engine/swap'
 import { generateRoutine, maxSessionsFor, prescriptionFor, priorityRegionsOf, type GenerateOptions, type GenerateResult, type RoutineDraft } from '../../domain/engine/generator'
 import { PRIORITY_CEILING, weeklyBudget } from '../../domain/engine/params'
 import { plainNote, plainReasons } from '../../domain/engine/plainText'
-import { isTimePrescription } from '../../domain/engine/prescription'
+import { isTimePrescription, shortDose } from '../../domain/engine/prescription'
 import { checkScope } from '../../domain/engine/scope'
-import { PHASE_LABEL, pairExercises, setTechnique, supersetProposals, techniqueCandidates, techniqueGate } from '../../domain/program'
+import { pairExercises, setTechnique, supersetProposals, techniqueCandidates, techniqueGate } from '../../domain/program'
 import { METHOD_LABEL, canUseMethod, pairKind, techniqueBeforeAfter } from '../../domain/techniques'
-import type { Prescription, Region, SetGroup, Routine, RoutineDay, RoutineTechnique, RoutineVersion, ScheduleOverride, SetMethod } from '../../domain/types'
+import type { Prescription, ProgramState, Region, SetGroup, Routine, RoutineDay, RoutineTechnique, RoutineVersion, ScheduleOverride, SetMethod } from '../../domain/types'
 import { PrepareReturn, useProgram } from './Phase'
 import { experienceOf, wantsReturnAdaptation } from '../../domain/profile'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, listText, newId, toLocalDate, upperFirst, weekStart, weekdayMon0 } from '../../domain/util'
@@ -275,11 +275,11 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
           {!isCurrent && routine.status === 'active' && <button className="btn soft small" onClick={async () => { await setCurrentRoutine(routine.id); toast('Ahora es tu rutina actual') }}><Star size={16} /> Hacer actual</button>}
           <button className="btn soft small" onClick={async () => { const r = await duplicateRoutine(routine.id); if (r) { toast('Rutina duplicada'); go(`rutinas/${r.id}`) } }}><Copy size={16} /> Duplicar</button>
           {routine.status === 'active' ? (
-            <button className="btn soft small" onClick={async () => { if (await confirm({ title: 'Archivar rutina', body: 'Deja de aparecer en Hoy. Su historial de sesiones se conserva y puedes restaurarla cuando quieras.', confirm: 'Archivar' })) { await setRoutineStatus(routine.id, 'archived'); toast('Rutina archivada', { label: 'Deshacer', run: () => void setRoutineStatus(routine.id, 'active') }) } }}><Archive size={16} /> Archivar</button>
+            <button className="btn soft small" onClick={async () => { if (await confirm({ title: 'Archivar rutina', body: 'Deja de salir en Hoy. Puedes recuperarla cuando quieras.', confirm: 'Archivar' })) { await setRoutineStatus(routine.id, 'archived'); toast('Rutina archivada', { label: 'Deshacer', run: () => void setRoutineStatus(routine.id, 'active') }) } }}><Archive size={16} /> Archivar</button>
           ) : (
             <button className="btn soft small" onClick={async () => { await setRoutineStatus(routine.id, 'active'); toast('Rutina restaurada') }}><Repeat size={16} /> Restaurar</button>
           )}
-          <button className="btn soft small danger" onClick={async () => { if (await confirm({ title: '¿Eliminar la rutina?', body: 'Se borra la plantilla y sus versiones. Las sesiones que ya hiciste se mantienen en tu historial.', confirm: 'Eliminar', danger: true })) { await deleteRoutine(routine.id); toast('Rutina eliminada'); go('rutinas', true) } }}><Trash2 size={16} /> Eliminar</button>
+          <button className="btn soft small danger" onClick={async () => { if (await confirm({ title: '¿Eliminar la rutina?', body: 'Se borra la rutina. Lo que ya entrenaste sigue en tu historial.', confirm: 'Eliminar', danger: true })) { await deleteRoutine(routine.id); toast('Rutina eliminada'); go('rutinas', true) } }}><Trash2 size={16} /> Eliminar</button>
         </div>
 
         {version.schedule.length > 0 && (
@@ -295,7 +295,7 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
               </div>
             ))}
             {weekCheck && (
-              <p className="small muted" role="status">{weekCheck.warnings.length ? weekCheck.warnings.join(' ') : `Con los cambios de esta semana: ${weekCheck.freq}.`}</p>
+              <p className="small muted" role="status">{weekCheck.warnings.length ? weekCheck.warnings.join(' ') : `Así, esta semana: ${weekCheck.freq}.`}</p>
             )}
             {moving && (
               <div className="stack-sm">
@@ -306,7 +306,7 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
                   ))}
                 </div>
                 <div className="row">
-                  <button className="btn ghost small" onClick={async () => { await moveSession(routine.id, moving.date, moving.dayId, null); setMoving(null); toast('Sesión saltada esta semana') }}>Saltar esta semana</button>
+                  <button className="btn ghost small" onClick={async () => { await moveSession(routine.id, moving.date, moving.dayId, null); setMoving(null); toast('Esta semana te la saltas') }}>Saltar esta semana</button>
                   <button className="btn ghost small" onClick={() => setMoving(null)}>Cancelar</button>
                 </div>
               </div>
@@ -365,6 +365,9 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
   const [days, setDays] = useState<RoutineDay[] | null>(null)
   const [schedule, setSchedule] = useState<RoutineVersion['schedule'] | null>(null)
   const [picker, setPicker] = useState<{ dayId: string; replaceUid?: string } | null>(null)
+  /** Solo un ejercicio abierto a la vez: los demás se leen en una línea. */
+  const [openEx, setOpenEx] = useState<string | null>(null)
+  const program = useLiveQuery(() => getProgramState(), [], {} as ProgramState)
   const saving = useRef(false)
   const toast = useToast()
   const confirm = useConfirm()
@@ -389,7 +392,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
     go(`rutinas/${r.id}`, true)
   }
   const saveEdited = async () => {
-    const note = await confirm({ title: 'Guardar cambios', body: 'Se creará una versión nueva de la rutina. Las sesiones ya hechas no cambian.', confirm: 'Guardar' })
+    const note = await confirm({ title: 'Guardar cambios', body: 'Lo que ya has entrenado no cambia.', confirm: 'Guardar' })
     if (!note) return
     await saveRoutineVersion(routineId, { days: d, schedule: sched.filter((s) => d.some((x) => x.id === s.dayId)) }, 'Edición manual', nm !== bundle.routine.name ? nm : undefined)
     toast('Cambios guardados')
@@ -415,7 +418,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
           <label htmlFor="rname">Nombre</label>
           <input id="rname" className="input" value={nm} maxLength={80} onChange={(e) => setName(e.target.value)} />
         </div>
-        {d.map((day, di) => (
+        {d.map((day) => (
           <section key={day.id} className="card stack">
             <div className="row">
               <input className="input grow" aria-label="Nombre del día" value={day.name} maxLength={60} onChange={(e) => updDay(day.id, (x) => ({ ...x, name: e.target.value }))} />
@@ -427,12 +430,18 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
               const setP = (patch: Partial<Prescription>) => updDay(day.id, (x) => ({ ...x, exercises: x.exercises.map((e) => (e.uid === re.uid ? { ...e, prescription: { ...e.prescription, ...patch } } : e)) }))
               return (
                 <div key={re.uid} className="card flat tight stack-sm" style={{ background: 'var(--surface-2)' }}>
-                  <div className="row">
-                    <strong className="grow">{i + 1}. {ex?.name ?? re.exerciseId}</strong>
+                  <div className="row" style={{ gap: 0 }}>
+                    <button className="list-item grow" style={{ padding: 0 }} aria-expanded={openEx === re.uid} onClick={() => setOpenEx(openEx === re.uid ? null : re.uid)}>
+                      <span className="grow stack-sm" style={{ gap: 2 }}>
+                        <strong>{i + 1}. {ex?.name ?? re.exerciseId}</strong>
+                        <span className="small muted">{shortDose(re.prescription, ex)}{re.superset && day.exercises.filter((x) => x.superset === re.superset).length === 2 ? ' · superserie' : ''}{re.technique ? ` · ${METHOD_LABEL[re.technique.method].toLowerCase()}` : ''}</span>
+                      </span>
+                      <ChevronDown size={18} className="faint" aria-hidden style={{ transform: openEx === re.uid ? 'rotate(180deg)' : undefined }} />
+                    </button>
                     <button className="icon-btn" aria-label="Subir" disabled={i === 0} onClick={() => updDay(day.id, (x) => { const e = x.exercises; [e[i - 1], e[i]] = [e[i], e[i - 1]]; return x })}><ArrowUp /></button>
                     <button className="icon-btn" aria-label="Bajar" disabled={i === day.exercises.length - 1} onClick={() => updDay(day.id, (x) => { const e = x.exercises; [e[i + 1], e[i]] = [e[i], e[i + 1]]; return x })}><ArrowDown /></button>
                   </div>
-                  {re.prescription.setGroups?.length ? <span className="small">{groupsText(re.prescription)} · {re.prescription.sets} series (objetivos por serie)</span> : null}
+                  {openEx === re.uid && <>
                   <div className="row wrap" style={{ gap: 6 }}>
                     {!re.prescription.setGroups?.length && <Num label="Series" v={re.prescription.sets} on={(v) => setP({ sets: Math.max(1, v ?? 1) })} />}
                     {ex?.pattern === 'cardio' ? (
@@ -455,13 +464,13 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
                       </>
                     )}
                     {!re.prescription.setGroups?.length && ex?.pattern !== 'cardio' && <Num label="Desc. (s)" v={re.prescription.restSec} on={(v) => setP({ restSec: Math.max(0, v ?? 90) })} />}
-                    {ex?.pattern !== 'cardio' && <Num label="Aprox." v={re.prescription.warmupSets} on={(v) => setP({ warmupSets: Math.max(0, v ?? 0) })} />}
+                    {ex?.pattern !== 'cardio' && <Num label="Calent." v={re.prescription.warmupSets} on={(v) => setP({ warmupSets: Math.max(0, v ?? 0) })} />}
                   </div>
-                  {re.prescription.restSec < 60 && ex?.pattern !== 'cardio' && <span className="tiny" style={{ color: 'var(--warn)' }}>Descansos por debajo de 60 s pueden restar calidad a las series.</span>}
+                  {re.prescription.restSec < 60 && ex?.pattern !== 'cardio' && <span className="tiny" style={{ color: 'var(--warn)' }}>Con menos de 60 s, la siguiente serie suele salir peor.</span>}
                   {ex && !isTimePrescription(re.prescription, ex) && (
                     <GroupsEditor p={re.prescription} name={ex.name} onChange={(groups) => updDay(day.id, (x) => ({ ...x, exercises: x.exercises.map((e) => (e.uid === re.uid ? { ...e, prescription: withGroups(e.prescription, groups) } : e)) }))} />
                   )}
-                  {adultScope && ex && ex.loadType !== 'time' && (() => {
+                  {adultScope && (program.techniquesConsent || re.technique) && ex && ex.loadType !== 'time' && (() => {
                     const inPair = !!re.superset && day.exercises.filter((x) => x.superset === re.superset).length === 2
                     const methods = (['drop', 'rest_pause'] as SetMethod[]).filter((m) => canUseMethod(m, ex.loadType))
                     if (!methods.length) return null
@@ -473,18 +482,18 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
                           <button aria-pressed={!cur} onClick={() => setT(undefined)}>Normal</button>
                           {methods.map((m) => <button key={m} aria-pressed={cur?.method === m} disabled={inPair} onClick={() => setT({ method: m, mode: cur?.mode ?? (re.prescription.sets >= 2 ? 'reorganize' : 'extend'), extra: cur?.extra ?? 1 })}>{METHOD_LABEL[m]}</button>)}
                         </div>
-                        {inPair && <span className="tiny muted">En una superserie no se añaden bloques especiales.</span>}
+                        {inPair && <span className="tiny muted">En una superserie no caben bloques.</span>}
                         {cur && (
                           <>
                             <div className="seg" role="group" aria-label="Uso del bloque">
-                              <button aria-pressed={cur.mode === 'reorganize'} disabled={re.prescription.sets < 2} onClick={() => setT({ ...cur, mode: 'reorganize' })}>Reorganizar 2 series</button>
-                              <button aria-pressed={cur.mode === 'extend'} onClick={() => setT({ ...cur, mode: 'extend' })}>Prolongar la última</button>
+                              <button aria-pressed={cur.mode === 'reorganize'} disabled={re.prescription.sets < 2} onClick={() => setT({ ...cur, mode: 'reorganize' })}>En lugar de 2 series</button>
+                              <button aria-pressed={cur.mode === 'extend'} onClick={() => setT({ ...cur, mode: 'extend' })}>Alargar la última</button>
                             </div>
                             <div className="seg" role="group" aria-label="Bajadas o miniseries">
                               <button aria-pressed={cur.extra === 1} onClick={() => setT({ ...cur, extra: 1 })}>1 {cur.method === 'drop' ? 'bajada' : 'miniserie'}</button>
-                              <button aria-pressed={cur.extra === 2} onClick={() => setT({ ...cur, extra: 2 })}>2 (elegido a mano)</button>
+                              <button aria-pressed={cur.extra === 2} onClick={() => setT({ ...cur, extra: 2 })}>2 {cur.method === 'drop' ? 'bajadas' : 'miniseries'}</button>
                             </div>
-                            <span className="tiny muted">{techniqueBeforeAfter(re.prescription, cur).after}. {techniqueBeforeAfter(re.prescription, cur).note}</span>
+                            <span className="tiny muted">{techniqueBeforeAfter(re.prescription, cur).after}.</span>
                           </>
                         )}
                       </div>
@@ -504,11 +513,11 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
                     )}
                     <button className="btn small soft danger" onClick={() => updDay(day.id, (x) => ({ ...x, exercises: x.exercises.filter((e) => e.uid !== re.uid) }))}><Trash2 size={16} /> Quitar</button>
                   </div>
+                  </>}
                 </div>
               )
             })}
             <button className="btn soft" onClick={() => setPicker({ dayId: day.id })}><Plus size={18} /> Añadir ejercicio</button>
-            {di === d.length - 1 && null}
           </section>
         ))}
         <button className="btn soft block" onClick={() => setDays([...d, { id: newId('d').slice(0, 10), name: `Día ${String.fromCharCode(65 + d.length)}`, focus: 'custom', exercises: [] }])}><Plus size={18} /> Añadir día</button>
@@ -517,7 +526,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
       </main>
       <div className="wk-foot">
         <div className="inner">
-          <button className="btn primary big grow" disabled={isNew ? !d.some((x) => x.exercises.length) : !dirty} onClick={() => void save()}>{isNew ? 'Guardar rutina' : 'Guardar versión'}</button>
+          <button className="btn primary big grow" disabled={isNew ? !d.some((x) => x.exercises.length) : !dirty} onClick={() => void save()}>{isNew ? 'Guardar rutina' : 'Guardar cambios'}</button>
         </div>
       </div>
       <ExercisePicker
@@ -567,40 +576,33 @@ function TechniquesSection({ routine, version }: { routine: Routine; version: Ro
   const supers = gate.allowed ? supersetProposals(version) : []
   const apply = async (days: RoutineDay[], note: string) => {
     if (busy) {
-      toast('Termina o descarta el entrenamiento en curso: la rutina nunca cambia a mitad de una sesión.')
+      toast('Termina antes el entrenamiento que tienes abierto')
       return
     }
     await saveRoutineVersion(routine.id, { days }, note)
-    toast('Nueva versión guardada. Las sesiones pasadas no cambian.')
+    toast('Rutina actualizada')
   }
-  if (!existing.length && !state.techniquesConsent) {
-    return (
-      <p className="tiny muted" style={{ padding: '0 4px' }}>Técnicas opcionales (series descendentes, rest-pause, superseries): desactivadas. No son necesarias para progresar; si quieres propuestas para ahorrar tiempo o variar, actívalas en <a href={href('progreso/fase')}>Progreso → Tu programa</a>. Registrar lo que hagas en una sesión es posible siempre.</p>
-    )
-  }
+  // Se activan en Ajustes: sin eso, aquí no se dice nada.
+  if (!existing.length && !state.techniquesConsent) return null
   return (
     <section className="card stack-sm" aria-label="Técnicas opcionales">
-      <h3>Técnicas opcionales</h3>
-      {busy && <p className="small" role="status">Hay un entrenamiento de esta rutina en curso: los cambios se podrán aplicar al terminarlo.</p>}
+      <h3>Para ahorrar tiempo</h3>
+      {busy && <p className="small" role="status">Podrás cambiarlo cuando termines el entrenamiento abierto.</p>}
       {existing.map(({ day, re }) => {
         const t = techniqueBeforeAfter(re.prescription, re.technique as RoutineTechnique)
         return (
           <div key={re.uid} className="card flat tight stack-sm" style={{ background: 'var(--surface-2)' }}>
             <span className="small"><strong>{getExercise(re.exerciseId)?.name}</strong> · {day.name}: {t.after}.</span>
-            <span className="tiny muted">{t.note} Series normales como alternativa: puedes volver a ellas.</span>
             <button className="btn soft small" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => void apply(setTechnique(version.days, re.uid, null), `Vuelta a series normales en ${getExercise(re.exerciseId)?.name}`)}>Volver a series normales</button>
           </div>
         )
       })}
       {state.techniquesConsent && !gate.allowed && (
-        <>
-          <p className="small muted">Fase actual: {PHASE_LABEL[view.phase]}. Ahora no se proponen técnicas:</p>
-          <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>{gate.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-        </>
+        <p className="small muted">{gate.reasons[0]}</p>
       )}
       {gate.allowed && (
         <>
-          <p className="small muted">Un solo bloque, al final de una sesión y en un aislamiento estable; como máximo dos bloques por semana. Las técnicas no son necesarias para seguir mejorando.</p>
+          <p className="small muted">Como mucho, dos bloques por semana.</p>
           {cands.candidates.map((c) => {
             const ch = choice[c.uid] ?? { method: c.methods[0], mode: c.canReorganize ? 'reorganize' : 'extend' }
             const re = version.days.find((d) => d.id === c.dayId)?.exercises.find((e) => e.uid === c.uid)
@@ -619,15 +621,15 @@ function TechniquesSection({ routine, version }: { routine: Routine; version: Ro
                 )}
                 <div className="seg" role="group" aria-label="Para qué">
                   {c.canReorganize && <button aria-pressed={ch.mode === 'reorganize'} onClick={() => setChoice({ ...choice, [c.uid]: { ...ch, mode: 'reorganize' } })}>Ahorrar tiempo</button>}
-                  <button aria-pressed={ch.mode === 'extend'} onClick={() => setChoice({ ...choice, [c.uid]: { ...ch, mode: 'extend' } })}>Variar (añade trabajo)</button>
+                  <button aria-pressed={ch.mode === 'extend'} onClick={() => setChoice({ ...choice, [c.uid]: { ...ch, mode: 'extend' } })}>Añadir trabajo</button>
                 </div>
-                <span className="small">Antes: {t.before}. Después: {t.after}. Sesión ≈{before} → ≈{after} min.</span>
+                <span className="small">{t.before} → {t.after}. De {before} a {after} min.</span>
                 <span className="tiny muted">{t.note}</span>
                 <button className="btn primary small" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => void apply(setTechnique(version.days, c.uid, tech), `${METHOD_LABEL[ch.method]} en ${getExercise(c.exerciseId)?.name} (${ch.mode === 'reorganize' ? 'reorganiza 2 series' : 'prolonga la última serie'})`)}>Añadir a la rutina</button>
               </div>
             )
           })}
-          {!cands.candidates.length && <p className="small muted">Ahora no hay ningún ejercicio en el que proponer un bloque.</p>}
+          {!cands.candidates.length && <p className="small muted">Ahora no hay ningún ejercicio en el que encaje un bloque.</p>}
           {cands.notes.length > 0 && <ul className="tiny muted" style={{ margin: 0, paddingLeft: 18 }}>{cands.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
           {supers.map((p) => {
             const day = version.days.find((d) => d.id === p.dayId)
@@ -636,8 +638,7 @@ function TechniquesSection({ routine, version }: { routine: Routine; version: Ro
             if (!a || !b) return null
             return (
               <div key={p.dayId} className="card flat tight stack-sm" style={{ background: 'var(--surface-2)' }}>
-                <span className="small"><strong>Superserie</strong> · {p.dayName}: {getExercise(a.exerciseId)?.name} + {getExercise(b.exerciseId)?.name} ({p.kind === 'antagonist' ? 'bíceps + tríceps' : 'grupos distintos'}). Sesión ≈{p.minutesBefore} → ≈{p.minutesAfter} min.</span>
-                <span className="tiny muted">Las referencias y los multiarticulares siguen al principio con sus descansos completos. Se descansa tras completar ambos; puedes separarlos en la sesión si el equipo está ocupado.</span>
+                <span className="small"><strong>Superserie</strong> · {p.dayName}: {getExercise(a.exerciseId)?.name} + {getExercise(b.exerciseId)?.name}. De {p.minutesBefore} a {p.minutesAfter} min.</span>
                 <button className="btn soft small" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => void apply(pairExercises(version.days, p.dayId, p.a, p.b), `Superserie: ${getExercise(a.exerciseId)?.name} + ${getExercise(b.exerciseId)?.name}`)}>Agrupar en superserie</button>
               </div>
             )
@@ -659,8 +660,8 @@ function weekWithMoves(version: RoutineVersion, planned: { date: string; dayId: 
   const schedule = planned.map((p) => ({ weekday: weekdayMon0(p.date), dayId: p.dayId }))
   const targets = version.plan?.targetRegions ?? (['chest', 'back', 'quads', 'hamstrings', 'glutes'] as Region[])
   const a = analyzeRoutine({ days: version.days, schedule }, targets)
-  const freq = targets.map((r) => `${REGION_LABEL[r].toLowerCase()} ${a.volume.find((v) => v.region === r)?.directDays ?? 0} d`).join(', ')
-  return { freq: `frecuencia directa ${freq}`, warnings: a.recoveryWarnings }
+  const freq = targets.map((r) => `${REGION_LABEL[r].toLowerCase()} ${a.volume.find((v) => v.region === r)?.directDays ?? 0}×`).join(', ')
+  return { freq, warnings: a.recoveryWarnings }
 }
 
 function Num({ label, v, on }: { label: string; v: number; on: (v: number | null) => void }) {
@@ -682,12 +683,12 @@ function GroupsEditor({ p, name, onChange }: { p: Prescription; name: string; on
   const upd = (id: string, patch: Partial<SetGroup>) => onChange(groups?.map((g) => (g.id === id ? { ...g, ...patch } : g)))
   return (
     <details className="more" open={!!groups?.length}>
-      <summary>Personalizar series{groups?.length ? ` · ${groupsText(p)}` : ''}</summary>
+      <summary>Series distintas entre sí{groups?.length ? ` · ${groupsText(p)}` : ''}</summary>
       <div className="stack-sm" style={{ paddingTop: 6 }}>
         {!groups?.length ? (
           <>
-            <p className="tiny muted">Objetivos distintos por serie dentro de «{name}» (p. ej. una principal 4–6 y dos complementarias 6–8). Son series normales con su descanso; cada grupo progresa con su propia referencia.</p>
-            <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => onChange([groupFromPrescription(p, newId('grp'))])}>Usar objetivos por serie</button>
+            <p className="small muted">Por ejemplo, en «{name}», una de 4–6 y dos de 6–8.</p>
+            <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => onChange([groupFromPrescription(p, newId('grp'))])}>Separar las series</button>
           </>
         ) : (
           <>
@@ -695,7 +696,7 @@ function GroupsEditor({ p, name, onChange }: { p: Prescription; name: string; on
               <div key={g.id} className="card flat tight stack-sm" aria-label={`Grupo ${gi + 1}`}>
                 <div className="row wrap" style={{ gap: 6 }}>
                   <select className="input" style={{ width: 150, minHeight: 44 }} aria-label={`Etiqueta del grupo ${gi + 1}`} value={g.label ?? ''} onChange={(e) => upd(g.id, { label: (e.target.value || null) as SetGroup['label'] })}>
-                    <option value="">Sin etiqueta</option>
+                    <option value="">Sin nombre</option>
                     <option value="principal">Principal</option>
                     <option value="complementaria">Complementaria</option>
                   </select>
@@ -713,7 +714,6 @@ function GroupsEditor({ p, name, onChange }: { p: Prescription; name: string; on
               </div>
             ))}
             <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => onChange(undefined)}>Volver a series iguales</button>
-            <p className="tiny muted">La carga de cada grupo la eliges tú; no se aplica ningún porcentaje automático. Al guardar se crea una versión nueva de la rutina y el historial no cambia.</p>
           </>
         )}
       </div>

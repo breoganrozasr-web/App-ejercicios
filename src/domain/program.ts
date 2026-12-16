@@ -194,22 +194,20 @@ export function computeProgram(i: ProgramInput): ProgramView {
 
 /** Próximo punto de revisión, en texto. */
 export function nextReviewText(v: ProgramView): string {
-  if (v.youth) return 'Programa supervisado para menores: los cambios se revisan con quien te supervisa.'
+  if (v.youth) return 'Los cambios se deciden con quien te supervisa.'
   if (v.phase === 'learning' && v.learning) {
-    if (v.learning.extended) return 'Has elegido prolongar el aprendizaje: seguirá hasta que decidas terminarlo.'
-    return v.learning.unit === 'days'
-      ? `Al completar ${v.learning.total} días válidos de familiarización pasarás a Consolidación (llevas ${v.learning.completed}).`
-      : `La familiarización de esta rutina antigua dura ${v.learning.total} semanas desde que empezó.`
+    if (v.learning.extended) return 'Cuando quieras, pasa a hacer todas las series.'
+    return v.learning.unit === 'days' ? 'Después harás todas las series.' : `Son ${v.learning.total} semanas desde que empezaste la rutina.`
   }
-  if (v.phase === 'progression') return 'Sin revisión programada. Si cambian tu objetivo, tu material o tu tiempo, pide una propuesta nueva para compararla.'
-  if (v.snooze?.active && v.reviewReady) return `Revisión pospuesta: se volverá a ofrecer a partir del ${v.snooze.untilDate.split('-').reverse().join('/')} y con ${v.snooze.untilValidDays} días válidos (llevas ${v.validDays}).`
-  if (v.reviewReady) return 'Ya puedes revisar tu programa.'
+  if (v.phase === 'progression') return 'No hay nada más que revisar. Si cambia tu tiempo o tu material, pide una propuesta nueva.'
+  if (v.snooze?.active && v.reviewReady) return `Te lo volveré a preguntar a partir del ${v.snooze.untilDate.split('-').reverse().join('/')}, cuando llegues a ${v.snooze.untilValidDays} días válidos.`
+  if (v.reviewReady) return 'Ya puedes revisarlo.'
   const missing: string[] = []
-  if (!v.milestones.validDays) missing.push(`${PHASE_RULES.reviewValidDays - v.validDays} días válidos más (llevas ${v.validDays} de ${PHASE_RULES.reviewValidDays})`)
-  if (!v.milestones.span) missing.push(v.firstValid ? `${PHASE_RULES.reviewSpanDays - v.spanDays} días más desde tu primera sesión válida` : 'empezar a registrar sesiones')
-  if (!v.milestones.refs) missing.push(`${PHASE_RULES.reviewRefExposures} sesiones completas en ${v.refsRequired} ejercicios de referencia`)
-  if (!v.milestones.health) missing.push('que tu perfil no tenga señales de salud activas')
-  return `Revisión cuando se cumpla todo: ${missing.join('; ')}. La fecha sola nunca basta.`
+  if (!v.milestones.validDays) missing.push(`${PHASE_RULES.reviewValidDays - v.validDays} días válidos`)
+  if (!v.milestones.span) missing.push(v.firstValid ? `${PHASE_RULES.reviewSpanDays - v.spanDays} días desde el primero` : 'empezar a entrenar')
+  if (!v.milestones.refs) missing.push(`repetir más tus ejercicios principales`)
+  if (!v.milestones.health) missing.push('que no haya avisos de salud en tu perfil')
+  return `Para revisarlo falta: ${missing.join(', ')}.`
 }
 
 // ───────────────────────── Revisión breve y propuesta comparada ─────────────────────────
@@ -252,10 +250,10 @@ function dayOccurrences(version: Pick<RoutineVersion, 'days' | 'schedule'>): Map
  */
 export function reviewProposal(version: Pick<RoutineVersion, 'days' | 'schedule'>, profile: Profile, a: ReviewAnswers): { extra: ReviewExtra | null; notes: string[] } {
   const notes: string[] = []
-  if (a.control === false) notes.push('Si aún no manejas algún ejercicio con control, lo más útil es mantener la rutina y seguir practicándolo. No añadimos nada.')
-  if (a.tolerance === false) notes.push('Si la rutina se te hace pesada, no añadimos series. Puedes seguir como estás o pedir una propuesta más corta desde Rutinas.')
-  if (a.time === false) notes.push('Si tu tiempo disponible ha cambiado, actualízalo en el perfil y pide una propuesta nueva para compararla. Mientras, tu rutina se mantiene.')
-  if (profile.goal === 'strength') notes.push('Fuerza: sigue practicando y progresando tus ejercicios de referencia conocidos. No se introducen máximos ni se pasan todos los ejercicios a 4–6 repeticiones.')
+  if (a.control === false) notes.push('Mejor no añadir nada hasta que controles los ejercicios.')
+  if (a.tolerance === false) notes.push('Si se te hace pesada, no añado series. Puedes pedir una propuesta más corta en Rutinas.')
+  if (a.time === false) notes.push('Cambia tu tiempo en el perfil y pide una propuesta nueva. Mientras, sigues con la tuya.')
+  if (profile.goal === 'strength') notes.push('Para la fuerza, lo que más cuenta es seguir practicando tus ejercicios principales. No hace falta probar máximos.')
   const favourable = a.control === true && a.tolerance === true && a.time === true
   if (!favourable || profile.goal === 'strength') return { extra: null, notes }
   const occ = dayOccurrences(version)
@@ -280,7 +278,7 @@ export function reviewProposal(version: Pick<RoutineVersion, 'days' | 'schedule'
     // La que deja la sesión más corta; en empate, la primera (orden de días y de ejercicios).
     const best = options.reduce<ReviewExtra | null>((b, o) => (!b || o.minutesAfter < b.minutesAfter ? o : b), null)
     if (best) return { extra: best, notes }
-    notes.push(`${REGION_LABEL[region]}: no cabe una serie más en tu tiempo sin cambiar la estructura; se mantiene.`)
+    notes.push(`No cabe otra serie de ${REGION_LABEL[region].toLowerCase()} en tu tiempo.`)
   }
   return { extra: null, notes }
 }
@@ -304,12 +302,12 @@ export interface TechniqueGate {
  */
 export function techniqueGate(v: ProgramView, state: ProgramState): TechniqueGate {
   const reasons: string[] = []
-  if (!state.techniquesConsent) reasons.push('No has activado «Quiero usar técnicas para ahorrar tiempo o variar».')
-  if (v.youth) reasons.push('No se proponen en el itinerario de menores.')
-  if (v.healthBlock) reasons.push('No se proponen con una señal de salud activa en tu perfil.')
-  if (v.phase === 'learning') reasons.push('No se proponen durante la familiarización.')
-  if (v.readaptation.active) reasons.push('No se proponen durante la readaptación.')
-  if (v.phase === 'consolidation' && v.declared !== 'intermediate') reasons.push('Se ofrecen en la fase de Progresión o si declaraste nivel intermedio o avanzado.')
+  if (!state.techniquesConsent) reasons.push('No las has activado.')
+  if (v.youth) reasons.push('No se proponen a menores de 18 años.')
+  if (v.healthBlock) reasons.push('No se proponen con un aviso de salud en tu perfil.')
+  if (v.phase === 'learning') reasons.push('Las verás cuando termines los días de aprendizaje.')
+  if (v.readaptation.active) reasons.push('Las verás cuando termines la vuelta poco a poco.')
+  if (v.phase === 'consolidation' && v.declared !== 'intermediate') reasons.push('Las verás en la fase de Progresión, o si en tu perfil tienes nivel intermedio o avanzado.')
   return { allowed: reasons.length === 0, reasons }
 }
 
@@ -349,7 +347,7 @@ export function techniqueCandidates(version: Pick<RoutineVersion, 'days' | 'sche
       if (!ex) return
       const fam = exerciseFamiliarity(re.exerciseId, sessions, state)
       if (!fam.techniqueReady) {
-        notes.push(`${ex.name}: ${fam.exposures >= PHASE_RULES.techniqueExposures ? 'confirma en su ficha que lo manejas con control' : `hacen falta ${PHASE_RULES.techniqueExposures} sesiones completas (llevas ${fam.exposures}) y tu confirmación, o declarar que ya lo conocías`}.`)
+        notes.push(`${ex.name}: ${fam.exposures >= PHASE_RULES.techniqueExposures ? 'di en su ficha que lo haces con control' : `hazlo ${PHASE_RULES.techniqueExposures - fam.exposures} veces más o di en su ficha que ya lo conocías`}.`)
         return
       }
       const methods = (['drop', 'rest_pause'] as SetMethod[]).filter((m) => canUseMethod(m, ex.loadType))

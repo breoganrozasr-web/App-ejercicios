@@ -74,7 +74,7 @@ describe('A12 · doble progresión (3×8–12, RIR objetivo 2–3)', () => {
     expect(sug.targetWeightKg).toBe(4)
     expect(sug.altWeightKg).toBe(6)
     expect(sug.incrementPct).toBe(50)
-    expect(sug.detail).toMatch(/no un límite de seguridad/)
+    expect(sug.detail).toMatch(/El siguiente peso que puedes poner es .* kg \(\+\d+ %\), un salto grande/)
     // Con mancuernas de 1 kg en 10 kg (+10 %): propuesta normal
     const s2 = session('elevaciones_laterales', 'dumbbell_each', [15, 15, 15].map((r) => st({ weightKg: 10, reps: r, rir: 2 })), '2026-11-10', false, rx)
     const sug2 = suggestNext({ ...base, prescription: rx, exerciseId: 'elevaciones_laterales', incrementOverride: 1, history: hist(s2) })

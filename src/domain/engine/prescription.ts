@@ -105,13 +105,14 @@ export function describePrescription(p: Prescription, ex?: Exercise): string {
 
 /** La dosis en una línea: «3 × 8–12 · RIR 1–3 · descanso 2:00». En las listas el descanso va aparte, con su icono. */
 export function shortDose(p: Prescription, ex?: Exercise, withRest = true): string {
-  const rest = withRest ? ` · descanso ${Math.floor(p.restSec / 60)}:${String(p.restSec % 60).padStart(2, '0')}` : ''
+  // Con espacio que no parte: «descanso» y su tiempo no se quedan en líneas distintas.
+  const rest = withRest ? ` · descanso\u00a0${Math.floor(p.restSec / 60)}:${String(p.restSec % 60).padStart(2, '0')}` : ''
   const side = ex?.unilateral ? ' por lado' : ''
   if (ex?.pattern === 'cardio') return describePrescription(p, ex)
   if (isTimePrescription(p, ex)) return `${p.sets} × ${timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30)}${side}${rest}`
   const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`)
   const dose = p.setGroups?.length ? p.setGroups.map((g) => `${g.count}×${range(g.repMin, g.repMax)}`).join(' + ') : `${p.sets} × ${range(p.repMin, p.repMax)}`
-  return `${dose}${side} · RIR ${range(p.rirMin, p.rirMax)}${rest}`
+  return `${dose}${side} · RIR\u00a0${range(p.rirMin, p.rirMax)}${rest}`
 }
 
 /** Texto de esfuerzo objetivo. Isométricos: sin RIR (F3). */

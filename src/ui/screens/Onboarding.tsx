@@ -5,7 +5,7 @@ import { db } from '../../data/db'
 import { saveProfile } from '../../data/repo'
 import { GYM_EQUIPMENT, HOME_BASIC_EQUIPMENT, HOME_NONE_EQUIPMENT, OUTDOOR_EQUIPMENT, allExercises } from '../../domain/catalog'
 import { EQUIPMENT_LABEL } from '../../domain/catalog/exercises'
-import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
+import { REGION_LABEL } from '../../domain/engine/contribution'
 import { priorityRegionsOf, referenceCandidates, targetRegionsFor } from '../../domain/engine/generator'
 import { checkScope } from '../../domain/engine/scope'
 import { CONTINUITY_LABEL, EXPERIENCE_HELP, EXPERIENCE_LABEL, continuityOf, defaultProfile, effectiveLevel, experienceOf } from '../../domain/profile'
@@ -99,10 +99,8 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
               </Chip>
             ))}
           </div>
-          <p className="small muted">Marca los días en los que podrías ir. La app te dirá cuántos conviene usar según tu nivel; no tienes por qué entrenar todos.</p>
-          <span className="label">Tiempo real por sesión</span>
+          <span className="label">Tiempo por entrenamiento, con descansos</span>
           <Segmented label="Minutos por sesión" value={p.minutesPerSession} onChange={(v) => set('minutesPerSession', v)} options={[30, 45, 60, 75, 90].map((m) => ({ value: m, label: `${m}′` }))} />
-          <p className="small muted">Incluye calentamiento y descansos.</p>
         </div>
       ),
     },
@@ -126,8 +124,8 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
               </Chip>
             ))}
           </div>
-          <span className="label">Material disponible</span>
-          <p className="small muted">Lo hemos marcado según el lugar. Ajusta lo que tengas de verdad: la rutina solo usará esto.</p>
+          <span className="label">Qué tienes allí</span>
+          <p className="small muted">Quita lo que no haya: la rutina solo usa lo marcado.</p>
           <div className="row wrap">
             {EQ_ORDER.map((e) => (
               <Chip key={e} on={p.equipment.includes(e)} onClick={() => set('equipment', p.equipment.includes(e) ? p.equipment.filter((x) => x !== e) : [...p.equipment, e])}>
@@ -135,7 +133,7 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
               </Chip>
             ))}
           </div>
-          {p.equipment.length === 0 && <p className="small muted">Sin material: solo peso corporal en el suelo.</p>}
+          {p.equipment.length === 0 && <p className="small muted">Sin nada marcado, solo habrá ejercicios en el suelo.</p>}
         </div>
       ),
     },
@@ -144,11 +142,10 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
       valid: true,
       body: (
         <div className="stack">
-          <span className="label">Franja de edad</span>
+          <span className="label">Tu edad</span>
           <div className="row wrap">
             {AGES.map((a) => <Chip key={a.v} on={p.ageBand === a.v} onClick={() => set('ageBand', a.v)}>{a.t}</Chip>)}
           </div>
-          <p className="small muted">Solo sirve para decidir qué recomendaciones aplican. No pedimos fecha de nacimiento.</p>
           <span className="label">¿Alguna de estas situaciones?</span>
           <div className="card flat tight stack-sm">
             <Toggle checked={p.limitations.painNow} onChange={(v) => set('limitations', { ...p.limitations, painNow: v })} label="Dolor persistente" desc="Articular o muscular, al moverte o al entrenar" />
@@ -177,7 +174,6 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
           <div className="field">
             <label htmlFor="bw">Peso corporal (opcional)</label>
             <DecimalInput id="bw" className="input" label="Peso corporal en kg" value={bw} onChange={setBw} placeholder="kg" max={400} />
-            <span className="tiny muted">Solo para tu registro. No hace falta para usar la app.</span>
           </div>
         </div>
       ),
@@ -187,26 +183,25 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
       valid: true,
       body: (
         <div className="stack">
-          <span className="label">Frecuencia por grupo muscular</span>
+          <span className="label">Veces por semana que trabajas cada músculo</span>
           <Segmented<string>
             label="Frecuencia"
             value={String(p.frequency)}
             onChange={(v) => set('frequency', (v === 'auto' ? 'auto' : Number(v)) as FrequencyPref)}
             options={[{ value: 'auto', label: 'Auto' }, { value: '1', label: '1×' }, { value: '2', label: '2×' }, { value: '3', label: '3×' }]}
           />
-          <p className="small muted">Cuántos días por semana recibe trabajo directo cada grupo. No es lo mismo que los días que entrenas. «Auto» elige un reparto manejable y te muestra el resultado real.</p>
-          <p className="small"><strong>Se aplica a:</strong> {targetRegionsFor(p).map((r) => REGION_LABEL[r].toLowerCase()).join(', ')}. No se impone aislamiento de todos los músculos en todos los días: hombros y brazos se muestran con su resultado real.</p>
+          <p className="small muted">Si no lo tienes claro, deja «Auto».</p>
           <details className="more">
-            <summary>Avanzado: incluir más grupos en el objetivo de frecuencia</summary>
+            <summary>A qué músculos se aplica</summary>
+            <p className="small">{targetRegionsFor(p).map((r, i) => (i ? REGION_LABEL[r].toLowerCase() : REGION_LABEL[r])).join(', ')}. Toca para añadir otros:</p>
             <div className="row wrap" style={{ paddingTop: 8 }}>
               {EXTRA_FREQ_REGIONS.map((r) => {
                 const on = (p.frequencyExtraRegions ?? []).includes(r)
                 return <Chip key={r} on={on} onClick={() => set('frequencyExtraRegions', on ? (p.frequencyExtraRegions ?? []).filter((x) => x !== r) : [...(p.frequencyExtraRegions ?? []), r])}>{REGION_LABEL[r]}</Chip>
               })}
             </div>
-            <p className="tiny muted">Por defecto: {DEFAULT_TARGET_REGIONS.map((r) => REGION_LABEL[r].toLowerCase()).join(', ')} y tus prioridades.</p>
           </details>
-          <span className="label">Grupos a priorizar</span>
+          <span className="label">Músculos que quieres trabajar más</span>
           <div className="row wrap">
             {PRIORITY_REGIONS.map((r) => {
               const cur = priorityRegionsOf(p)
@@ -218,10 +213,9 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
               )
             })}
           </div>
-          <p className="tiny muted">Una prioridad recibe el extremo alto del presupuesto inicial. Más trabajo se pide aparte, serie a serie, viendo antes la comparación.</p>
           {(p.goal === 'strength' || p.goal === 'mixed') && (
             <>
-              <span className="label">Ejercicios de referencia (hasta 3, en orden de prioridad)</span>
+              <span className="label">Ejercicios en los que quieres ganar fuerza (hasta 3)</span>
               <div className="row wrap">
                 {referenceCandidates(p).map((e) => {
                   const refs = p.strengthRefs ?? []
@@ -233,11 +227,11 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
                   )
                 })}
               </div>
-              <p className="tiny muted">Se practican primero y se muestra cuántos días a la semana. Elige solo ejercicios que conozcas: ser intermedio no implica dominar cualquier levantamiento. Si no eliges, Forja propone unas provisionales.</p>
+              <p className="small muted">Van los primeros del día. Elige solo los que ya sabes hacer.</p>
             </>
           )}
           {continuityOf(p) === 'returning' && (
-            <Toggle checked={p.returningAdaptation !== false} onChange={(v) => set('returningAdaptation', v)} label="Empezar con una vuelta gradual (4 días válidos)" desc="Max(1, mitad de series) y RIR 3–4 durante 4 días válidos. No cambia tu experiencia declarada. Puedes quitarla." />
+            <Toggle checked={p.returningAdaptation !== false} onChange={(v) => set('returningAdaptation', v)} label="Volver poco a poco" desc="La mitad de las series los primeros 4 días válidos." />
           )}
           <details className="more">
             <summary>Ejercicios que no quiero hacer ({p.excludedExercises.length})</summary>
@@ -250,7 +244,7 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
             </div>
           </details>
           <div className="field">
-            <label htmlFor="prefs">Notas o preferencias</label>
+            <label htmlFor="prefs">Notas para ti</label>
             <textarea id="prefs" className="input" value={p.preferences} maxLength={600} onChange={(e) => set('preferences', e.target.value)} placeholder="Ej.: prefiero máquinas; me gusta acabar con abdominales…" />
           </div>
         </div>
@@ -287,15 +281,14 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
           <div className="stack">
             <span className="badge accent" style={{ alignSelf: 'flex-start' }}>Forja</span>
             <h1>Tu cuaderno de entrenamiento</h1>
-            <p className="muted">Rutina adecuada, cómo se hace cada ejercicio, qué hiciste la última vez y qué toca hoy. Sin cuentas, sin anuncios, sin pagar.</p>
+            <p className="muted">Qué toca hoy, cómo se hace y qué hiciste la última vez.</p>
           </div>
           <div className="note info">
             <Info aria-hidden />
-            <span className="small">Tus datos se guardan solo en este navegador o app instalada, no en la nube ni en otros dispositivos. Desde Ajustes puedes hacer copias y llevártelas.</span>
+            <span className="small">Tus datos se quedan en este teléfono. En Ajustes puedes hacer copias.</span>
           </div>
           <button className="btn primary big block" onClick={() => setStep(1)}>Empezar (2 minutos)</button>
           <RestoreOnWelcome />
-          <p className="tiny muted center">Te preguntaremos nivel, días, material y salud para proponerte una rutina. Todo se puede cambiar después.</p>
         </div>
       </main>
     )
@@ -338,7 +331,7 @@ export function ExperienceFields({ p, setP }: { p: Profile; setP: (f: (x: Profil
   return (
     <div className="stack">
       <span className="label" id="exp-lbl">Tu experiencia</span>
-      {exp === 'unconfirmed' && <p className="small note info" style={{ margin: 0 }}>Tu perfil anterior decía «vuelvo tras una pausa», que no indica tu experiencia. Elígela cuando quieras; mientras tanto Forja usa criterios prudentes y tu rutina no cambia.</p>}
+      {exp === 'unconfirmed' && <p className="small note info" style={{ margin: 0 }}>Antes pusiste que volvías tras una pausa, pero falta tu experiencia. Elígela cuando quieras: tu rutina no cambia.</p>}
       <div className="stack-sm" role="group" aria-labelledby="exp-lbl">
         {EXPERIENCES.map((e) => <Choice key={e} selected={exp === e} onClick={() => setExp(e)} title={EXPERIENCE_LABEL[e]} desc={EXPERIENCE_HELP[e]} />)}
       </div>
@@ -346,7 +339,6 @@ export function ExperienceFields({ p, setP }: { p: Profile; setP: (f: (x: Profil
       <div className="row wrap" role="group" aria-labelledby="cont-lbl">
         {CONTINUITIES.map((c) => <Chip key={c.v} on={cont === c.v} onClick={() => setCont(c.v)}>{CONTINUITY_LABEL[c.v]}</Chip>)}
       </div>
-      <p className="tiny muted">Es una autodescripción, no un certificado: no depende de marcas, edad ni días en la app, y Forja no te sube de nivel sola. Elegir «Avanzado» no añade series ni activa técnicas.</p>
       {cont === 'returning' && <PrepareReturn compact />}
     </div>
   )

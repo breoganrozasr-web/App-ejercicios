@@ -37,8 +37,8 @@ describe('Sugerencia en una línea', () => {
     }
   })
   it('la dosis también va en una línea corta', () => {
-    expect(shortDose({ sets: 3, repMin: 8, repMax: 12, rirMin: 1, rirMax: 3, restSec: 120, warmupSets: 2 })).toBe('3 × 8–12 · RIR 1–3 · descanso 2:00')
-    expect(shortDose({ sets: 2, repMin: 0, repMax: 0, rirMin: 0, rirMax: 0, restSec: 60, warmupSets: 0, timeMinSec: 20, timeMaxSec: 40, unit: 'time' })).toBe('2 × 20–40 s · descanso 1:00')
+    expect(shortDose({ sets: 3, repMin: 8, repMax: 12, rirMin: 1, rirMax: 3, restSec: 120, warmupSets: 2 }).replace(/\u00a0/g, ' ')).toBe('3 × 8–12 · RIR 1–3 · descanso 2:00')
+    expect(shortDose({ sets: 2, repMin: 0, repMax: 0, rirMin: 0, rirMax: 0, restSec: 60, warmupSets: 0, timeMinSec: 20, timeMaxSec: 40, unit: 'time' }).replace(/\u00a0/g, ' ')).toBe('2 × 20–40 s · descanso 1:00')
   })
 })
 

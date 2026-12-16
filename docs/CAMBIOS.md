@@ -1,5 +1,49 @@
 # Registro de cambios
 
+## 1.9.0 · motor 2.4.0 · copia formato 4 · esquema 3 (16/12/2026) · menos texto y cinco añadidos
+
+Pruebas en `tests/unit/extras19.test.ts` y `tests/e2e/extras19.spec.ts`. El motor, las plantillas, los datos y el formato de copia no cambian.
+
+**Menos texto en todas las pantallas** (palabras a la vista a 390 × 844, con el mismo guion y el mismo perfil en las dos versiones):
+
+| Pantalla | 1.5 | 1.9 |
+|---|---|---|
+| Ajustes | 1136 | 82 |
+| Tu programa | 265 | 48 |
+| Vista previa de una plantilla | 1261 | 553 |
+| Propuesta a medida | 1170 | 461 |
+| Entrenamiento, primera vez | 787 | 252 |
+| Progreso | 486 | 268 |
+| Detalle de rutina | 764 | 443 |
+| Editar rutina | 828 | 387 |
+| Ficha de ejercicio | 340 | 124 |
+| Perfil | 458 | 296 |
+| Hoy | 130 | 83 |
+
+- **Ajustes** es una lista de filas con su valor a la derecha; cada una se abre al tocarla. La «Ayuda rápida» desaparece: cada consejo está ya en Aprender o sale en su momento.
+- **Hoy** dice el día, los ejercicios y la duración. La adaptación, en una frase: «Hoy, 9 series en lugar de 16, para volver poco a poco. Te quedan 4 días válidos.»
+- **Tu programa**: en qué punto estás y qué falta. Los números y sus avisos, plegados en «Lo que llevas». La revisión son tres preguntas.
+- **Editor**: cada ejercicio ocupa una línea y se abre al tocarla; solo uno abierto a la vez.
+- **Sugerencias**: cada «por qué» en una o dos frases y sin palabras de informe. Las cifras son las mismas.
+- El resumen de la sesión junta en una línea las series sin hacer.
+- Se quitan «max(1, mitad de series)», «motor 2.x», «versión editorial», «heurística», «familiarización» y similares. Los avisos de salud y de edad se acortan, pero bloquean lo mismo que antes.
+
+**Añadidos**
+
+- **Botones − y + del peso** al tocar la casilla: suben y bajan el salto real de tu material (o el que hayas puesto en ese ejercicio), sin marcar la serie ni cerrar el teclado. En barra dicen cuánto va por lado; en mancuerna, que es en cada una; con ayuda, que menos es más difícil. Sin un peso de partida o sin salto conocido no salen: no se inventa nada.
+- **La serie que toca** se señala en su fila. No mueve la pantalla, no abre el teclado y en una superserie señala primero la de la pareja.
+- **«Última vez»** se despliega con las tres últimas sesiones comparables (fecha, peso × repeticiones y RIR). Lo hecho con otra máquina, otra unidad u otro rango sale aparte y con el motivo.
+- **Hoy** dice «Lista sin conexión» solo cuando la app y los dibujos de tu rutina están guardados; si falta alguno, cuántos y «Reintentar». El recordatorio de copia se puede quitar dos semanas con «Ahora no».
+- **Tiempo real**: el resumen compara lo que duró con lo calculado; con tres días parecidos, Hoy enseña lo que sueles tardar y el resumen ofrece acortar el día. Descuenta las pausas y no se fía de sesiones con huecos de más de 20 minutos. No cambia ninguna serie ni guarda datos nuevos: sale de lo que ya estaba apuntado.
+
+**Corregido de paso**
+
+- Al cerrar una hoja, el cursor ya no se quita de una casilla en la que se estuviera escribiendo.
+- Lo escrito en el entrenamiento solo se cambia al guardar: un repintado a destiempo no puede devolver un valor anterior.
+- «Guardada» sin conexión ya es cierto desde la primera visita, no desde la segunda.
+- Todas las zonas de toque llegan a 44 px (días, selectores, letra de la serie, enlaces sueltos).
+- El gráfico de constancia ya no enseña medios entrenamientos en el eje.
+
 ## 1.8.0 · motor 2.4.0 · copia formato 4 · esquema 3 (15/12/2026) · investigación, 38 plantillas y propuesta a medida
 
 Pruebas en `tests/unit/generador18.test.ts`, `tests/unit/plantillas18.test.ts`, `tests/unit/aprender18.test.ts` y `tests/e2e/plantillas18.spec.ts`.

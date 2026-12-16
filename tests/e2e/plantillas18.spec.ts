@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptProposal, collectErrors, onboard } from './helpers'
+import { acceptProposal, collectErrors, onboard, openInEditor } from './helpers'
 
 /** Parte 4 · elegir y ajustar una plantilla antes de usarla, la barra fija, menores, días a elegir y volver a una versión. */
 
@@ -161,8 +161,8 @@ test('Versiones guardadas: volver a una anterior y deshacerlo no borra ninguna',
   const firstDay = page.getByRole('region', { name: /^Día A ·/ })
   const first = (await firstDay.locator('.list-item span[style*="650"]').first().textContent())!
   await page.getByRole('link', { name: 'Editar' }).click()
-  await page.getByRole('button', { name: 'Quitar' }).first().click()
-  await page.getByRole('button', { name: 'Guardar versión' }).click()
+  await (await openInEditor(page)).getByRole('button', { name: 'Quitar' }).click()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar' }).click()
   await expect(firstDay.locator('.list-item').first()).not.toContainText(first)
   await page.getByText('Versiones guardadas (2)').click()

@@ -27,7 +27,7 @@ import { loadCustomExercises, log, setMeta } from './repo'
 export const BACKUP_FORMAT = 'forja-backup'
 export const BACKUP_FORMAT_VERSION = 4
 export const MAX_BACKUP_BYTES = 100 * 1024 * 1024
-export const APP_VERSION = '1.8.0'
+export const APP_VERSION = '1.9.0'
 
 export interface BackupFile {
   format: string
@@ -43,7 +43,7 @@ const KEY_OF: Record<TableName, string> = {
 }
 
 /** Claves de meta que NO se exportan (son del dispositivo). */
-const LOCAL_META = new Set(['persistRequested', 'lastBackupAt', 'sessionsSinceBackup', 'installHintDismissed'])
+const LOCAL_META = new Set(['persistRequested', 'lastBackupAt', 'sessionsSinceBackup', 'backupSnoozeUntil', 'installHintDismissed'])
 
 export async function exportBackup(opts: { includeDemo?: boolean; includePhotos?: boolean } = {}): Promise<BackupFile> {
   const tables: BackupFile['tables'] = {}

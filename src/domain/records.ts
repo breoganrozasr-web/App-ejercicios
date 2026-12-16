@@ -253,7 +253,7 @@ export function setRecord(set: SetEntry, lt: LoadType, prior: SetEntry[], fmt: (
     const sec = set.durationSec
     if (sec === null) return null
     const best = Math.max(...prev.map((p) => p.durationSec ?? 0))
-    return best > 0 && sec > best ? { kind: 'time', value: timeLabel(sec), detail: `tu mejor tiempo (antes ${timeLabel(best)})`, gain: sec / best - 1 } : null
+    return best > 0 && sec > best ? { kind: 'time', value: timeLabel(sec), detail: `antes ${timeLabel(best)}`, gain: sec / best - 1 } : null
   }
   const reps = set.reps
   if (reps === null || reps < 1) return null
@@ -263,7 +263,7 @@ export function setRecord(set: SetEntry, lt: LoadType, prior: SetEntry[], fmt: (
     const cands = prev.filter((p) => (p.reps ?? 0) >= reps && (p.assistKg ?? p.weightKg) !== null)
     if (!cands.length) return null
     const min = Math.min(...cands.map((p) => (p.assistKg ?? p.weightKg) as number))
-    return a < min ? { kind: 'assist', value: `${reps} rep · asist. ${fmt(a)} kg`, detail: `la menor asistencia para ${reps} o más repeticiones (antes ${fmt(min)} kg)`, gain: (min - a) / Math.max(1, min) } : null
+    return a < min ? { kind: 'assist', value: `${reps} rep · asist. ${fmt(a)} kg`, detail: `antes ${fmt(min)} kg de ayuda`, gain: (min - a) / Math.max(1, min) } : null
   }
   if (lt === 'bodyweight' || lt === 'band') {
     if ((set.assistKg ?? 0) > 0) return null
@@ -272,7 +272,7 @@ export function setRecord(set: SetEntry, lt: LoadType, prior: SetEntry[], fmt: (
     if (!cands.length) return null
     const best = Math.max(...cands.map((p) => p.reps ?? 0))
     return best > 0 && reps > best
-      ? { kind: 'reps', value: `${reps} rep${added ? ` (+${fmt(added)} kg)` : ''}`, detail: `más repeticiones que nunca${added ? ' con ese lastre o más' : ''} (antes ${best})`, gain: reps / best - 1 }
+      ? { kind: 'reps', value: `${reps} rep${added ? ` (+${fmt(added)} kg)` : ''}`, detail: `antes ${best}`, gain: reps / best - 1 }
       : null
   }
   const w = set.weightKg
@@ -280,12 +280,12 @@ export function setRecord(set: SetEntry, lt: LoadType, prior: SetEntry[], fmt: (
   const withReps = prev.filter((p) => p.weightKg !== null && (p.reps ?? 0) >= reps)
   if (withReps.length) {
     const bestKg = Math.max(...withReps.map((p) => p.weightKg as number))
-    if (w > bestKg) return { kind: 'load', value: `${fmt(w)} kg × ${reps}`, detail: `más peso que nunca para ${reps} o más repeticiones (antes ${fmt(bestKg)} kg)`, gain: w / bestKg - 1 }
+    if (w > bestKg) return { kind: 'load', value: `${fmt(w)} kg × ${reps}`, detail: `antes ${fmt(bestKg)} kg`, gain: w / bestKg - 1 }
   }
   const withLoad = prev.filter((p) => p.weightKg !== null && (p.weightKg as number) >= w)
   if (withLoad.length) {
     const bestReps = Math.max(...withLoad.map((p) => p.reps ?? 0))
-    if (bestReps > 0 && reps > bestReps) return { kind: 'reps_at_load', value: `${fmt(w)} kg × ${reps}`, detail: `más repeticiones que nunca con ${fmt(w)} kg o más (antes ${bestReps})`, gain: (reps / bestReps - 1) * 0.5 }
+    if (bestReps > 0 && reps > bestReps) return { kind: 'reps_at_load', value: `${fmt(w)} kg × ${reps}`, detail: `antes ${bestReps}`, gain: (reps / bestReps - 1) * 0.5 }
   }
   return null
 }

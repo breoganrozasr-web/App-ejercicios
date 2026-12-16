@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptProposal, collectErrors, markDone } from './helpers'
+import { acceptProposal, collectErrors, markDone, openInEditor } from './helpers'
 
 async function readActive(page: Page): Promise<{ exercises: { exerciseId: string; plannedIndex?: number; movedLater?: boolean; equipmentContext?: string; sets: { completed: boolean; weightKg: number | null; reps: number | null; groupId?: string }[] }[] }> {
   return page.evaluate(() => new Promise((res) => {
@@ -26,27 +26,25 @@ test('D01–D03 · avanzado que vuelve: experiencia y situación separadas, plan
   await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
   await expect(page.getByRole('heading', { name: 'Hoy' })).toBeVisible()
   // La receta conserva su dosis; la vuelta gradual se aplica como dosis temporal.
-  await expect(page.getByTestId('adaptation-line')).toContainText('Plan base después: 16 series de trabajo')
+  await expect(page.getByTestId('adaptation-line')).toContainText(/^Hoy, 9 series en lugar de 16, para volver poco a poco\. Te quedan 4 días válidos\.$/)
   await page.goto('/#/ajustes')
   await expect(page.getByText(/Avanzado · vuelvo tras una pausa/)).toBeVisible()
-  await page.goto('/#/progreso/fase')
-  await expect(page.getByText(/Experiencia declarada en tu perfil: avanzado · ahora mismo: vuelvo tras una pausa/)).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('D03 · «Preparar mi vuelta» sin historial compara hoy con el plan base y no cambia la plantilla', async ({ page }) => {
+test('D03 · «Volver poco a poco» sin historial compara el primer día con el plan y no cambia la plantilla', async ({ page }) => {
   await onboardWith(page, 'Intermedio', 'Entreno con regularidad')
   await page.goto('/#/rutinas/plantillas/sh4')
   await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
   await expect(page.getByRole('heading', { name: 'Hoy' })).toBeVisible()
   await page.goto('/#/progreso/fase')
-  await page.getByRole('button', { name: 'Preparar mi vuelta' }).click()
-  await expect(page.getByText(/hoy 9 series de trabajo, RIR 3–4, .* · plan base 16 series/)).toBeVisible()
-  await page.getByRole('button', { name: 'Aceptar la vuelta gradual' }).click()
-  await expect(page.getByText(/Vuelta gradual: día válido 1 de 4/)).toBeVisible()
+  await page.getByRole('button', { name: 'Volver poco a poco' }).click()
+  await expect(page.getByText(/^Los próximos 4 días válidos llevan menos series\. El primero, «.*»: 9 series en lugar de 16 \(/)).toBeVisible()
+  await page.getByRole('button', { name: 'Empezar así' }).click()
+  await expect(page.getByText(/Vuelta poco a poco: día 1 de 4/)).toBeVisible()
   await page.goto('/#/hoy')
   await page.getByRole('button', { name: /^Empezar$/ }).click()
-  await expect(page.locator('header.wk-head')).toContainText('readaptación 1/4')
+  await expect(page.locator('header.wk-head')).toContainText('adaptación 1/4')
   const s = await readActive(page)
   expect(s.exercises[0].sets.filter((x) => (x as { kind?: string }).kind === 'work').length).toBe(2)
 })
@@ -89,7 +87,7 @@ test('D10–D13 · registro: sin kilos no se completa, borrador tras recargar, �
   const second = page.locator('section.wk-ex').first()
   await second.getByRole('button', { name: /^Opciones de / }).first().click()
   await page.getByRole('dialog').getByText('Más opciones').click()
-  await page.getByRole('button', { name: /^Material:/ }).click()
+  await page.getByRole('button', { name: 'Qué máquina uso' }).click()
   await page.getByRole('textbox', { name: 'Nombre del material' }).fill('Prensa del fondo')
   await page.getByRole('button', { name: 'Usar', exact: true }).click()
   await expect.poll(async () => (await readActive(page)).exercises[0].equipmentContext).toBe('Prensa del fondo')
@@ -107,14 +105,14 @@ test('D05 · D12 · ficha en capas con esquema muscular; desde la sesión, la ho
   await expect(works).toContainText('Dónde se nota:')
   await expect(works).toContainText(/cuenta así: pecho 1 · /)
   await page.getByRole('button', { name: 'Mi historial' }).click()
-  await expect(page.getByText(/Aún no hay registros|Tu historial/).first()).toBeVisible()
+  await expect(page.getByText(/Aún no lo has hecho|Tu historial/).first()).toBeVisible()
   // Vídeo del convencional, sin carga automática de terceros
   await page.goto('/#/ejercicios/peso_muerto_convencional')
   await expect(page.getByRole('region', { name: /^Vídeo de / })).toContainText('NASM')
   await expect(page.locator('iframe')).toHaveCount(0)
 })
 
-test('D16 · «Personalizar series»: principal 1×4–6 + complementarias 2×6–8 crea versión y la sesión usa grupos', async ({ page }) => {
+test('D16 · series distintas entre sí: principal 1×4–6 + complementarias 2×6–8 crea versión y la sesión usa grupos', async ({ page }) => {
   await onboardWith(page, 'Intermedio', 'Entreno con regularidad')
   await page.goto('/#/rutinas/plantillas/sh4')
   await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
@@ -122,9 +120,9 @@ test('D16 · «Personalizar series»: principal 1×4–6 + complementarias 2×6�
   await page.goto('/#/rutinas')
   await page.locator('a.card').first().click()
   await page.getByRole('link', { name: 'Editar' }).click()
-  const card = page.locator('.card.flat.tight').first()
-  await card.getByText('Personalizar series').click()
-  await card.getByRole('button', { name: 'Usar objetivos por serie' }).click()
+  const card = await openInEditor(page)
+  await card.getByText('Series distintas entre sí').click()
+  await card.getByRole('button', { name: 'Separar las series' }).click()
   const g1 = card.locator('[aria-label="Grupo 1"]')
   await g1.getByRole('combobox', { name: 'Etiqueta del grupo 1' }).selectOption('principal')
   await g1.getByRole('textbox', { name: 'Series' }).fill('1')
@@ -135,7 +133,7 @@ test('D16 · «Personalizar series»: principal 1×4–6 + complementarias 2×6�
   await g2.getByRole('textbox', { name: 'Rep. mín.' }).fill('6')
   await g2.getByRole('textbox', { name: 'Rep. máx.' }).fill('8')
   await expect(card).toContainText('1×4–6 principal + 2×6–8 complementaria')
-  await page.getByRole('button', { name: 'Guardar versión' }).click()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText('Versiones guardadas (2)')).toBeVisible()
   await page.goto('/#/hoy')
@@ -151,10 +149,13 @@ test('D18 · D24 · Ajustes agrupados con estado sin conexión real; Progreso en
   await onboardWith(page, 'Principiante', 'Aún no he empezado')
   await acceptProposal(page)
   await page.goto('/#/ajustes')
-  for (const h of ['Perfil y programa', 'Material', 'Durante el entrenamiento', 'Apariencia', 'Sin conexión y datos', 'Ayuda y versión']) await expect(page.locator('h2.section-title', { hasText: h }).first()).toBeVisible()
+  for (const h of ['Tú', 'Al entrenar', 'Tus datos', 'La app']) await expect(page.locator('h2.section-title', { hasText: h }).first()).toBeVisible()
+  // Todo plegado: cada fila enseña su valor y se abre al tocarla.
+  await expect(page.locator('details.set-row[open]')).toHaveCount(0)
+  await page.getByText('Usarla sin conexión').click()
   const st = page.getByRole('list', { name: 'Estado sin conexión de tu rutina' })
-  await expect(st).toContainText(/Demostraciones locales: \d+ de \d+ preparadas/)
-  await expect(st).toContainText('Vídeos o páginas externas que necesitan internet')
+  await expect(st).toContainText(/Dibujos de tu rutina: \d+ de \d+ guardados/)
+  await expect(st).toContainText('Los vídeos siempre necesitan conexión')
   await page.goto('/#/progreso')
   await expect(page.getByRole('region', { name: 'Reparto muscular' })).toBeVisible()
   await page.getByRole('button', { name: 'Planificado' }).click()
@@ -162,7 +163,7 @@ test('D18 · D24 · Ajustes agrupados con estado sin conexión real; Progreso en
   await page.getByRole('button', { name: 'Cuerpo' }).click()
   await expect(page.getByRole('textbox', { name: 'Peso corporal de hoy en kg' })).toBeVisible()
   await page.getByRole('button', { name: 'Ejercicios' }).click()
-  await expect(page.getByText(/Cuando registres ejercicios|Evolución de un ejercicio/).first()).toBeVisible()
+  await expect(page.getByText(/Aquí verás cómo avanzas|Evolución de un ejercicio/).first()).toBeVisible()
 })
 
 test('D23 · texto al 200 % sin desplazamiento horizontal en las pantallas nuevas', async ({ page }) => {

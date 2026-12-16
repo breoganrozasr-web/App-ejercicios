@@ -11,10 +11,11 @@ test('Caso 9 · tras la primera carga funciona sin conexión; las demos descarga
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await page.reload()
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
-  // Descargar demostraciones de la rutina
+  // Los dibujos de la rutina se guardan solos y Hoy lo dice en una línea (1.9)
   await page.goto('/#/ajustes/demos')
-  await page.getByRole('button', { name: /Descargar las de mi rutina/ }).click()
-  await expect(page.getByText(/Demostraciones listas sin conexión/)).toBeVisible({ timeout: 20000 })
+  await expect(page.getByText(/Dibujos de tu rutina: (\d+) de \1 guardados/)).toBeVisible({ timeout: 20000 })
+  await page.goto('/#/hoy')
+  await expect(page.getByTestId('offline-line')).toHaveText('Lista sin conexión')
 
   await context.setOffline(true)
   await page.goto('/#/hoy')

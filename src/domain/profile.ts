@@ -34,9 +34,9 @@ export function defaultProfile(now = Date.now()): Profile {
 
 export const EXPERIENCE_LABEL: Record<Experience, string> = { beginner: 'Principiante', intermediate: 'Intermedio', advanced: 'Avanzado', unconfirmed: 'Sin confirmar' }
 export const EXPERIENCE_HELP: Record<Exclude<Experience, 'unconfirmed'>, string> = {
-  beginner: 'Estoy aprendiendo a entrenar y a regular el esfuerzo.',
-  intermediate: 'Conozco los ejercicios habituales y tengo experiencia siguiendo una rutina.',
-  advanced: 'Tengo una trayectoria consistente y experiencia ajustando mi entrenamiento.',
+  beginner: 'Estoy aprendiendo los ejercicios.',
+  intermediate: 'Conozco los ejercicios y ya he seguido una rutina.',
+  advanced: 'Llevo años entrenando y sé ajustar mi rutina.',
 }
 export const CONTINUITY_LABEL: Record<Continuity, string> = { regular: 'Entreno con regularidad', returning: 'Vuelvo tras una pausa', not_started: 'Aún no he empezado', unconfirmed: 'Sin confirmar' }
 

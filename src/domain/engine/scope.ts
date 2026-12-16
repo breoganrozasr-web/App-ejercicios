@@ -15,17 +15,17 @@ export type ScopeResult =
 export function checkScope(p: Pick<Profile, 'limitations' | 'ageBand'>): ScopeResult {
   const l = p.limitations
   const reasons: string[] = []
-  if (l.painNow) reasons.push('Has indicado dolor persistente al moverte o entrenar.')
-  if (l.recentInjury) reasons.push('Has indicado una lesión reciente, cirugía o rehabilitación en curso.')
-  if (l.cardioMetabolic) reasons.push('Has indicado una enfermedad cardiovascular, metabólica o renal, o síntomas como dolor en el pecho, mareos o falta de aire desproporcionada.')
-  if (l.pregnancy) reasons.push('Has indicado embarazo o posparto reciente.')
-  if (l.otherCondition) reasons.push('Has indicado otra condición médica que puede limitar el ejercicio.')
+  if (l.painNow) reasons.push('Has marcado dolor persistente.')
+  if (l.recentInjury) reasons.push('Has marcado una lesión reciente, una cirugía o rehabilitación.')
+  if (l.cardioMetabolic) reasons.push('Has marcado un problema de corazón, metabólico o renal, o síntomas como dolor en el pecho, mareos o falta de aire.')
+  if (l.pregnancy) reasons.push('Has marcado embarazo o posparto reciente.')
+  if (l.otherCondition) reasons.push('Has marcado otra condición médica.')
   if (reasons.length && !l.clearedByProfessional) {
     return {
       kind: 'out',
       reasons,
       message:
-        'Con estas circunstancias, un generador general no es la herramienta adecuada para proponerte un programa ni para sugerirte subir cargas. Te recomendamos una valoración por un profesional sanitario (y, si procede, un entrenador cualificado). Puedes seguir usando la app como cuaderno: crear tu rutina a mano o registrar sesiones libres.',
+        'Con esto, la app no puede proponerte una rutina ni subirte los pesos: antes tiene que valorarte un profesional sanitario. Mientras, puedes crear la tuya a mano y anotar.',
     }
   }
   if (p.ageBand === 'under14') {
@@ -33,14 +33,14 @@ export function checkScope(p: Pick<Profile, 'limitations' | 'ageBand'>): ScopeRe
       kind: 'out',
       reasons: ['Tienes menos de 14 años.'],
       message:
-        'Para tu edad, la fuerza se entrena mejor dentro de un programa supervisado por un adulto cualificado (club, profesorado de Educación Física o entrenador titulado), junto con juego y deporte a diario. Esta app no genera un programa automático para ti, pero puedes usar el cuaderno con quien te supervise.',
+        'Con menos de 14 años, la fuerza se entrena con un adulto cualificado: un club, tu profesor de Educación Física o un entrenador titulado. La app no te propone rutinas, pero podéis usarla para anotar.',
     }
   }
   if (p.ageBand === '14to17') {
     return {
       kind: 'youth',
       message:
-        'Eres menor de edad: proponemos un programa específico y prudente (técnica primero, cargas ligeras o peso corporal, sin llegar al fallo, sin pruebas de máximos) que debe hacerse con supervisión de un adulto cualificado.',
+        'Entre 14 y 17 años solo hay un programa propio: técnica, poco peso, sin llegar al límite y siempre con la supervisión de un adulto cualificado.',
     }
   }
   return { kind: 'adult' }

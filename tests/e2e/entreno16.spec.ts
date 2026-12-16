@@ -7,8 +7,8 @@ const bottom = async (page: Page, sel: string, n = 0) => page.locator(sel).nth(n
 
 async function finishPartial(page: Page) {
   await page.getByRole('button', { name: 'Terminar' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar como parcial' }).click()
-  await expect(page.getByText('Sesión parcial: ¿qué prefieres?')).toBeVisible()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar así' }).click()
+  await expect(page.getByText('Quedó a medias. ¿Qué hacemos?')).toBeVisible()
 }
 async function dayA(page: Page) {
   await page.goto('/#/hoy')

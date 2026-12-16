@@ -14,7 +14,10 @@ import { HowTo, WhatItWorks } from '../components/ExerciseGuide'
 import { doLater } from '../../domain/sessions'
 import { GROUP_LABEL, groupPrescription } from '../../domain/setGroups'
 import { isTimePrescription, shortDose } from '../../domain/engine/prescription'
-import { blockAdvice, historyFor, historyForGroup, sameScheme, suggestNext, type BlockAdvice, type Suggestion } from '../../domain/engine/progression'
+import { blockAdvice, historyFor, historyForGroup, sameScheme, suggestNext, type BlockAdvice, type HistoryItem, type Suggestion } from '../../domain/engine/progression'
+import { lastSessions } from '../../domain/lastSessions'
+import { nextUp } from '../../domain/nextSet'
+import { bumpWeight, stepNote, weightStep } from '../../domain/weightStep'
 import { progressionAllowed } from '../../domain/engine/scope'
 import { DEFAULT_PLATES, describePlates, platesFor, warmupPlan } from '../../domain/plates'
 import { KG_MAX, looksWrong, missingField, needsWeight, warmupPlaceholder, workPlaceholder, type MissingField } from '../../domain/setEntry'
@@ -63,8 +66,8 @@ export function WorkoutScreen({ sessionId }: { sessionId?: string }) {
 function ActiveWorkout({ initial }: { initial: Session }) {
   const { profile } = useApp()
   const [s, setS] = useState<Session>(initial)
+  /** Lo último de verdad: solo lo cambia `put`. Si se igualara al pintar, un repintado a destiempo podría pisar lo recién escrito. */
   const sRef = useRef(s)
-  sRef.current = s
   const toast = useToast()
   const confirm = useConfirm()
   const now = useNow(1000)
@@ -139,7 +142,9 @@ function ActiveWorkout({ initial }: { initial: Session }) {
   const allowProg = profile ? progressionAllowed(profile) : true
   const today = toLocalDate()
   const elapsedMs = now - s.startedAt - s.pausedTotalMs - (s.pausedAt ? now - s.pausedAt : 0)
-  const currentUid = s.exercises.find((e) => e.sets.some((x) => x.kind === 'work' && !x.completed))?.uid
+  /** La serie que toca: se señala en su fila, sin mover la pantalla. */
+  const up = backdated ? null : nextUp(s.exercises)
+  const currentUid = up?.uid ?? s.exercises.find((e) => e.sets.some((x) => x.kind === 'work' && !x.completed))?.uid
   const firstNewUid = s.exercises.find((e) => e.prescription && !historyFor(e.exerciseId, finished, undefined, s.id).length)?.uid
   const focusIdx = Math.max(0, s.exercises.findIndex((e) => e.uid === (focusUid ?? currentUid ?? s.exercises[0]?.uid)))
 
@@ -213,7 +218,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
     const prior = priorSets(finished, e.exerciseId, sRef.current)
     const today_ = sRef.current.exercises.filter((ee) => ee.exerciseId === e.exerciseId).flatMap((ee) => ee.sets).filter((x) => x.id !== set.id && x.kind === 'work' && x.completed)
     const rec = prior.length ? setRecord(merged, e.loadTypeSnapshot, [...prior, ...today_], formatNumber) : null
-    const recTxt = rec ? `Récord: ${rec.value}, ${rec.detail}` : ''
+    const recTxt = rec ? `Récord: ${rec.value} (${rec.detail})` : ''
     update((x) => ({
       ...x,
       exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, sets: ee.sets.map((ss) => (ss.id === set.id ? { ...ss, ...fill, completed: true, completedAt: Date.now() } : ss)) } : ee)),
@@ -263,7 +268,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
         : after.block?.ended ? { startedAt: now, durationSec: restFor(e), setId }
         : shortPause ? { startedAt: now, durationSec: cur.block?.target.pauseSec ?? RP_PAUSE_SEC, setId, kind: 'short', label: 'Pausa breve (rest-pause)' }
         : null,
-    }), usedSuggested ? 'Tramo registrado con la carga sugerida: revísala si no coincide' : undefined)
+    }), usedSuggested ? 'Anotado con el peso propuesto' : undefined)
   }
   const blockContinue = (e: SessionExercise, setId: string) => {
     const cur = freshSet(e.uid, setId)
@@ -276,7 +281,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
     if (!cur || !once(setId)) return
     const now = Date.now()
     const after = endBlock(cur, now)
-    if (after !== cur) update((x) => ({ ...withSet(x, e.uid, setId, after), rest: backdated ? null : { startedAt: now, durationSec: restFor(e), setId } }), after.block?.ended === 'early' ? 'Bloque terminado antes de tiempo: se guarda lo hecho' : undefined)
+    if (after !== cur) update((x) => ({ ...withSet(x, e.uid, setId, after), rest: backdated ? null : { startedAt: now, durationSec: restFor(e), setId } }), after.block?.ended === 'early' ? 'Bloque terminado antes' : undefined)
   }
   const blockExtra = (e: SessionExercise, setId: string) => {
     const cur = freshSet(e.uid, setId)
@@ -318,27 +323,27 @@ function ActiveWorkout({ initial }: { initial: Session }) {
     const { planned, done } = sessionWorkSummary(closeOpenBlocks(sRef.current))
     let status: 'completed' | 'partial' = 'completed'
     if (done === 0) {
-      const r = await confirm({ title: 'No hay series completadas', body: 'Puedes descartar la sesión o seguir entrenando.', confirm: 'Descartar sesión', danger: true, cancel: 'Seguir entrenando' })
+      const r = await confirm({ title: 'No has marcado ninguna serie', body: 'Puedes descartarlo o seguir.', confirm: 'Descartar', danger: true, cancel: 'Seguir entrenando' })
       if (r) await discard(true)
       return
     }
     if (done < planned) {
       const r = await confirm({
-        title: 'Faltan series por completar',
-        body: `Has completado ${done} de ${planned} series de trabajo. Se guardará como sesión parcial: lo hecho queda registrado y las series vacías se marcan como no hechas.`,
-        confirm: 'Guardar como parcial',
+        title: 'Faltan series',
+        body: `Llevas ${done} de ${planned}. Se guarda lo hecho y podrás seguirlo después.`,
+        confirm: 'Guardar así',
         cancel: 'Seguir entrenando',
       })
       if (!r) return
       status = 'partial'
     } else {
-      const r = await confirm({ title: 'Terminar entrenamiento', body: `${done} series de trabajo completadas.`, confirm: 'Terminar y guardar', cancel: 'Seguir' })
+      const r = await confirm({ title: 'Terminar entrenamiento', body: `${done} series hechas.`, confirm: 'Terminar y guardar', cancel: 'Seguir' })
       if (!r) return
     }
     setBusy(true)
     try {
       const saved = await finishSession(sRef.current, status)
-      toast(status === 'partial' ? 'Sesión guardada como parcial' : 'Sesión guardada')
+      toast(status === 'partial' ? 'Guardado a medias' : 'Entrenamiento guardado')
       go(`progreso/sesion/${saved.id}`, true)
     } finally {
       setBusy(false)
@@ -346,10 +351,10 @@ function ActiveWorkout({ initial }: { initial: Session }) {
   }
 
   const discard = async (skipConfirm = false) => {
-    if (!skipConfirm && !(await confirm({ title: '¿Descartar la sesión?', body: 'Se borrará este entrenamiento y lo que hayas anotado en él.', confirm: 'Descartar', danger: true }))) return
+    if (!skipConfirm && !(await confirm({ title: '¿Descartar el entrenamiento?', body: 'Se borra lo que hayas anotado en él.', confirm: 'Descartar', danger: true }))) return
     const removed = await deleteSession(sRef.current.id)
     go('hoy', true)
-    if (removed) toast('Sesión descartada', { label: 'Deshacer', run: () => void restoreSession(removed).then(() => go(`entreno/${removed.id}`)) }, 8000)
+    if (removed) toast('Entrenamiento descartado', { label: 'Deshacer', run: () => void restoreSession(removed).then(() => go(`entreno/${removed.id}`)) }, 8000)
   }
 
   const togglePause = () => update((x) => (x.pausedAt ? { ...x, pausedTotalMs: x.pausedTotalMs + (Date.now() - x.pausedAt), pausedAt: null } : { ...x, pausedAt: Date.now() }))
@@ -365,7 +370,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
     const cur = sRef.current.exercises.find((x) => x.uid === uid)
     const target = getExercise(newExId)
     if (!cur || !target) return
-    const ok = await confirm({ title: `Cambiar a «${target.name}»`, body: 'Las series ya hechas se conservan con el ejercicio actual; las pendientes pasan a la variante nueva, sin trasladar cargas. Puedes deshacerlo.', confirm: 'Cambiar' })
+    const ok = await confirm({ title: `Cambiar a «${target.name}»`, body: 'Las series ya hechas se quedan como están.', confirm: 'Cambiar' })
     if (ok) replaceExercise(uid, newExId)
   }
 
@@ -421,8 +426,8 @@ function ActiveWorkout({ initial }: { initial: Session }) {
             <div style={{ fontWeight: 720, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.title}</div>
             <div className="small muted num" aria-live="off">
               {backdated
-                ? `Registro a posteriori · ${formatDateShort(s.date)} · ${s.manualDurationMin ?? 60} min`
-                : <>{formatDuration(elapsedMs / 1000)} {s.pausedAt ? '· en pausa' : ''} {s.familiarization ? (s.familiarization.reason === 'readaptation' ? `· readaptación ${s.familiarization.index}/${s.familiarization.total}` : s.familiarization.reason === 'extended' ? '· aprendizaje prolongado' : `· aprendizaje ${s.familiarization.index}/${s.familiarization.total}`) : s.rampApplied ? '· aprendizaje' : ''}</>}
+                ? `Del ${formatDateShort(s.date)} · ${s.manualDurationMin ?? 60} min`
+                : <>{formatDuration(elapsedMs / 1000)} {s.pausedAt ? '· en pausa' : ''} {s.familiarization ? (s.familiarization.reason === 'extended' ? '· mitad de series' : `· adaptación ${s.familiarization.index}/${s.familiarization.total}`) : s.rampApplied ? '· adaptación' : ''}</>}
             </div>
           </div>
           {!backdated && <button className="icon-btn soft" onClick={togglePause} aria-label={s.pausedAt ? 'Reanudar' : 'Pausar'}>{s.pausedAt ? <Play /> : <Pause />}</button>}
@@ -430,19 +435,19 @@ function ActiveWorkout({ initial }: { initial: Session }) {
         </div>
       </header>
       <main className="page full" style={{ paddingTop: 12 }}>
-        {saveFailed && <div className="note danger" role="alert"><TriangleAlert aria-hidden /><span className="small"><strong>No se ha podido guardar el último cambio.</strong> Lo que ves sigue en pantalla y se reintenta con cada cambio. No cierres la app; libera espacio si el dispositivo está lleno.</span></div>}
+        {saveFailed && <div className="note danger" role="alert"><TriangleAlert aria-hidden /><span className="small"><strong>No se ha guardado el último cambio.</strong> No cierres la app: lo intento otra vez con cada cambio. Si el móvil está lleno, libera espacio.</span></div>}
         {s.pausedAt && (
-          <div className="note info"><Pause aria-hidden /><span className="small">Sesión en pausa. Tus datos están guardados; puedes cerrar la app y volver.</span></div>
+          <div className="note info"><Pause aria-hidden /><span className="small">En pausa. Puedes cerrar la app y volver.</span></div>
         )}
         {backdated && (
-          <div className="note info"><Pin aria-hidden /><span className="small">Estás registrando una sesión pasada: anota lo que hiciste y marca las series. No hay cronómetro ni descansos.</span></div>
+          <div className="note info"><Pin aria-hidden /><span className="small">Entrenamiento pasado: aquí no hay reloj ni descansos.</span></div>
         )}
         {!backdated && s.readiness === undefined && !anyDone && s.exercises.length > 0 && (
           <ReadinessCard onAnswer={(r) => update((x) => ({ ...x, readiness: r }))} onSkip={() => update((x) => ({ ...x, readiness: null }))} />
         )}
         {level === 'low' && s.readiness && (
           <div className="note warn stack-sm" role="status">
-            <span className="small"><strong>Hoy vas con menos margen</strong> ({readinessReasons(s.readiness).join(', ')}). Entrenar igualmente suele estar bien: deja 1 repetición más en reserva, no busques récords y, si quieres, haz una serie menos.</span>
+            <span className="small"><strong>Hoy vas con menos margen</strong> ({readinessReasons(s.readiness).join(', ')}). Deja una repetición más sin hacer y no busques récords.</span>
             {canRemovePending && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={removeOnePending}>Quitar una serie pendiente de cada ejercicio</button>}
           </div>
         )}
@@ -461,11 +466,12 @@ function ActiveWorkout({ initial }: { initial: Session }) {
         {s.exercises.map((e, i) => (view === 'focus' && i !== focusIdx ? null :
           <ExerciseBlock
             focus={view === 'focus'}
-            roleLabel={s.familiarization || s.rampApplied ? 'Adaptación' : e.prescription?.reference ? 'Fuerza' : s.exercises.some((x) => x.prescription?.reference) ? 'Trabajo complementario' : undefined}
+            roleLabel={e.prescription?.reference ? 'Fuerza' : undefined}
             key={e.uid}
             e={e}
             index={i}
             current={e.uid === currentUid}
+            nextId={up?.uid === e.uid ? up.setId : undefined}
             history={historyFor(e.exerciseId, finished, undefined, s.id)}
             increments={increments}
             pinned={settings.find((x) => x.exerciseId === e.exerciseId)?.note}
@@ -496,7 +502,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
             onAddSet={() => addSet(e)}
             onRir={(setId) => setRirFor({ exUid: e.uid, setId })}
             onSetMenu={(setId) => setSetMenu({ exUid: e.uid, setId })}
-            onFill={(fill) => updEx(e.uid, (ee) => ({ ...ee, sets: ee.sets.map((st) => (st.kind === 'work' && !st.completed && !isBlock(st) ? { ...st, ...fill(st, conventionalWork(ee.sets).indexOf(st)) } : st)) }), 'Valores rellenados (sin marcar como hechas)')}
+            onFill={(fill) => updEx(e.uid, (ee) => ({ ...ee, sets: ee.sets.map((st) => (st.kind === 'work' && !st.completed && !isBlock(st) ? { ...st, ...fill(st, conventionalWork(ee.sets).indexOf(st)) } : st)) }), 'Valores puestos, sin marcar')}
             onNotes={(notes) => updEx(e.uid, (ee) => ({ ...ee, notes }))}
           />
         ))}
@@ -508,10 +514,10 @@ function ActiveWorkout({ initial }: { initial: Session }) {
           </div>
         )}
         <div className="field">
-          <label htmlFor="snotes">Notas de la sesión</label>
+          <label htmlFor="snotes">Notas de hoy</label>
           <textarea id="snotes" className="input" maxLength={2000} value={s.notes} onChange={(ev) => update((x) => ({ ...x, notes: ev.target.value }))} placeholder="Cómo te has sentido, sueño, molestias…" />
         </div>
-        <button className="btn ghost danger block" onClick={() => void discard()}><Trash2 size={18} /> Descartar sesión</button>
+        <button className="btn ghost danger block" onClick={() => void discard()}><Trash2 size={18} /> Descartar entrenamiento</button>
       </main>
 
       {s.rest && restRemaining !== null && restRemaining > -600 && (() => {
@@ -545,7 +551,7 @@ function ActiveWorkout({ initial }: { initial: Session }) {
 
       <Sheet open={!!rirFor} onClose={() => setRirFor(null)} title="Repeticiones en reserva (RIR)">
         <div className="stack">
-          <p className="small">¿Cuántas repeticiones más podrías haber hecho <strong>con buena técnica</strong>? Ej.: si hiciste 10 y podías hacer 12, RIR 2. Es opcional: si no lo sabes, no lo anotes.</p>
+          <p className="small">¿Cuántas más podías hacer bien? Si hiciste 10 y podías 12, son 2.</p>
           <div className="row wrap">
             {[0, 1, 2, 3, 4, 5].map((n) => (
               <button key={n} className="chip" style={{ minWidth: 56, justifyContent: 'center' }} onClick={() => { if (rirFor?.block) { const e = s.exercises.find((x) => x.uid === rirFor.exUid); if (e) blockDraft(e, rirFor.setId, { rir: n }) } else if (rirFor) updSet(rirFor.exUid, rirFor.setId, { rir: n }); setRirFor(null) }}>
@@ -554,33 +560,30 @@ function ActiveWorkout({ initial }: { initial: Session }) {
             ))}
           </div>
           <button className="btn soft" onClick={() => { if (rirFor?.block) { const e = s.exercises.find((x) => x.uid === rirFor.exUid); if (e) blockDraft(e, rirFor.setId, { rir: null }) } else if (rirFor) updSet(rirFor.exUid, rirFor.setId, { rir: null }); setRirFor(null) }}>No anotar</button>
-          <p className="tiny muted">0 = no podías hacer ni una más (fallo). No hace falta llegar al fallo: casi siempre basta con dejar 1–3.</p>
         </div>
       </Sheet>
 
-      <Sheet open={!!effortFor} onClose={() => setEffortFor(null)} title="Esfuerzo percibido (0–10)">
+      <Sheet open={!!effortFor} onClose={() => setEffortFor(null)} title="Esfuerzo (0–10)">
         <div className="stack">
-          <p className="small">Para ejercicios por tiempo (planchas): ¿cuánto te ha costado mantener la postura? 0 = nada, 10 = máximo. Es opcional y <strong>no es RIR</strong>: no se convierte en repeticiones en reserva ni decide la progresión.</p>
+          <p className="small">¿Cuánto te ha costado aguantar? 0 es nada y 10, lo máximo.</p>
           <div className="row wrap">
             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
               <button key={n} className="chip" style={{ minWidth: 48, justifyContent: 'center' }} onClick={() => { if (effortFor) updSet(effortFor.exUid, effortFor.setId, { effort: n }); setEffortFor(null) }}>{n}</button>
             ))}
           </div>
           <button className="btn soft" onClick={() => { if (effortFor) updSet(effortFor.exUid, effortFor.setId, { effort: null }); setEffortFor(null) }}>No anotar</button>
-          <p className="tiny muted">Termina antes de perder la postura o la respiración normal.</p>
         </div>
       </Sheet>
 
       <SetMenu target={setMenu} session={s} onClose={() => setSetMenu(null)} update={update} onHelp={setHelp} />
       <ExerciseMenu uid={exMenu} session={s} onClose={() => setExMenu(null)} update={update} onReplace={(uid) => { setExMenu(null); setPicker({ replaceUid: uid }) }} onNote={(id) => { setExMenu(null); setNoteFor(id) }} onVariant={(uid, id) => { setExMenu(null); void switchVariant(uid, id) }} available={variantAvailable} onReorganize={(uid) => { setExMenu(null); setReorg(uid) }} onHelp={setHelp} onContext={(uid) => { setExMenu(null); setCtxFor(uid) }} />
-      <ContextSheet uid={ctxFor} session={s} settings={settings} onClose={() => setCtxFor(null)} onPick={(uid, ctx) => { updEx(uid, (ee) => ({ ...ee, equipmentContext: ctx ?? undefined }), ctx ? `Material: ${ctx}. Las comparaciones usan solo registros con este material` : 'Material sin especificar'); setCtxFor(null) }} />
+      <ContextSheet uid={ctxFor} session={s} settings={settings} onClose={() => setCtxFor(null)} onPick={(uid, ctx) => { updEx(uid, (ee) => ({ ...ee, equipmentContext: ctx ?? undefined }), ctx ? `Material: ${ctx}` : 'Sin material apuntado'); setCtxFor(null) }} />
       <BlockMenu target={blockMenu} session={s} onClose={() => setBlockMenu(null)} update={update} onHelp={setHelp} onExtra={(exUid, setId) => { const e = s.exercises.find((x) => x.uid === exUid); if (e) blockExtra(e, setId) }} />
       <ReorganizeSheet uid={reorg} session={s} onClose={() => setReorg(null)} update={update} />
       <Sheet open={!!help} onClose={() => setHelp(null)} title={help === 'drop' ? 'Serie descendente' : help === 'rest_pause' ? 'Rest-pause' : 'Superserie'}>
         {help && (
           <div className="stack">
             <p>{HELP_TEXT[help]}</p>
-            {help !== 'superset' && <p className="small muted">Las técnicas avanzadas no son un requisito para ganar fuerza o músculo. Forja usa una variante conservadora (sin llegar al fallo por defecto); no reproduce exactamente los protocolos estudiados.</p>}
             <a className="btn ghost small" style={{ alignSelf: 'flex-start' }} href={`#/aprender/${help === 'drop' ? 'descendentes' : help === 'rest_pause' ? 'rest-pause' : 'superseries'}`}>Más en Aprender</a>
           </div>
         )}
@@ -642,6 +645,8 @@ function ExerciseBlock(props: {
   e: SessionExercise
   index: number
   current: boolean
+  /** Fila que toca ahora en este ejercicio (si es la siguiente de todo el entrenamiento). */
+  nextId?: string
   history: ReturnType<typeof historyFor>
   suggestion: Suggestion | null
   increments: Increments
@@ -664,7 +669,7 @@ function ExerciseBlock(props: {
   focus?: boolean
   /** Objetivos por serie: una sugerencia por grupo (cada uno con su referencia). */
   groupSuggestions?: { g: SetGroup; sug: Suggestion }[]
-  /** «Fuerza», «Trabajo complementario» o «Adaptación». */
+  /** «Fuerza»: ejercicio de referencia. */
   roleLabel?: string
   pair: { first: boolean; partnerName: string; kind: 'distinct' | 'same' } | null
   stepOverride?: number
@@ -679,7 +684,7 @@ function ExerciseBlock(props: {
   // Comparable: mismo rango prescrito y mismo contexto de material (si se indicó). Lo demás se ve aparte, etiquetado.
   const sameRx = (h: (typeof history)[number]) => !!p && !!h.ex.prescription && sameScheme(h.ex.prescription, p, isTimePrescription(p, ex))
   const lastH = history.find((h) => sameRx(h) && (h.ex.equipmentContext ?? null) === (e.equipmentContext ?? null)) ?? (p ? history.find(sameRx) : null) ?? history[0]
-  const ctxNote = lastH && e.equipmentContext && lastH.ex.equipmentContext !== e.equipmentContext ? (lastH.ex.equipmentContext ? `con «${lastH.ex.equipmentContext}», otro material` : 'contexto de material anterior no especificado') : null
+  const ctxNote = lastH && e.equipmentContext && lastH.ex.equipmentContext !== e.equipmentContext ? (lastH.ex.equipmentContext ? `con «${lastH.ex.equipmentContext}»` : 'sin máquina apuntada') : null
   const otherH = p ? history.find((h) => h !== lastH && h.ex.prescription && !sameScheme(h.ex.prescription, p, isTimePrescription(p, ex))) : undefined
   const lastWork = lastH ? conventionalWork(lastH.ex.sets).filter((x) => x.completed) : []
   const lastBlocks = lastH ? blocksOf(lastH.ex.sets).filter((x) => x.completed) : []
@@ -692,6 +697,17 @@ function ExerciseBlock(props: {
   const cols = lt === 'time' ? 'three' : ''
   const kgLabel = lt === 'assisted' ? 'Asist.' : lt === 'band' ? 'Banda' : isBw ? (useAssist ? 'Asist.' : 'Lastre') : 'kg'
   const lastSummary = [...lastWork.map((x) => describeSet(x, lt)), ...lastBlocks.map((x) => `${METHOD_LABEL[x.method as SetMethod].toLowerCase()}: ${blockText(x, lt, formatNumber)}`)].join(' · ')
+  const past = lastSessions(history, { p, time: !!p && isTimePrescription(p, ex), lt, context: e.equipmentContext })
+  const lastLine = lastH && (
+    <span className="grow">
+      <span className="muted">Última vez{lastH.ex.prescription && p && sameRx(lastH) && otherH ? ` con ${rangeText(p)}` : ''}: </span>
+      <strong className="num">{lastSummary || '—'}</strong>
+      <span className="muted" style={{ whiteSpace: 'nowrap' }}> · {formatDateShort(lastH.date)}</span>
+      {ctxNote && <span className="tiny muted"> · {ctxNote}</span>}
+    </span>
+  )
+  /** Salto real de este ejercicio, para los botones − y +. */
+  const step = weightStep(lt, props.increments, props.stepOverride)
   const convDone = conventionalWork(e.sets).filter((x) => x.completed)
   const blockStartLoad = convDone[convDone.length - 1]?.weightKg ?? sug?.targetWeightKg ?? null
   const weighted = lt === 'barbell_total' || lt === 'dumbbell_each' || lt === 'machine' || lt === 'cable'
@@ -704,14 +720,14 @@ function ExerciseBlock(props: {
   const badges = [
     props.pair && (
       <button key="ss" className="badge accent" style={{ border: 0, cursor: 'pointer' }} onClick={() => props.onHelp('superset')} aria-label={`Superserie ${props.pair.first ? 'A1' : 'A2'} con ${props.pair.partnerName}: ${props.pair.kind === 'same' ? 'mismo músculo' : 'grupos distintos'}. Qué es`}>
-        <Link2 size={12} aria-hidden /> Superserie {props.pair.first ? 'A1' : 'A2'} · {props.pair.kind === 'same' ? 'mismo músculo (elegida a mano)' : 'grupos distintos'}
+        <Link2 size={12} aria-hidden /> Superserie {props.pair.first ? 'A1' : 'A2'}{props.pair.kind === 'same' ? ' · mismo músculo' : ''}
       </button>
     ),
     hasBlocks && <span key="bl" className="badge">Normal + {[...new Set(blocksOf(e.sets).map((x) => METHOD_LABEL[x.method as SetMethod]))].join(' + ')}</span>,
     e.unilateralSnapshot && <span key="un" className="badge">Por lado</span>,
     e.painFlag && <span key="pa" className="badge danger"><HeartPulse size={12} aria-hidden /> Molestia</span>,
     e.replacedFrom && <span key="su" className="badge">Sustituto</span>,
-    props.roleLabel && <span key="ro" className={`badge ${props.roleLabel === 'Fuerza' ? 'accent' : 'suggest'}`}>{props.roleLabel}</span>,
+    props.roleLabel && <span key="ro" className="badge accent">{props.roleLabel}</span>,
   ].filter(Boolean)
   let workN = 0
   return (
@@ -731,14 +747,15 @@ function ExerciseBlock(props: {
       {props.pinned && <span className="small pinned" style={{ marginTop: 6 }}><Pin size={14} aria-hidden /> {props.pinned}</span>}
 
       <div className="stack-sm" style={{ marginTop: 8, gap: 2 }}>
-        {lastH ? (
-          <span className="small">
-            <span className="muted">Última vez{lastH.ex.prescription && p && sameRx(lastH) && otherH ? ` con ${rangeText(p)}` : ''}: </span>
-            <strong className="num">{lastSummary || '—'}</strong>
-            <span className="muted"> · {formatDateShort(lastH.date)}</span>
-            {ctxNote && <span className="tiny muted"> · {ctxNote}</span>}
-          </span>
-        ) : null}
+        {lastH && (past.same.length + past.other.length > 1 ? (
+          <details className="wk-last">
+            <summary>{lastLine}</summary>
+            <ul className="small" aria-label="Últimas veces">
+              {past.same.map((h) => <PastSets key={h.session.id + h.ex.uid} h={h} />)}
+              {past.other.map(({ item, why }) => <PastSets key={item.session.id + item.ex.uid} h={item} why={why} />)}
+            </ul>
+          </details>
+        ) : <span className="small">{lastLine}</span>)}
         {props.groupSuggestions && props.groupSuggestions.map(({ g, sug: gs }) => (
           <details key={g.id} className="wk-tip" aria-label={`Sugerencia del grupo ${g.label ? GROUP_LABEL[g.label] : ''} ${g.count}×${g.repMin}–${g.repMax}`}>
             <summary><Lightbulb aria-hidden /><span className="grow">{g.label ? GROUP_LABEL[g.label] : 'Grupo'} {g.count}×{g.repMin}–{g.repMax}: {suggestionLine(gs, lt)}</span><span className="why">por qué</span></summary>
@@ -751,7 +768,7 @@ function ExerciseBlock(props: {
             <div className="stack-sm">
               <p className="small">{sug.detail}</p>
               {sug.options && <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{sug.options.map((o) => <li key={o}>{o}</li>)}</ul>}
-              {showIncreaseNote && <p className="small"><strong>Hoy vas con menos margen:</strong> repetir el peso de la última vez también vale.</p>}
+              {showIncreaseNote && <p className="small"><strong>Hoy vas con menos margen:</strong> repetir el peso también vale.</p>}
               {sug.kind === 'increment_review' && sug.altWeightKg !== undefined && (
                 <button className="btn small soft" style={{ alignSelf: 'flex-start' }} onClick={() => props.onFill(() => ({ weightKg: sug.altWeightKg ?? null }))}>Usar {formatNumber(sug.altWeightKg)} kg (+{sug.incrementPct} %)</button>
               )}
@@ -770,9 +787,6 @@ function ExerciseBlock(props: {
                   <Copy size={16} /> Repetir lo de la última vez
                 </button>
               )}
-              {otherH && otherH.ex.prescription && (
-                <p className="tiny muted">Con {rangeText(otherH.ex.prescription)} ({formatDateShort(otherH.date)}): {conventionalWork(otherH.ex.sets).filter((x) => x.completed).map((x) => describeSet(x, lt)).join(' · ') || '—'}</p>
-              )}
             </div>
           </details>
         )}
@@ -790,6 +804,7 @@ function ExerciseBlock(props: {
             return (
               <BlockRow
                 key={set.id}
+                next={set.id === props.nextId}
                 set={set}
                 n={workN}
                 lt={lt}
@@ -822,6 +837,9 @@ function ExerciseBlock(props: {
               tag={tag}
               ph={ph}
               useAssist={useAssist}
+              next={set.id === props.nextId}
+              step={step}
+              barKg={ex?.equipment.includes('ez_bar') ? 0 : props.increments.barKg}
               onSet={(patch) => props.onSet(set.id, patch)}
               onToggle={() => props.onToggle(e, set, ph)}
               onRir={() => props.onRir(set.id)}
@@ -837,7 +855,7 @@ function ExerciseBlock(props: {
         <button className="btn ghost small" onClick={() => showNotes[1](!showNotes[0])} aria-label="Nota de hoy"><StickyNote size={16} /> Nota</button>
       </div>
       {(showNotes[0] || e.notes) && (
-        <textarea className="input" aria-label={`Nota de esta sesión: ${e.nameSnapshot}`} maxLength={1000} value={e.notes} onChange={(ev) => props.onNotes(ev.target.value)} placeholder="Solo para hoy. La que quieras ver siempre, en ⋯ → «Nota para próximas veces»." />
+        <textarea className="input" aria-label={`Nota de esta sesión: ${e.nameSnapshot}`} maxLength={1000} value={e.notes} onChange={(ev) => props.onNotes(ev.target.value)} placeholder="Solo para hoy. Para verla siempre: ⋯ → Nota fija" />
       )}
     </section>
   )
@@ -859,7 +877,7 @@ interface BlockHandlers {
  * «Registrar tramo» guarda en el momento; «Continuar bajada»/«Empezar miniserie» marca el inicio del siguiente (la pausa
  * real se calcula con esas marcas); «Terminar bloque» cierra sin inventar lo pendiente. El descanso habitual llega al final.
  */
-function BlockRow({ set, n, lt, exName, advice, startLoad, increments, stepOverride, h, onHelp }: { set: SetEntry; n: number; lt: LoadType; exName: string; advice: BlockAdvice; startLoad: number | null; increments: Increments; stepOverride?: number; h: BlockHandlers; onHelp: () => void }) {
+function BlockRow({ set, next, n, lt, exName, advice, startLoad, increments, stepOverride, h, onHelp }: { set: SetEntry; next?: boolean; n: number; lt: LoadType; exName: string; advice: BlockAdvice; startLoad: number | null; increments: Increments; stepOverride?: number; h: BlockHandlers; onHelp: () => void }) {
   const b = set.block
   if (!b || !set.method) return null
   const method = set.method
@@ -886,14 +904,14 @@ function BlockRow({ set, n, lt, exName, advice, startLoad, increments, stepOverr
     return `${loadTxt}${sg.reps ?? '—'}${lt === 'band' || lt === 'bodyweight' || lt === 'assisted' ? ' rep' : ''}${sg.rir !== null ? ` · RIR ${sg.rir}` : ''}${sg.pauseSec !== null ? ` · ${method === 'drop' ? 'cambio' : 'pausa'} ${sg.pauseSec} s` : ''}`
   }
   return (
-    <div className="block-row stack-sm" role="group" aria-label={`${METHOD_LABEL[method]}, bloque ${n} de ${exName}`}>
+    <div className={`block-row stack-sm${next ? ' next' : ''}`} role="group" aria-label={`${METHOD_LABEL[method]}, bloque ${n} de ${exName}`}>
       <div className="row" style={{ gap: 8 }}>
         <button className="set-tag block" onClick={() => h.menu(set.id)} aria-label={`Opciones del bloque ${n}`}>{method === 'drop' ? 'D' : 'RP'}</button>
         <strong className="grow small">{METHOD_LABEL[method]} · {b.plannedSegments} tramos{b.ended === 'early' ? ' · terminado antes' : b.ended ? ' · hecho' : ''}</strong>
         <button className="icon-btn" onClick={onHelp} aria-label={`Qué es: ${METHOD_LABEL[method]}`}><CircleHelp size={18} /></button>
       </div>
       {advice.last && segs.length === 0 && (
-        <span className="tiny muted">Última vez ({formatDateShort(advice.last.date)}): {advice.last.text}.{advice.diff ? ` ${advice.diff}` : ''} Los bloques no suben la carga solos: ajústala tú si quieres.</span>
+        <span className="tiny muted">Última vez ({formatDateShort(advice.last.date)}): {advice.last.text}.{advice.diff ? ` ${advice.diff}` : ''}</span>
       )}
       {segs.length > 0 && (
         <ol className="segs small" aria-label="Tramos registrados">
@@ -903,16 +921,16 @@ function BlockRow({ set, n, lt, exName, advice, startLoad, increments, stepOverr
       {registering && (
         <div className="stack-sm">
           <span className="small">
-            <strong>{label(segs.length)}</strong> · {range[0]}–{range[1]} rep, RIR {b.target.rirMin}–{b.target.rirMax} opcional (se admite 0)
-            {method === 'drop' && segs.length > 0 && (drop ? ` · carga sugerida ${formatNumber(drop.kg)} kg (−${drop.pct} %)` : ' · sin una bajada razonable con tu material: escribe la carga')}
-            {method === 'rest_pause' && segs.length > 0 && ' · misma carga'}
+            <strong>{label(segs.length)}</strong> · {range[0]}–{range[1]} rep, RIR {b.target.rirMin}–{b.target.rirMax}
+            {method === 'drop' && segs.length > 0 && (drop ? ` · baja a ${formatNumber(drop.kg)} kg (−${drop.pct} %)` : ' · escribe tú el peso')}
+            {method === 'rest_pause' && segs.length > 0 && ' · con el mismo peso'}
           </span>
           <div className="row" style={{ gap: 6 }}>
             {lt !== 'band' && <DecimalInput label={`${loadField}, ${label(segs.length).toLowerCase()} del bloque ${n}`} value={draft.weightKg} onChange={(v) => h.draft(set.id, { weightKg: v })} placeholder={fmt(suggested)} max={KG_MAX} />}
             <DecimalInput label={`Repeticiones, ${label(segs.length).toLowerCase()} del bloque ${n}`} integer value={draft.reps} onChange={(v) => h.draft(set.id, { reps: v })} placeholder={`${range[0]}–${range[1]}`} max={200} />
             <button className={`rir-btn ${draft.rir !== null ? 'set' : ''}`} style={{ width: 64, flex: 'none' }} onClick={() => h.rir(set.id)} aria-label={`RIR, ${label(segs.length).toLowerCase()} del bloque ${n}: ${draft.rir ?? 'sin anotar'}`}>{draft.rir === null ? 'RIR' : draft.rir >= 5 ? '5+' : draft.rir}</button>
           </div>
-          {notLower && <span className="tiny" style={{ color: 'var(--warn)' }}>Esa carga no es menor que la del tramo anterior: se guardará como bloque modificado y no se comparará de forma automática.</span>}
+          {notLower && <span className="tiny" style={{ color: 'var(--warn)' }}>No baja respecto al tramo anterior: se guarda, pero no se comparará con otros días.</span>}
           <div className="row" style={{ gap: 6 }}>
             <button className="btn primary small grow" disabled={draft.reps === null} onClick={() => h.register(set.id, suggested)}>Registrar tramo</button>
             {segs.length > 0 && <button className="btn soft small" onClick={() => h.end(set.id)}>Terminar bloque</button>}
@@ -921,7 +939,7 @@ function BlockRow({ set, n, lt, exName, advice, startLoad, increments, stepOverr
       )}
       {waiting && (
         <div className="stack-sm">
-          <span className="small">{method === 'drop' ? (drop ? `Siguiente: baja a ${formatNumber(drop.kg)} kg (−${drop.pct} %). Cámbialo sin prisa y continúa.` : 'Siguiente: ajusta la carga (escríbela tú) y continúa.') : `Pausa breve (${b.target.pauseSec ?? RP_PAUSE_SEC} s, ampliable) y sigue con la misma carga.`}</span>
+          <span className="small">{method === 'drop' ? (drop ? `Baja a ${formatNumber(drop.kg)} kg (−${drop.pct} %) y sigue.` : 'Baja el peso y sigue.') : `Descansa ${b.target.pauseSec ?? RP_PAUSE_SEC} s y sigue con el mismo peso.`}</span>
           <div className="row" style={{ gap: 6 }}>
             <button className="btn primary small grow" onClick={() => h.next(set.id)}>{method === 'drop' ? 'Continuar bajada' : 'Empezar miniserie'}</button>
             <button className="btn soft small grow" onClick={() => h.end(set.id)}>Terminar bloque</button>
@@ -929,7 +947,7 @@ function BlockRow({ set, n, lt, exName, advice, startLoad, increments, stepOverr
         </div>
       )}
       {b.ended && (
-        <span className="small">{b.ended === 'complete' ? 'Bloque completo.' : 'Bloque terminado antes de tiempo: se guarda lo hecho, sin inventar lo pendiente.'}{modified ? ' Bloque modificado: queda fuera de las comparaciones automáticas.' : ''}</span>
+        <span className="small">{b.ended === 'complete' ? 'Bloque completo.' : 'Terminado antes: queda guardado lo que hiciste.'}{modified ? ' Lo cambiaste, así que no se compara con otros días.' : ''}</span>
       )}
       {(segs.length > 0 || (b.ended === 'complete' && b.plannedSegments < MAX_SEGMENTS)) && (
         <div className="row wrap" style={{ gap: 6 }}>
@@ -970,7 +988,7 @@ function BlockMenu({ target, session, onClose, update, onHelp, onExtra }: { targ
           {!b.segments.length && (
             <button className="list-item" style={{ color: 'var(--danger)' }} onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, sets: ee.sets.filter((st) => st.id !== set.id) } : ee)) }), 'Bloque quitado'); onClose() }}><Trash2 size={20} /> Quitar este bloque</button>
           )}
-          {b.segments.length > 0 && <p className="tiny muted" style={{ padding: '8px 4px' }}>Un bloque con tramos registrados no se puede convertir ni borrar desde aquí: usa «Deshacer último tramo» si te equivocaste.</p>}
+          {b.segments.length > 0 && <p className="tiny muted" style={{ padding: '8px 4px' }}>Si te equivocaste, usa «Deshacer último tramo».</p>}
         </div>
       )}
     </Sheet>
@@ -986,23 +1004,22 @@ function ReorganizeSheet({ uid, session, onClose, update }: { uid: string | null
   const methods = (['drop', 'rest_pause'] as SetMethod[]).filter((m) => canUseMethod(m, e.loadTypeSnapshot))
   const m = methods.includes(method) ? method : methods[0]
   const inPair = supersetPartner(session.exercises, e.uid) >= 0
-  const reason = inPair ? 'En una superserie no se añaden bloques: sepárala primero.' : !methods.length ? 'Este ejercicio no admite bloques (se registra por tiempo).' : pend.length < 2 ? 'Hacen falta dos series normales pendientes.' : null
+  const reason = inPair ? 'En una superserie no se añaden bloques: sepárala primero.' : !methods.length ? 'Este ejercicio va por tiempo: no admite bloques.' : pend.length < 2 ? 'Hacen falta dos series sin hacer.' : null
   return (
-    <Sheet open={!!uid} onClose={onClose} title="Reorganizar trabajo pendiente">
+    <Sheet open={!!uid} onClose={onClose} title="Juntar dos series en un bloque">
       <div className="stack">
-        <p className="small">{e.nameSnapshot}: sustituye <strong>dos series normales aún no hechas</strong> por un bloque (inicial + {m === 'drop' ? 'bajada' : 'miniserie'}). Lo ya hecho no se toca.</p>
         {methods.length > 1 && (
           <div className="seg" role="group" aria-label="Método">
             {methods.map((x) => <button key={x} aria-pressed={m === x} onClick={() => setMethod(x)}>{METHOD_LABEL[x]}</button>)}
           </div>
         )}
         <div className="card flat tight small" style={{ background: 'var(--surface-2)' }}>
-          <div>Antes: {pend.length} {pend.length === 1 ? 'serie normal pendiente' : 'series normales pendientes'}.</div>
-          <div>Después: {Math.max(0, pend.length - 2) ? `${pend.length - 2} ${pend.length - 2 === 1 ? 'serie normal' : 'series normales'} + ` : ''}1 bloque {m ? METHOD_LABEL[m].toLowerCase() : ''}.</div>
+          <div>Ahora: {pend.length} {pend.length === 1 ? 'serie pendiente' : 'series pendientes'}.</div>
+          <div>Quedaría: {Math.max(0, pend.length - 2) ? `${pend.length - 2} ${pend.length - 2 === 1 ? 'serie normal' : 'series normales'} + ` : ''}1 bloque {m ? METHOD_LABEL[m].toLowerCase() : ''}.</div>
         </div>
-        <p className="tiny muted">Puede ahorrar tiempo, pero no se garantiza que el estímulo sea equivalente. Las series normales siguen siendo una alternativa: puedes volver a ellas mientras el bloque no haya empezado.</p>
+        <p className="small muted">Ahorra tiempo, pero no es exactamente lo mismo.</p>
         {reason ? <p className="small" role="alert">{reason}</p> : (
-          <button className="btn primary" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? reorganizePending(ee, m) ?? ee : ee)) }), 'Dos series pendientes reorganizadas en un bloque'); onClose() }}>Reorganizar en un bloque {METHOD_LABEL[m].toLowerCase()}</button>
+          <button className="btn primary" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? reorganizePending(ee, m) ?? ee : ee)) }), 'Dos series juntadas en un bloque'); onClose() }}>Juntarlas en un bloque {METHOD_LABEL[m].toLowerCase()}</button>
         )}
       </div>
     </Sheet>
@@ -1018,12 +1035,42 @@ function describeSet(x: SetEntry, lt: LoadType): string {
   return `${formatNumber(x.weightKg)}×${reps}`
 }
 
-function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, onSet, onToggle, onRir, onEffort, onMenu }: { set: SetEntry; setName: string; lt: LoadType; cardio: boolean; tag: string; ph: Partial<SetEntry>; useAssist: boolean; onSet: (p: Partial<SetEntry>) => void; onToggle: () => void; onRir: () => void; onEffort: () => void; onMenu: () => void }) {
+/** Una serie de los últimos días, tal como se apuntó: fecha, peso × repeticiones y RIR si lo hay. */
+function PastSets({ h, why }: { h: HistoryItem; why?: string }) {
+  const lt = h.ex.loadTypeSnapshot
+  const done = conventionalWork(h.ex.sets).filter((x) => x.completed)
+  const sets = done.map((x) => describeSet(x, lt))
+  // Igual en todas: una cifra. Distinto: en el mismo orden que las series, con «–» donde no se apuntó.
+  const rirs = lt === 'time' || done.every((x) => x.rir === null) ? [] : done.map((x) => (x.rir === null ? '–' : x.rir >= 5 ? '5+' : String(x.rir)))
+  const rir = !rirs.length ? '' : `RIR ${new Set(rirs).size === 1 ? rirs[0] : rirs.join('/')}`
+  const blocks = blocksOf(h.ex.sets).filter((x) => x.completed).map((x) => `${METHOD_LABEL[x.method as SetMethod].toLowerCase()}: ${blockText(x, lt, formatNumber)}`)
+  return (
+    <li>
+      <span className="muted">{formatDateShort(h.date)}{why ? `, ${why}` : ''}: </span>
+      <span className="num">{[...sets, ...blocks].join(' · ') || '—'}</span>{rir && <span className="muted" style={{ whiteSpace: 'nowrap' }}> · {rir}</span>}
+    </li>
+  )
+}
+
+function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, next, step, barKg, onSet, onToggle, onRir, onEffort, onMenu }: { set: SetEntry; setName: string; lt: LoadType; cardio: boolean; tag: string; ph: Partial<SetEntry>; useAssist: boolean; next: boolean; step: number | null; barKg: number; onSet: (p: Partial<SetEntry>) => void; onToggle: () => void; onRir: () => void; onEffort: () => void; onMenu: () => void }) {
   const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : formatNumber(n))
   const sideTxt = set.side === 'left' ? ' I' : set.side === 'right' ? ' D' : ''
   const cls = `num-input${set.completed ? ' done' : ''}`
+  const assist = lt === 'assisted' || (lt === 'bodyweight' && useAssist)
+  const field = assist ? 'assistKg' : lt === 'bodyweight' ? 'addedKg' : 'weightKg'
+  // Los botones − y + salen al tocar el peso y trabajan sobre lo que se ve: lo escrito o lo propuesto en gris.
+  const [editing, setEditing] = useState(false)
+  const hide = useRef(0)
+  useEffect(() => () => window.clearTimeout(hide.current), [])
+  const onEditing = (on: boolean) => {
+    window.clearTimeout(hide.current)
+    if (on) setEditing(true)
+    else hide.current = window.setTimeout(() => setEditing(false), 250)
+  }
+  const shown = set[field] ?? (field === 'addedKg' ? 0 : ph[field]) ?? null
+  const bump = (dir: 1 | -1) => { if (step && shown !== null) onSet({ [field]: bumpWeight(shown, dir, step, lt, barKg) }) }
   return (
-    <>
+    <div className={`set-line${next ? ' next' : ''}`}>
       <button className={`set-tag ${set.kind === 'warmup' ? 'warm' : ''}`} onClick={onMenu} aria-label={`Opciones de ${setName}`}>{tag}{sideTxt}</button>
       {lt === 'time' ? (
         <>
@@ -1037,20 +1084,28 @@ function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, onSet, onToggle,
           {lt === 'band' ? (
             <input className="num-input" style={{ fontSize: '0.95rem' }} aria-label={`Banda (color o nivel), ${setName}`} maxLength={20} value={set.bandLabel ?? ''} onChange={(e) => onSet({ bandLabel: e.target.value || null })} placeholder="color" />
           ) : lt === 'assisted' || (lt === 'bodyweight' && useAssist) ? (
-            <DecimalInput className={cls} id={fieldId(set.id, 'assistKg')} label={`Asistencia en kg, ${setName}`} value={set.assistKg} onChange={(v) => onSet({ assistKg: v })} placeholder={fmt(ph.assistKg)} max={KG_MAX} />
+            <DecimalInput className={cls} id={fieldId(set.id, 'assistKg')} label={`Asistencia en kg, ${setName}`} value={set.assistKg} onChange={(v) => onSet({ assistKg: v })} placeholder={fmt(ph.assistKg)} max={KG_MAX} onEditing={onEditing} />
           ) : lt === 'bodyweight' ? (
-            <DecimalInput className={cls} label={`Lastre en kg (opcional), ${setName}`} value={set.addedKg} onChange={(v) => onSet({ addedKg: v })} placeholder="0" max={KG_MAX} />
+            <DecimalInput className={cls} label={`Lastre en kg (opcional), ${setName}`} value={set.addedKg} onChange={(v) => onSet({ addedKg: v })} placeholder="0" max={KG_MAX} onEditing={onEditing} />
           ) : (
-            <DecimalInput className={cls} id={fieldId(set.id, 'weightKg')} label={`${LOAD_LABEL[lt].field}, ${setName}`} value={set.weightKg} onChange={(v) => onSet({ weightKg: v })} placeholder={fmt(ph.weightKg)} max={KG_MAX} />
+            <DecimalInput className={cls} id={fieldId(set.id, 'weightKg')} label={`${LOAD_LABEL[lt].field}, ${setName}`} value={set.weightKg} onChange={(v) => onSet({ weightKg: v })} placeholder={fmt(ph.weightKg)} max={KG_MAX} onEditing={onEditing} />
           )}
           <DecimalInput className={cls} id={fieldId(set.id, 'reps')} label={`Repeticiones, ${setName}`} integer value={set.reps} onChange={(v) => onSet({ reps: v })} placeholder={fmt(ph.reps)} max={500} />
           <button className={`rir-btn ${set.rir !== null ? 'set' : ''}`} onClick={onRir} aria-label={`RIR ${setName}: ${set.rir ?? 'sin anotar'}`}>{set.rir === null ? '—' : set.rir >= 5 ? '5+' : set.rir}</button>
         </>
       )}
-      <button className="set-done" aria-pressed={set.completed} onClick={onToggle} aria-label={set.completed ? `Desmarcar ${setName}` : `Marcar ${setName} como hecha`}>
+      <button className="set-done" aria-pressed={set.completed} aria-current={next ? 'step' : undefined} onClick={onToggle} aria-label={set.completed ? `Desmarcar ${setName}` : `Marcar ${setName} como hecha`}>
         <Check aria-hidden />
       </button>
-    </>
+      {editing && step !== null && shown !== null && (
+        // Al pulsarlos no se pierde el cursor: el teclado se queda como estaba.
+        <div className="kg-steps" onMouseDown={(ev) => ev.preventDefault()}>
+          <button className="btn soft small" disabled={bumpWeight(shown, -1, step, lt, barKg) === shown} onClick={() => bump(-1)} aria-label={`Bajar ${formatNumber(step)} kg, ${setName}`}>− {formatNumber(step)}</button>
+          <button className="btn soft small" onClick={() => bump(1)} aria-label={`Subir ${formatNumber(step)} kg, ${setName}`}>+ {formatNumber(step)}</button>
+          <span className="tiny muted">{stepNote(lt, step, assist)}</span>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -1067,20 +1122,19 @@ function SetMenu({ target, session, onClose, update, onHelp }: { target: { exUid
             <button aria-pressed={set.kind === 'warmup'} onClick={() => upd({ kind: 'warmup' })}>Calentamiento</button>
             <button aria-pressed={set.kind === 'work'} onClick={() => upd({ kind: 'work' })}>Trabajo</button>
           </div>
-          <p className="tiny muted">Las series de calentamiento (aproximación) no cuentan para volumen, récords ni progresión.</p>
           {set.kind === 'work' && !set.completed && (() => {
             const inPair = supersetPartner(session.exercises, e.uid) >= 0
             const methods = (['drop', 'rest_pause'] as SetMethod[]).filter((m) => canUseMethod(m, e.loadTypeSnapshot))
             if (!methods.length) return null
             return (
               <div className="stack-sm">
-                <span className="label">Prolongar esta serie (técnica opcional)</span>
-                {inPair ? <p className="tiny muted">En una superserie no se añaden bloques: sepárala primero desde las opciones del ejercicio.</p> : methods.map((m) => (
+                <span className="label">Alargar esta serie</span>
+                {inPair ? <p className="tiny muted">Primero separa la superserie, en las opciones del ejercicio.</p> : methods.map((m) => (
                   <button key={m} className="btn soft small" style={{ justifyContent: 'flex-start' }} onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? extendSet(ee, set.id, m) ?? ee : ee)) }), `Serie convertida en bloque ${METHOD_LABEL[m].toLowerCase()}`); onClose() }}>
-                    {m === 'drop' ? 'Como bloque descendente: añade una bajada' : 'Como bloque rest-pause: añade una miniserie'}
+                    {m === 'drop' ? 'Bajar el peso y seguir (descendente)' : 'Parar unos segundos y seguir (rest-pause)'}
                   </button>
                 ))}
-                <p className="tiny muted">Es <strong>trabajo añadido</strong>, no un ahorro de tiempo. <button className="link" style={{ padding: 0, border: 0, background: 'none', color: 'var(--accent-strong)', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => { onClose(); onHelp(methods[0]) }}>¿Qué es?</button></p>
+                <p className="tiny muted">Es trabajo de más. <button className="link" style={{ padding: 0, border: 0, background: 'none', color: 'var(--accent-strong)', textDecoration: 'underline', cursor: 'pointer' }} onClick={() => { onClose(); onHelp(methods[0]) }}>¿Qué es?</button></p>
               </div>
             )
           })()}
@@ -1123,9 +1177,9 @@ function ExerciseMenu({ uid, session, onClose, update, onReplace, onNote, onVari
         <div className="list">
           <button className="list-item" onClick={() => onReplace(e.uid)}><Repeat size={20} /> Cambiar por otro ejercicio</button>
           {e.sets.some((x) => x.kind === 'work' && !x.completed) && idx < session.exercises.length - 1 && (
-            <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: doLater(x.exercises, e.uid) }), supersetPartner(session.exercises, e.uid) >= 0 ? 'Superserie movida al final (las dos juntas)' : 'Movido al final: lo hecho se conserva'); onClose() }}><ArrowDown size={20} /> Hacer después (máquina ocupada)</button>
+            <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: doLater(x.exercises, e.uid) }), supersetPartner(session.exercises, e.uid) >= 0 ? 'Superserie movida al final (las dos juntas)' : 'Movido al final'); onClose() }}><ArrowDown size={20} /> Hacer después (máquina ocupada)</button>
           )}
-          <button className="list-item" onClick={() => onNote(e.exerciseId)}><Pin size={20} /> Nota para próximas veces (asiento, agarre…)</button>
+          <button className="list-item" onClick={() => onNote(e.exerciseId)}><Pin size={20} /> Nota fija (asiento, agarre…)</button>
           <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, painFlag: !ee.painFlag } : ee)) })); onClose() }}>
             <HeartPulse size={20} /> {e.painFlag ? 'Quitar marca de molestia' : 'Marcar molestia o dolor'}
           </button>
@@ -1134,7 +1188,7 @@ function ExerciseMenu({ uid, session, onClose, update, onReplace, onNote, onVari
           <details className="more">
             <summary>Más opciones</summary>
             <div className="list">
-              <button className="list-item" onClick={() => onContext(e.uid)}><Pin size={20} /> Material: {e.equipmentContext ?? 'sin especificar'}</button>
+              <button className="list-item" onClick={() => onContext(e.uid)}><Pin size={20} /> Qué máquina uso{e.equipmentContext ? `: ${e.equipmentContext}` : ''}</button>
               {(() => {
                 const def = getExercise(e.exerciseId)
                 const easier = def?.easier && available(def.easier) ? getExercise(def.easier) : undefined
@@ -1148,7 +1202,7 @@ function ExerciseMenu({ uid, session, onClose, update, onReplace, onNote, onVari
               })()}
               {isBw && (
                 <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, bwMode: usingAssist ? 'added' : 'assist', sets: ee.sets.map((st) => (st.completed ? st : usingAssist ? { ...st, assistKg: null } : { ...st, addedKg: null })) } : ee)) })); onClose() }}>
-                  <ArrowDown size={20} /> {usingAssist ? 'Registrar lastre (no asistencia)' : 'Registrar asistencia (banda/máquina)'}
+                  <ArrowDown size={20} /> {usingAssist ? 'Anotar lastre' : 'Anotar ayuda (banda o máquina)'}
                 </button>
               )}
               <button className="list-item" disabled={idx === 0} onClick={() => { move(-1); onClose() }}><ArrowUp size={20} /> Subir</button>
@@ -1157,8 +1211,8 @@ function ExerciseMenu({ uid, session, onClose, update, onReplace, onNote, onVari
                 const p = supersetPartner(session.exercises, e.uid)
                 if (p >= 0) {
                   return (
-                    <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee, i) => (i === idx || i === p ? { ...ee, superset: undefined } : ee)) }), 'Superserie separada: lo registrado se conserva'); onClose() }}>
-                      <Link2 size={20} /> Separar la superserie (equipo ocupado o más descanso)
+                    <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee, i) => (i === idx || i === p ? { ...ee, superset: undefined } : ee)) }), 'Superserie separada'); onClose() }}>
+                      <Link2 size={20} /> Separar la superserie
                     </button>
                   )
                 }
@@ -1168,7 +1222,7 @@ function ExerciseMenu({ uid, session, onClose, update, onReplace, onNote, onVari
                 return (
                   <>
                     <button className="list-item" disabled={hasBlocks} onClick={() => { update((x) => { const l = [...x.exercises]; const tag = `ss-${newId().slice(0, 6)}`; l[idx] = { ...l[idx], superset: tag }; l[idx + 1] = { ...l[idx + 1], superset: tag }; return { ...x, exercises: l } }); onClose() }}>
-                      <Link2 size={20} /> Superserie con el siguiente{pairKind(e.exerciseId, next.exerciseId) === 'same' ? ' (mismo músculo: elección manual)' : ''}
+                      <Link2 size={20} /> Superserie con el siguiente{pairKind(e.exerciseId, next.exerciseId) === 'same' ? ' (mismo músculo)' : ''}
                     </button>
                     {hasBlocks && <p className="tiny muted" style={{ padding: '0 4px' }}>No se combinan superseries y bloques especiales.</p>}
                   </>
@@ -1176,7 +1230,7 @@ function ExerciseMenu({ uid, session, onClose, update, onReplace, onNote, onVari
               })()}
               <button className="list-item" onClick={() => { onClose(); onHelp('superset') }}><CircleHelp size={20} /> Qué es una superserie</button>
               {e.loadTypeSnapshot !== 'time' && pendingConventional(e).length >= 2 && supersetPartner(session.exercises, e.uid) < 0 && (
-                <button className="list-item" onClick={() => onReorganize(e.uid)}><Repeat size={20} /> Reorganizar 2 series pendientes en un bloque…</button>
+                <button className="list-item" onClick={() => onReorganize(e.uid)}><Repeat size={20} /> Juntar 2 series en un bloque…</button>
               )}
             </div>
           </details>
@@ -1220,11 +1274,11 @@ function PinnedNoteSheet({ exerciseId, onClose }: { exerciseId: string | null; o
   const value = text ?? setting?.note ?? ''
   const close = () => { setText(null); onClose() }
   return (
-    <Sheet open={!!exerciseId} onClose={close} title="Nota para próximas veces">
+    <Sheet open={!!exerciseId} onClose={close} title="Nota fija">
       {exerciseId && (
         <div className="stack">
-          <p className="small muted">Se muestra cada vez que hagas {getExercise(exerciseId)?.name ?? 'este ejercicio'}: altura del asiento, agarre, número de máquina, ajuste de la polea…</p>
-          <textarea className="input" aria-label="Nota para próximas veces" maxLength={300} value={value} onChange={(ev) => setText(ev.target.value)} placeholder="Ej.: asiento en 4, respaldo en 2, agarre ancho" />
+          <p className="small muted">La verás cada vez que hagas {getExercise(exerciseId)?.name ?? 'este ejercicio'}.</p>
+          <textarea className="input" aria-label="Nota fija" maxLength={300} value={value} onChange={(ev) => setText(ev.target.value)} placeholder="Ej.: asiento en 4, respaldo en 2, agarre ancho" />
           <button className="btn primary" onClick={async () => { const cur = (await db().exerciseSettings.get(exerciseId)) ?? { exerciseId }; await db().exerciseSettings.put({ ...cur, exerciseId, note: value.trim() || undefined }); toast(value.trim() ? 'Nota fija guardada' : 'Nota fija borrada'); close() }}>Guardar</button>
         </div>
       )}
@@ -1245,7 +1299,7 @@ function PlatesBody({ e, initialKg, increments, plates }: { e: SessionExercise; 
   return (
     <div className="stack">
       <label className="stack-sm" style={{ gap: 4 }}>
-        <span className="small">Peso total de la barra cargada (kg)</span>
+        <span className="small">Peso total, con la barra (kg)</span>
         <DecimalInput className="input" label="Peso total en kg" value={kg} onChange={setKg} max={500} placeholder="kg" />
       </label>
       {kg ? (
@@ -1260,10 +1314,9 @@ function PlatesBody({ e, initialKg, increments, plates }: { e: SessionExercise; 
           <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
             {plan.map((w, i) => <li key={i} className="num">{formatNumber(w.kg)} kg × {w.reps} — {w.kg <= bar ? 'barra sola' : line(w.kg)}</li>)}
           </ul>
-          <p className="tiny muted">Cargas crecientes con pocas repeticiones para no cansarte antes de las series de trabajo. Es una convención práctica: ajústala a tu gusto.</p>
         </div>
       )}
-      <p className="tiny muted">Discos disponibles: {plates.map(formatNumber).join(', ')} kg (por lado). Cámbialos en Ajustes → Incrementos de carga. Peso de la barra: {formatNumber(bar)} kg.</p>
+      <p className="tiny muted">Tus discos: {plates.map(formatNumber).join(', ')} kg. <a href="#/ajustes/incrementos">Cambiarlos</a></p>
     </div>
   )
 }
@@ -1287,12 +1340,12 @@ function ContextSheet({ uid, session, settings, onClose, onPick }: { uid: string
     onPick(e.uid, ctx)
   }
   return (
-    <Sheet open={!!e} onClose={onClose} title="Material de este ejercicio">
+    <Sheet open={!!e} onClose={onClose} title="Qué máquina usas">
       {e && (
         <div className="stack">
-          <p className="small muted">Opcional. Sirve para no comparar números de máquinas o poleas distintas: con un material nuevo no hay referencia automática; lo anterior sigue visible con su etiqueta. No hace falta configurarlo para entrenar.</p>
+          <p className="small muted">Así no se comparan los kilos de dos máquinas distintas.</p>
           <div className="list">
-            <button className="list-item" aria-pressed={!e.equipmentContext} onClick={() => void pick(null)}>Sin especificar</button>
+            <button className="list-item" aria-pressed={!e.equipmentContext} onClick={() => void pick(null)}>Ninguna en concreto</button>
             {saved.map((c) => <button key={c} className="list-item" aria-pressed={e.equipmentContext === c} onClick={() => void pick(c)}>{c}</button>)}
           </div>
           <div className="row">

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { acceptProposal, collectErrors, onboard, markDone } from './helpers'
+import { openInEditor, acceptProposal, collectErrors, onboard, markDone } from './helpers'
 
 async function count(page: Page, store: string): Promise<number> {
   return page.evaluate((st) => new Promise<number>((resolve) => {
@@ -52,7 +52,7 @@ test('C14 · comparar hasta tres y previsualizar no cambia nada; aceptar guarda;
   expect(await noHScroll(page)).toBe(true)
   await page.getByRole('link', { name: 'Ver la 2' }).click()
   await expect(page.getByRole('heading', { name: 'Fuerza + hipertrofia · 4 días' })).toBeVisible()
-  await expect(page.getByText(/^Al principio: \d × /).first()).toBeVisible()
+  await expect(page.getByText('Los primeros 4 días válidos llevan la mitad de las series.')).toBeVisible()
   // «Por qué estas series»: explicación calculada
   await page.getByText('Por qué estas series').first().click()
   await expect(page.getByText(/Pecho: 10 series directas por semana.*contando las 3 de aquí\. Son las series que trae la plantilla «Fuerza \+ hipertrofia · 4 días»/).first()).toBeVisible()
@@ -75,9 +75,9 @@ test('C02 · Hoy explica la adaptación con días válidos; la receta conserva 3
   await onboard(page)
   await page.goto('/#/rutinas/plantillas/fb3_gym')
   await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
-  await expect(page.getByTestId('adaptation-line')).toContainText('Hoy: adaptación · 10 series de trabajo. Plan base después: 16 series de trabajo. Te quedan 4 días válidos')
+  await expect(page.getByTestId('adaptation-line')).toHaveText('Hoy, 10 series en lugar de 16, para aprender los movimientos. Te quedan 4 días válidos.')
   await page.getByRole('button', { name: /^Empezar$/ }).click()
-  await expect(page.locator('section.wk-ex').first().getByText('Adaptación', { exact: true })).toBeVisible()
+  await expect(page.locator('header.wk-head')).toContainText('adaptación 1/4')
 })
 
 test('C16 · corregir una sesión guardada con vista previa y deshacer; tolerancia opcional', async ({ page }) => {
@@ -89,12 +89,12 @@ test('C16 · corregir una sesión guardada con vista previa y deshacer; toleranc
   await ex.getByRole('textbox', { name: 'Repeticiones, serie 1' }).fill('10')
   await markDone(ex, 1)
   await page.getByRole('button', { name: 'Terminar', exact: true }).click()
-  await page.getByRole('button', { name: 'Guardar como parcial' }).click()
-  await page.getByRole('button', { name: 'Cerrar y pasar a la siguiente' }).click().catch(() => {})
+  await page.getByRole('button', { name: 'Guardar así' }).click()
+  await page.getByRole('button', { name: 'Pasar a la siguiente' }).click()
   await page.goto('/#/progreso')
   await page.locator('a[href^="#/progreso/sesion/"]').first().click()
-  await page.getByRole('group', { name: 'Dificultad percibida' }).getByRole('button', { name: 'Muy dura' }).click()
-  await expect(page.getByRole('group', { name: 'Dificultad percibida' }).getByRole('button', { name: 'Muy dura' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('group', { name: 'Dificultad' }).getByRole('button', { name: 'Muy dura' }).click()
+  await expect(page.getByRole('group', { name: 'Dificultad' }).getByRole('button', { name: 'Muy dura' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Editar sesión' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Editar' }).click()
   await page.getByRole('textbox', { name: 'Peso Serie 1' }).first().fill('42,5')
@@ -127,7 +127,7 @@ test('6.1 · rutina de un motor anterior: tarjeta discreta, comparar y mantener'
   }))
   await page.goto('/#/hoy')
   await page.reload()
-  await page.getByRole('link', { name: 'Hay una propuesta más nueva para tu rutina' }).click()
+  await page.getByRole('link', { name: 'Hay una propuesta más nueva' }).click()
   const card = page.getByRole('region', { name: 'Propuesta más nueva para tu rutina' })
   await card.getByRole('button', { name: 'Comparar', exact: true }).click()
   await expect(card.getByRole('table')).toContainText('Sesión más larga')
@@ -137,8 +137,8 @@ test('6.1 · rutina de un motor anterior: tarjeta discreta, comparar y mantener'
   expect(await count(page, 'routineVersions')).toBe(versions)
   // Editarla después no vuelve a sacar el aviso.
   await page.getByRole('link', { name: 'Editar' }).click()
-  await page.getByRole('button', { name: 'Quitar' }).first().click()
-  await page.getByRole('button', { name: 'Guardar versión' }).click()
+  await (await openInEditor(page)).getByRole('button', { name: 'Quitar' }).click()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText('Versiones guardadas (2)')).toBeVisible()
   await expect(card).toHaveCount(0)

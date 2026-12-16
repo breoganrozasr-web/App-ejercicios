@@ -91,7 +91,7 @@ test('2 · 3 · 10 · calentamiento con su peso, un toque por serie y buscar sin
   await expect(ex.getByRole('textbox', { name: 'kg totales, serie 3' })).toHaveValue('5000')
   // 7 · En el resumen no salen los calentamientos que no se hicieron
   await page.getByRole('button', { name: 'Terminar' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar como parcial' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar así' }).click()
   await expect(page.getByText('80 kg × ').first()).toBeVisible()
   await expect(page.getByText(/^Calent/)).toHaveCount(0)
   expect(errors).toEqual([])
@@ -117,7 +117,7 @@ test('8 · los dibujos de la rutina se guardan solos', async ({ page }) => {
   await onboard(page)
   await acceptProposal(page)
   await page.goto('/#/ajustes/demos')
-  await expect(page.getByText(/Demostraciones locales: (\d+) de \1 preparadas/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Dibujos de tu rutina: (\d+) de \1 guardados/)).toBeVisible({ timeout: 20_000 })
 })
 
 test('9 · bienvenida: «Ya tengo una copia» recupera los datos sin pasar por el cuestionario', async ({ page, browser }) => {
@@ -148,8 +148,8 @@ test('Un entrenamiento entero con un toque por serie la segunda vez', async ({ p
   const count = await first.getByRole('button', { name: /^Marcar serie \d+ como hecha$/ }).count()
   for (let n = 1; n <= count; n++) await markDone(first, n, '50')
   await page.getByRole('button', { name: 'Terminar' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar como parcial' }).click()
-  await expect(page.getByText('Sesión parcial: ¿qué prefieres?')).toBeVisible()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar así' }).click()
+  await expect(page.getByText('Quedó a medias. ¿Qué hacemos?')).toBeVisible()
   await page.goto('/#/hoy')
   await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
   await page.getByRole('dialog').getByRole('button').filter({ hasText: 'Día A' }).click()

@@ -48,6 +48,13 @@ export function collectErrors(page: Page): string[] {
   return errors
 }
 
+/** Editor de rutinas (1.9): cada ejercicio ocupa una línea; al tocarla salen sus campos. */
+export async function openInEditor(page: Page, n = 0): Promise<Locator> {
+  const card = page.locator('main .card.flat.tight').filter({ has: page.locator('button[aria-expanded]') }).nth(n)
+  await card.locator('button[aria-expanded]').click()
+  return card
+}
+
 /**
  * Completa la serie n (1.6): un toque basta si la fila enseña kilos y repeticiones, escritos o propuestos. La primera vez
  * que se hace un ejercicio no hay kilos que proponer: la app los pide, se escriben y se vuelve a tocar.

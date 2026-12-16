@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, CalendarClock, Check, ChevronRight, Compass, Info, RotateCcw } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Compass, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
@@ -9,8 +9,6 @@ import { REGION_LABEL } from '../../domain/engine/contribution'
 import {
   PHASE_LABEL, PHASE_RULES, acceptManualReturn, addOneSet, endReadaptation, computeProgram, decideReview, enterProgression, nextReviewText, reviewProposal, techniqueGate, type ProgramView, type ReviewAnswers,
 } from '../../domain/program'
-import { HELP_TEXT } from '../../domain/techniques'
-import { CONTINUITY_LABEL, EXPERIENCE_LABEL, continuityOf, experienceOf } from '../../domain/profile'
 import { applyFamiliarization } from '../../domain/engine/prescription'
 import { durationText } from '../../domain/engine/analysis'
 import { nextRoutineDay } from '../../data/repo'
@@ -31,11 +29,16 @@ export function useProgram(): { view: ProgramView | null; state: ProgramState; b
   return { view, state, bundle, sessions }
 }
 
-function learningText(v: ProgramView): string {
-  if (!v.learning) return ''
-  if (v.learning.extended) return 'Aprendizaje prolongado a petición tuya: misma dosis de familiarización hasta que decidas terminarlo.'
-  if (v.learning.unit === 'weeks') return `Familiarización por semanas (rutina anterior a la versión 1.2): semana ${v.learning.completed + 1} de ${v.learning.total}.`
-  return `${v.learning.reason === 'returning' ? 'Adaptación tras la pausa' : 'Familiarización'}: ${v.learning.completed} de ${v.learning.total} días válidos (al menos el 70 % de las series; uno por fecha).`
+const days = (n: number) => `${n} ${n === 1 ? 'día válido' : 'días válidos'}`
+
+/** En qué punto está, en una frase. */
+function phaseText(v: ProgramView): string {
+  if (v.phase === 'learning' && v.learning) {
+    if (v.learning.extended) return 'Sigues con la mitad de las series, como pediste.'
+    if (v.learning.unit === 'weeks') return `Semana ${v.learning.completed + 1} de ${v.learning.total} con una serie menos por ejercicio.`
+    return `${v.learning.completed} de ${days(v.learning.total)} con la mitad de las series, para ${v.learning.reason === 'returning' ? 'volver poco a poco' : 'aprender los movimientos'}.`
+  }
+  return `${days(v.validDays)}${v.firstValid ? ` desde el ${formatDateShort(v.firstValid)}` : ''}.`
 }
 
 /** Tarjeta discreta en Progreso: fase actual, datos que la sustentan y próximo punto de revisión. */
@@ -48,9 +51,7 @@ export function PhaseCard() {
         <h3 className="row" style={{ gap: 6 }}><Compass size={18} aria-hidden /> Tu programa</h3>
         <span className="badge accent">{PHASE_LABEL[view.phase]}</span>
       </div>
-      <span className="small">{view.phase === 'learning' ? learningText(view) : `${view.validDays} ${view.validDays === 1 ? 'día válido' : 'días válidos'} de entrenamiento${view.firstValid ? ` desde el ${formatDateShort(view.firstValid)}` : ''}.`}</span>
-      <span className="small muted">{nextReviewText(view)}</span>
-      <span className="tiny muted row" style={{ gap: 4 }}>Ver detalle <ChevronRight size={14} aria-hidden /></span>
+      <span className="row between small"><span>{phaseText(view)}</span><ChevronRight size={16} className="faint" aria-hidden /></span>
     </a>
   )
 }
@@ -67,47 +68,41 @@ export function TodayProgramCards({ hasActive }: { hasActive: boolean }) {
     <>
       {view.reviewDue && (
         <section className="card stack-sm" aria-label="Revisión del programa">
-          <strong>Ya tienes constancia suficiente para revisar tu programa.</strong>
-          <span className="small muted">{(() => {
-            const done = view.refs.filter((r) => r.exposures >= PHASE_RULES.reviewRefExposures)
-            const names = done.slice(0, 3).map((r) => `${getExercise(r.exerciseId)?.name ?? r.exerciseId} (${r.exposures})`).join(', ')
-            return `${view.validDays} días válidos en ${Math.max(1, Math.round(view.spanDays / 7))} semanas · referencias practicadas: ${names}${done.length > 3 ? ` y ${done.length - 3} más` : ''}.`
-          })()}</span>
-          <a className="btn primary small" href={href('progreso/fase')}>Revisar y continuar</a>
+          <strong>Ya puedes revisar tu programa</strong>
+          <span className="small muted">Llevas {days(view.validDays)} en {Math.max(1, Math.round(view.spanDays / 7))} semanas. Son tres preguntas.</span>
+          <a className="btn primary small" href={href('progreso/fase')}>Revisar</a>
           <div className="row">
-            <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => decideReview(s, 'declined', today, view.validDays)); toast('Sigues como estás. Nada de tu progreso cambia.') }}>Seguir como estoy</button>
-            <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => decideReview(s, 'postponed', today, view.validDays)); toast('Te lo volveremos a ofrecer más adelante') }}>Más adelante</button>
+            <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => decideReview(s, 'declined', today, view.validDays)); toast('Sigues como estás') }}>Seguir como estoy</button>
+            <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => decideReview(s, 'postponed', today, view.validDays)); toast('Te lo preguntaré más adelante') }}>Más adelante</button>
           </div>
         </section>
       )}
       {view.readaptation.offer && (
         <section className="card stack-sm" aria-label="Vuelta tras una pausa">
-          <strong>No hay entrenamientos registrados desde el {formatDateShort(view.lastValid as string)} ({view.readaptation.gapDays} días). ¿Has entrenado fuera de Forja?</strong>
-          <span className="small">La ausencia de registros no demuestra que hayas parado. Si sí has parado, puedes empezar con una vuelta gradual de {PHASE_RULES.readaptationSessions} días válidos (mitad de series y RIR 3–4): es una pauta orientativa, no una medida de lo que hayas perdido. Tu historial y tu fase no se borran.</span>
+          <strong>No hay entrenamientos apuntados desde el {formatDateShort(view.lastValid as string)} ({view.readaptation.gapDays} días). ¿Has entrenado sin la app?</strong>
+          <span className="small muted">Si has parado, puedes hacer {PHASE_RULES.readaptationSessions} días con la mitad de las series.</span>
           <div className="stack-sm">
-            <button className="btn soft small" onClick={async () => { await updateProgramState((s) => ({ ...s, readaptation: { lastValidBefore: view.lastValid as string, decision: 'trained_outside', on: today, sessions: PHASE_RULES.readaptationSessions } }), 'Entrenamiento fuera de Forja declarado'); toast('Anotado: no lo tratamos como una pausa. No se inventan sesiones.') }}>Sí, he entrenado fuera de Forja</button>
-            <button className="btn primary small" onClick={async () => { await updateProgramState((s) => ({ ...s, readaptation: { lastValidBefore: view.lastValid as string, decision: 'accepted', on: today, sessions: PHASE_RULES.readaptationSessions } }), 'Readaptación aceptada'); toast('Vuelta gradual activada para las próximas sesiones') }}>No he entrenado: vuelta gradual</button>
-            <button className="btn ghost small" onClick={async () => { await updateProgramState((s) => ({ ...s, readaptation: { lastValidBefore: view.lastValid as string, decision: 'declined', on: today, sessions: PHASE_RULES.readaptationSessions } }), 'Readaptación no aceptada'); toast('Sigues con tu dosis habitual') }}>No he entrenado, pero sigo como antes</button>
+            <button className="btn primary small" onClick={async () => { await updateProgramState((s) => ({ ...s, readaptation: { lastValidBefore: view.lastValid as string, decision: 'accepted', on: today, sessions: PHASE_RULES.readaptationSessions } }), 'Vuelta poco a poco aceptada'); toast('Los próximos días llevan la mitad de las series') }}>He parado: volver poco a poco</button>
+            <button className="btn soft small" onClick={async () => { await updateProgramState((s) => ({ ...s, readaptation: { lastValidBefore: view.lastValid as string, decision: 'trained_outside', on: today, sessions: PHASE_RULES.readaptationSessions } }), 'Entrenó sin la app'); toast('Apuntado: no lo cuento como parón') }}>Sí, he entrenado sin la app</button>
+            <button className="btn ghost small" onClick={async () => { await updateProgramState((s) => ({ ...s, readaptation: { lastValidBefore: view.lastValid as string, decision: 'declined', on: today, sessions: PHASE_RULES.readaptationSessions } }), 'Vuelta poco a poco rechazada'); toast('Sigues con todas las series') }}>He parado, pero sigo como antes</button>
           </div>
         </section>
       )}
       {view.readaptation.ended && (
-        <section className="card stack-sm" aria-label="Fin de la vuelta gradual">
-          <strong>Has completado la vuelta gradual ({view.readaptation.ended.total} días válidos).</strong>
-          <span className="small">¿Cómo te has sentido? Si te costó, puedes prolongarla; si fue bien, sigues con la dosis base de tu rutina. Esto no certifica que estés «recuperado».</span>
+        <section className="card stack-sm" aria-label="Fin de la vuelta poco a poco">
+          <strong>Ya has hecho los {days(view.readaptation.ended.total)} de vuelta. ¿Qué tal?</strong>
           <div className="row">
-            <button className="btn primary small grow" onClick={async () => { await updateProgramState((s) => endReadaptation(s, 'continue'), 'Vuelta gradual terminada'); toast('Sigues con la dosis base de tu rutina') }}>Continuar con el plan base</button>
-            <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => endReadaptation(s, 'extend'), 'Vuelta gradual prolongada'); toast('Dos días válidos más de vuelta gradual') }}>Prolongar 2 días</button>
+            <button className="btn primary small grow" onClick={async () => { await updateProgramState((s) => endReadaptation(s, 'continue'), 'Fin de la vuelta poco a poco'); toast('Vuelves a todas las series') }}>Bien: todas las series</button>
+            <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => endReadaptation(s, 'extend'), 'Dos días más de vuelta poco a poco'); toast('Dos días más con la mitad') }}>Costó: 2 días más</button>
           </div>
         </section>
       )}
       {showDone && (
-        <section className="card stack-sm" aria-label="Fin de la familiarización">
-          <strong>Has completado la familiarización: pasas a Consolidación.</strong>
-          <span className="small">Desde ahora, tu rutina usa la dosis base que ya figuraba en la propuesta que aceptaste. No es otra rutina.</span>
+        <section className="card stack-sm" aria-label="Fin del aprendizaje">
+          <strong>Terminaste los días de aprendizaje: ahora, todas las series</strong>
           <div className="row">
-            <button className="btn primary small grow" onClick={() => void updateProgramState((s) => ({ ...s, seen: [...(s.seen ?? []), seenKey] }))}>Entendido</button>
-            <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => ({ ...s, extendLearning: true, seen: [...(s.seen ?? []), seenKey] }), 'Aprendizaje prolongado'); toast('Seguirás con la dosis de aprendizaje hasta que lo termines en Progreso') }}>Prolongar el aprendizaje</button>
+            <button className="btn primary small grow" onClick={() => void updateProgramState((s) => ({ ...s, seen: [...(s.seen ?? []), seenKey] }))}>Vale</button>
+            <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => ({ ...s, extendLearning: true, seen: [...(s.seen ?? []), seenKey] }), 'Aprendizaje alargado'); toast('Seguirás con la mitad hasta que lo quites en «Tu programa»') }}>Seguir con la mitad</button>
           </div>
         </section>
       )}
@@ -150,19 +145,19 @@ export function PhaseScreen() {
 
   const accept = async () => {
     if (activeSession) {
-      toast('Termina o descarta el entrenamiento en curso antes de cambiar la rutina: nunca cambia a mitad de una sesión.')
+      toast('Termina antes el entrenamiento que tienes abierto')
       return
     }
     const change = extra && proposal?.extra && bundle ? proposal.extra : null
     const ok = await confirm({
       title: 'Pasar a Progresión',
-      body: change ? `Se creará una versión nueva de tu rutina con +1 serie semanal de ${REGION_LABEL[change.region].toLowerCase()} (${getExercise(change.exerciseId)?.name}). Tus sesiones pasadas no cambian. Tu experiencia declarada tampoco.` : 'Tu rutina se mantiene tal cual. Tu experiencia declarada no cambia y no se activan técnicas.',
+      body: change ? `Tu rutina tendrá una serie más de ${getExercise(change.exerciseId)?.name}. Lo que ya has hecho no cambia.` : 'Tu rutina se queda igual.',
       confirm: 'Aceptar',
     })
     if (!ok) return
-    if (change && bundle) await saveRoutineVersion(bundle.routine.id, { days: addOneSet(bundle.version.days, change.uid) }, `Revisión de fase: +1 serie semanal de ${REGION_LABEL[change.region].toLowerCase()}`)
+    if (change && bundle) await saveRoutineVersion(bundle.routine.id, { days: addOneSet(bundle.version.days, change.uid) }, `Una serie más de ${REGION_LABEL[change.region].toLowerCase()}`)
     await updateProgramState((s) => enterProgression(s, today, change ? `+1 serie de ${REGION_LABEL[change.region].toLowerCase()}` : 'rutina sin cambios'))
-    toast('Fase: Progresión')
+    toast('Ya estás en Progresión')
   }
 
   return (
@@ -176,70 +171,58 @@ export function PhaseScreen() {
           <div className="phase-steps" role="list" aria-label="Fases">
             {steps.map((p) => <div key={p} role="listitem" className={view.phase === p ? 'on' : ''} aria-current={view.phase === p ? 'step' : undefined}>{PHASE_LABEL[p]}</div>)}
           </div>
-          <p className="small">{HELP_TEXT.phases}</p>
-          <p className="tiny muted">Experiencia declarada en tu perfil: <strong>{EXPERIENCE_LABEL[experienceOf(profile)].toLowerCase()}</strong> · ahora mismo: <strong>{CONTINUITY_LABEL[continuityOf(profile)].toLowerCase()}</strong>. Forja no la cambia sola ni certifica tu técnica con un contador.{profile.level === 'intermediate' ? ' Tu programa parte de esa declaración, no de un historial en la app.' : ''}</p>
-        </section>
-
-        <section className="card stack-sm" aria-label="Datos de tu fase">
-          <h3>Datos que la sustentan</h3>
-          {view.phase === 'learning' && <p className="small">{learningText(view)}</p>}
-          <ul className="milestones small">
-            <li><span className={view.milestones.validDays ? 'ok' : 'no'}>{view.milestones.validDays ? '✓' : '·'}</span><span>{view.validDays} {view.validDays === 1 ? 'día válido' : 'días válidos'} de entrenamiento; hacen falta {PHASE_RULES.reviewValidDays} (sin datos de ejemplo; uno por fecha)</span></li>
-            <li><span className={view.milestones.span ? 'ok' : 'no'}>{view.milestones.span ? '✓' : '·'}</span><span>{view.firstValid ? `${view.spanDays} días desde tu primera sesión válida (${formatDateShort(view.firstValid)}); hacen falta ${PHASE_RULES.reviewSpanDays}` : 'Aún no hay sesiones válidas'}</span></li>
-            <li><span className={view.milestones.refs ? 'ok' : 'no'}>{view.milestones.refs ? '✓' : '·'}</span><span>Sesiones completas en tus ejercicios de referencia: {view.refs.length ? view.refs.slice(0, 4).map((r) => `${getExercise(r.exerciseId)?.name ?? r.exerciseId} ${r.exposures}`).join(' · ') : 'sin rutina actual'} (hacen falta {PHASE_RULES.reviewRefExposures} en {view.refsRequired})</span></li>
-            <li><span className={view.milestones.health ? 'ok' : 'no'}>{view.milestones.health ? '✓' : '·'}</span><span>{view.milestones.health ? 'Sin señales de salud activas en tu perfil' : 'Hay una señal de salud activa en tu perfil'}</span></li>
-          </ul>
-          <p className="small muted"><CalendarClock size={14} aria-hidden /> {nextReviewText(view)}</p>
-          <p className="tiny muted">Estos umbrales son reglas de producto de Forja para proponer una revisión. No son una prueba de dominio físico ni un plazo de resultados: ningún estudio valida que un número de sesiones o semanas convierta a alguien en intermedio.</p>
+          <p className="small">{phaseText(view)}</p>
+          <p className="small muted">{nextReviewText(view)}</p>
+          {view.readaptation.active && <p className="small"><RotateCcw size={14} aria-hidden /> Vuelta poco a poco: día {view.readaptation.active.index} de {view.readaptation.active.total}.</p>}
           {view.phase === 'learning' && view.learning?.extended && (
-            <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={async () => { await updateProgramState((s) => ({ ...s, extendLearning: false }), 'Fin del aprendizaje prolongado'); toast('Aprendizaje terminado: pasas a Consolidación') }}>Terminar el aprendizaje</button>
+            <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={async () => { await updateProgramState((s) => ({ ...s, extendLearning: false }), 'Fin del aprendizaje alargado'); toast('Ahora, todas las series') }}>Hacer ya todas las series</button>
           )}
           {view.phase === 'learning' && view.learning && !view.learning.extended && view.learning.unit === 'days' && (
-            <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={async () => { await updateProgramState((s) => ({ ...s, extendLearning: true }), 'Aprendizaje prolongado'); toast('Al acabar la familiarización seguirás con la dosis de aprendizaje hasta que lo termines') }}>Quiero prolongar el aprendizaje</button>
+            <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={async () => { await updateProgramState((s) => ({ ...s, extendLearning: true }), 'Aprendizaje alargado'); toast('Seguirás con la mitad hasta que lo quites aquí') }}>Necesito más días con la mitad</button>
           )}
-          {view.readaptation.active && <p className="small"><RotateCcw size={14} aria-hidden /> Vuelta gradual: día válido {view.readaptation.active.index} de {view.readaptation.active.total} (mitad de series y RIR 3–4).</p>}
           {!view.readaptation.active && !view.youth && <PrepareReturn />}
+          <details className="more">
+            <summary>Lo que llevas</summary>
+            <ul className="milestones small" aria-label="Lo que llevas">
+              <li><span className={view.milestones.validDays ? 'ok' : 'no'}>{view.milestones.validDays ? '✓' : '·'}</span><span>{days(view.validDays)} (de {PHASE_RULES.reviewValidDays})</span></li>
+              <li><span className={view.milestones.span ? 'ok' : 'no'}>{view.milestones.span ? '✓' : '·'}</span><span>{view.firstValid ? `${view.spanDays} días desde el primero (de ${PHASE_RULES.reviewSpanDays})` : 'Aún no has empezado'}</span></li>
+              <li><span className={view.milestones.refs ? 'ok' : 'no'}>{view.milestones.refs ? '✓' : '·'}</span><span>Veces que has hecho tus ejercicios principales: {view.refs.length ? view.refs.slice(0, 4).map((r) => `${getExercise(r.exerciseId)?.name ?? r.exerciseId}, ${r.exposures}`).join(' · ') : 'no tienes rutina'} ({PHASE_RULES.reviewRefExposures} en al menos {view.refsRequired})</span></li>
+              <li><span className={view.milestones.health ? 'ok' : 'no'}>{view.milestones.health ? '✓' : '·'}</span><span>{view.milestones.health ? 'Sin avisos de salud en tu perfil' : 'Hay un aviso de salud en tu perfil'}</span></li>
+            </ul>
+            <p className="tiny muted">Un día válido es uno con al menos el 70 % de las series. Estos números solo deciden cuándo te pregunto si quieres cambiar algo: no miden tu nivel ni lo que has ganado.</p>
+          </details>
         </section>
 
         {view.reviewReady && (
           <section className="card stack" aria-label="Revisión breve">
-            <h3>Revisión breve</h3>
-            <p className="small muted">Es un autorregistro: tú decides. La app no evalúa tu técnica.</p>
-            <YesNo label="¿Manejas los ejercicios con control?" value={answers.control} onChange={(v) => setAnswers({ ...answers, control: v })} />
-            <YesNo label="¿Toleras bien la rutina (recuperación, molestias, ganas)?" value={answers.tolerance} onChange={(v) => setAnswers({ ...answers, tolerance: v })} />
-            <YesNo label="¿Tu tiempo disponible sigue siendo adecuado?" value={answers.time} onChange={(v) => setAnswers({ ...answers, time: v })} />
+            <h3>Tres preguntas</h3>
+            <YesNo label="¿Haces los ejercicios con control?" value={answers.control} onChange={(v) => setAnswers({ ...answers, control: v })} />
+            <YesNo label="¿Te recuperas bien y sin molestias?" value={answers.tolerance} onChange={(v) => setAnswers({ ...answers, tolerance: v })} />
+            <YesNo label="¿Sigues teniendo el mismo tiempo?" value={answers.time} onChange={(v) => setAnswers({ ...answers, time: v })} />
             {proposal && bundle && (
               <div className="stack-sm" aria-label="Propuesta comparada">
-                <h3>Propuesta comparada</h3>
-                <div className="card flat tight small" style={{ background: 'var(--surface-2)' }}>
-                  <div><strong>Actual:</strong> «{bundle.routine.name}» (v{bundle.version.version}), sin cambios.</div>
-                  <div><strong>Propuesta:</strong> {extra && proposal.extra ? `la misma rutina con +1 serie semanal de ${REGION_LABEL[proposal.extra.region].toLowerCase()} en ${getExercise(proposal.extra.exerciseId)?.name} (${proposal.extra.dayName}): ${proposal.extra.directBefore} → ${proposal.extra.directAfter} series directas; sesión ≈${proposal.extra.minutesBefore} → ≈${proposal.extra.minutesAfter} min.` : 'mantener la rutina actual. Subir de fase no obliga a aumentar series, dificultad ni días.'}</div>
-                </div>
+                <p className="small">{extra && proposal.extra ? <>Tu rutina, con una serie más de <strong>{getExercise(proposal.extra.exerciseId)?.name}</strong> ({proposal.extra.dayName}): {REGION_LABEL[proposal.extra.region].toLowerCase()} pasa de {proposal.extra.directBefore} a {proposal.extra.directAfter} series por semana y el día, de {proposal.extra.minutesBefore} a {proposal.extra.minutesAfter} min.</> : <>Tu rutina <strong>se queda igual</strong>.</>}</p>
                 {proposal.extra && (
-                  <label className="row small" style={{ gap: 8 }}>
-                    <input type="checkbox" className="check" checked={extra} onChange={(e) => setExtra(e.target.checked)} aria-label={`Añadir +1 serie semanal de ${REGION_LABEL[proposal.extra.region].toLowerCase()}`} />
-                    <span className="grow">Opcional: +1 serie semanal de {REGION_LABEL[proposal.extra.region].toLowerCase()} (tu prioridad), que cabe en tu tiempo.</span>
+                  <label className="row small" style={{ gap: 8, minHeight: 44 }}>
+                    <input type="checkbox" className="check" checked={extra} onChange={(e) => setExtra(e.target.checked)} aria-label={`Añadir una serie semanal de ${REGION_LABEL[proposal.extra.region].toLowerCase()}`} />
+                    <span className="grow">Añadir una serie de {REGION_LABEL[proposal.extra.region].toLowerCase()}, tu prioridad</span>
                   </label>
                 )}
-                {proposal.notes.map((n) => <p key={n} className="small muted"><Info size={14} aria-hidden /> {n}</p>)}
+                {proposal.notes.map((n) => <p key={n} className="small muted">{n}</p>)}
                 <button className="btn primary" onClick={() => void accept()}><Check size={18} /> Aceptar y pasar a Progresión</button>
               </div>
             )}
             <div className="row">
-              <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => decideReview(s, 'declined', today, view.validDays)); toast('Sigues como estás. Nada de tu progreso cambia.'); back('progreso') }}>Seguir como estoy</button>
-              <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => decideReview(s, 'postponed', today, view.validDays)); toast('Te lo volveremos a ofrecer más adelante'); back('progreso') }}>Más adelante</button>
+              <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => decideReview(s, 'declined', today, view.validDays)); toast('Sigues como estás'); back('progreso') }}>Seguir como estoy</button>
+              <button className="btn soft small grow" onClick={async () => { await updateProgramState((s) => decideReview(s, 'postponed', today, view.validDays)); toast('Te lo preguntaré más adelante'); back('progreso') }}>Más adelante</button>
             </div>
-            <p className="tiny muted">Si lo pospones o sigues como estás, no se borra nada ni hay mensajes de fracaso; se volverá a ofrecer tras {PHASE_RULES.snoozeDays} días y {PHASE_RULES.snoozeValidDays} días válidos más.</p>
           </section>
         )}
 
         <section className="card stack-sm" aria-label="Técnicas opcionales">
-          <h3>Técnicas para ahorrar tiempo o variar</h3>
-          <Toggle checked={!!state.techniquesConsent} onChange={(v) => void updateProgramState((s) => ({ ...s, techniquesConsent: v }), v ? 'Técnicas opcionales activadas' : 'Técnicas opcionales desactivadas')} label="Quiero usar técnicas para ahorrar tiempo o variar" desc="Activa propuestas opcionales de series descendentes, rest-pause y superseries. No son necesarias para ganar fuerza o músculo. Registrar lo que hagas es posible siempre." />
-          {state.techniquesConsent && (gate.allowed
-            ? <p className="small">Puedes ver las propuestas en el detalle de tu rutina (un bloque al final de una sesión, máximo dos por semana).</p>
-            : <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>{gate.reasons.map((r) => <li key={r}>{r}</li>)}</ul>)}
-          {bundle && <a className="btn soft small" style={{ alignSelf: 'flex-start' }} href={href(`rutinas/${bundle.routine.id}`)}>Ver mi rutina</a>}
+          <Toggle checked={!!state.techniquesConsent} onChange={(v) => void updateProgramState((s) => ({ ...s, techniquesConsent: v }), v ? 'Técnicas opcionales activadas' : 'Técnicas opcionales desactivadas')} label="Proponerme técnicas para ahorrar tiempo" desc="Superseries, descendentes y rest-pause. No hacen falta para progresar." />
+          {state.techniquesConsent && !gate.allowed && <p className="small muted">{gate.reasons[0]}</p>}
+          {state.techniquesConsent && gate.allowed && bundle && <a className="btn soft small" style={{ alignSelf: 'flex-start' }} href={href(`rutinas/${bundle.routine.id}`)}>Verlas en mi rutina</a>}
         </section>
 
         {(state.log ?? []).length > 0 && (
@@ -248,14 +231,14 @@ export function PhaseScreen() {
             <ul className="small" style={{ paddingLeft: 18 }}>{[...(state.log ?? [])].reverse().map((l) => <li key={`${l.at}-${l.text}`}>{new Date(l.at).toLocaleDateString('es-ES')}: {l.text}</li>)}</ul>
           </details>
         )}
-        <a className="btn ghost small" style={{ alignSelf: 'flex-start' }} href={href('aprender/fases')}>Más sobre las fases</a>
+        <a className="btn ghost small" style={{ alignSelf: 'flex-start' }} href={href('aprender/fases')}>Qué son estas fases</a>
       </main>
     </>
   )
 }
 
 /**
- * «Preparar mi vuelta»: vuelta gradual pedida a mano, también sin historial local. Antes de aceptar se compara la
+ * «Volver poco a poco»: vuelta gradual pedida a mano, también sin historial local. Antes de aceptar se compara la
  * sesión siguiente con el plan base (series, esfuerzo y duración). Se conserva la plantilla elegida.
  */
 export function PrepareReturn({ compact = false }: { compact?: boolean }) {
@@ -268,16 +251,13 @@ export function PrepareReturn({ compact = false }: { compact?: boolean }) {
   const famDay = next ? { ...next, exercises: next.exercises.map((e) => ({ ...e, technique: undefined, prescription: applyFamiliarization(e.prescription, getExercise(e.exerciseId)) })) } : null
   const sets = (d: NonNullable<typeof next>) => d.exercises.reduce((a, e) => a + e.prescription.sets, 0)
   return (
-    <div className="stack-sm" aria-label="Preparar mi vuelta">
-      <button className={`btn ${compact ? 'soft' : 'ghost'} small`} style={{ alignSelf: 'flex-start' }} aria-expanded={open} onClick={() => setOpen(!open)}><RotateCcw size={16} /> Preparar mi vuelta</button>
+    <div className="stack-sm">
+      <button className={`btn ${compact ? 'soft' : 'ghost'} small`} style={{ alignSelf: 'flex-start' }} aria-expanded={open} onClick={() => setOpen(!open)}><RotateCcw size={16} /> Volver poco a poco</button>
       {open && (
         <div className="note info small stack-sm" style={{ display: 'block' }}>
-          <p style={{ margin: 0 }}>Si llevas tiempo sin entrenar (dentro o fuera de Forja), las próximas {PHASE_RULES.readaptationSessions} sesiones válidas usan max(1, mitad de series) y RIR 3–4. Tu experiencia, tu fase y tu rutina se conservan. Es una decisión de producto orientativa, no un protocolo clínico ni una garantía de recuperación.</p>
-          {next && famDay ? (
-            <p style={{ margin: '6px 0 0' }}>Próxima sesión «{next.name}»: hoy {sets(famDay)} series de trabajo, RIR 3–4, {durationText(famDay)} · plan base {sets(next)} series, {durationText(next)}. Las cargas anteriores se ven con su fecha; eliges una carga actual con margen (no se calcula un porcentaje).</p>
-          ) : <p style={{ margin: '6px 0 0' }}>Cuando elijas una rutina verás aquí la comparación con su plan base.</p>}
-          {activeSession && <p className="tiny" style={{ margin: '6px 0 0' }}>No cambia el entrenamiento en curso: se aplica desde la siguiente sesión.</p>}
-          <button className="btn primary small" style={{ marginTop: 8 }} onClick={async () => { await updateProgramState((s) => acceptManualReturn(s, toLocalDate(), view.lastValid), 'Vuelta gradual preparada'); toast('Vuelta gradual preparada para las próximas sesiones'); setOpen(false) }}>Aceptar la vuelta gradual</button>
+          <p style={{ margin: 0 }}>{next && famDay ? `Los próximos ${PHASE_RULES.readaptationSessions} días válidos llevan menos series. El primero, «${next.name}»: ${sets(famDay)} series en lugar de ${sets(next)} (${durationText(famDay)}).` : `Los próximos ${PHASE_RULES.readaptationSessions} días válidos llevarán la mitad de las series.`}</p>
+          {activeSession && <p style={{ margin: '6px 0 0' }}>Empieza en el siguiente entrenamiento, no en el que tienes abierto.</p>}
+          <button className="btn primary small" style={{ marginTop: 8 }} onClick={async () => { await updateProgramState((s) => acceptManualReturn(s, toLocalDate(), view.lastValid), 'Vuelta poco a poco'); toast('Listo: menos series los próximos días'); setOpen(false) }}>Empezar así</button>
         </div>
       )}
     </div>

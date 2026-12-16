@@ -87,7 +87,7 @@ describe('C02 · la dosis estándar no se aplana por el perfil', () => {
     expect([today.repMin, today.repMax, today.rirMin, today.rirMax]).toEqual([8, 12, 3, 4])
     const w = whySets(squat, 'd1', b.draft, { adaptationToday: today.sets })
     expect(w.text).toMatch(/Son las series que trae la plantilla «Cuerpo completo · 3 días»/)
-    expect(w.text).toMatch(/Hoy es adaptación: 2 en lugar de 3/)
+    expect(w.text).toMatch(/Los primeros días, 2 en lugar de 3/)
   })
   it('las referencias 4–6/6–8 aprenden con 6–8; las planchas conservan segundos y no tienen RIR', () => {
     const b = buildFromRecipe(R('A15'), prof({ level: 'returning' }))

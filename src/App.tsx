@@ -61,7 +61,10 @@ export function App() {
         else if (route.path[1] === 'plantillas' && route.path[2]) screen = <TemplatePreviewScreen key={route.path[2]} templateId={route.path[2]} />
         else if (route.path[1] === 'plantillas') screen = <TemplatesScreen />
         else if (route.path[1] === 'generar') screen = <GenerateScreen />
-        else if (route.path[1] && route.path[2] === 'editar') screen = <RoutineEditScreen key={route.path[1]} routineId={route.path[1]} />
+        else if (route.path[1] && route.path[2] === 'editar') {
+          screen = <RoutineEditScreen key={route.path[1]} routineId={route.path[1]} />
+          tab = null // abajo va «Guardar»
+        }
         else if (route.path[1]) screen = <RoutineDetailScreen routineId={route.path[1]} />
         else screen = <RoutinesScreen />
         break

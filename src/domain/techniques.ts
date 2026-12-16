@@ -111,8 +111,8 @@ export function techniqueBeforeAfter(p: Prescription, tech: RoutineTechnique): {
     before: `${p.sets} ${p.sets === 1 ? 'serie normal' : 'series normales'}`,
     after: `${conv ? `${conv} ${conv === 1 ? 'serie normal' : 'series normales'} + ` : ''}1 ${name} (inicial + ${extra})`,
     note: tech.mode === 'reorganize'
-      ? 'Sustituye dos series normales por un bloque. Puede ahorrar tiempo; no se garantiza el mismo estímulo.'
-      : 'Prolonga la última serie: es trabajo añadido, no un ahorro de tiempo.',
+      ? 'Cambia dos series normales por un bloque: ahorra tiempo, pero no es exactamente lo mismo.'
+      : 'Alarga la última serie: es trabajo de más.',
   }
 }
 

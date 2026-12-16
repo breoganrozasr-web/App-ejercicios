@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { acceptProposal, collectErrors, countSessions, onboard, markDone } from './helpers'
+import { acceptProposal, collectErrors, countSessions, onboard, markDone, openInEditor } from './helpers'
 
 test('Caso 1/8 · perfil → rutina → entrenar con coma decimal → recargar → reanudar → terminar parcial', async ({ page }) => {
   const errors = collectErrors(page)
@@ -11,8 +11,8 @@ test('Caso 1/8 · perfil → rutina → entrenar con coma decimal → recargar �
   await expect(page.getByRole('heading', { name: 'Series por músculo y semana' })).toBeVisible()
   // A07: la familiarización se ve ANTES de empezar, con la dosis de hoy y la posterior
   await expect(page.getByText('Los primeros 4 días válidos llevan la mitad de las series.')).toBeVisible()
-  await expect(page.getByText(/^Al principio: \d × /).first()).toBeVisible()
   await acceptProposal(page)
+  await expect(page.getByTestId('adaptation-line')).toContainText(/^Hoy, \d+ series en lugar de \d+, para aprender los movimientos\. Te quedan 4 días válidos\.$/)
   // Doble toque en Empezar: una sola sesión
   const start = page.getByRole('button', { name: /^Empezar$/ })
   await start.dblclick()
@@ -46,8 +46,8 @@ test('Caso 1/8 · perfil → rutina → entrenar con coma decimal → recargar �
 
   // Terminar con series pendientes → parcial
   await page.getByRole('button', { name: 'Terminar' }).click()
-  await expect(page.getByText('Faltan series por completar')).toBeVisible()
-  await page.getByRole('button', { name: 'Guardar como parcial' }).click()
+  await expect(page.getByText('Faltan series')).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar así' }).click()
   await expect(page.getByText('Parcial').first()).toBeVisible()
   await expect(page.getByText(/52,5 kg × 10 · RIR 2/)).toBeVisible()
   expect(await countSessions(page, 'partial')).toBe(1)
@@ -56,7 +56,7 @@ test('Caso 1/8 · perfil → rutina → entrenar con coma decimal → recargar �
   // Progreso lo muestra
   await page.goto('/#/progreso')
   await expect(page.getByText('Constancia')).toBeVisible()
-  await expect(page.getByText('1 sesión en total')).toBeVisible()
+  await expect(page.getByText('1 entrenamiento en total')).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -135,14 +135,14 @@ test('Caso 11 · editar rutina crea versión nueva y las sesiones pasadas no cam
   const original = await first.locator('h3').textContent()
   await markDone(first, 1)
   await page.getByRole('button', { name: 'Terminar' }).click()
-  await page.getByRole('button', { name: 'Guardar como parcial' }).click()
+  await page.getByRole('button', { name: 'Guardar así' }).click()
   await expect(page.getByRole('button', { name: 'Editar sesión' })).toBeVisible()
   const sessionUrl = page.url()
   await page.goto('/#/rutinas')
   await page.locator('a.card').first().click()
   await page.getByRole('link', { name: 'Editar' }).click()
-  await page.getByRole('button', { name: 'Quitar' }).first().click()
-  await page.getByRole('button', { name: 'Guardar versión' }).click()
+  await (await openInEditor(page)).getByRole('button', { name: 'Quitar' }).click()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar' }).click()
   await page.getByText('Versiones guardadas (2)').click()
   await expect(page.getByText('En uso', { exact: true })).toHaveCount(1)

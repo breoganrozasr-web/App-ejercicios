@@ -40,20 +40,20 @@ export function daysAgoText(d: number): string {
 export function MuscleRecencyCard({ sessions }: { sessions: Session[] }) {
   const today = toLocalDate()
   const last = lastTrainedByRegion(sessions)
-  const rows = PANEL_REGIONS.map((m) => ({ m, date: last[m], d: last[m] ? daysBetween(last[m] as string, today) : null })).sort((a, b) => (a.d ?? 9999) - (b.d ?? 9999))
+  const rows = PANEL_REGIONS.flatMap((m) => { const date = last[m]; return date ? [{ m, date, d: daysBetween(date, today) }] : [] }).sort((a, b) => a.d - b.d)
+  if (!rows.length) return null
   return (
-    <section className="card stack">
-      <h3>Último entrenamiento por grupo</h3>
-      <div className="stack-sm">
+    <details className="more card flat">
+      <summary>Cuándo trabajaste cada músculo</summary>
+      <div className="stack-sm" style={{ paddingTop: 8 }}>
         {rows.map(({ m, date, d }) => (
           <div key={m} className="row between small">
             <span>{REGION_LABEL[m]}</span>
-            <span className={`num ${d === null ? 'muted' : ''}`}>{d === null ? 'sin registros' : `${daysAgoText(d)} · ${formatDateShort(date as string)}`}</span>
+            <span className="num">{daysAgoText(d)} · {formatDateShort(date)}</span>
           </div>
         ))}
       </div>
-      <p className="tiny muted">Cuenta solo trabajo directo (no el indirecto). Es un dato, no una medida de recuperación: cada persona se recupera a su ritmo y unas agujetas no impiden entrenar. Si vas cargado, usa «¿Cómo llegas hoy?» al empezar la sesión.</p>
-    </section>
+    </details>
   )
 }
 
@@ -64,14 +64,13 @@ export function BodyweightCard() {
   const toast = useToast()
   return (
     <section className="card stack">
-      <div className="row"><Scale className="faint" aria-hidden /><h3 className="grow">Peso corporal (opcional)</h3></div>
+      <div className="row"><Scale className="faint" aria-hidden /><h3 className="grow">Peso corporal</h3></div>
       {bw.length >= 2 && <LineChart points={bw.map((b) => ({ x: b.date, y: b.kg }))} yLabel="kg" label="Peso corporal" />}
       {bw.length > 0 && <p className="small">Último: <strong>{formatNumber(bw[bw.length - 1].kg)} kg</strong> ({formatDateShort(bw[bw.length - 1].date)})</p>}
       <div className="row">
         <DecimalInput className="input grow" label="Peso corporal de hoy en kg" value={val} onChange={setVal} placeholder="kg hoy" max={400} />
         <button className="btn soft" disabled={!val} onClick={async () => { if (!val) return; await db().bodyweight.put({ id: newId('bw'), date: today, kg: val }); setVal(null); toast('Peso anotado') }}>Anotar</button>
       </div>
-      <p className="tiny muted">También sirve para estimar las calorías de cada sesión. Pésate en condiciones parecidas (p. ej. por la mañana); lo útil es la tendencia de varias semanas, no un día suelto.</p>
       {bw.length > 0 && (
         <details className="more">
           <summary>Anotaciones ({bw.length})</summary>
@@ -106,7 +105,7 @@ export function MeasurementsCard() {
   const withData = (Object.keys(SITE_LABEL) as MeasureSite[]).filter((s) => bySite(s).length)
   return (
     <section className="card stack">
-      <div className="row"><Ruler className="faint" aria-hidden /><h3 className="grow">Medidas corporales (opcional)</h3></div>
+      <div className="row"><Ruler className="faint" aria-hidden /><h3 className="grow">Medidas</h3></div>
       {withData.length > 0 && (
         <div className="stack-sm">
           {withData.map((s) => {
@@ -128,7 +127,7 @@ export function MeasurementsCard() {
           <button key={s} type="button" className="chip" aria-pressed={site === s} onClick={() => setSite(s)}>{SITE_LABEL[s]}</button>
         ))}
       </div>
-      <p className="tiny muted">Cómo medir {SITE_LABEL[site].toLowerCase()}: {SITE_HOW[site]}. Cinta flexible, sin apretar, mejor por la mañana.</p>
+      <p className="small muted">{SITE_LABEL[site]}: {SITE_HOW[site]}.</p>
       <div className="row">
         <DecimalInput className="input grow" label={`${SITE_LABEL[site]} en centímetros`} value={cm} onChange={setCm} placeholder="cm hoy" max={300} />
         <button className="btn soft" disabled={!cm || cm < 10} onClick={async () => { if (!cm) return; await db().measurements.put({ id: newId('ms'), date: today, site, cm }); setCm(null); toast(`${SITE_LABEL[site]} anotada`) }}>Anotar</button>
@@ -140,7 +139,6 @@ export function MeasurementsCard() {
           <EntryList items={[...sel].reverse().map((m) => ({ id: m.id, text: `${formatDateShort(m.date)} · ${formatNumber(m.cm)} cm`, demo: m.isDemo }))} onDelete={async (id) => { const row = await db().measurements.get(id); await db().measurements.delete(id); if (row) toast('Medida borrada', { label: 'Deshacer', run: () => void db().measurements.put(row) }) }} />
         </details>
       )}
-      <p className="tiny muted">Las medidas y el peso no dicen cuánto músculo has ganado, pero junto con tus cargas ayudan a ver la tendencia: p. ej., más brazo con la misma cintura suele ir en buena dirección. Diferencias de menos de 1 cm entran en el error de medida.</p>
     </section>
   )
 }
@@ -160,8 +158,8 @@ export function PhotosCard() {
   if (!enabled) {
     return (
       <section className="card stack">
-        <div className="row"><Camera className="faint" aria-hidden /><h3 className="grow">Fotos de progreso (opcional)</h3></div>
-        <p className="small">Desactivadas. Si las activas, las fotos se guardan <strong>solo en este dispositivo</strong>: no se suben a ningún sitio y no van en las copias de seguridad salvo que lo marques al exportar.</p>
+        <div className="row"><Camera className="faint" aria-hidden /><h3 className="grow">Fotos de progreso</h3></div>
+        <p className="small muted">Se guardan solo en este teléfono y no van en la copia si no lo marcas.</p>
         <button className="btn soft" style={{ alignSelf: 'flex-start' }} onClick={() => void setMeta('photosEnabled', true)}>Activar fotos de progreso</button>
       </section>
     )
@@ -205,7 +203,7 @@ export function PhotosCard() {
         </div>
       ) : <p className="small muted">Aún no hay fotos de {POSE_LABEL[pose].toLowerCase()}.</p>}
       {ofPose.length >= 2 && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => setCompare(true)}><Columns2 size={16} /> Comparar primera y última</button>}
-      <p className="tiny muted">Para comparar: misma luz, misma hora, misma distancia y ropa parecida. {photos.length} fotos · {(totalBytes / 1048576).toFixed(1).replace('.', ',')} MB en este dispositivo.</p>
+      <p className="tiny muted">Misma luz y misma distancia, para poder comparar. {photos.length} fotos, {(totalBytes / 1048576).toFixed(1).replace('.', ',')} MB.</p>
       <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={async () => {
         if (photos.length && !(await confirm({ title: 'Desactivar fotos', body: '¿Quieres borrar también las fotos guardadas? Si eliges «Desactivar y borrar» no se pueden recuperar.', confirm: 'Desactivar y borrar', danger: true, cancel: 'Cancelar' }))) return
         await db().photos.clear()

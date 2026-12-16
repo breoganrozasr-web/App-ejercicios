@@ -163,7 +163,7 @@ describe('B07 · aceptar crea versión solo si cambia el plan y conserva las ses
     expect(prop.extra?.directAfter).toBe((prop.extra?.directBefore ?? 0) + 1)
     expect(reviewProposal(r.draft, p, { ...yes, tolerance: false }).extra).toBeNull()
     expect(reviewProposal(r.draft, prof(), yes).extra).toBeNull() // sin prioridad expresa
-    expect(reviewProposal(r.draft, prof({ goal: 'strength', priorityRegions: ['chest'] }), yes).notes.join(' ')).toMatch(/No se introducen máximos/)
+    expect(reviewProposal(r.draft, prof({ goal: 'strength', priorityRegions: ['chest'] }), yes).notes.join(' ')).toMatch(/No hace falta probar máximos/)
     // Aplicar la opción crea una versión nueva; las sesiones no cambian.
     const routine = await createRoutine({ ...r.draft, kind: 'generated' })
     const s = validSession('2026-11-02', { routineId: routine.id })
@@ -206,19 +206,19 @@ describe('B08 · pausa larga y ejercicios nuevos', () => {
 describe('B09–B10 · cuándo se proponen técnicas', () => {
   const s = steady(14, 3, '2026-08-20')
   it('B09 · principiante, familiarización, menor o salud: nunca', () => {
-    expect(techniqueGate(view([], '2026-11-01'), { techniquesConsent: true }).reasons.join(' ')).toMatch(/familiarización/)
-    expect(techniqueGate(view(s, '2026-10-20', {}), { techniquesConsent: true }).reasons.join(' ')).toMatch(/Progresión o si declaraste nivel intermedio/)
+    expect(techniqueGate(view([], '2026-11-01'), { techniquesConsent: true }).reasons.join(' ')).toMatch(/días de aprendizaje/)
+    expect(techniqueGate(view(s, '2026-10-20', {}), { techniquesConsent: true }).reasons.join(' ')).toMatch(/Progresión, o si en tu perfil tienes nivel intermedio/)
     const youth = view(s, '2026-10-20', enterProgression({}, '2026-10-01', ''), prof({ ageBand: '14to17' }))
     expect(techniqueGate(youth, { techniquesConsent: true }).allowed).toBe(false)
     const ill = view(s, '2026-10-20', enterProgression({}, '2026-10-01', ''), prof({ limitations: { ...prof().limitations, cardioMetabolic: true } }))
     expect(techniqueGate(ill, { techniquesConsent: true }).allowed).toBe(false)
     const ra: ProgramState = { readaptation: { lastValidBefore: '2026-10-08', decision: 'accepted', on: '2026-11-20', sessions: 4 }, progressionSince: '2026-10-01', techniquesConsent: true }
-    expect(techniqueGate(view(s, '2026-11-21', ra), ra).reasons.join(' ')).toMatch(/readaptación/)
+    expect(techniqueGate(view(s, '2026-11-21', ra), ra).reasons.join(' ')).toMatch(/vuelta poco a poco/)
   })
   it('B10 · nueva fase sin consentimiento específico mantiene las técnicas desactivadas', () => {
     const v = view(s, '2026-10-21', enterProgression({}, '2026-10-20', ''))
     expect(techniqueGate(v, {}).allowed).toBe(false)
-    expect(techniqueGate(v, {}).reasons[0]).toMatch(/Quiero usar técnicas/)
+    expect(techniqueGate(v, {}).reasons[0]).toMatch(/No las has activado/)
   })
   it('candidatos: aislamientos estables, al final, fuera de superseries, conocidos; máx. 1 por sesión y 2 por semana', () => {
     const p = prof({ level: 'intermediate', goal: 'hypertrophy', minutesPerSession: 90 })
@@ -417,7 +417,7 @@ describe('B19 · no se comparan contextos incompatibles', () => {
     expect(suggestNext({ ...base, context: 'convencional|individual' }).kind).toBe('increase')
     const changed = suggestNext({ ...base, context: 'drop2|individual' })
     expect(changed.kind).toBe('context_changed')
-    expect(changed.detail).toMatch(/ni se interpreta como un retroceso/)
+    expect(changed.detail).toMatch(/No se puede comparar.*no es que vayas peor/)
     expect(suggestNext({ ...base, context: 'convencional|superserie' }).kind).toBe('context_changed')
     const withBlock = ses('2026-11-10', [sx('curl_polea', [st(), makeBlockSet('drop', 'routine')])])
     expect(sameStructure(prev, withBlock)).toBe(false)
@@ -431,7 +431,7 @@ describe('B19 · no se comparan contextos incompatibles', () => {
     const h = historyFor('curl_polea', [mk('2026-11-01', 9, 7), mk('2026-11-05', 10, 8)])
     const adv = blockAdvice(makeBlockSet('drop', 'routine'), 'cable', h, formatNumber)
     expect(adv.firstLoad).toBe(30)
-    expect(adv.diff).toBe('Con las mismas cargas: +1 / +1 repeticiones por tramo respecto a la vez anterior.')
+    expect(adv.diff).toBe('Con los mismos pesos: +1 / +1 repeticiones por tramo que la vez anterior.')
     expect(blockAdvice(makeBlockSet('rest_pause', 'routine'), 'cable', h, formatNumber).comparable).toBe(0)
     expect(ordinaryExposures('curl_polea', [mk('2026-11-01', 9, 7)])).toHaveLength(0)
   })

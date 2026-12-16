@@ -452,7 +452,7 @@ export function rankRecipes(profile: Profile, opts: { split?: SplitPref; learnin
     if (build.missing.length) conflicts.push({ kind: 'material', text: `Te falta material: ${listText(build.missing.map((e) => lower(EQUIPMENT_LABEL[e])))}.`, hard: true })
     if (k > available) conflicts.push({ kind: 'days', text: `Necesita ${k} días y tienes ${available}.`, hard: true })
     if (!profile.locations.includes(r.location)) conflicts.push({ kind: 'place', text: `Es para ${PLACE_LABEL[r.place].toLowerCase()} y no lo tienes marcado.`, hard: true })
-    if (r.explicitOnly) conflicts.push({ kind: 'explicit', text: 'Hay que elegirla a propósito: no se recomienda sola.', hard: true })
+    if (r.explicitOnly) conflicts.push({ kind: 'explicit', text: 'Es exigente: elígela solo si lo tienes claro.', hard: true })
     if (!r.levels.includes(profile.level)) conflicts.push({ kind: 'level', text: `Pensada para: ${lower(r.forWhom)}.`, hard: true })
     if (r.bySplit && split !== 'none' && !matchesSplit(r, split)) conflicts.push({ kind: 'explicit', text: 'Reparto distinto del que has elegido.', hard: true })
     else if (r.bySplit && split === 'none') conflicts.push({ kind: 'explicit', text: 'Se recomienda solo si eliges ese reparto.', hard: true })
