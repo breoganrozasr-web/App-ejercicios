@@ -1,5 +1,29 @@
 # Registro de cambios
 
+## 1.13.1 · motor 2.6.1 · copia formato 4 · esquema 3 (17/12/2026) · repaso del encargo de la 1.13
+
+El encargo de la 1.13, repasado punto por punto con la 1.13.0 delante. Faltaba esto. Cada caso se reprodujo antes de corregirlo. Pruebas en `tests/unit/repaso1131.test.ts` y `tests/e2e/repaso1131.spec.ts`. Sigue sin haber rediseño.
+
+**Pesos**
+
+- **Si marcas una molestia entrenando**, las series que quedan se vacían de kilos. El ✓ te los pide, y el peso que elijas sale en las siguientes. Antes seguía proponiendo el que te había molestado y un toque lo guardaba. Vale también para un bloque a medias y para una serie hecha que desmarques o dupliques. Sale «Molestia apuntada» con «Deshacer», por si fue sin querer.
+- **Por debajo del rango también con lastre, con ayuda, sin peso, con la barra vacía o con pesos distintos.** Antes solo se decía con kilos. Dice cuántas veces van y, aparte, ofrece un paso más fácil: menos lastre, más ayuda u otra variante.
+- Después de una molestia, cada ejercicio dice lo suyo: «Pon más ayuda», «Haz menos repeticiones», «Aguanta menos»… Antes, siempre «Baja el peso». El cardio ya no propone sumar minutos.
+
+**Por lados**
+
+- La sesión guardada dice el lado de cada serie también en peso corporal, ayuda, bandas y segundos, y al corregirla.
+- Los minutos calculados contaban tres por lado como seis: ahora, tres.
+- «+ Serie» añade el lado que va por detrás, y «Quitar una serie pendiente» quita la pareja entera.
+
+**Series y repeticiones**
+
+- **Revisar un músculo**: si un ejercicio te molestó, «una menos» empieza por él y «una más», por otro. Era al revés. Hay un enlace para cambiarlo en la rutina.
+- **Revisión de fase**: decía «No cabe otra serie en tu tiempo» aunque sobrara. El motivo era otro: cada ejercicio ya llevaba tres. Ahora la ofrece hasta cuatro por ejercicio y, si no, dice por qué.
+- **Repeticiones en ejercicios principales**: si hace 21 días o más que no haces ese rango, o si te molestó, la vista previa ya dice que el peso lo eliges tú. Antes decía «Sigues desde…».
+
+**Datos**: un campo nuevo y opcional, la hora en que se marca una molestia. No hay migración: lo anterior se lee igual y la 1.13.0 abre estas copias.
+
 ## 1.13.0 · motor 2.6.0 · copia formato 4 · esquema 3 (16/12/2026) · última revisión científica
 
 Las ocho decisiones y los siete matices que llegaron tras revisar la 1.12 con ChatGPT. Cada caso se reprodujo primero en la 1.12. Pruebas en `tests/unit/revision113.test.ts` y `tests/e2e/revision113.spec.ts`. Las reglas que valen hoy están juntas al principio de [EVIDENCIA.md](EVIDENCIA.md). **No hay rediseño**: eso es el siguiente encargo, Brasa Plus.

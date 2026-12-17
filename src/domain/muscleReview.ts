@@ -60,7 +60,7 @@ export interface MuscleFacts {
   time: { name: string; minutes: number; usual: number | null }[]
   /** Lo declarado al terminar: cuántos días se contestó y qué. */
   feel: { answered: number; hard: number; veryHard: number; discomfort: number; noTime: number }
-  pain: { name: string; dates: string[] }[]
+  pain: { exerciseId: string; name: string; dates: string[] }[]
   /** Dos de los tres últimos días con este músculo, muy duros o con una molestia que limitó. */
   tough: boolean
 }
@@ -144,12 +144,12 @@ export function muscleFacts({ region, sessions, today, version, routineId }: Rev
   const recent = real.filter((s) => s.date >= start)
   const own = recent.map((s) => ({ s, list: s.exercises.filter((e) => isDirect(e.exerciseId, region, s)) })).filter((x) => x.list.length).sort((a, b) => b.s.startedAt - a.s.startedAt)
   const done = { done: 0, planned: 0 }
-  const pain = new Map<string, Set<string>>()
+  const pain = new Map<string, { name: string; dates: Set<string> }>()
   for (const { s, list } of own) for (const e of list) {
     const c = setsDone(e)
     done.done += c.done
     done.planned += c.planned
-    if (e.painFlag) pain.set(e.nameSnapshot, (pain.get(e.nameSnapshot) ?? new Set()).add(s.date))
+    if (e.painFlag) pain.set(e.exerciseId, { name: e.nameSnapshot, dates: (pain.get(e.exerciseId)?.dates ?? new Set<string>()).add(s.date) })
   }
   const told = own.map(({ s }) => s.tolerance).filter((t) => t?.difficulty || t?.limitingDiscomfort != null || t?.enoughTime != null)
   const is = (f: (t: NonNullable<Session['tolerance']>) => boolean) => told.filter((t) => !!t && f(t)).length
@@ -165,7 +165,7 @@ export function muscleFacts({ region, sessions, today, version, routineId }: Rev
     trends: trendsOf(region, recent),
     time: days.map((day) => ({ name: day.name, minutes: dayDuration(day).minutes, usual: routineId ? usualPace(real, routineId, day.id, rowsOf(day))?.minutes ?? null : null })),
     feel: { answered: told.length, hard: is((t) => t.difficulty === 'hard'), veryHard: is((t) => t.difficulty === 'very_hard'), discomfort: is((t) => t.limitingDiscomfort === true), noTime: is((t) => t.enoughTime === false) },
-    pain: [...pain].map(([name, dates]) => ({ name, dates: [...dates].sort() })),
+    pain: [...pain].map(([exerciseId, p]) => ({ exerciseId, name: p.name, dates: [...p.dates].sort() })).sort((a, b) => b.dates.length - a.dates.length),
     tough: own.slice(0, 3).filter(({ s }) => s.tolerance?.difficulty === 'very_hard' || s.tolerance?.limitingDiscomfort === true).length >= 2,
   }
 }
@@ -216,12 +216,15 @@ export function setTargets(version: Pick<RoutineVersion, 'days' | 'schedule' | '
     .map((e) => ({ uid: e.uid, exerciseId: e.exerciseId, name: getExercise(e.exerciseId)?.name ?? e.exerciseId, dayId: d.id, dayName: d.name, sets: e.prescription.sets })))
 }
 
-/** Por dónde empezar: sumar, en el día más corto; quitar, del ejercicio que más series lleva. Se puede elegir otro. */
-export function firstTarget(version: Pick<RoutineVersion, 'days' | 'schedule' | 'plan' | 'engineVersion'>, region: Region, delta: number): SetTarget | null {
+/**
+ * Por dónde empezar: sumar, en el día más corto; quitar, del ejercicio que más series lleva. Si alguno molestó estas semanas
+ * (`pain`), de ese se quita primero y en ese no se suma mientras haya otro. Se puede elegir cualquiera.
+ */
+export function firstTarget(version: Pick<RoutineVersion, 'days' | 'schedule' | 'plan' | 'engineVersion'>, region: Region, delta: number, pain: MuscleFacts['pain'] = []): SetTarget | null {
   const minutes = new Map(version.days.map((d) => [d.id, dayDuration(d).minutes]))
   const of = (t: SetTarget) => minutes.get(t.dayId) ?? 0
-  const list = setTargets(version, region, delta)
-  return [...list].sort((a, b) => (delta > 0 ? of(a) - of(b) || a.sets - b.sets : b.sets - a.sets || of(b) - of(a)))[0] ?? null
+  const hurt = (t: SetTarget) => pain.find((p) => p.exerciseId === t.exerciseId)?.dates.length ?? 0
+  return [...setTargets(version, region, delta)].sort((a, b) => (delta > 0 ? hurt(a) - hurt(b) || of(a) - of(b) || a.sets - b.sets : hurt(b) - hurt(a) || b.sets - a.sets || of(b) - of(a)))[0] ?? null
 }
 
 /** Región escrita en la dirección de la pantalla. */

@@ -1,18 +1,21 @@
 import { dayDuration } from './engine/analysis'
 import { sessionMinutes } from './energy'
-import { conventionalWork, isBlock } from './techniques'
-import type { RoutineDay, Session } from './types'
+import { conventionalWork, countSides, isBlock } from './techniques'
+import type { RoutineDay, Session, SessionExercise } from './types'
 
 /** Un hueco mayor sin pausa declarada no se toma por descanso: puede ser la app olvidada abierta. */
 const MAX_GAP_MIN = 20
 const r5 = (n: number) => Math.max(5, Math.round(n / 5) * 5)
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
 
+/** Series de un ejercicio para el tiempo: tres por lado son tres (cada una ya cuenta los dos lados), no seis. */
+const timedSets = (e: Pick<SessionExercise, 'sets'>): number => { const c = countSides(conventionalWork(e.sets)); return c.full + c.extra }
+
 /** Minutos que la app calculaba para lo que llevaba esa sesión. Sale de lo ya guardado en ella: no hay datos nuevos. */
 export function plannedMinutes(s: Session): number | null {
   if (s.exercises.some((e) => e.sets.some(isBlock))) return null
   const exercises = s.exercises.filter((e) => e.prescription && conventionalWork(e.sets).length)
-    .map((e) => ({ uid: e.uid, exerciseId: e.exerciseId, role: 'secondary' as const, superset: e.superset, prescription: { ...e.prescription!, setGroups: undefined, sets: conventionalWork(e.sets).length } }))
+    .map((e) => ({ uid: e.uid, exerciseId: e.exerciseId, role: 'secondary' as const, superset: e.superset, prescription: { ...e.prescription!, setGroups: undefined, sets: timedSets(e) } }))
   if (!exercises.length || exercises.length < s.exercises.length) return null
   return dayDuration({ id: 'x', name: '', exercises } as unknown as RoutineDay).minutes
 }
@@ -28,7 +31,7 @@ export function realMinutes(s: Session): number | null {
   return planned !== null && real < planned * 0.4 ? null : real
 }
 
-const workSets = (s: Session) => s.exercises.reduce((a, e) => a + conventionalWork(e.sets).length, 0)
+export const workSets = (s: Pick<Session, 'exercises'>): number => s.exercises.reduce((a, e) => a + timedSets(e), 0)
 
 export interface Pace { minutes: number; planned: number; n: number; differs: boolean }
 

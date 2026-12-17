@@ -86,8 +86,17 @@ export function countSides(sets: Pick<SetEntry, 'side'>[]): SideCount {
   const [l, r] = [n('left'), n('right')]
   return { full: n('both') + Math.min(l, r), extra: Math.abs(l - r), side: l > r ? 'left' : r > l ? 'right' : null }
 }
+/** El lado de una serie que se añade a mano: si se apunta por lados, el que va por detrás; a la par, por el que se empezó. */
+export function nextSide(sets: Pick<SetEntry, 'side' | 'kind'>[]): SetEntry['side'] {
+  const work = sets.filter((s) => s.kind === 'work')
+  if (!work.length || work[work.length - 1].side === 'both') return 'both'
+  const { side } = countSides(work)
+  return side ? (side === 'left' ? 'right' : 'left') : (work.find((s) => s.side !== 'both') as SetEntry).side
+}
 /** La letra del lado en una fila o en una lista: « I», « D» o nada. */
 export const sideMark = (s: Pick<SetEntry, 'side'>): string => (s.side === 'left' ? ' I' : s.side === 'right' ? ' D' : '')
+/** Con más sitio: « (izq.)», « (dcho.)» o nada. */
+export const sideName = (s: Pick<SetEntry, 'side'>): string => (s.side === 'left' ? ' (izq.)' : s.side === 'right' ? ' (dcho.)' : '')
 /** «1 solo del lado izquierdo», «2 solo del lado derecho». */
 export const sideText = (c: Pick<SideCount, 'extra' | 'side'>): string => (c.extra && c.side ? `${c.extra} solo del lado ${c.side === 'left' ? 'izquierdo' : 'derecho'}` : '')
 export function blocksOf<T extends SetEntry>(sets: T[]): T[] {

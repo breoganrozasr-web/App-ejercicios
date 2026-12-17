@@ -4,7 +4,7 @@ import { useApp } from '../../App'
 import { backToVersion, saveRoutineVersion } from '../../data/repo'
 import { KEEP_TEXT, REP_CHOICES, rangeText, repGate, repPreview } from '../../domain/repPreference'
 import type { Routine, RoutineVersion } from '../../domain/types'
-import { formatDateShort } from '../../domain/util'
+import { formatDateShort, toLocalDate } from '../../domain/util'
 import type { ProgramData } from '../useProgram'
 import { useSave, useToast } from './overlay'
 
@@ -18,7 +18,7 @@ export function RepPreference({ routine, version, program: { view, state, sessio
   if (!view) return null
   const gate = repGate(view, !!activeSession)
   if (gate.hide) return null
-  const p = choice === null ? null : repPreview(version, REP_CHOICES[choice], { sessions, state, pick })
+  const p = choice === null ? null : repPreview(version, REP_CHOICES[choice], { sessions, state, pick, today: toLocalDate() })
   const picked = p ? p.changes.filter((c) => c.on) : []
   const reset = () => { setChoice(null); setPick({}) }
   const use = async () => {
@@ -55,7 +55,13 @@ export function RepPreference({ routine, version, program: { view, state, sessio
                           <span style={{ fontWeight: 650 }}>{c.name}</span>
                           <span className="small muted">{c.dayName} · <span style={{ whiteSpace: 'nowrap' }}>{c.on ? `${rangeText(c.from)} → ${rangeText(p.to)}` : `sigue con ${rangeText(c.from)}`}</span></span>
                           {c.pair && <span className="tiny muted">En superserie con {c.pair.name}, que {c.pair.on ? `pasa también a ${c.pair.dose}` : `sigue con ${c.pair.dose}`}.</span>}
-                          {c.on && c.since && <span className="tiny muted">Sigues desde el {formatDateShort(c.since)}, la última vez con {rangeText(p.to)}.</span>}
+                          {c.on && c.since && (
+                            <span className="tiny muted">
+                              {c.stale === 'pain' ? <>El peso lo eliges tú: la última vez te molestó.</>
+                                : c.stale ? <>La última vez con {rangeText(p.to)} fue el {formatDateShort(c.since)}: hace tiempo, así que el peso lo eliges tú.</>
+                                : <>Sigues desde el {formatDateShort(c.since)}, la última vez con {rangeText(p.to)}.</>}
+                            </span>
+                          )}
                         </span>
                       </label>
                     </li>

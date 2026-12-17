@@ -11,9 +11,11 @@ import { isTimePrescription } from './prescription'
 /**
  * Doble progresión (docs/EVIDENCIA.md, «Reglas vigentes»). Se decide en este orden:
  *  1. Salud, dolor, pausa, vuelta, familiarización, rango abandonado y contexto distinto (otra máquina, otro rango…): no se
- *     propone subir. Tras una molestia, una pausa o 21 días sin este rango, los kilos de entonces solo se enseñan.
+ *     propone subir. Tras una molestia (la de otro día o la de hoy), una pausa o 21 días sin este rango, los kilos de entonces
+ *     solo se enseñan.
  *  2. Las series previstas tienen que estar todas hechas y con sus datos. El calentamiento y los bloques no cuentan.
- *  3. Por debajo del rango en todas: se repite. Una vez suelta no es lo mismo que varias seguidas; bajar es una opción.
+ *  3. Por debajo del rango en todas: se repite. Una vez suelta no es lo mismo que varias seguidas; un paso más fácil (menos
+ *     peso, menos lastre, más ayuda u otra variante) es una opción.
  *  4. Margen: un RIR conocido por debajo del objetivo, o un 0, manda sobre los que faltan. Un vacío es «no se sabe».
  *  5. Todas arriba del rango y con margen anotado → siguiente peso REAL disponible, desde el principio del rango.
  *  6. Todas arriba pero sin saber el margen, con un salto mayor del 10 % o en un día flojo → se queda el peso conocido y el
@@ -69,16 +71,20 @@ export interface Suggestion {
   gapDays?: number
   /** Veces seguidas sin llegar al mínimo del rango en ninguna serie. 1 es un día suelto. */
   below?: number
+  /** La molestia es de hoy: se ha marcado en este entrenamiento. */
+  painNow?: boolean
   targetReps?: [number, number]
   targetTimeSec?: number
   harderExerciseId?: string
+  /** Por debajo del rango y sin un peso menor que poner: la variante más fácil. */
+  easierExerciseId?: string
   /** Opciones de ayuda (estancamiento). */
   options?: string[]
   basedOnDate?: string
 }
 
 /**
- * Por qué la opción no es la propuesta. `easier`: bajar un poco porque no se llegó al rango. `last`: el último peso de un rango
+ * Por qué la opción no es la propuesta. `easier`: un paso más fácil porque no se llegó al rango. `last`: el último peso de un rango
  * que hace tiempo que no se hace; hoy no se propone ninguno y usar ese lo decide la persona.
  */
 export type AltReason = 'margin' | 'jump' | 'easy_day' | 'easier' | 'last'
@@ -405,6 +411,8 @@ export interface SuggestInput {
   context?: string
   /** Hoy la persona ha dicho que llega con menos margen: no se precarga ninguna subida. */
   easyDay?: boolean
+  /** Ha marcado una molestia en este ejercicio en el entrenamiento abierto: lo que queda no lleva peso puesto. */
+  painToday?: boolean
 }
 
 const materialOf = (context: string) => context.split('|').find((x) => x.startsWith('mat:')) ?? ''
@@ -440,14 +448,55 @@ function loadsText(done: SetEntry[], lt: LoadType): string {
   return all.every((x) => x <= 0) ? `${list(all.map((x) => -x))} kg de ayuda` : `+${list(all)} kg`
 }
 
+/** Qué hacer si molesta, según cómo se anota. `loaded`: en peso corporal, si llevaba lastre. */
+export function easeText(lt: LoadType, o: { cardio?: boolean; loaded?: boolean; helped?: boolean } = {}): string {
+  const what = o.cardio ? 'Ve más suave'
+    : lt === 'time' ? 'Aguanta menos'
+    : lt === 'assisted' || o.helped ? 'Pon más ayuda'
+    : lt === 'band' ? 'Usa una banda más suave'
+    : lt === 'bodyweight' && !o.loaded ? 'Haz menos repeticiones'
+    : 'Baja el peso'
+  return `${what} o cambia de ejercicio.`
+}
+const SEE_PRO = 'Si el dolor sigue, consulta a un profesional sanitario.'
+
+/**
+ * Un paso más fácil que el de hoy: el peso anterior que de verdad se puede poner, menos lastre o más ayuda. Si no lo hay (barra
+ * vacía, sin carga, bandas), otra variante. Son opciones: nada de esto se aplica solo.
+ */
+function easierStep(lt: LoadType, ref: number | null, step: number, barKg: number, ex: Exercise, available: (id: string) => boolean): { opt: Partial<Suggestion>; can: string; now: string } {
+  const kg = (n: number) => `${formatNumber(n)} kg`
+  if (ref !== null && step > 0) {
+    if (lt === 'assisted' || (lt === 'bodyweight' && ref < 0)) {
+      const more = nextLoad(Math.abs(ref), step, 'assisted')
+      return { opt: { altAssistKg: more, altReason: 'easier' }, can: `subir la ayuda a ${kg(more)}`, now: `sube la ayuda a ${kg(more)}` }
+    }
+    if (lt === 'bodyweight' && ref > 0) {
+      const less = prevLoad(ref, step, lt)
+      return { opt: { altAddedKg: less, altReason: 'easier' }, ...(less ? { can: `bajar a +${kg(less)}`, now: `baja a +${kg(less)}` } : { can: 'hacerlo sin lastre', now: 'hazlo sin lastre' }) }
+    }
+    const down = lt === 'bodyweight' || lt === 'band' ? 0 : prevLoad(ref, step, lt, barKg)
+    if (down > 0 && down < ref) return { opt: { altWeightKg: down, altReason: 'easier' }, can: `bajar a ${kg(down)}`, now: `baja a ${kg(down)}` }
+  }
+  if (lt === 'band') return { opt: {}, can: 'usar una banda más suave', now: 'usa una banda más suave' }
+  const other = ex.easier && available(ex.easier) ? getExercise(ex.easier) : undefined
+  return other ? { opt: { easierExerciseId: other.id }, can: `pasar a «${other.name}»`, now: `pasa a «${other.name}»` } : { opt: {}, can: 'elegir un ejercicio más fácil', now: 'elige un ejercicio más fácil' }
+}
+
 export function suggestNext(input: SuggestInput): Suggestion {
   const ex = getExercise(input.exerciseId)
   const p = input.prescription
   const time = isTimePrescription(p, ex)
+  if (input.painToday) {
+    const lt = ex?.loadType ?? 'machine'
+    const kilos = lt === 'assisted' ? 'ayuda puesta: la que elijas' : lt === 'barbell_total' || lt === 'dumbbell_each' || lt === 'machine' || lt === 'cable' ? 'peso puesto: el que elijas' : ''
+    return { kind: 'paused_pain', title: 'Hoy te molesta', detail: `Has marcado una molestia. ${easeText(lt, { cardio: ex?.pattern === 'cardio' })} ${kilos ? `Las series que quedan no llevan ${kilos} vale para las siguientes. ` : ''}${SEE_PRO}`, fresh: true, painNow: true }
+  }
   const anyLast = input.latest ?? input.history[0]
   const paused: Suggestion = { kind: 'paused_scope', title: 'Sugerencias de progresión en pausa', detail: 'En tu perfil hay un aviso de salud, así que no te propongo subir peso. Anota lo que hagas y consulta a un profesional antes de subir.' }
   if (ex?.pattern === 'cardio') {
     if (!input.progressionAllowed) return paused
+    if (anyLast?.ex.painFlag) return { kind: 'paused_pain', title: 'Sin subida: marcaste molestia', detail: `La última vez marcaste molestia. ${easeText('time', { cardio: true })} ${SEE_PRO}`, fresh: true, basedOnDate: anyLast.date }
     const prev = anyLast ? workDone(anyLast.ex)[0]?.durationSec ?? undefined : undefined
     return { kind: 'cardio', title: 'Cardio', detail: 'Ve a un ritmo en el que puedas hablar a frases cortas. Para progresar, suma un par de minutos o algo de resistencia, no las dos cosas.', targetTimeSec: prev ?? p.timeMinSec, basedOnDate: anyLast?.date }
   }
@@ -475,9 +524,10 @@ export function suggestNext(input: SuggestInput): Suggestion {
     return { ...paused, ...(hurt || gap >= RETURN_AFTER_DAYS || otherRange || otherMachine || idle ? { fresh: true } : {}) }
   }
   if (hurt) {
-    const was = loadsText(workDone(hurt.ex), hurt.ex.loadTypeSnapshot)
+    const sets = workDone(hurt.ex)
+    const was = loadsText(sets, hurt.ex.loadTypeSnapshot)
     const when = hurt === anyLast ? 'La última vez' : `La última vez con ${time ? 'este tiempo' : `${rangeOf(p)} repeticiones`}, el ${day(hurt.date)},`
-    return { kind: 'paused_pain', title: 'Sin subida: marcaste molestia', detail: `${when} marcaste molestia${was ? ` con ${was}` : ''}. Baja el peso o cambia de ejercicio. Si el dolor sigue, consulta a un profesional sanitario.`, fresh: true, basedOnDate: hurt.date }
+    return { kind: 'paused_pain', title: 'Sin subida: marcaste molestia', detail: `${when} marcaste molestia${was ? ` con ${was}` : ''}. ${easeText(hurt.ex.loadTypeSnapshot, { loaded: !!was, helped: sets.some((x) => (x.assistKg ?? 0) > 0) })} ${SEE_PRO}`, fresh: true, basedOnDate: hurt.date }
   }
   const done = workDone(last.ex)
   const loads = done.map((s) => loadOf(s, lt))
@@ -643,10 +693,12 @@ export function suggestNext(input: SuggestInput): Suggestion {
 
   // Pesos distintos en las series: no hay «el peso de la última vez» ni una subida común.
   if (!uniform && loaded) {
+    const run = isBelow(last, repMin) ? Math.max(1, belowRun(input.history, p, input.context)) : 0
     return {
       kind: 'mixed_loads',
       title: 'La última vez usaste pesos distintos',
-      detail: `Fueron ${done.map((s, i) => `${loadsText([s], lt) || 'sin lastre'} × ${reps[i]}`).join(', ')}. Cada fila propone el suyo. ${m.short ? `${goal}: repítelos hasta que ${more(Math.max(1, p.rirMin))}.` : 'Para subir, hazlo solo en la serie en la que te sobre margen.'}`,
+      detail: `Fueron ${done.map((s, i) => `${loadsText([s], lt) || 'sin lastre'} × ${reps[i]}`).join(', ')}. Cada fila propone el suyo. ${run ? `${run > 1 ? `Van ${run} veces seguidas sin llegar a ${repMin}` : `Ninguna llegó a ${repMin}`}: repite o ${lt === 'assisted' || done.some((x) => (x.assistKg ?? 0) > 0) ? 'pon algo más de ayuda' : 'baja un paso'} donde más te costó.` : m.short ? `${goal}: repítelos hasta que ${more(Math.max(1, p.rirMin))}.` : 'Para subir, hazlo solo en la serie en la que te sobre margen.'}`,
+      ...(run ? { below: run } : {}),
       targetReps,
       basedOnDate,
     }
@@ -655,24 +707,22 @@ export function suggestNext(input: SuggestInput): Suggestion {
   // ───── 3 · Aún no están todas arriba del rango ─────
   if (!top) {
     // Ninguna serie llegó al mínimo. Va antes que el estancamiento: un día malo después de dos buenos no es estar estancado.
-    const down = weighted && ref !== null && ref > 0 && isBelow(last, repMin) ? prevLoad(ref, step, lt, input.increments.barKg) : null
-    if (down !== null && ref !== null && down > 0 && down < ref) {
+    if (isBelow(last, repMin)) {
       const run = Math.max(1, belowRun(input.history, p, input.context))
       const older = input.history.slice(input.history.indexOf(last) + 1).filter(inRange)
       const odd = whatChanged(last, older.find((h) => !isBelow(h, repMin)) ?? older[0])
       /** Lo que cambió ese día, hasta dos cosas. Si no cabe, se quita eso y no lo que se puede hacer hoy. */
       const tell = (what: string, then: string) => [2, 1, 0].map((k) => [what, k && odd.length ? `Ese día ${odd.slice(0, k).join(' y ')}.` : '', then].filter(Boolean).join(' ')).find((t) => t.length <= 220) ?? what
       const again = last.session.tolerance?.limitingDiscomfort ? 'Repite solo si hoy no te molesta.' : odd.length ? 'Repite como siempre antes de cambiar nada.' : 'Un día suelto no dice mucho: repite.'
-      const kg = formatNumber(down)
+      const soft = easierStep(lt, ref, step, input.increments.barKg, ex, input.available ?? (() => true))
       return {
         kind: 'repeat',
         title: run > 1 ? 'Varias veces por debajo del rango' : 'Por debajo del rango',
         detail: run > 1
-          ? tell(`Van ${run} veces seguidas sin llegar a ${repMin}; la última, ${repsTxt}${withLoad}.`, `Puedes bajar a ${kg} kg y buscar ${repMin} con margen, o repetir descansando más. Tú decides.`)
-          : tell(`Hiciste ${repsTxt}${withLoad} y el rango empieza en ${repMin}.`, `${again} Si lo ves lejos, baja a ${kg} kg; otra serie no lo arregla.`),
+          ? tell(`Van ${run} veces seguidas sin llegar a ${repMin}; la última, ${repsTxt}${withLoad}.`, `Puedes ${soft.can} y buscar ${repMin} con margen, o repetir descansando más. Tú decides.`)
+          : tell(`Hiciste ${repsTxt}${withLoad} y el rango empieza en ${repMin}.`, `${again} Si lo ves lejos, ${soft.now}; otra serie no lo arregla.`),
         ...keep,
-        altWeightKg: down,
-        altReason: 'easier',
+        ...soft.opt,
         below: run,
         targetReps,
         basedOnDate,
@@ -798,6 +848,11 @@ function stalled(last: HistoryItem, p: Prescription, time: boolean, keep: Partia
   const done = workDone(last.ex)
   const m = marginOf(done, p)
   const lt = last.ex.loadTypeSnapshot
+  const helped = lt === 'assisted' || done.some((s) => (s.assistKg ?? 0) > 0)
+  const lighter = helped ? 'Poner algo más de ayuda y volver a quitarla'
+    : lt === 'band' ? 'Usar una banda más suave y volver a la de ahora'
+    : lt === 'bodyweight' && !loadsText(done, lt) ? 'Hacer alguna repetición menos y volver a subir'
+    : 'Bajar un poco el peso y volver a subir'
   const what = time ? done.map((s) => `${s.durationSec ?? 0} s`).join(' / ') : `${done.map((s) => s.reps).join('/')}${loadsText(done, lt) ? ` con ${loadsText(done, lt)}` : ''}`
   return {
     kind: 'stalled',
@@ -805,7 +860,7 @@ function stalled(last: HistoryItem, p: Prescription, time: boolean, keep: Partia
     detail: `Tres veces comparables sin mejorar; la última, ${what}. Si te va bien, sigue igual. Si quieres cambiar algo, prueba una sola cosa, en este orden:`,
     options: [
       'Repetir el mismo recorrido y descansar 30 o 60 s más',
-      time ? 'Buscar unos segundos más en la primera serie' : m.short ? 'Bajar un poco el peso y volver a subir' : 'Buscar una repetición más, si te queda margen',
+      time ? 'Buscar unos segundos más en la primera serie' : m.short ? lighter : 'Buscar una repetición más, si te queda margen',
       'Quitar o añadir una serie',
       'Cambiar a otra variante',
     ],

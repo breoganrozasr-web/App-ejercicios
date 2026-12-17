@@ -9,10 +9,10 @@ import { KG_MAX, loadField } from '../../domain/setEntry'
 import { weeklyBudget } from '../../domain/engine/params'
 import { checkScope } from '../../domain/engine/scope'
 import { bodyweightOn, kcalRange, sessionMinutes } from '../../domain/energy'
-import { plannedMinutes, realMinutes, usualPace } from '../../domain/pace'
+import { plannedMinutes, realMinutes, usualPace, workSets } from '../../domain/pace'
 import { READINESS_SCALES, readinessLevel } from '../../domain/readiness'
 import { doneByRegion, exerciseTrend, previousComparable, sameStructure, sessionRecords, sessionTotals, sessionsPerWeek, setsText, weeklyRegionSets } from '../../domain/records'
-import { METHOD_LABEL, blockText, countSides, isBlock, sideText } from '../../domain/techniques'
+import { METHOD_LABEL, blockText, countSides, isBlock, sideName, sideText } from '../../domain/techniques'
 import { PhaseCard } from './Phase'
 import { PANEL_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
 import { priorityRegionsOf } from '../../domain/engine/generator'
@@ -318,7 +318,8 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                       </div>
                     )
                   }
-                  const tag = x.kind === 'warmup' ? 'Calentamiento' : `Serie ${n}`
+                  // Al corregir hay que saber de qué lado es cada una; al leer, va detrás de las repeticiones.
+                  const tag = x.kind === 'warmup' ? 'Calentamiento' : `Serie ${n}${edit ? sideName(x) : ''}`
                   if (edit) {
                     // Cada tipo guarda sus kilos en su sitio: la ayuda y el lastre no son «peso».
                     const f = loadField(e.loadTypeSnapshot, e.bwMode === 'assist' || x.assistKg !== null)
@@ -326,7 +327,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                     const load = f === 'assistKg' && e.loadTypeSnapshot === 'assisted' ? x.assistKg ?? x.weightKg : f ? x[f] : null
                     return (
                       <div key={x.id} className="row" style={{ gap: 6 }}>
-                        <span className="small" style={{ width: 92 }}>{tag}</span>
+                        <span className="small" style={x.side === 'both' ? { width: 92 } : { width: 54, flex: 'none' }}>{x.side === 'both' ? tag : <><span style={{ whiteSpace: 'nowrap' }}>Serie {n}</span><span className="tiny muted" style={{ display: 'block' }}>{x.side === 'left' ? 'izq.' : 'dcho.'}</span></>}</span>
                         {e.loadTypeSnapshot === 'time' ? (
                           isCardio(e.exerciseId)
                             ? <DecimalInput label={`Minutos ${tag}`} className="num-input" value={x.durationSec === null ? null : Math.round(x.durationSec / 6) / 10} onChange={(v) => setVal(ei, si, { durationSec: v === null ? null : Math.round(v * 60) })} placeholder="min" />
@@ -400,7 +401,7 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
   const lvl = readinessLevel(s.readiness)
   // Previsto y real, solo si las marcas de tiempo se pueden creer. No cambia ninguna serie.
   const planned = realMinutes(s) !== null ? plannedMinutes(s) : null
-  const pace = s.routineId && s.dayId ? usualPace(all, s.routineId, s.dayId, t.sets) : null
+  const pace = s.routineId && s.dayId ? usualPace(all, s.routineId, s.dayId, workSets(s)) : null
   return (
     <section className="card stack" aria-label="Resumen de la sesión">
       <div className="summary-grid">
@@ -467,13 +468,13 @@ function PartialChoices({ s }: { s: Session }) {
 }
 
 function setText(x: SetEntry, lt: Session['exercises'][number]['loadTypeSnapshot']): string {
-  if (lt === 'time') return `${timeLabel(x.durationSec)}${x.effort !== null && x.effort !== undefined ? ` · esfuerzo ${x.effort}/10` : ''}`
   const reps = x.reps ?? '—'
-  if (lt === 'assisted') return `${reps} rep · asistencia ${formatNumber(x.assistKg ?? x.weightKg)} kg`
-  if (lt === 'bodyweight') return `${reps} rep${x.addedKg ? ` · +${formatNumber(x.addedKg)} kg lastre` : ''}${x.assistKg ? ` · asistencia ${formatNumber(x.assistKg)} kg` : ''}`
-  if (lt === 'band') return `${reps} rep${x.bandLabel ? ` · banda ${x.bandLabel}` : ''}`
-  const unit = lt === 'dumbbell_each' ? ' kg c/u' : ' kg'
-  return `${x.weightKg === null ? '—' : formatNumber(x.weightKg)}${unit} × ${reps}${x.side !== 'both' ? (x.side === 'left' ? ' (izq.)' : ' (dcho.)') : ''}`
+  const what = lt === 'time' ? timeLabel(x.durationSec)
+    : lt === 'assisted' ? `${reps} rep · asistencia ${formatNumber(x.assistKg ?? x.weightKg)} kg`
+    : lt === 'bodyweight' ? `${reps} rep${x.addedKg ? ` · +${formatNumber(x.addedKg)} kg lastre` : ''}${x.assistKg ? ` · asistencia ${formatNumber(x.assistKg)} kg` : ''}`
+    : lt === 'band' ? `${reps} rep${x.bandLabel ? ` · banda ${x.bandLabel}` : ''}`
+    : `${x.weightKg === null ? '—' : formatNumber(x.weightKg)}${lt === 'dumbbell_each' ? ' kg c/u' : ' kg'} × ${reps}`
+  return `${what}${sideName(x)}${lt === 'time' && x.effort !== null && x.effort !== undefined ? ` · esfuerzo ${x.effort}/10` : ''}`
 }
 
 /** Calendario mensual (semana de lunes a domingo) con las sesiones registradas. */

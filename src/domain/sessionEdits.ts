@@ -1,4 +1,5 @@
-import type { Session } from './types'
+import { countSides, isBlock } from './techniques'
+import type { Session, SessionExercise, SetEntry } from './types'
 
 /** Cambios sobre un entrenamiento abierto (lógica pura, con pruebas). */
 
@@ -27,11 +28,69 @@ export function undoEdit(prev: Session, next: Session, cur: Session): Session | 
   return out
 }
 
-/** Quita la marca de UNA serie. Solo se para el descanso si lo había empezado esa misma serie. */
+/**
+ * Quita la marca de UNA serie, que conserva lo escrito (salvo los kilos que molestaron: `pendingAgain`). Solo se para el
+ * descanso si lo había empezado esa misma serie.
+ */
 export function unmarkSet(s: Session, exUid: string, setId: string): Session {
   return {
     ...s,
-    exercises: s.exercises.map((e) => (e.uid === exUid ? { ...e, sets: e.sets.map((x) => (x.id === setId ? { ...x, completed: false, completedAt: null } : x)) } : e)),
+    exercises: s.exercises.map((e) => (e.uid === exUid ? { ...e, sets: e.sets.map((x) => (x.id === setId ? pendingAgain(x, painSince(s.exercises, e.exerciseId)) : x)) } : e)),
     rest: s.rest?.setId === setId ? null : s.rest,
   }
+}
+
+// ───────────────────────── Molestia marcada hoy (1.13.1) ─────────────────────────
+
+const LOADS = ['weightKg', 'assistKg', 'addedKg'] as const
+/**
+ * Una serie sin hacer, sin kilos: ni los escritos ni los que se borraron (el próximo que se haga vuelve a servir de propuesta). En
+ * un bloque, los que se estaban escribiendo para el tramo que toca; los tramos hechos no se tocan.
+ */
+function withoutLoad(s: SetEntry): SetEntry {
+  if (s.block) return s.block.draft?.weightKg == null ? s : { ...s, block: { ...s.block, draft: { ...s.block.draft, weightKg: null } } }
+  const { blank, ...rest } = s
+  const left = (blank ?? []).filter((k) => !(LOADS as readonly string[]).includes(k))
+  return { ...rest, weightKg: null, assistKg: null, addedKg: null, ...(left.length ? { blank: left } : {}) }
+}
+/**
+ * Marca o quita la molestia de un ejercicio del entrenamiento abierto. Al marcarla, las series que quedan se vacían de kilos y se
+ * guarda la hora: lo hecho antes ya no propone su peso. Lo hecho y los calentamientos no se tocan.
+ */
+export function togglePain(e: SessionExercise, at: number): SessionExercise {
+  const { painAt: _was, ...rest } = e
+  void _was
+  if (e.painFlag) return { ...rest, painFlag: false }
+  return { ...rest, painFlag: true, painAt: at, sets: e.sets.map((s) => (s.kind === 'work' && !s.completed ? withoutLoad(s) : s)) }
+}
+/**
+ * Cuándo se marcó hoy una molestia en este ejercicio (aunque esté dos veces en la lista). Null: no se ha marcado. Si no consta la
+ * hora (se marcó con una versión anterior), todo lo hecho cuenta como de antes.
+ */
+export function painSince(list: Pick<SessionExercise, 'exerciseId' | 'painFlag' | 'painAt'>[], exerciseId: string): number | null {
+  const at = list.filter((e) => e.exerciseId === exerciseId && e.painFlag).map((e) => e.painAt ?? Infinity)
+  return at.length ? Math.max(...at) : null
+}
+/** ¿Vale lo hecho en ese momento como referencia para lo que queda? Lo de antes de la molestia, no. */
+export const afterPain = (since: number | null, doneAt: number | null): boolean => since === null || (doneAt !== null && doneAt > since)
+/**
+ * La serie `s` como una que queda por hacer: al desmarcarla, al duplicarla o al añadir otra igual. Si se hizo antes de la molestia
+ * de hoy, va sin sus kilos, como las demás. Los de una sin hacer se escribieron después (al marcarla se vaciaron) y se conservan.
+ */
+export function pendingAgain(s: SetEntry, since: number | null): SetEntry {
+  const before = s.kind === 'work' && s.completed && !isBlock(s) && !afterPain(since, s.completedAt)
+  return { ...(before ? withoutLoad(s) : s), completed: false, completedAt: null }
+}
+
+/**
+ * «Quitar una serie pendiente»: la última sin hacer y, si se apunta por lados, también la de su otro lado. Siempre queda una.
+ * Null: no hay ninguna que quitar.
+ */
+export function dropOnePending(sets: SetEntry[]): SetEntry[] | null {
+  const pending = sets.filter((s) => s.kind === 'work' && !s.completed && !s.block?.segments.length)
+  const { full, extra } = countSides(pending)
+  if (full + extra < 2) return null
+  const last = pending[pending.length - 1]
+  const mate = last.side === 'both' ? undefined : pending.filter((s) => s.side !== 'both' && s.side !== last.side).pop()
+  return sets.filter((s) => s !== last && s !== mate)
 }

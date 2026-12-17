@@ -430,7 +430,7 @@ describe('Apartado 3 · un músculo con lo que has apuntado', () => {
     expect(f.planned).toEqual({ direct: 9, help: 0, days: 2 })
     expect([f.done, f.sessions]).toEqual([{ done: 5, planned: 6 }, 2])
     expect(f.feel).toEqual({ answered: 1, hard: 1, veryHard: 0, discomfort: 0, noTime: 1 })
-    expect(f.pain).toEqual([{ name: 'Press de banca', dates: ['2026-12-07'] }])
+    expect(f.pain).toEqual([{ exerciseId: 'press_banca_barra', name: 'Press de banca', dates: ['2026-12-07'] }])
     expect(f.time.map((t) => [t.name, t.minutes, t.usual])).toEqual([['Torso A', dayDuration(chest().days[0]).minutes, null], ['Torso B', dayDuration(chest().days[1]).minutes, null]])
     const triceps = muscleFacts({ region: 'triceps', sessions: [pain, half], today: TODAY, version: chest() })
     expect([triceps.weeks.at(-1)?.direct, triceps.weeks.at(-1)?.help, triceps.planned]).toEqual([0, 5, { direct: 0, help: 9, days: 0 }])

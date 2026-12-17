@@ -1,4 +1,5 @@
 import type { Suggestion } from './engine/progression'
+import { needsWeight } from './setEntry'
 import type { LoadType } from './types'
 import { formatNumber } from './util'
 
@@ -33,11 +34,14 @@ export function loadOption(s: Suggestion | null): LoadOption | null {
   }
   if (s.altAssistKg !== undefined && s.targetAssistKg !== undefined) {
     const to = `${formatNumber(s.altAssistKg)} kg de ayuda`
-    return { field: 'assistKg', from: s.targetAssistKg, to: s.altAssistKg, label: `Probar con ${to}`, back: `Volver a ${formatNumber(s.targetAssistKg)} kg`, line: `Hoy pruebas con ${to}` }
+    // Con ayuda, lo fácil es más: se dice como es, no «bajar».
+    const easier = s.altAssistKg > s.targetAssistKg
+    return { field: 'assistKg', from: s.targetAssistKg, to: s.altAssistKg, label: easier ? `Subir la ayuda a ${formatNumber(s.altAssistKg)} kg` : `Probar con ${to}`, back: `Volver a ${formatNumber(s.targetAssistKg)} kg`, line: easier ? `Hoy, ${to}` : `Hoy pruebas con ${to}` }
   }
   if (s.altAddedKg !== undefined && s.targetAddedKg !== undefined) {
     const to = `+${formatNumber(s.altAddedKg)} kg`
-    return { field: 'addedKg', from: s.targetAddedKg, to: s.altAddedKg, label: `Probar ${to}`, back: `Volver a +${formatNumber(s.targetAddedKg)} kg`, line: `Hoy pruebas ${to}` }
+    const [label, line] = !s.altAddedKg ? ['Hacerlo sin lastre', 'Hoy, sin lastre'] : s.altAddedKg < s.targetAddedKg ? [`Bajar a ${to}`, `Hoy bajas a ${to}`] : [`Probar ${to}`, `Hoy pruebas ${to}`]
+    return { field: 'addedKg', from: s.targetAddedKg, to: s.altAddedKg, label, back: `Volver a +${formatNumber(s.targetAddedKg)} kg`, line }
   }
   return null
 }
@@ -57,14 +61,16 @@ export function suggestionLine(s: Suggestion, lt: LoadType): string {
     case 'increase_optional': return s.altReason === 'easy_day' ? `Hoy repite ${kg}` : `Hoy ${kg}. ¿Te quedó margen?`
     case 'increment_review': return `Hoy ${kg}: el salto es grande`
     case 'repeat':
-      if (s.altReason === 'easier') return (s.below ?? 1) > 1 && s.targetReps ? `Van ${s.below} veces sin llegar a ${s.targetReps[0]}` : `${again} o baja un poco`
+      if ((s.below ?? 1) > 1 && s.targetReps) return `Van ${s.below} veces sin llegar a ${s.targetReps[0]}`
+      if (s.altReason === 'easier') return s.altAssistKg !== undefined ? `Ayuda: ${kg}, o un poco más` : `${again} o baja un poco`
+      if (s.below) return `${again}: no llegas a ${s.targetReps?.[0] ?? 'lo previsto'}`
       // «Fuiste al límite», sin decir en qué serie: el detalle lo explica.
       if (s.cue === 'limit_last' || s.cue === 'limit') return `${again}: fuiste al límite`
       if (s.cue === 'margin') return `${again}: te faltó margen`
       if (s.cue === 'sets') return `${again}: faltaron series`
       if (s.cue === 'side') return `${again}: faltó un lado`
       return s.fresh ? 'Elige tú el peso' : kg ? `Hoy ${kg}: suma repeticiones` : 'Suma alguna repetición'
-    case 'mixed_loads': return 'Cada serie, con su peso'
+    case 'mixed_loads': return (s.below ?? 1) > 1 && s.targetReps ? `Van ${s.below} veces sin llegar a ${s.targetReps[0]}` : 'Cada serie, con su peso'
     case 'check_data': return 'Falta un dato: elige tú el peso'
     case 'harder_variant': return lt === 'band' ? 'Prueba una banda más dura' : 'Prueba una variante más difícil'
     case 'reduce_assistance': return !s.altReason ? `Menos ayuda: ${kg}${start}` : s.altReason === 'margin' ? `Ayuda: ${kg}. ¿Te quedó margen?` : `Hoy, la misma ayuda: ${kg}`
@@ -75,7 +81,7 @@ export function suggestionLine(s: Suggestion, lt: LoadType): string {
     case 'familiarization': return kg ? `Hoy ${kg}, que te sobren 3–4` : lt === 'time' ? 'Para antes de perder la postura' : 'Peso cómodo: que te sobren 3–4'
     case 'scheme_changed': return s.fresh ? 'Rango nuevo: elige el peso' : 'Cambia el tiempo de cada serie'
     case 'context_changed': return s.fresh ? 'Otra máquina: elige el peso' : kg ? `Hoy ${kg}, de otra forma` : 'Hoy lo haces de otra forma'
-    case 'paused_pain': return 'No subas: te molestó'
+    case 'paused_pain': return !s.painNow ? 'No subas: te molestó' : lt === 'assisted' ? 'Te molesta: elige tú la ayuda' : needsWeight(lt) ? 'Te molesta: elige tú el peso' : 'Te molesta: haz menos o cambia'
     case 'cardio': return 'Que puedas hablar a frases cortas'
     case 'paused_scope': return 'Sin subidas de peso por ahora'
   }

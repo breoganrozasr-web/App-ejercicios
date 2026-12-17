@@ -1,4 +1,5 @@
 import { sessionWorkSummary } from './sessions'
+import { sideName } from './techniques'
 import type { CorrectionChange, Session, SessionCorrection } from './types'
 
 /**
@@ -105,7 +106,7 @@ export function describeChanges(s: Session, changes: CorrectionChange[], fmt: (n
     const work = ex?.sets.filter((x) => x.kind === 'work') ?? []
     const idx = work.findIndex((x) => x.id === ch.setId)
     const set = ex?.sets.find((x) => x.id === ch.setId)
-    const where = set?.kind === 'warmup' ? 'calentamiento' : ch.segmentId ? `bloque ${idx + 1}, tramo ${(set?.block?.segments.findIndex((g) => g.id === ch.segmentId) ?? 0) + 1}` : `serie ${idx + 1}`
+    const where = set?.kind === 'warmup' ? 'calentamiento' : ch.segmentId ? `bloque ${idx + 1}, tramo ${(set?.block?.segments.findIndex((g) => g.id === ch.segmentId) ?? 0) + 1}` : `serie ${idx + 1}${set ? sideName(set) : ''}`
     const v = (n: number | null) => (ch.field === 'completed' ? (n === 1 ? 'hecha' : 'sin hacer') : n === null ? '—' : fmt(n))
     return `${ex?.nameSnapshot ?? '?'}, ${where}: ${v(ch.from)} → ${v(ch.to)} ${FIELD_LABEL[ch.field]}`.trim()
   })

@@ -1,19 +1,32 @@
-# Forja 1.13.0: última revisión científica y funcional. Informe para revisar
+# Forja 1.13.1: última revisión científica y funcional. Informe para revisar
 
-16 de diciembre de 2026. Responde a la revisión que hizo ChatGPT del informe de la 1.12.0: ocho decisiones, siete matices y cuatro encargos más (personalización, documentación, pruebas y entrega).
+16 y 17 de diciembre de 2026. Responde a la revisión que hizo ChatGPT del informe de la 1.12.0: ocho decisiones, siete matices y cuatro encargos más (personalización, documentación, pruebas y entrega). El día 17 se repasó el encargo entero, punto por punto, con la 1.13.0 delante. Lo que faltaba está en la 1.13.1.
 
 Está hecho y publicado en la dirección de siempre, https://breoganrozasr-web.github.io/App-ejercicios/. Los datos guardados se conservan al actualizar. No se ha tocado el diseño: **Brasa Plus no está empezado**. **Nada se ha probado en un iPhone físico**: las pruebas usan los motores de Safari (WebKit) y de Chrome (Chromium) con tamaño de iPhone.
 
 | Dato | Valor |
 |---|---|
-| App | 1.13.0 (antes, 1.12.0) |
-| Motor | 2.6.0: cambian las sugerencias de peso. La propuesta automática de rutinas es la misma que en la 2.4.0 |
-| Datos | Copia formato 4 y esquema 3, los mismos. Ningún campo nuevo y ninguna migración |
-| Commit con código | `dc60507` |
-| Despliegue | Correcto: [GitHub Actions 49921062205](https://github.com/breoganrozasr-web/App-ejercicios/actions/runs/49921062205), 23:29 (hora de Madrid) |
-| Pruebas | 463 unitarias, 135 en Chromium y 126 en WebKit, todas en verde con la versión publicada |
+| App | 1.13.1 (antes, 1.12.0 y 1.13.0) |
+| Motor | 2.6.1: cambian las sugerencias de peso. La propuesta automática de rutinas es la misma que en la 2.4.0 |
+| Datos | Copia formato 4 y esquema 3, los mismos. Un campo opcional nuevo: la hora en que se marca una molestia. Ninguna migración |
+| Commit con código | El de esta entrega; la 1.13.0 era `dc60507` |
+| Despliegue | Pendiente: se comprueba al publicar |
+| Pruebas | 486 unitarias, 142 en Chromium y 133 en WebKit, todas en verde con la versión final |
 
-## Qué ha cambiado
+## Lo que faltaba y añade la 1.13.1
+
+| Punto del encargo | En la 1.13.0 | En la 1.13.1 |
+|---|---|---|
+| 1. Tras una molestia, sin peso | Se cumplía al volver otro día. Si la marcabas **a mitad del ejercicio**, las series que quedaban seguían proponiendo ese peso y un toque lo guardaba | Lo que queda se vacía de kilos, el ✓ los pide y el que elijas vale para las siguientes. También en un bloque a medias y en una serie hecha que desmarques o dupliques. «Deshacer», por si fue sin querer |
+| 4. Un día flojo o varios | Solo se distinguía con kilos. Con lastre, ayuda, peso corporal, bandas, la barra vacía o pesos distintos decía «te faltó margen» o «Llevas 3 veces igual» | Se distingue siempre. El paso más fácil es el que toca: menos lastre, **más** ayuda u otra variante. Va aparte y nunca se aplica solo |
+| 5. Datos de cada lado | La sesión guardada solo decía el lado si había kilos, y al corregirla no lo decía nunca. Los minutos calculados contaban tres por lado como seis | Lo dice siempre. Tres por lado son tres también para el tiempo |
+| 2 y 8. Elegir repeticiones | La vista previa decía «Sigues desde el 18/10» y al entrenar salía «Hace 60 días que no haces 6–8» | Las dos pantallas dicen lo mismo: el peso lo eliges tú |
+| 3. Revisar un músculo | Con un ejercicio que molestaba, «una más» empezaba por él y «una menos», por otro | Al revés, y con un enlace para cambiarlo en la rutina |
+| 3. Revisión de fase | En 16 de las 38 plantillas, con 90 minutos y pecho como prioridad, decía «No cabe otra serie de pecho en tu tiempo». No era por el tiempo: cada ejercicio ya llevaba tres | La ofrece, hasta cuatro por ejercicio. Si no, dice el motivo de verdad |
+
+Todo lo demás del encargo se volvió a comprobar y ya estaba bien: los siete matices, la tabla de reglas vigentes, la vista previa de la semana y el registro de un toque.
+
+## Qué cambió en la 1.13.0
 
 | Decisión | En la 1.12 | En la 1.13 |
 |---|---|---|
@@ -81,7 +94,7 @@ Son cifras de la app. Ningún estudio las fija.
 - **Dos veces o más** para decir que son «varias» por debajo del rango, y **tres** para hablar de estancamiento.
 - **10 %** para preguntar antes de un salto de peso.
 - **8 y 12 series** que propone sola, y **16** como tope de lo que suma si se lo pides.
-- **Cuatro semanas, tres veces comparables, 80 % y 90 %** en la revisión de un músculo.
+- **Cuatro semanas, tres veces comparables, 80 % y 90 %** en la revisión de un músculo, y **cuatro series por ejercicio** como tope de lo que ofrece la revisión de fase. A mano no hay tope.
 - **Cuatro días válidos** de aprendizaje, y **12 días y 42 días** para la revisión de fase.
 - **Las 38 plantillas** y los descansos de partida.
 
@@ -94,25 +107,29 @@ Cosas que el encargo no cerraba y he decidido yo.
 3. **La revisión de fase pide datos.** Antes ofrecía una serie más con prioridad, tiempo y buenas respuestas. Ahora, además, los datos de ese músculo la tienen que apoyar.
 4. **Las series de un solo lado se enseñan aparte** y no suman al total del músculo. En semanas pasadas con un lado sin pareja, ese total baja.
 5. **Con molestias en dos días del mismo ejercicio**, la revisión sugiere primero cambiar el ejercicio y, si no, quitar una serie.
+6. **Al marcar una molestia se borran también los kilos que ya habías escrito en las series que quedan** (1.13.1). Si no, un toque guardaría el peso que molesta. Lo hecho no se toca y se puede deshacer.
+7. **La molestia que se apunta al terminar** («¿Alguna molestia te limitó?») no dice en qué ejercicio fue. Por eso no quita pesos: avisa en Hoy si se repite y cuenta en la revisión de cada músculo.
 
 ## Pruebas
 
-| Comprobación | Resultado |
-|---|---|
-| Unitarias | 463 de 463 (49 nuevas) |
-| Las pruebas nuevas contra el código de la 1.12 | De 52, fallan 44: 25 por lo que hacía la app y 19 porque la función no existía |
-| Tres pruebas en masa, ampliadas | 20.000 historiales, 6.000 entrenamientos con toques en cualquier orden, y las 38 plantillas con 45 propuestas. Bien |
-| Tipos y compilación | Bien |
-| Chromium, tamaño iPhone | 135 de 135 |
-| WebKit, iPhone 13 | 126 pasan y 3 se omiten: simular «sin conexión» no funciona en ese motor. Ese caso se prueba de otra forma y pasa |
-| Actualizar con un entrenamiento abierto, en los dos motores | Desde la 1.5.0, 1.10.0, 1.11.0 y 1.12.0: 80 comprobaciones, ningún fallo. Sesiones, rutinas y perfil, idénticos |
-| Copia de la 1.13 abierta con la 1.12 | Bien en los dos motores |
-| Toques al azar por toda la app | 1.114 acciones, ningún error |
-| Web publicada | Versión y commit correctos, pesos, vídeo y ninguna petición a otros sitios, en los dos motores; uso sin conexión, en Chromium. Las 27 pruebas de pantalla de la 1.11, la 1.12 y la 1.13, repetidas allí en los dos motores: bien |
+| Comprobación | 1.13.1 | 1.13.0 |
+|---|---|---|
+| Unitarias | 486 de 486 (23 nuevas) | 463 de 463 (49 nuevas) |
+| Las pruebas nuevas contra el código anterior | De 23, fallan 20: 15 por lo que hacía la app y 5 porque la función no existía. Las 7 de pantalla fallan todas | De 52, fallan 44: 25 y 19 |
+| Tres pruebas en masa | Las mismas, con las reglas nuevas comprobadas en cada historial | 20.000 historiales, 6.000 entrenamientos con toques en cualquier orden, y las 38 plantillas con 45 propuestas |
+| Tipos y compilación | Bien | Bien |
+| Chromium, tamaño iPhone | 142 de 142 | 135 de 135 |
+| WebKit, iPhone 13 | 133 pasan y 3 se omiten, las de siempre | 126 pasan y 3 se omiten: simular «sin conexión» no funciona en ese motor. Ese caso se prueba de otra forma y pasa |
+| Actualizar con un entrenamiento abierto, en los dos motores | Desde la 1.5.0, 1.10.0, 1.11.0, 1.12.0 y 1.13.0: 100 comprobaciones, ningún fallo | Desde la 1.5.0, 1.10.0, 1.11.0 y 1.12.0: 80 comprobaciones, ningún fallo |
+| Copia nueva abierta con la versión anterior | Con una molestia marcada: la abren la 1.5.0, 1.10.0, 1.11.0, 1.12.0 y 1.13.0, en los dos motores y con los mismos datos | Con la 1.12.0, bien en los dos motores |
+| Toques al azar marcando y quitando molestias | 20 recorridos, 1.059 acciones: ningún peso de antes vuelve a salir. La 1.13.0 falla en los dos que se pasaron | — |
+| Toques al azar por toda la app | 712 acciones, ningún error | 1.114 acciones, ningún error |
+| Web publicada | Pendiente: se comprueba al publicar | Versión y commit correctos, pesos, vídeo y ninguna petición a otros sitios, en los dos motores; uso sin conexión, en Chromium. Las 27 pruebas de pantalla de la 1.11, la 1.12 y la 1.13, repetidas allí: bien |
 
 **Lo que falló por el camino.** Está contado entero en [PRUEBAS.md](PRUEBAS.md); esto es lo principal:
 
-- Un estilo nuevo pisaba a otro y partía palabras en la ficha del ejercicio. Lo detectó una prueba que ya existía. Corregido.
+- En la 1.13.1, antes de publicar: al desmarcar una serie hecha antes de la molestia volvían sus kilos. Lo encontraron los toques al azar. Corregido, y repetidas después las unitarias, los dos navegadores enteros y las actualizaciones.
+- En la 1.13.0, un estilo nuevo pisaba a otro y partía palabras en la ficha del ejercicio. Lo detectó una prueba que ya existía. Corregido.
 - WebKit para Linux se cuelga alguna vez al salir deprisa de una ficha con vídeo. Se siguió con un depurador hasta GStreamer, su biblioteca de vídeo, que el iPhone no usa. Solo se ha cambiado esa prueba.
 - **Una prueba falló una vez y no se sabe por qué.** Tras elegir una plantilla, seguía puesta la rutina de antes. En 230 repeticiones no ha vuelto a pasar. Encaja con un guardado que falló sin avisar, y por eso ahora la app avisa, pero no está demostrado.
 
@@ -124,8 +141,10 @@ Cosas que el encargo no cerraba y he decidido yo.
 | `tecnicas`, familiaridad | Los nombres «en aprendizaje» y «conocido» | Solo los días que constan |
 | `repeticiones112`, superseries | Que quedaran fuera | Que se puedan marcar |
 | `repeticiones112`, marcar un ejercicio | Que lo diera por conocido | Que no lo haga |
+| `masivas112`, días por debajo del rango (1.13.1) | Siempre un peso menor como opción | Que se diga en cada forma de anotar y que el paso fácil vaya en el sentido que toca: en peso corporal, bandas o la barra vacía no hay peso que bajar |
+| `revision113`, ejercicios que molestaron (1.13.1) | Su nombre | Su nombre y su identificador |
 
-`masivas112` conserva lo que comprobaba y añade las garantías nuevas. Ninguna prueba se ha quitado.
+Ninguna prueba se ha quitado.
 
 ## Qué falta de verdad
 
@@ -140,11 +159,12 @@ Cosas que el encargo no cerraba y he decidido yo.
 
 ## Comprobación rápida en el iPhone
 
-1. **Versión.** Si sale «Hay una versión nueva de la app», pulsa «Actualizar ahora». En Ajustes → Versión y créditos debe poner 1.13.0, y tus entrenamientos tienen que seguir ahí.
+1. **Versión.** Si sale «Hay una versión nueva de la app», pulsa «Actualizar ahora». En Ajustes → Versión y créditos debe poner 1.13.1, y tus entrenamientos tienen que seguir ahí.
 2. **Un músculo.** Progreso → toca «Pecho» → «Pecho, semana a semana». Salen las semanas, cómo te va y «¿Cambiar las series?». Pulsa «Una más»: enseña cómo queda la semana sin guardar nada.
 3. **Editar.** Rutinas → tu rutina → Editar → sube una serie → Guardar. Antes de aceptar se ve el cambio. Puedes cancelar.
-4. **Un rango parado.** Si tienes un ejercicio con unas repeticiones que no haces desde hace tres semanas, la casilla del peso sale vacía y debajo está «Usar último peso».
-5. **Lo de siempre.** Un toque en ✓ sigue guardando el peso propuesto en los demás ejercicios.
+4. **Una molestia.** Entrenando, haz una serie y pulsa «⋯» en ese ejercicio → «Marcar molestia o dolor». Las series que quedan se vacían de kilos y debajo pone «Te molesta: elige tú el peso». Con «Deshacer» todo vuelve como estaba.
+5. **Un rango parado.** Si tienes un ejercicio con unas repeticiones que no haces desde hace tres semanas, la casilla del peso sale vacía y debajo está «Usar último peso».
+6. **Lo de siempre.** Un toque en ✓ sigue guardando el peso propuesto en los demás ejercicios.
 
 ---
 

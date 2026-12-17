@@ -36,7 +36,7 @@ export function MuscleScreen({ region }: { region: Region }) {
   const gate = repGate(view, !!activeSession)
   const why = gate.hide ? (view.youth ? 'Los cambios se deciden con quien te supervisa.' : 'Con un aviso de salud en tu perfil, la app no te propone cambiar las series.') : gate.why
   const targets = version && delta ? setTargets(version, region, delta) : []
-  const target = targets.find((t) => t.uid === pick) ?? (version && delta ? firstTarget(version, region, delta) : null)
+  const target = targets.find((t) => t.uid === pick) ?? (version && delta ? firstTarget(version, region, delta, facts.pain) : null)
   const days = version && target ? changeSets(version.days, target.uid, delta) : null
   const change = version && days ? weekChange(version, { ...version, days }, profile) : null
   const hold = delta > 0 && target ? holdReason(target.exerciseId, view, sessions) : null
@@ -70,6 +70,7 @@ export function MuscleScreen({ region }: { region: Region }) {
           {why ? <p className="small">{why}</p> : !version ? <p className="small">No tienes rutina.</p> : (
             <>
               <p className="small" role="status">{review.why}</p>
+              {review.advice === 'less' && facts.pain.some((p) => p.dates.length > 1) && <a className="small tap" style={{ alignSelf: 'flex-start' }} href={href(`rutinas/${bundle?.routine.id}/editar`)}>Cambiar ese ejercicio en la rutina</a>}
               {setTargets(version, region, 0).length === 0 ? (
                 <p className="small muted">Tu rutina no lleva series normales de este músculo. <a href={href(`rutinas/${bundle?.routine.id}/editar`)}>Editarla</a></p>
               ) : (

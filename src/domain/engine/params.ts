@@ -7,6 +7,8 @@ import { BUDGET_REGIONS } from './contribution'
  */
 
 /**
+ * 2.6.1 (app 1.13.1): la molestia marcada hoy también deja sin peso lo que queda; por debajo del rango se dice igual con lastre, con
+ * ayuda, sin kilos o con pesos distintos. El generador no cambia.
  * 2.6.0 (app 1.13): un rango sin hacer en 21 días no propone peso aunque el ejercicio sea reciente; la molestia cuenta también
  * si fue la última vez en ese rango; un día flojo se distingue de varios seguidos. El generador no cambia.
  * 2.5.1 (app 1.12): si no consta cuántas series tocaban (un ejercicio suelto), se comparan con las de hoy antes de subir.
@@ -20,7 +22,7 @@ import { BUDGET_REGIONS } from './contribution'
  * 2.2.0: 26 recetas editoriales con dosis propia, mapa muscular 2 (anexo B), contexto de prescripción y modelo de tiempo
  * con aproximaciones por básico (encargo del 15/11/2026). 2.1.0: días válidos, fases y técnicas registrables.
  */
-export const ENGINE_VERSION = '2.6.0'
+export const ENGINE_VERSION = '2.6.1'
 /**
  * Última versión en la que cambió lo que PROPONE el generador. La tarjeta «Hay una propuesta más nueva» mira esta: un cambio
  * en las sugerencias de peso no es motivo para revisar la rutina.
@@ -114,6 +116,9 @@ export function warmupSets(level: Level, ex: Exercise, role: SlotRole, reference
 export function maxSetsPerExercise(): number {
   return 3
 }
+
+/** Hasta cuántas series por ejercicio ofrece llegar la revisión de fase (las mismas que usa el generador al completar el tiempo). A mano no hay tope. */
+export const REVIEW_MAX_SETS = 4
 
 // ───────────────────────── 3.3 Volumen semanal (presupuestos iniciales) ─────────────────────────
 

@@ -1,6 +1,8 @@
 # Formato de la copia de seguridad
 
-> La 1.13 no añade ni cambia ningún campo: las copias de la 1.5 a la 1.12 se importan igual, y una copia de la 1.13 la abre cualquiera de ellas. Lo único que deja de escribir es `knownExercises` al elegir repeticiones: ahora solo lo guarda la persona desde la ficha del ejercicio.
+> La 1.13.0 no añade ni cambia ningún campo: las copias de la 1.5 a la 1.12 se importan igual, y una copia de la 1.13 la abre cualquiera de ellas. Lo único que deja de escribir es `knownExercises` al elegir repeticiones: ahora solo lo guarda la persona desde la ficha del ejercicio.
+>
+> La 1.13.1 añade un campo opcional en el ejercicio de una sesión, `painAt`: la hora (ms) en que se marcó la molestia de `painFlag`. Sin él todo funciona igual. No cambia el formato ni el esquema, no hay migración, y las versiones 1.5 a 1.13.0 abren la copia sin mirarlo.
 
 Archivo JSON (UTF-8) exportado desde Ajustes → Copias de seguridad → Exportar copia completa. Nombre: `forja-copia-AAAA-MM-DD.json`.
 

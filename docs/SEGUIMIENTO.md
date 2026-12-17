@@ -1,6 +1,6 @@
 # Seguimiento del trabajo (para retomar sin perder nada)
 
-Actualizado: 16/12/2026. Rama de trabajo: `claude/forja-1.6`. Se integra en `main` solo lo que pasa todas las pruebas.
+Actualizado: 17/12/2026. Rama de trabajo: `claude/forja-1.6`. Se integra en `main` solo lo que pasa todas las pruebas.
 
 Encargos que se están cumpliendo a la vez:
 - **Encargo de Claude (chat, 15/12/2026)**: cinco partes (errores, anotar rápido, ejercicios y vídeos, investigación y rutinas, menos texto).
@@ -20,7 +20,7 @@ Encargos que se están cumpliendo a la vez:
 | 10. Vídeos dentro de la app e imágenes de inicio y final | Hecho (1.10.0) |
 | 11. Encargo científico del 16/12/2026, partes 1 y 2: progresión, textos, fuentes y «Por qué» | Hecho (1.11.0) |
 | 12. Encargo científico, parte 3: preferencia de repeticiones, e informe | Hecho (1.12.0) |
-| 13. Última revisión científica y funcional: ocho decisiones, matices, revisión por músculo y reglas vigentes | Hecho (1.13.0) |
+| 13. Última revisión científica y funcional: ocho decisiones, matices, revisión por músculo y reglas vigentes | Hecho (1.13.0); repasado punto por punto y completado (1.13.1) |
 | 14. Rediseño visual «Brasa Plus» | Sin empezar: es el siguiente encargo |
 
 ## Qué versión se queda en cada cosa repetida

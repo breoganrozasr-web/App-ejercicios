@@ -1,9 +1,11 @@
 import { getExercise } from './catalog'
 import { dayDuration } from './engine/analysis'
+import { RETURN_AFTER_DAYS } from './engine/params'
 import { historyFor, sameScheme } from './engine/progression'
 import { exerciseFamiliarity, type ProgramView } from './program'
 import { supersetPartner } from './sessions'
 import type { ProgramState, RoutineDay, RoutineExercise, RoutineVersion, Session } from './types'
+import { daysBetween } from './util'
 
 /**
  * «Repeticiones en ejercicios principales» (1.12, apartado 3.2 del encargo científico). Una preferencia opcional sobre una
@@ -68,6 +70,8 @@ export interface RepChange {
   on: boolean
   /** La última vez que lo hizo con el rango elegido: de ahí sigue. Sin ella, la primera vez elige el peso. */
   since: string | null
+  /** Por qué, aunque haya una vez anterior, el peso lo elegirá la persona: hace 21 días o más, o molestó. */
+  stale: 'old' | 'pain' | null
 }
 export interface RepPreview {
   to: readonly [number, number]
@@ -78,7 +82,7 @@ export interface RepPreview {
 }
 
 /** Antes y después, sin guardar nada. `pick`: lo que la persona ha marcado o quitado en la vista previa, por hueco. */
-export function repPreview(version: Pick<RoutineVersion, 'days'>, to: readonly [number, number], d: { sessions: Session[]; state: ProgramState; pick?: Record<string, boolean>; at?: number }): RepPreview {
+export function repPreview(version: Pick<RoutineVersion, 'days'>, to: readonly [number, number], d: { sessions: Session[]; state: ProgramState; today?: string; pick?: Record<string, boolean>; at?: number }): RepPreview {
   const changes: RepChange[] = []
   const kept: RepPreview['kept'] = []
   const minutes: RepPreview['minutes'] = []
@@ -90,11 +94,14 @@ export function repPreview(version: Pick<RoutineVersion, 'days'>, to: readonly [
       if (r === null) return re
       if (r !== 'change') { kept.push({ name, dayName: day.name, why: r }); return re }
       const next = { ...re.prescription, repMin: to[0], repMax: to[1] }
-      const since = historyFor(re.exerciseId, d.sessions).find((h) => !!h.ex.prescription && sameScheme(h.ex.prescription, next, false))?.date ?? null
+      const history = historyFor(re.exerciseId, d.sessions)
+      const then = history.find((h) => !!h.ex.prescription && sameScheme(h.ex.prescription, next, false))
+      // Lo mismo que hará al entrenar: un rango de hace 21 días o una molestia no dejan ningún peso puesto.
+      const stale = !then ? null : then.ex.painFlag || history[0].ex.painFlag ? 'pain' : d.today && daysBetween(then.date, d.today) >= RETURN_AFTER_DAYS ? 'old' : null
       const f = exerciseFamiliarity(re.exerciseId, d.sessions, d.state)
       const familiar = f.level === 'familiar' || f.declared !== null
       const on = d.pick?.[re.uid] ?? (familiar && supersetPartner(day.exercises, re.uid) < 0)
-      changes.push({ dayId: day.id, dayName: day.name, uid: re.uid, exerciseId: re.exerciseId, name, from: [re.prescription.repMin, re.prescription.repMax], familiar, pair: null, on, since })
+      changes.push({ dayId: day.id, dayName: day.name, uid: re.uid, exerciseId: re.exerciseId, name, from: [re.prescription.repMin, re.prescription.repMax], familiar, pair: null, on, since: then?.date ?? null, stale })
       if (!on) return re
       touched = true
       const rest = (re.origin?.adaptations ?? []).filter((a) => !(a.kind === 'range' && a.by === 'preference'))

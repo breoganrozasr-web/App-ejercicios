@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { backToVersion, closeOpenBlocks, deleteSession, finishSession, getRoutineBundle, makeSessionExercise, newSet, plannedSlot, replaceInSession, restoreSession, saveSession, sessionWorkSummary, swapAlways } from '../../data/repo'
-import { undoEdit, unmarkSet } from '../../domain/sessionEdits'
+import { afterPain, dropOnePending, painSince, pendingAgain, togglePain, undoEdit, unmarkSet } from '../../domain/sessionEdits'
 import { getExercise, hasEquipment, isCardio } from '../../domain/catalog'
 import { LOAD_LABEL } from '../../domain/catalog/exercises'
 import { prescriptionFor } from '../../domain/engine/generator'
@@ -14,7 +14,7 @@ import { HowTo, WhatItWorks } from '../components/ExerciseGuide'
 import { doLater } from '../../domain/sessions'
 import { GROUP_LABEL, groupPrescription } from '../../domain/setGroups'
 import { isTimePrescription, shortDose } from '../../domain/engine/prescription'
-import { blockAdvice, historyFor, historyForGroup, referenceOf, sameScheme, suggestNext, type BlockAdvice, type HistoryItem, type Suggestion } from '../../domain/engine/progression'
+import { blockAdvice, easeText, historyFor, historyForGroup, referenceOf, sameScheme, suggestNext, type BlockAdvice, type HistoryItem, type Suggestion } from '../../domain/engine/progression'
 import { lastSessions } from '../../domain/lastSessions'
 import { nextUp } from '../../domain/nextSet'
 import { bumpWeight, stepNote, weightStep } from '../../domain/weightStep'
@@ -27,7 +27,7 @@ import { priorSets, setRecord, setsText } from '../../domain/records'
 import { supersetPartner } from '../../domain/sessions'
 import {
   HELP_TEXT, MAX_SEGMENTS, METHOD_LABEL, NEXT_NAME, RP_PAUSE_SEC, addExtraSegment, blockModified, blockText, blocksOf, canRegister, canUseMethod, contextKey, conventionalWork, dropSuggestion, endBlock, extendSet,
-  isBlock, pairKind, pendingConventional, registerSegment, reorganizePending, revertBlock, segmentLoad, setDraft, sideMark, startNextSegment, supersetStep, undoSegment,
+  isBlock, nextSide, pairKind, pendingConventional, registerSegment, reorganizePending, revertBlock, segmentLoad, setDraft, sideMark, startNextSegment, supersetStep, undoSegment,
 } from '../../domain/techniques'
 import type { ExerciseSetting, Increments, LoadType, Prescription, SetGroup, Readiness, Session, SessionExercise, SetEntry, SetMethod } from '../../domain/types'
 import { formatDateShort, formatDuration, formatNumber, newId, timeLabel, timeRangeLabel } from '../../domain/util'
@@ -270,6 +270,7 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
   const suggestFor = (e: SessionExercise, prescription: Prescription, history: HistoryItem[]): Suggestion => suggestNext({
     exerciseId: e.exerciseId, prescription, history, latest: historyOf(e.exerciseId)[0], increments, incrementOverride: stepOf(e), today, progressionAllowed: allowProg,
     familiarization: s.familiarization ?? null, available: variantAvailable, context: contextKey(e, s.exercises), easyDay: level === 'low',
+    painToday: painSince(s.exercises, e.exerciseId) !== null,
   })
   /** Objetivos por serie: cada grupo, con su sugerencia y con las series de SU última vez. */
   const groupTips = (e: SessionExercise): GroupTip[] | undefined => {
@@ -353,16 +354,8 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
     if (after !== cur) update((x) => ({ ...withSet(x, e.uid, setId, after), rest: x.rest?.setId === setId ? null : x.rest }), 'Último tramo quitado')
   }
 
-  const removeOnePending = () => update((x) => ({
-    ...x,
-    exercises: x.exercises.map((ee) => {
-      const pending = ee.sets.filter((st) => st.kind === 'work' && !st.completed && !(st.block?.segments.length))
-      if (pending.length < 2) return ee
-      const drop = pending[pending.length - 1].id
-      return { ...ee, sets: ee.sets.filter((st) => st.id !== drop) }
-    }),
-  }), 'Quitada una serie pendiente por ejercicio')
-  const canRemovePending = s.exercises.some((ee) => ee.sets.filter((st) => st.kind === 'work' && !st.completed && !(st.block?.segments.length)).length >= 2)
+  const removeOnePending = () => update((x) => ({ ...x, exercises: x.exercises.map((ee) => ({ ...ee, sets: dropOnePending(ee.sets) ?? ee.sets })) }), 'Quitada una serie pendiente por ejercicio')
+  const canRemovePending = s.exercises.some((ee) => dropOnePending(ee.sets))
   const level = readinessLevel(s.readiness)
   const anyDone = s.exercises.some((ee) => ee.sets.some((st) => st.completed))
   // La pregunta de cómo llegas no se quita al marcar la primera serie: todo subiría de golpe bajo el dedo. Al volver a abrir, ya no sale.
@@ -373,7 +366,9 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
     if (t - lock.current < 350) return // evita duplicados por doble toque
     lock.current = t
     const last = [...e.sets].reverse().find((x) => x.kind === kind) ?? e.sets[e.sets.length - 1]
-    updEx(e.uid, (ee) => ({ ...ee, sets: kind === 'warmup' ? [newSet('warmup', last), ...ee.sets] : [...ee.sets, newSet(kind, last)] }))
+    // Como la última, en el lado que toca. Si hoy molestó con ese peso, sin él.
+    const from = last && { ...pendingAgain(last, painSince(sRef.current.exercises, e.exerciseId)), side: nextSide(e.sets) }
+    updEx(e.uid, (ee) => ({ ...ee, sets: kind === 'warmup' ? [newSet('warmup', last), ...ee.sets] : [...ee.sets, newSet(kind, from)] }))
   }
 
   const finish = async () => {
@@ -536,6 +531,7 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
             context={contextKey(e, s.exercises)}
             today={today}
             useAssist={assisted(e)}
+            painAt={painSince(s.exercises, e.exerciseId)}
             increments={increments}
             pinned={settings.find((x) => x.exerciseId === e.exerciseId)?.note}
             onPlates={(kg) => setPlatesFor({ exUid: e.uid, kg })}
@@ -730,6 +726,7 @@ const sameKg = (a: number | null | undefined, b: number | null) => typeof a === 
 
 /** La ayuda de hoy: una línea, el «por qué» plegado y, aparte, la opción que solo puede decidir la persona. */
 function Tip({ sug, lt, prefix = '', label, open, opt, onOption, onRepeat, onSwitchVariant, onHelp, onWhySets, sets }: { sug: Suggestion; lt: LoadType; prefix?: string; label?: string; open?: boolean; opt: ShownOption | null; onOption: (o: ShownOption) => void; onRepeat: (() => void) | null; onSwitchVariant?: (exerciseId: string) => void; onHelp: (k: Help) => void; onWhySets?: () => void; sets?: number }) {
+  const variant = sug.harderExerciseId ?? sug.easierExerciseId
   return (
     <div>
       <details className="wk-tip" aria-label={label} open={open}>
@@ -737,8 +734,8 @@ function Tip({ sug, lt, prefix = '', label, open, opt, onOption, onRepeat, onSwi
         <div className="stack-sm">
           <p className="small">{sug.detail}</p>
           {sug.options && <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{sug.options.map((o) => <li key={o}>{o}</li>)}</ul>}
-          {sug.harderExerciseId && onSwitchVariant && (
-            <button className="btn small soft" style={{ alignSelf: 'flex-start' }} onClick={() => onSwitchVariant(sug.harderExerciseId as string)}>Cambiar a {getExercise(sug.harderExerciseId)?.name.toLowerCase()}…</button>
+          {variant && onSwitchVariant && (
+            <button className="btn small soft" style={{ alignSelf: 'flex-start' }} onClick={() => onSwitchVariant(variant)}>Cambiar a {getExercise(variant)?.name.toLowerCase()}…</button>
           )}
           {onRepeat && <button className="btn small soft" style={{ alignSelf: 'flex-start' }} onClick={onRepeat}><Copy size={16} /> Repetir lo de la última vez</button>}
           {(/RIR/.test(sug.detail) || onWhySets) && (
@@ -770,6 +767,8 @@ function ExerciseBlock(props: {
   today: string
   /** Peso corporal con ayuda: la casilla es la de la asistencia, no la del lastre. */
   useAssist: boolean
+  /** Cuándo se marcó hoy una molestia en este ejercicio: lo hecho antes ya no propone su peso. */
+  painAt: number | null
   onPlates: (kg: number | null) => void
   /** Primer ejercicio nuevo de la sesión: solo en él se enseña abierta la explicación de cómo elegir el peso. */
   explain: boolean
@@ -841,7 +840,7 @@ function ExerciseBlock(props: {
     const above = seen.get(g?.g.id ?? '') ?? []
     seen.set(g?.g.id ?? '', [...above, set])
     const ref = g ? g.last : lastWork
-    const done = above.filter((x) => x.completed)
+    const done = above.filter((x) => x.completed && afterPain(props.painAt, x.completedAt))
     const prevWork = done[done.length - 1]
     const last = ref[above.length]
     const tip = g ? g.sug : sug
@@ -857,7 +856,7 @@ function ExerciseBlock(props: {
   const workTarget = weighted ? kgOf(conventionalWork(e.sets)[0]) : null
   /** Para un bloque especial: el peso de la última serie normal hecha o, si no hay, el de la que toca. */
   const convDone = conventionalWork(e.sets).filter((x) => x.completed)
-  const blockStartLoad = kgOf(convDone[convDone.length - 1]) ?? kgOf(pendingRows[pendingRows.length - 1]) ?? sug?.targetWeightKg ?? null
+  const blockStartLoad = kgOf(convDone.filter((x) => afterPain(props.painAt, x.completedAt)).pop()) ?? kgOf(pendingRows[pendingRows.length - 1]) ?? sug?.targetWeightKg ?? null
   /** Tras una molestia, o con un aviso de salud si hoy no hay de qué partir: tampoco un bloque propone los kilos de entonces. */
   const tip0 = props.groups?.[0]?.sug ?? sug
   const noLoad = tip0?.kind === 'paused_pain' || (tip0?.kind === 'paused_scope' && !!tip0.fresh)
@@ -964,6 +963,7 @@ function ExerciseBlock(props: {
                 exName={e.nameSnapshot}
                 advice={blockAdvice(set, lt, history, formatNumber, { today: props.today, hold: noLoad })}
                 startLoad={blockStartLoad}
+                painAt={props.painAt}
                 increments={props.increments}
                 stepOverride={props.stepOverride}
                 h={props.block}
@@ -1027,7 +1027,7 @@ interface BlockHandlers {
  * «Registrar tramo» guarda en el momento; «Continuar bajada»/«Empezar miniserie» marca el inicio del siguiente (la pausa
  * real se calcula con esas marcas); «Terminar bloque» cierra sin inventar lo pendiente. El descanso habitual llega al final.
  */
-function BlockRow({ set, next, n, lt, exName, advice, startLoad, increments, stepOverride, h, onHelp }: { set: SetEntry; next?: boolean; n: number; lt: LoadType; exName: string; advice: BlockAdvice; startLoad: number | null; increments: Increments; stepOverride?: number; h: BlockHandlers; onHelp: () => void }) {
+function BlockRow({ set, next, n, lt, exName, advice, startLoad, painAt, increments, stepOverride, h, onHelp }: { set: SetEntry; next?: boolean; n: number; lt: LoadType; exName: string; advice: BlockAdvice; startLoad: number | null; painAt: number | null; increments: Increments; stepOverride?: number; h: BlockHandlers; onHelp: () => void }) {
   const b = set.block
   if (!b || !set.method) return null
   const method = set.method
@@ -1036,8 +1036,10 @@ function BlockRow({ set, next, n, lt, exName, advice, startLoad, increments, ste
   const label = (i: number) => (i === 0 ? 'Tramo inicial' : `${method === 'drop' ? 'Bajada' : 'Miniserie'} ${i}`)
   const prev = segs[segs.length - 1]
   const prevLoad = prev ? segmentLoad(prev, lt) : null
-  const drop = method === 'drop' && prev ? dropSuggestion(prevLoad, lt, increments, stepOverride, b.target.dropPct) : null
-  const suggested = lt === 'band' ? null : segs.length === 0 ? advice.firstLoad ?? startLoad : method === 'drop' ? drop?.kg ?? null : prevLoad
+  /** Molestó después del último tramo: el siguiente tampoco lleva peso puesto. */
+  const held = !!prev && !afterPain(painAt, prev.completedAt)
+  const drop = method === 'drop' && prev && !held ? dropSuggestion(prevLoad, lt, increments, stepOverride, b.target.dropPct) : null
+  const suggested = lt === 'band' || held ? null : segs.length === 0 ? advice.firstLoad ?? startLoad : method === 'drop' ? drop?.kg ?? null : prevLoad
   const range = segs.length === 0 ? [b.target.firstRepMin, b.target.firstRepMax] : [b.target.nextRepMin, b.target.nextRepMax]
   const draft = b.draft ?? { weightKg: null, reps: null, rir: null }
   const registering = canRegister(set)
@@ -1073,7 +1075,7 @@ function BlockRow({ set, next, n, lt, exName, advice, startLoad, increments, ste
           <span className="small">
             <strong>{label(segs.length)}</strong> · {range[0]}–{range[1]} rep, RIR {b.target.rirMin}–{b.target.rirMax}
             {method === 'drop' && segs.length > 0 && (drop ? ` · baja a ${formatNumber(drop.kg)} kg (−${drop.pct} %)` : ' · escribe tú el peso')}
-            {method === 'rest_pause' && segs.length > 0 && ' · con el mismo peso'}
+            {method === 'rest_pause' && segs.length > 0 && (held ? ' · más suave que antes' : ' · con el mismo peso')}
           </span>
           <div className="row" style={{ gap: 6 }}>
             {lt !== 'band' && <DecimalInput label={`${loadField}, ${label(segs.length).toLowerCase()} del bloque ${n}`} value={draft.weightKg} onChange={(v) => h.draft(set.id, { weightKg: v })} placeholder={fmt(suggested)} max={KG_MAX} />}
@@ -1089,7 +1091,7 @@ function BlockRow({ set, next, n, lt, exName, advice, startLoad, increments, ste
       )}
       {waiting && (
         <div className="stack-sm">
-          <span className="small">{method === 'drop' ? (drop ? `Baja a ${formatNumber(drop.kg)} kg (−${drop.pct} %) y sigue.` : 'Baja el peso y sigue.') : `Descansa ${b.target.pauseSec ?? RP_PAUSE_SEC} s y sigue con el mismo peso.`}</span>
+          <span className="small">{method === 'drop' ? (drop ? `Baja a ${formatNumber(drop.kg)} kg (−${drop.pct} %) y sigue.` : 'Baja el peso y sigue.') : held ? 'Te ha molestado: si sigues, más suave.' : `Descansa ${b.target.pauseSec ?? RP_PAUSE_SEC} s y sigue con el mismo peso.`}</span>
           <div className="row" style={{ gap: 6 }}>
             <button className="btn primary small grow" onClick={() => h.next(set.id)}>{method === 'drop' ? 'Continuar bajada' : 'Empezar miniserie'}</button>
             <button className="btn soft small grow" onClick={() => h.end(set.id)}>Terminar bloque</button>
@@ -1316,7 +1318,7 @@ function SetMenu({ target, session, onClose, update, onHelp }: { target: { exUid
             </div>
           </details>
           <div className="row">
-            <button className="btn soft grow" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => { if (ee.uid !== e.uid) return ee; const i = ee.sets.findIndex((st) => st.id === set.id); const copy = { ...set, id: newId('set'), completed: false, completedAt: null }; const sets = [...ee.sets]; sets.splice(i + 1, 0, copy); return { ...ee, sets } }) })); onClose() }}><Copy size={16} /> Duplicar</button>
+            <button className="btn soft grow" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => { if (ee.uid !== e.uid) return ee; const i = ee.sets.findIndex((st) => st.id === set.id); const copy = { ...pendingAgain(set, painSince(x.exercises, e.exerciseId)), id: newId('set') }; const sets = [...ee.sets]; sets.splice(i + 1, 0, copy); return { ...ee, sets } }) })); onClose() }}><Copy size={16} /> Duplicar</button>
             <button className="btn soft danger grow" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, sets: ee.sets.filter((st) => st.id !== set.id) } : ee)) }), 'Serie eliminada'); onClose() }}><Trash2 size={16} /> Eliminar</button>
           </div>
         </div>
@@ -1340,10 +1342,10 @@ function ExerciseMenu({ uid, session, assisted, onClose, update, onReplace, onNo
             <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: doLater(x.exercises, e.uid) }), supersetPartner(session.exercises, e.uid) >= 0 ? 'Superserie movida al final (las dos juntas)' : 'Movido al final'); onClose() }}><ArrowDown size={20} /> Hacer después (máquina ocupada)</button>
           )}
           <button className="list-item" onClick={() => onNote(e.exerciseId)}><Pin size={20} /> Nota fija (asiento, agarre…)</button>
-          <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, painFlag: !ee.painFlag } : ee)) })); onClose() }}>
+          <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? togglePain(ee, Date.now()) : ee)) }), e.painFlag ? undefined : 'Molestia apuntada'); onClose() }}>
             <HeartPulse size={20} /> {e.painFlag ? 'Quitar marca de molestia' : 'Marcar molestia o dolor'}
           </button>
-          {e.painFlag && <div className="note warn small"><TriangleAlert aria-hidden /><span>Baja el peso o cambia de ejercicio. Si el dolor sigue, consulta a un profesional.</span></div>}
+          {e.painFlag && <div className="note warn small"><TriangleAlert aria-hidden /><span>{easeText(e.loadTypeSnapshot, { cardio: isCardio(e.exerciseId), loaded: e.sets.some((x) => (x.addedKg ?? 0) > 0), helped: usingAssist })} Si el dolor sigue, consulta a un profesional.</span></div>}
           <button className="list-item" style={{ color: 'var(--danger)' }} onClick={() => { update((x) => ({ ...x, exercises: x.exercises.filter((ee) => ee.uid !== e.uid) }), 'Ejercicio quitado de hoy'); onClose() }}><Trash2 size={20} /> Quitar de hoy</button>
           <details className="more">
             <summary>Más opciones</summary>

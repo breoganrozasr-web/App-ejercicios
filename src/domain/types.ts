@@ -554,6 +554,8 @@ export interface SessionExercise {
   notes: string
   /** La persona marca molestia o dolor: frena sugerencias de progresión. */
   painFlag: boolean
+  /** 1.13.1: cuándo se marcó. Lo hecho antes ya no propone su peso en las series que quedan. Opcional: las versiones anteriores no lo guardan. */
+  painAt?: number
   superset?: string
   /** Si se sustituyó durante la sesión, id del ejercicio planificado originalmente. */
   replacedFrom?: string

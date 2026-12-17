@@ -71,7 +71,8 @@ describe('20.000 historiales inventados', () => {
         date = addDays(date, -pick([1, 2, 3, 7, 25]))
       }
       const before = JSON.stringify(history)
-      const s = suggestNext({ exerciseId, prescription: p, history, increments: DEFAULT_INCREMENTS, today: TODAY, progressionAllowed: true, easyDay: rnd() < 0.1, ...(rnd() < 0.1 ? { familiarization: { index: 1, total: 4 } } : {}) })
+      const input = { exerciseId, prescription: p, history, increments: DEFAULT_INCREMENTS, today: TODAY, progressionAllowed: true, easyDay: rnd() < 0.1, ...(rnd() < 0.1 ? { familiarization: { index: 1, total: 4 } } : {}) }
+      const s = suggestNext(input)
       seen.add(s.kind)
       const last = history[0]
       const ref = history.find((h) => h.date === s.basedOnDate) ?? last
@@ -103,7 +104,26 @@ describe('20.000 historiales inventados', () => {
         check(!used.ex.painFlag && !last.ex.painFlag, 'el ✓ guardaría el peso que molestó', s)
       }
       check(s.kind !== 'range_idle' || (daysBetween(last.date, TODAY) < 21 && (s.gapDays ?? 0) >= 21 && s.incrementPct === undefined), 'rango abandonado mal contado', s)
-      check((s.below ?? 1) === 1 || s.altReason === 'easier', 'racha sin opción de bajar', s)
+      // 1.13.1: por debajo del rango se dice siempre, se anote como se anote. Si hay un paso más fácil de verdad se ofrece, y va en
+      // la buena dirección (con ayuda, más es más fácil); si no lo hay, se dice otra salida.
+      const work = ref ? conventionalWork(ref.ex.sets).filter((x) => x.completed) : []
+      const under = !time && work.length > 0 && work.every((x) => x.reps !== null && x.reps < repMin)
+      check(!s.below || under, 'dice que no llegaste y sí llegaste', s)
+      check(!under || !['stalled', 'increase', 'increase_optional', 'increment_review', 'reduce_assistance', 'harder_variant'].includes(s.kind), 'no llegaste y lo llama de otra manera', s)
+      check(s.kind !== 'mixed_loads' || !under || !!s.below, 'pesos distintos por debajo sin decirlo', s)
+      if (s.below && s.altReason === 'easier') {
+        check(option !== null, 'hay un paso más fácil y no se ofrece', s)
+        check((s.altWeightKg ?? 0) < (s.targetWeightKg ?? 1) && (s.altAddedKg ?? 0) < (s.targetAddedKg ?? 1) && (s.altAssistKg ?? 1) > (s.targetAssistKg ?? 0), 'el paso más fácil es más difícil', s)
+      } else if (s.below) check(/más fácil|más suave|pasa(r)? a «|donde más te costó/.test(s.detail), 'por debajo y sin salida', s)
+      check(s.detail.length <= 220 || s.kind === 'mixed_loads' || s.kind === 'increase_optional' || s.kind === 'increment_review', 'explicación demasiado larga', s)
+      // Si hoy molesta, da igual lo que diga el historial: nada de kilos ni de opciones.
+      if (i % 4 === 0) {
+        const now = suggestNext({ ...input, painToday: true })
+        const fill = workPlaceholder({ lt, sug: now, last: work[0], assistMode: helped && lt === 'bodyweight', repMin, timeMin: p.timeMinSec })
+        check(now.kind === 'paused_pain' && !!now.painNow && loadOption(now) === null, 'molesta hoy y propone algo', now)
+        check([fill.weightKg, fill.assistKg, fill.addedKg].every((x) => x === undefined), 'molesta hoy y rellena kilos', now)
+        check(suggestionLine(now, lt).length <= 33 && now.detail.length <= 220, 'texto largo', now)
+      }
     }
     expect(problems.slice(0, 5)).toEqual([])
     // Si algún tipo de sugerencia no hubiera salido nunca, la prueba no diría nada de él.

@@ -14,6 +14,49 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.13.1 (17/12/2026): repaso del encargo de la 1.13
+
+**Primero se reprodujo**, con la 1.13.0 y con datos inventados:
+
+| Caso | 1.13.0 | 1.13.1 |
+|---|---|---|
+| Molestia marcada hoy, con la primera serie hecha con 40 kg | Las otras dos seguían con 40 kg y un toque los guardaba | Vacías; el ✓ pide los kilos. Con 30 escritos en la segunda, la tercera propone 30 |
+| Dominadas con +10 kg, tres veces por debajo de 8 | «Llevas 3 veces igual», sin opción de bajar | «Van 3 veces sin llegar a 8» y «Bajar a +8 kg» |
+| Fondos con 20 kg de ayuda, tres veces por debajo | «Bajar un poco el peso», y es ayuda | «Subir la ayuda a 25 kg» |
+| Dominadas sin lastre o la barra vacía, dos veces por debajo | «Te faltó margen» | «Van 2 veces sin llegar a 8» y otra variante, con su botón si la hay |
+| Tres zancadas por lado | 22 minutos, y 12 las mismas sin apuntar el lado | 12 de las dos maneras |
+| 6–8 hace 60 días, al elegir 6–8 | «Sigues desde el 18/10» | «Hace tiempo, así que el peso lo eliges tú» |
+| Un ejercicio que molestó dos días | «Una más» empezaba por él | «Una menos» empieza por él, y «Una más», por otro |
+| Revisión de fase con 90 minutos y pecho como prioridad | En 16 de las 38 plantillas y 8 de 12 propuestas, «No cabe otra serie en tu tiempo», y sí cabía | La ofrece, o dice el motivo de verdad |
+
+Las pruebas nuevas, pasadas contra la 1.13.0: de las 23 unitarias **fallan 20** (15 por lo que hacía la app y 5 porque la función no existía) y 3 ya pasaban; las 7 de pantalla **fallan todas**. Con el código actual pasan todas.
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 486/486 (23 nuevas en `repaso1131.test.ts`; `masivas112` comprueba además las reglas nuevas en sus 20.000 historiales) |
+| `npx tsc -b` y `npm run build` | ✅ |
+| E2E Chromium | ✅ 142/142 (7 nuevas en `repaso1131.spec.ts`) |
+| E2E WebKit (iPhone 13) | ✅ 133 pasan y 3 se omiten, las de siempre |
+| Actualización real con un entrenamiento abierto, y copia de cada versión en un móvil limpio | ✅ 1.5.0, 1.10.0, 1.11.0, 1.12.0 y 1.13.0 → 1.13.1, en los dos motores: 100 comprobaciones, ningún fallo |
+| Copia de la 1.13.1, con una molestia marcada, abierta con la 1.5.0, 1.10.0, 1.11.0, 1.12.0 y 1.13.0 | ✅ en los dos motores, con los mismos datos y sin perder el campo nuevo |
+| Toques al azar en un entrenamiento, marcando y quitando molestias | ✅ 20 recorridos en los dos motores (los cinco últimos, con la versión final), 1.059 acciones y 14.384 comprobaciones: ningún peso de antes de la molestia vuelve a salir ni se guarda solo. La 1.13.0 falla en los dos que se pasaron |
+| Toques al azar por toda la app | ✅ 712 acciones con cinco semillas, dos en WebKit y otra centrada en la revisión por músculo: ningún error |
+| Generador | ✅ sin cambios: 180 propuestas y las 38 plantillas en los tres niveles, idénticas a las de la 1.13.0 |
+| Web publicada | Pendiente: se comprueba al publicar |
+
+**Incidencias**
+
+- **Un fallo de la propia 1.13.1, encontrado antes de publicar.** Los toques al azar dieron con él: al desmarcar una serie hecha antes de la molestia volvían sus kilos, y otro toque los guardaba. Pasaba lo mismo con «Duplicar». Ahora esa serie va sin kilos, como las demás que quedan. Después se repitieron con la versión final las unitarias, los dos navegadores enteros y las actualizaciones.
+- **Una actualización desde la 1.13.0 no avisó de la versión nueva, en Chromium.** No era la app. Para esta prueba la 1.13.0 se había compilado después que la 1.13.1, y el servidor de pruebas decide por la fecha del archivo: contestó que no había cambios. Con las fechas en su orden, bien todas las veces. GitHub Pages identifica cada versión por su etiqueta (ETag), no solo por la fecha.
+- **Uno de los recorridos al azar no llegó a empezar en WebKit**: el navegador dio un error interno al abrir la página. Repetido, bien.
+
+**Pruebas antiguas que cambian** (ninguna se ha quitado):
+
+- `masivas112`: pedía que una racha por debajo del rango tuviera siempre un peso menor como opción, y en peso corporal, bandas o la barra vacía no lo hay. Ahora pide más: que se diga igual en cada forma de anotar, que el paso fácil vaya en el sentido que toca y que con una molestia de hoy no salga ningún peso.
+- `revision113`: la lista de ejercicios que molestaron lleva también su identificador.
+
+**No probado:** un iPhone físico. WebKit para Linux no es Safari de iOS.
+
 ## Versión 1.13.0 (16/12/2026): última revisión científica y funcional
 
 **Primero se reprodujo**, con la 1.12.0 y con datos inventados:

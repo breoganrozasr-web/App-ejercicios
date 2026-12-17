@@ -2,7 +2,7 @@ import { getExercise } from './catalog'
 import { dayDuration, exercisePractice, scheduledDays, weeklyRegionVolume } from './engine/analysis'
 import { REGION_LABEL, contributionOf } from './engine/contribution'
 import { priorityRegionsOf } from './engine/generator'
-import { PRIORITY_CEILING, maxSetsPerExercise, optionalAim, weeklyBudget } from './engine/params'
+import { PRIORITY_CEILING, REVIEW_MAX_SETS, maxSetsPerExercise, optionalAim, weeklyBudget } from './engine/params'
 import { checkScope } from './engine/scope'
 import { validDates } from './sessions'
 import { MAX_WEEKLY_BLOCKS, TECHNIQUE_FRIENDLY, blocksOf, canUseMethod, conventionalWork, pairKind } from './techniques'
@@ -256,6 +256,7 @@ function dayOccurrences(version: Pick<RoutineVersion, 'days' | 'schedule'>): Map
  * Fuerza: se prioriza la práctica de las referencias; no se introducen máximos ni se pasa todo a 4–6 repeticiones.
  * `read` (1.13): lo que dicen los datos de ese músculo. Que hayan pasado semanas no basta: si va a más, si faltan datos o si
  * algo pesa en contra, se explica y no se ofrece. La persona puede cambiar sus series cuando quiera en la pantalla del músculo.
+ * Si los datos la apoyan y aun así aquí no se ofrece, se dice el motivo de verdad (tiempo, series o días repetidos): 1.13.1.
  */
 export function reviewProposal(version: Pick<RoutineVersion, 'days' | 'schedule'>, profile: Profile, a: ReviewAnswers, read?: (region: Region) => { ok: boolean; why: string }): { extra: ReviewExtra | null; notes: string[] } {
   const notes: string[] = []
@@ -273,23 +274,31 @@ export function reviewProposal(version: Pick<RoutineVersion, 'days' | 'schedule'
     const budget = weeklyBudget(region, profile.level, profile.goal, true)
     const limit = budget ? PRIORITY_CEILING : optionalAim(region, true, profile.goal)
     const cur = volume.find((v) => v.region === region)?.direct ?? 0
-    if (!limit || cur + 1 > limit) continue
+    const label = REGION_LABEL[region].toLowerCase()
+    const byHand = `Si la quieres, añádela en «${REGION_LABEL[region]}, semana a semana».`
+    if (!limit || cur + 1 > limit) { notes.push(`${REGION_LABEL[region]}: aquí no te propongo más series${cur ? ` (llevas ${cur} a la semana)` : ''}. ${byHand}`); continue }
     const options: ReviewExtra[] = []
+    const blocked = { time: false, sets: false, twice: false }
     for (const day of version.days) {
-      if ((occ.get(day.id) ?? 0) !== 1) continue
       const before = dayDuration(day).minutes
       for (const re of day.exercises) {
-        if (re.optional || re.technique || re.prescription.sets >= maxSetsPerExercise()) continue
-        if (!contributionOf(re.exerciseId).items.some((c) => c.region === region && c.weight === 1)) continue
-        const after = dayDuration({ ...day, exercises: day.exercises.map((e) => (e.uid === re.uid ? { ...e, prescription: { ...e.prescription, sets: e.prescription.sets + 1 } } : e)) }).minutes
-        if (after > profile.minutesPerSession * 1.05) continue
+        if (re.optional || re.technique || !contributionOf(re.exerciseId).items.some((c) => c.region === region && c.weight === 1)) continue
+        const times = occ.get(day.id) ?? 0
+        if (times !== 1) { blocked.twice ||= times > 1; continue }
+        if (re.prescription.sets >= REVIEW_MAX_SETS) { blocked.sets = true; continue }
+        const after = dayDuration({ ...day, exercises: changeSets([day], re.uid, 1)[0].exercises }).minutes
+        if (after > profile.minutesPerSession * 1.05) { blocked.time = true; continue }
         options.push({ region, dayId: day.id, dayName: day.name, uid: re.uid, exerciseId: re.exerciseId, setsBefore: re.prescription.sets, directBefore: cur, directAfter: cur + 1, minutesBefore: before, minutesAfter: after })
       }
     }
-    // La que deja la sesión más corta; en empate, la primera (orden de días y de ejercicios).
-    const best = options.reduce<ReviewExtra | null>((b, o) => (!b || o.minutesAfter < b.minutesAfter ? o : b), null)
+    // La que deja la sesión más corta; en empate, la primera (orden de días y de ejercicios). Los que ya llevan tres, al final.
+    const full = (o: ReviewExtra) => Number(o.setsBefore >= maxSetsPerExercise())
+    const best = options.reduce<ReviewExtra | null>((b, o) => (!b || full(o) < full(b) || (full(o) === full(b) && o.minutesAfter < b.minutesAfter) ? o : b), null)
     if (best) return { extra: best, notes }
-    notes.push(`No cabe otra serie de ${REGION_LABEL[region].toLowerCase()} en tu tiempo.`)
+    notes.push(blocked.time ? `No cabe otra serie de ${label} en tu tiempo.`
+      : blocked.sets ? `Tus ejercicios de ${label} ya llevan ${REVIEW_MAX_SETS} series o más y aquí no te propongo otra. ${byHand}`
+      : blocked.twice ? `Los días en que entrenas ${label} se repiten en la semana: sería más de una serie. ${byHand}`
+      : `Tu semana no lleva series normales de ${label} a las que sumar otra.`)
   }
   return { extra: null, notes }
 }
