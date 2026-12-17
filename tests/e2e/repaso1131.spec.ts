@@ -34,20 +34,20 @@ test('Molestia marcada hoy: lo que queda no lleva peso puesto, el que elijas val
   const before = await done(page)
   await trainDay(page, /Torso/)
   await tick(page, BENCH.name, 1)
-  expect(await shown(page, BENCH.name, 'kg totales')).toEqual([['40', '40'], ['', '40'], ['', '40']])
+  await expect.poll(() => shown(page, BENCH.name, 'kg totales')).toEqual([['40', '40'], ['', '40'], ['', '40']])
   const mark = async () => {
     await page.getByRole('button', { name: `Opciones de ${BENCH.name}` }).click()
     await page.getByRole('button', { name: 'Marcar molestia o dolor' }).click()
   }
   await mark()
   await expect(line(page, BENCH.name)).toContainText('Te molesta: elige tú el peso')
-  expect(await shown(page, BENCH.name, 'kg totales')).toEqual([['40', ''], ['', ''], ['', '']])
+  await expect.poll(() => shown(page, BENCH.name, 'kg totales')).toEqual([['40', ''], ['', ''], ['', '']])
   // El otro ejercicio sigue igual: un toque y hecho.
-  expect((await shown(page, ROW.name, 'kg de la polea'))[0]).toEqual(['', '50'])
+  await expect.poll(async () => (await shown(page, ROW.name, 'kg de la polea'))[0]).toEqual(['', '50'])
   // Por si fue sin querer.
   await page.getByRole('button', { name: 'Deshacer', exact: true }).click()
   await expect(line(page, BENCH.name)).not.toContainText('Te molesta')
-  expect(await shown(page, BENCH.name, 'kg totales')).toEqual([['40', '40'], ['', '40'], ['', '40']])
+  await expect.poll(() => shown(page, BENCH.name, 'kg totales')).toEqual([['40', '40'], ['', '40'], ['', '40']])
   await mark()
   await expect(line(page, BENCH.name)).toContainText('Te molesta: elige tú el peso')
   // El ✓ pide los kilos en vez de guardar los que molestaron.
@@ -62,7 +62,7 @@ test('Molestia marcada hoy: lo que queda no lleva peso puesto, el que elijas val
   await card(page, BENCH.name).getByRole('textbox', { name: 'kg totales, serie 2', exact: true }).fill('30')
   await tick(page, BENCH.name, 2)
   await expect.poll(async () => await rows(page, BENCH.id)).toEqual([[40, true], [30, true], [null, false], [null, false]])
-  expect((await shown(page, BENCH.name, 'kg totales')).slice(2)).toEqual([['', '30'], ['', '30']])
+  await expect.poll(async () => (await shown(page, BENCH.name, 'kg totales')).slice(2)).toEqual([['', '30'], ['', '30']])
   await page.waitForTimeout(700)
   await tick(page, BENCH.name, 3)
   await expect.poll(async () => await rows(page, BENCH.id)).toEqual([[40, true], [30, true], [30, true], [null, false]])

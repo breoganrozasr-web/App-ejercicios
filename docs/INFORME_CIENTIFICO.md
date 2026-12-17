@@ -9,8 +9,8 @@ Está hecho y publicado en la dirección de siempre, https://breoganrozasr-web.g
 | App | 1.13.1 (antes, 1.12.0 y 1.13.0) |
 | Motor | 2.6.1: cambian las sugerencias de peso. La propuesta automática de rutinas es la misma que en la 2.4.0 |
 | Datos | Copia formato 4 y esquema 3, los mismos. Un campo opcional nuevo: la hora en que se marca una molestia. Ninguna migración |
-| Commit con código | El de esta entrega; la 1.13.0 era `dc60507` |
-| Despliegue | Pendiente: se comprueba al publicar |
+| Commit con código | [`29d9e60`](https://github.com/breoganrozasr-web/App-ejercicios/commit/29d9e60) (la 1.13.0 era [`dc60507`](https://github.com/breoganrozasr-web/App-ejercicios/commit/dc60507)) |
+| Despliegue | Correcto: [GitHub Actions 49984429813](https://github.com/breoganrozasr-web/App-ejercicios/actions/runs/49984429813), 17 de diciembre a las 6:33 (hora de Madrid) |
 | Pruebas | 486 unitarias, 142 en Chromium y 133 en WebKit, todas en verde con la versión final |
 
 ## Lo que faltaba y añade la 1.13.1
@@ -124,7 +124,7 @@ Cosas que el encargo no cerraba y he decidido yo.
 | Copia nueva abierta con la versión anterior | Con una molestia marcada: la abren la 1.5.0, 1.10.0, 1.11.0, 1.12.0 y 1.13.0, en los dos motores y con los mismos datos | Con la 1.12.0, bien en los dos motores |
 | Toques al azar marcando y quitando molestias | 20 recorridos, 1.059 acciones: ningún peso de antes vuelve a salir. La 1.13.0 falla en los dos que se pasaron | — |
 | Toques al azar por toda la app | 712 acciones, ningún error | 1.114 acciones, ningún error |
-| Web publicada | Pendiente: se comprueba al publicar | Versión y commit correctos, pesos, vídeo y ninguna petición a otros sitios, en los dos motores; uso sin conexión, en Chromium. Las 27 pruebas de pantalla de la 1.11, la 1.12 y la 1.13, repetidas allí: bien |
+| Web publicada | Versión y commit correctos, pesos, vídeo y ninguna petición a otros sitios, en los dos motores; uso sin conexión, en Chromium. Las 34 pruebas de pantalla de la 1.11 a la 1.13.1, repetidas allí: bien en los dos, después de corregir dos pruebas que no esperaban lo suficiente | Versión y commit correctos, pesos, vídeo y ninguna petición a otros sitios, en los dos motores; uso sin conexión, en Chromium. Las 27 pruebas de pantalla de la 1.11, la 1.12 y la 1.13, repetidas allí: bien |
 
 **Lo que falló por el camino.** Está contado entero en [PRUEBAS.md](PRUEBAS.md); esto es lo principal:
 

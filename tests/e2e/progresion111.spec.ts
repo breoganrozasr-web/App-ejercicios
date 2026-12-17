@@ -105,7 +105,7 @@ test('Sin saber el margen, el ✓ guarda 40 kg; «Probar 42,5» va aparte, no ma
   await s.getByRole('button', { name: 'Volver a 40 kg' }).click()
   expect((await saved(page)).map((x) => [x.weightKg, x.completed])).toEqual([[40, true], [42.5, true], [40, false]])
   await expect(s.getByRole('button', { name: 'Probar 42,5 kg' })).toBeVisible()
-  expect(errors).toEqual([])
+  expect(appErrors(errors)).toEqual([])
 })
 
 test('Discos, calentamiento y filas leen la misma decisión; un doble toque no la pone y la quita; otro peso a mano manda', async ({ page }) => {

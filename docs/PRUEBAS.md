@@ -42,13 +42,14 @@ Las pruebas nuevas, pasadas contra la 1.13.0: de las 23 unitarias **fallan 20** 
 | Toques al azar en un entrenamiento, marcando y quitando molestias | ✅ 20 recorridos en los dos motores (los cinco últimos, con la versión final), 1.059 acciones y 14.384 comprobaciones: ningún peso de antes de la molestia vuelve a salir ni se guarda solo. La 1.13.0 falla en los dos que se pasaron |
 | Toques al azar por toda la app | ✅ 712 acciones con cinco semillas, dos en WebKit y otra centrada en la revisión por músculo: ningún error |
 | Generador | ✅ sin cambios: 180 propuestas y las 38 plantillas en los tres niveles, idénticas a las de la 1.13.0 |
-| Web publicada | Pendiente: se comprueba al publicar |
+| Web publicada | ✅ despliegue 49984429813 correcto; App 1.13.1, build `29d9e60`, reglas 2.6.1. En los dos motores: alta, pesos, vídeo, imágenes y ninguna petición a otros sitios; uso sin conexión, en Chromium. Además, `progresion111`, `repeticiones112`, `revision113` y `repaso1131` enteros contra la web: 34/34 en Chromium y en WebKit, después de corregir dos pruebas (abajo) |
 
 **Incidencias**
 
 - **Un fallo de la propia 1.13.1, encontrado antes de publicar.** Los toques al azar dieron con él: al desmarcar una serie hecha antes de la molestia volvían sus kilos, y otro toque los guardaba. Pasaba lo mismo con «Duplicar». Ahora esa serie va sin kilos, como las demás que quedan. Después se repitieron con la versión final las unitarias, los dos navegadores enteros y las actualizaciones.
 - **Una actualización desde la 1.13.0 no avisó de la versión nueva, en Chromium.** No era la app. Para esta prueba la 1.13.0 se había compilado después que la 1.13.1, y el servidor de pruebas decide por la fecha del archivo: contestó que no había cambios. Con las fechas en su orden, bien todas las veces. GitHub Pages identifica cada versión por su etiqueta (ETag), no solo por la fecha.
 - **Uno de los recorridos al azar no llegó a empezar en WebKit**: el navegador dio un error interno al abrir la página. Repetido, bien.
+- **Dos pruebas en rojo contra la web publicada, en WebKit, por las propias pruebas.** Una leía las casillas justo después del toque, sin esperar a que la app las pintara. La otra recarga la página y no descartaba los avisos de descargas cortadas, como ya hacen las demás que recargan. Corregidas las dos y repetidos sus archivos enteros: 20 de 20 en la web y 20 de 20 en cada motor en local. La app publicada no cambia.
 
 **Pruebas antiguas que cambian** (ninguna se ha quitado):
 
