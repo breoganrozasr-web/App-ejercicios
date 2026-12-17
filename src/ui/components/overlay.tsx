@@ -97,7 +97,7 @@ export function useSave(): (fn: () => Promise<unknown>) => Promise<boolean> {
  */
 function useDoubleTapGuard() {
   useEffect(() => {
-    const OVER = '.scrim, .restbar, .toast-zone'
+    const OVER = '.scrim, .restbar, .toast-zone, .wk-status'
     let last = { x: 0, y: 0, t: -1e9, over: null as Element | null }
     const onClick = (e: MouseEvent) => {
       if (!e.detail) return // teclado o VoiceOver
@@ -155,6 +155,15 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
       if (from instanceof HTMLElement && from.isConnected && !from.matches('input, textarea, select') && (!now || now === document.body)) from.focus({ preventScroll: true })
     }
   }, [dlg])
+  // Un aviso de otra pantalla no se queda encima de la sesión: al entrar en el entrenamiento se retira (salvo uno de hace un instante).
+  useEffect(() => {
+    const onHash = () => {
+      if (!window.location.hash.startsWith('#/entreno')) return
+      setToast((t) => (t && Date.now() - t.id > 250 ? null : t))
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const overWorkout = typeof window !== 'undefined' && window.location.hash.startsWith('#/entreno')
   return (
     <ConfirmCtx.Provider value={confirm}>

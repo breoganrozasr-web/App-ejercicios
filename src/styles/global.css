@@ -282,7 +282,9 @@ details.set-row > summary::after { margin-left: 0; color: var(--faint); }
 .dialog { width: 100%; max-width: 420px; background: var(--surface); border-radius: 20px; padding: 20px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.3); animation: pop 0.15s ease; }
 .toast-zone { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px); z-index: 80; display: flex; justify-content: center; pointer-events: none; padding: 0 16px; }
 /* En el entrenamiento, arriba: abajo tapaba las casillas y el cronómetro. */
-.toast-zone.over { bottom: auto; top: calc(var(--safe-top) + 66px); }
+.wk-status { position: fixed; left: 12px; right: 12px; bottom: calc(var(--wk-rest, 0px) + var(--safe-bottom) + 8px); z-index: 45; max-width: 576px; margin: 0 auto; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 6px 4px 14px; border-radius: 12px; background: var(--ok-soft, var(--surface-2)); color: var(--ok, var(--text)); border: 1px solid color-mix(in srgb, var(--ok, var(--text)) 40%, transparent); font-weight: 650; }
+.wk-status .btn { min-height: 44px; }
+.toast-zone.over { bottom: calc(var(--wk-low, 0px) + var(--safe-bottom) + 8px); top: auto; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; background: var(--text); color: var(--bg); padding: 10px 10px 10px 16px; border-radius: 14px; box-shadow: var(--shadow); max-width: 560px; width: 100%; font-weight: 600; }
 .toast .btn { min-height: 40px; background: transparent; border-color: color-mix(in srgb, var(--bg) 40%, transparent); color: var(--bg); }
 @keyframes rise { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }

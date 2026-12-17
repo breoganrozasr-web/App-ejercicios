@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import {
   ArrowDown, ArrowLeft, ArrowUp, Check, CircleHelp, Copy, Disc3, Ellipsis, HeartPulse, Lightbulb, Link2, Pause, Pin, Play, Plus, Repeat, SkipForward, StickyNote, Trash2, TriangleAlert, Undo2,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { backToVersion, closeOpenBlocks, deleteSession, finishSession, getRoutineBundle, makeSessionExercise, newSet, plannedSlot, replaceInSession, restoreSession, saveSession, sessionWorkSummary, swapAlways } from '../../data/repo'
@@ -102,6 +102,8 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
   const [platesFor_, setPlatesFor] = useState<{ exUid: string; kg: number | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
+  /** Línea de estado fija sobre el descanso: último registro con «Deshacer». Una sola, nunca flotando sobre la cabecera. */
+  const [status, setStatus] = useState<{ id: number; text: string; exUid: string; setId: string; saved: boolean } | null>(null)
   const lock = useRef(0)
   const alerted = useRef<string | null>(null)
   const plates = useLiveQuery(() => getMeta<number[]>('plates', DEFAULT_PLATES), [], DEFAULT_PLATES)
@@ -112,7 +114,7 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
   const put = useCallback((next: Session) => {
     sRef.current = next
     setS(next)
-    void saveSession(next).then(() => setSaveFailed(false), () => { setSaveFailed(true); toast('No se pudo guardar en el móvil. Lo escrito sigue en pantalla: no cierres la app y libera espacio.') })
+    void saveSession(next).then(() => { setSaveFailed(false); setStatus((st) => (st && !st.saved ? { ...st, saved: true } : st)) }, () => { setSaveFailed(true); toast('No se pudo guardar en el móvil. Lo escrito sigue en pantalla: no cierres la app y libera espacio.') })
   }, [toast])
   // Si el móvil no dejó guardar, se reintenta solo, sin esperar a otro cambio.
   useEffect(() => {
@@ -195,6 +197,59 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
     window.scrollBy({ top: up, behavior: calm ? 'auto' : 'smooth' })
   }, [restAt])
 
+  // Al volver a la sesión (Continuar o recargar) se deja a la vista la serie que toca, una sola vez y moviendo lo mínimo.
+  // Se cancela si la persona toca, escribe o desplaza antes. No abre el teclado ni da foco.
+  useEffect(() => {
+    if (backdated || view !== 'list') return
+    const target = nextUp(sRef.current.exercises)
+    if (!target) return
+    let stop = false
+    let tries = 0
+    const cancel = () => { stop = true }
+    const opts = { passive: true, once: true } as const
+    window.addEventListener('pointerdown', cancel, opts)
+    window.addEventListener('wheel', cancel, opts)
+    window.addEventListener('keydown', cancel, { once: true })
+    const run = () => {
+      if (stop) return
+      const q = (id: string) => document.querySelector(`[data-set="${CSS.escape(id)}"]`)
+      const row = q(target.setId)
+      const ex = sRef.current.exercises.find((x) => x.uid === target.uid)
+      const first = ex?.sets.find((x) => x.id === target.setId)
+      // Si toca un calentamiento, se intenta ver también la primera serie de trabajo de ese ejercicio.
+      const work = first && first.kind !== 'work' ? q(ex?.sets.find((x) => x.kind === 'work' && !x.completed)?.id ?? '') : null
+      const head = (document.querySelector('.wk-head')?.getBoundingClientRect().bottom ?? 0) + 8
+      const vv = window.visualViewport?.height ?? window.innerHeight
+      const low = Math.min(vv, document.querySelector('.restbar')?.getBoundingClientRect().top ?? vv) - 12
+      if (row) {
+        const r = row.getBoundingClientRect()
+        const bottom = Math.max(r.bottom, work?.getBoundingClientRect().bottom ?? 0)
+        if (bottom > low) window.scrollBy({ top: Math.min(bottom - low + 8, Math.max(0, r.top - head)), behavior: 'auto' })
+        else if (r.top < head) window.scrollBy({ top: r.top - head, behavior: 'auto' })
+      }
+      if (++tries < 4) window.setTimeout(run, 250)
+    }
+    const t = window.setTimeout(run, 60)
+    return () => { stop = true; window.clearTimeout(t); window.removeEventListener('pointerdown', cancel); window.removeEventListener('wheel', cancel); window.removeEventListener('keydown', cancel) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.id, view])
+
+  useEffect(() => {
+    if (!status) return
+    const t = window.setTimeout(() => setStatus((st) => (st?.id === status.id ? null : st)), 8000)
+    return () => window.clearTimeout(t)
+  }, [status?.id])
+  // Si la serie ya no está hecha (se desmarcó por otra vía), la línea sobra.
+  const statusLive = status && s.exercises.find((x) => x.uid === status.exUid)?.sets.some((x) => x.id === status.setId && x.completed) ? status : null
+  // Los avisos («Serie hecha · Deshacer») ocupan una línea propia encima del descanso, nunca encima de la cabecera.
+  useLayoutEffect(() => {
+    const h = document.querySelector('.restbar')?.getBoundingClientRect().height ?? 0
+    const st = document.querySelector('.wk-status')?.getBoundingClientRect().height ?? 0
+    document.documentElement.style.setProperty('--wk-rest', `${Math.round(h)}px`)
+    document.documentElement.style.setProperty('--wk-low', `${Math.round(h + st)}px`)
+  })
+  useEffect(() => () => { document.documentElement.style.removeProperty('--wk-low'); document.documentElement.style.removeProperty('--wk-rest') }, [])
+
   const updEx = (uid: string, f: (e: SessionExercise) => SessionExercise, undo?: string) => update((x) => ({ ...x, exercises: x.exercises.map((e) => (e.uid === uid ? f(e) : e)) }), undo)
   const updSet = (exUid: string, setId: string, patch: Partial<SetEntry>) => updEx(exUid, (e) => ({ ...e, sets: e.sets.map((x) => (x.id === setId ? editSet(x, patch) : x)) }))
 
@@ -261,7 +316,7 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
       exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, sets: ee.sets.map((ss) => (ss.id === set.id ? completeSet(ss, fill, Date.now()) : ss)) } : ee)),
       rest: nextRest,
     }))
-    if (rec) toast(recTxt, undefined, 6000)
+    setStatus({ id: nowT2, text: rec ? recTxt : '', exUid: e.uid, setId: set.id, saved: false })
   }
 
   /** Peso corporal con ayuda: lo elegido hoy o, si no se ha tocado, como la última vez (la ayuda no se convierte en nada). */
@@ -590,6 +645,14 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
         <button className="btn ghost danger block" onClick={() => void discard()}><Trash2 size={18} /> Descartar entrenamiento</button>
       </main>
 
+      {statusLive && !backdated && (
+        <div className="wk-status" role="status" aria-live="polite">
+          <Check size={16} aria-hidden />
+          <span className="grow">{saveFailed ? 'No guardada · lo escrito sigue aquí' : `${statusLive.saved ? 'Guardada' : 'Serie hecha'}${statusLive.text ? ` · ${statusLive.text}` : ''}`}</span>
+          {saveFailed && <button className="btn small" onClick={() => void saveSession(sRef.current).then(() => setSaveFailed(false), () => undefined)}>Reintentar</button>}
+          <button className="btn small" onClick={() => { update((x) => unmarkSet(x, statusLive.exUid, statusLive.setId)); setStatus(null) }}>Deshacer</button>
+        </div>
+      )}
       {s.rest && restRemaining !== null && restRemaining > -600 && (() => {
         const kind = s.rest.kind ?? 'rest'
         const title = kind === 'transition' ? (restRemaining > 0 ? 'Transición' : 'Cuando estés listo') : kind === 'short' ? (restRemaining > 0 ? 'Pausa breve' : 'Listo: siguiente miniserie') : kind === 'round' ? (restRemaining > 0 ? 'Descanso de la ronda' : 'Listo: siguiente ronda') : restRemaining > 0 ? 'Descanso' : 'Listo: siguiente serie'
