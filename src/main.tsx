@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/global.css'
+import './styles/brasa.css'
 import { App } from './App'
 import { loadCustomExercises, recoverJournal } from './data/repo'
 import { registerPWA } from './ui/pwa'

@@ -18,6 +18,7 @@ import { go, href } from '../router'
 import { TodayProgramCards } from './Phase'
 import { useProgram } from '../useProgram'
 import { toughStreak } from '../../domain/explain'
+import discsUrl from '../../assets/brasa/discos.webp'
 import { setsText } from '../../domain/records'
 import { useAdoptionPending } from './Adoption'
 import { applyFamiliarization } from '../../domain/engine/prescription'
@@ -144,10 +145,11 @@ export function TodayScreen() {
             </a>
           </section>
         ) : bundle && next ? (
-          <section className="card stack">
-            <span className="small muted">{isFirst ? 'Primer día de la rutina' : todayPlanned ? 'Hoy toca' : 'Siguiente'}</span>
-            <div className="hero-day">{next.name}</div>
-            <a className="small tap" href={href(`rutinas/${bundle.routine.id}`)} style={{ alignSelf: 'flex-start' }}>{bundle.routine.name}</a>
+          <section className="brasa-hero" aria-label="Entrenamiento de hoy">
+            <img className="discs" src={discsUrl} alt="" width={720} height={720} decoding="async" />
+            <span className="kicker">{isFirst ? 'Primer día de la rutina' : todayPlanned ? 'Hoy toca' : 'Siguiente'}</span>
+            <div className="hero-title">{next.name}</div>
+<a className="small tap" href={href(`rutinas/${bundle.routine.id}`)} style={{ alignSelf: 'flex-start' }}>{bundle.routine.name}</a>
             {adoptPending && <a className="btn soft small" href={href(`rutinas/${bundle.routine.id}`)} style={{ alignSelf: 'flex-start' }}>Hay una propuesta más nueva</a>}
             <span className="small muted">
               {next.exercises.length} ejercicios · {pace ? `sueles tardar ${pace.minutes} min` : durationText(light ? lightDay(next) : next)}
@@ -158,7 +160,7 @@ export function TodayScreen() {
               {next.exercises.slice(0, 6).map((e) => <li key={e.uid}>{getExercise(e.exerciseId)?.name ?? e.exerciseId}{!light && e.technique ? ` · con bloque ${e.technique.method === 'drop' ? 'descendente' : 'rest-pause'}` : ''}</li>)}
               {next.exercises.length > 6 && <li>y {next.exercises.length - 6} más</li>}
             </ul>
-            <button className="btn primary big block" disabled={busy || next.exercises.length === 0} onClick={() => void start(next.id)}>
+            <button className="btn go big block" disabled={busy || next.exercises.length === 0} onClick={() => void start(next.id)}>
               <Play size={20} /> Empezar
             </button>
             {next.exercises.length === 0 && <span className="small muted">Este día no tiene ejercicios. Edita la rutina para añadirlos.</span>}

@@ -9,14 +9,18 @@ Reglas del encargo: sin cambios de motor/plantillas/pesos, sin red, copia format
 - BR04 hecho: al entrar en la sesión se deja a la vista la serie que toca (`nextUp`, una vez, mínimo desplazamiento; si es calentamiento, también la primera serie de trabajo).
 - Prueba: `tests/e2e/brasa.spec.ts` (4/4 en iphone-13).
 
+## Bloque 2 · Sistema visual (parcial, SIN publicar)
+- Hecho: `src/styles/brasa.css` (tokens claro/oscuro/sistema, Barlow Condensed + Inter locales en `src/assets/fonts`, radios, filas hecha/activa/próxima, descanso, estado), disco WebP 720 px en `src/assets/brasa/discos.webp`, tarjeta «brasa-hero» en Hoy.
+- Pruebas: vitest 486/486; iphone-13: pantallas19, entreno16, repaso1131, flows, brasa en verde (tras unificar «Deshacer» en una sola zona).
+- Aún no hecho: icono PWA desde SVG, cabecera F/FORJA, semana con estados (L M X J V S D) más clara, Hoy en curso (H02), cabecera/tabla E01 (progreso, «Ejercicio 1 de 7», Propuesta, calentamiento plegado), ajustes rápidos −/+ (E02), descanso/ocupado/siguiente (E03), resumen (E04), Rutinas, Ejercicios, Ficha, Progreso, Ajustes, Bienvenida, OLED y acento.
+
 ## Pendiente (orden)
-1. Diseño Brasa: tokens claro/oscuro/OLED, fuentes locales, discos (WebP), icono PWA, Hoy, Entreno (tabla, ajustes rápidos − / +), descanso, Rutinas, Ejercicios, Ficha, Progreso, Ajustes, Bienvenida.
-2. Comodidad: E01–E04, H01–H02.
-3. Publicar primera parte (batería completa Chromium + WebKit).
-4. M01–M22.
+1. Completar Fase 2–4 de arriba; capturas claro/oscuro; 320/375/390/430; WebKit.
+2. Publicar primera parte (batería completa Chromium + WebKit, upgrade desde 1.13.0).
+3. M01–M22 (ninguna empezada).
 
 ## Archivos modificados
-`src/ui/screens/Workout.tsx`, `src/ui/components/overlay.tsx`, `src/styles/global.css`, `tests/e2e/brasa.spec.ts`.
+`src/ui/screens/Workout.tsx`, `Today.tsx`, `src/ui/components/overlay.tsx`, `src/styles/global.css`, `src/styles/brasa.css`, `src/main.tsx`, `tests/e2e/brasa.spec.ts`.
 
 ## Siguiente tarea exacta
-Tokens y tipografías Brasa en `src/styles/global.css` + fuentes en `public/fonts`.
+E01: cabecera de entreno con barra de progreso y «Ejercicio N de M», línea «Propuesta · kg × reps», resumen plegable de calentamiento; después E02 (fila − / +).

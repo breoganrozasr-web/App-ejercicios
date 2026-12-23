@@ -127,6 +127,7 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
     const next = f(structuredClone(prev))
     put(next)
     if (undoLabel) {
+      setStatus(null) // una sola zona con «Deshacer» a la vez
       toast(undoLabel, {
         label: 'Deshacer',
         // Solo se deshace este cambio: lo anotado después se queda.
