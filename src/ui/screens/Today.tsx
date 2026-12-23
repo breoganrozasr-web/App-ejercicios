@@ -18,6 +18,7 @@ import { go, href } from '../router'
 import { TodayProgramCards } from './Phase'
 import { useProgram } from '../useProgram'
 import { toughStreak } from '../../domain/explain'
+import symbolUrl from '../../assets/brasa/simbolo.svg'
 import discsUrl from '../../assets/brasa/discos.webp'
 import { setsText } from '../../domain/records'
 import { useAdoptionPending } from './Adoption'
@@ -110,8 +111,11 @@ export function TodayScreen() {
     <>
       <header className="topbar">
         <div className="grow">
-          <div className="small muted">{formatDateLong(today)}</div>
-          <h1 style={{ fontSize: '1.7rem' }}>Hoy</h1>
+          <div className="brand"><img src={symbolUrl} alt="" width={30} height={28} /><span>FORJA</span></div>
+          <div className="row between" style={{ alignItems: 'baseline', marginTop: 4 }}>
+            <h1>Hoy</h1>
+            <div className="small muted">{formatDateLong(today)}</div>
+          </div>
         </div>
         <a className="icon-btn" href={href('ajustes')} aria-label="Ajustes"><Settings /></a>
       </header>
@@ -157,8 +161,8 @@ export function TodayScreen() {
             </span>
             {adaptation && <span className="small" data-testid="adaptation-line">{adaptation}</span>}
             <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
-              {next.exercises.slice(0, 6).map((e) => <li key={e.uid}>{getExercise(e.exerciseId)?.name ?? e.exerciseId}{!light && e.technique ? ` · con bloque ${e.technique.method === 'drop' ? 'descendente' : 'rest-pause'}` : ''}</li>)}
-              {next.exercises.length > 6 && <li>y {next.exercises.length - 6} más</li>}
+              {next.exercises.slice(0, 2).map((e) => <li key={e.uid}>{getExercise(e.exerciseId)?.name ?? e.exerciseId}{!light && e.technique ? ` · con bloque ${e.technique.method === 'drop' ? 'descendente' : 'rest-pause'}` : ''}</li>)}
+              {next.exercises.length > 2 && <li>y {next.exercises.length - 2} más</li>}
             </ul>
             <button className="btn go big block" disabled={busy || next.exercises.length === 0} onClick={() => void start(next.id)}>
               <Play size={20} /> Empezar

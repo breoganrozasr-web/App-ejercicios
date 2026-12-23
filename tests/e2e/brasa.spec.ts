@@ -79,3 +79,27 @@ test('BR04 · Continuar tras la prensa deja accesible la primera serie del press
     expect.soft(await reachesControl(next)).toBe(true)
   }
 })
+
+test('E02 · la fila − / + cambia solo la serie activa, sin marcarla ni abrir el teclado', async ({page:p})=>{
+  await start(p)
+  const e=first(p)
+  const adj=e.getByRole('group',{name:/Ajuste rápido/})
+  await expect(adj).toHaveCount(0) // sin valor de partida no se supone nada
+  const w=e.getByLabel('kg de la máquina, calentamiento 1',{exact:true})
+  await w.fill('20')
+  await expect(adj).toBeVisible()
+  await btn(adj,/Subir .* kg/).click()
+  await expect(w).not.toHaveValue('20')
+  await e.getByLabel('Repeticiones, calentamiento 1',{exact:true}).fill('8')
+  await btn(adj,/Una repetición más/).click()
+  await expect(e.getByLabel('Repeticiones, calentamiento 1',{exact:true})).toHaveValue('9')
+  await expect(btn(e,'Marcar calentamiento 1 como hecha')).toBeVisible()
+  await expect(e.getByLabel('kg de la máquina, serie 2',{exact:true})).toHaveValue('')
+  await expect(p.locator('input:focus')).toHaveCount(0)
+})
+test('E01 · tres series, tres toques con kg y reps visibles', async ({page:p})=>{
+  await start(p)
+  const e=first(p)
+  await kg(e).fill('65')
+  for (const k of [1,2,3]) { await p.waitForTimeout(700); await btn(e,'Marcar serie '+k+' como hecha').click(); await expect(btn(e,'Desmarcar serie '+k)).toBeVisible() }
+})

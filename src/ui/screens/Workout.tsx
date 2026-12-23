@@ -538,12 +538,17 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
             <div className="small muted num" aria-live="off">
               {backdated
                 ? `Del ${formatDateShort(s.date)} · ${s.manualDurationMin ?? 60} min`
-                : <>{formatDuration(elapsedMs / 1000)} {s.pausedAt ? '· en pausa' : ''} {s.familiarization ? (s.familiarization.reason === 'extended' ? '· mitad de series' : `· adaptación ${s.familiarization.index}/${s.familiarization.total}`) : s.rampApplied ? '· adaptación' : ''}</>}
+                : <>{formatDuration(elapsedMs / 1000)}{s.exercises.length > 1 ? ` · Ejercicio ${Math.max(0, s.exercises.findIndex((x) => x.uid === currentUid)) + 1} de ${s.exercises.length}` : ''} {s.pausedAt ? '· en pausa' : ''} {s.familiarization ? (s.familiarization.reason === 'extended' ? '· mitad de series' : `· adaptación ${s.familiarization.index}/${s.familiarization.total}`) : s.rampApplied ? '· adaptación' : ''}</>}
             </div>
           </div>
           {!backdated && <button className="icon-btn soft" onClick={togglePause} aria-label={s.pausedAt ? 'Reanudar' : 'Pausar'}>{s.pausedAt ? <Play /> : <Pause />}</button>}
           <button className="btn primary small" disabled={busy} onClick={() => void finish()}>Terminar</button>
         </div>
+        {!backdated && s.exercises.length > 1 && (() => {
+          const idx = Math.max(0, s.exercises.findIndex((x) => x.uid === currentUid))
+          const doneEx = (x: SessionExercise) => x.sets.some((y) => y.kind === 'work') && x.sets.filter((y) => y.kind === 'work').every((y) => y.completed)
+          return <div className="wk-progress" role="img" aria-label={`Ejercicio ${idx + 1} de ${s.exercises.length}`}>{s.exercises.map((x, i) => <span key={x.uid} className={doneEx(x) ? 'done' : i === idx ? 'cur' : ''} />)}</div>
+        })()}
       </header>
       <main className="page full" style={{ paddingTop: 12 }}>
         {saveFailed && <div className="note danger" role="alert"><TriangleAlert aria-hidden /><span className="small"><strong>No se ha guardado el último cambio.</strong> No cierres la app: lo sigo intentando. Si el móvil está lleno, libera espacio.</span></div>}
@@ -1063,6 +1068,37 @@ function ExerciseBlock(props: {
           )
         })}
       </div>
+      {(() => {
+        // E02: una sola fila bajo la tabla; solo toca la serie que toca y está pendiente. No marca ni abre el teclado.
+        const aset = e.sets.find((x) => x.id === props.nextId && !x.completed && !isBlock(x))
+        if (!aset || cardio) return null
+        const aph = aset.kind === 'warmup' ? withoutBlanks(warmupPlaceholder(warmSteps, e.sets.filter((x) => x.kind === 'warmup').findIndex((x) => x.id === aset.id)), aset) : rows.get(aset.id)?.ph ?? {}
+        const f = lt === 'assisted' || (lt === 'bodyweight' && useAssist) ? 'assistKg' : lt === 'bodyweight' ? 'addedKg' : 'weightKg'
+        const kgShown = lt === 'time' || lt === 'band' ? null : aset[f] ?? aph[f] ?? (f === 'addedKg' ? 0 : null)
+        const repShown = lt === 'time' ? null : aset.reps ?? aph.reps ?? null
+        const bar = ex?.equipment.includes('ez_bar') ? 0 : props.increments.barKg
+        const canKg = step !== null && kgShown !== null
+        if (!canKg && repShown === null) return null
+        const sn = aset.kind === 'warmup' ? `calentamiento ${e.sets.filter((x) => x.kind === 'warmup').findIndex((x) => x.id === aset.id) + 1}` : `serie ${e.sets.filter((x) => x.kind === 'work').findIndex((x) => x.id === aset.id) + 1}`
+        return (
+          <div className="wk-adjust" role="group" aria-label={`Ajuste rápido, ${sn}`}>
+            {canKg && step !== null && kgShown !== null ? (
+              <div className="grp">
+                <button className="btn" disabled={bumpWeight(kgShown, -1, step, lt, bar) === kgShown} onClick={() => props.onSet(aset.id, { [f]: bumpWeight(kgShown, -1, step, lt, bar) })} aria-label={`Bajar ${formatNumber(step)} kg, ${sn}`}>−</button>
+                <span className="mid num">{formatNumber(step)} kg</span>
+                <button className="btn" onClick={() => props.onSet(aset.id, { [f]: bumpWeight(kgShown, 1, step, lt, bar) })} aria-label={`Subir ${formatNumber(step)} kg, ${sn}`}>+</button>
+              </div>
+            ) : <span />}
+            {repShown !== null ? (
+              <div className="grp">
+                <button className="btn" disabled={repShown <= 0} onClick={() => props.onSet(aset.id, { reps: repShown - 1 })} aria-label={`Una repetición menos, ${sn}`}>−</button>
+                <span className="mid num">1 rep</span>
+                <button className="btn" onClick={() => props.onSet(aset.id, { reps: repShown + 1 })} aria-label={`Una repetición más, ${sn}`}>+</button>
+              </div>
+            ) : <span />}
+          </div>
+        )
+      })()}
       <div className="row wk-actions">
         <button className="btn ghost small" onClick={props.onAddSet}><Plus size={16} /> Serie</button>
         {lt === 'barbell_total' && <button className="btn ghost small" onClick={() => props.onPlates(workTarget ?? null)}><Disc3 size={16} /> Discos</button>}
