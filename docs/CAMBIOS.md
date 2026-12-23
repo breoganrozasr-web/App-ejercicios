@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 1.14.0 · Brasa, primera parte (23/12/2026)
+- Corrección de BR01 y BR04: línea fija «Serie hecha / Guardada · Deshacer» sobre el descanso (los avisos del entreno ya no flotan sobre la cabecera y un aviso sin acción no intercepta toques); al entrar en la sesión se deja a la vista la serie que toca, una sola vez. BR02 y BR03 ya estaban resueltos.
+- Diseño Brasa en Hoy y en el entreno: tokens claro/oscuro/sistema, Barlow Condensed e Inter en local, discos WebP, tarjeta ilustrada, cabecera con F y FORJA, filas hecha/activa/próxima, descanso y barra de progreso «Ejercicio N de M».
+- E02: fila única «− kg + / − 1 rep +» de la serie activa pendiente (no marca, no abre el teclado; sin valor de partida no aparece). Se conservan los − y + que salen al tocar una casilla.
+- Icono de la app nuevo (mismos tamaños y manifest). Sin cambios de motor, datos ni copia (formato 4).
+- Pendiente (ver docs/BRASA-ESTADO.md): resto de pantallas Brasa, OLED, acento y M01–M22.
+
 ## 1.13.1 · motor 2.6.1 · copia formato 4 · esquema 3 (17/12/2026) · repaso del encargo de la 1.13
 
 El encargo de la 1.13, repasado punto por punto con la 1.13.0 delante. Faltaba esto. Cada caso se reprodujo antes de corregirlo. Pruebas en `tests/unit/repaso1131.test.ts` y `tests/e2e/repaso1131.spec.ts`. Sigue sin haber rediseño.
