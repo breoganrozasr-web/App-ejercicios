@@ -112,3 +112,5 @@ h3 { font-size: 1.2rem; }
 .wk-progress .cur { background: var(--accent); }
 
 .brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 1.5rem; font-style: italic; letter-spacing: 0.02em; }
+/* Un aviso sin acción no intercepta toques: los registros de debajo siguen alcanzables. */
+.toast-zone.over .toast:not(:has(button)) { pointer-events: none; }

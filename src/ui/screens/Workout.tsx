@@ -227,6 +227,7 @@ function ActiveWorkout({ initial, finished, settings }: { initial: Session; fini
         const bottom = Math.max(r.bottom, work?.getBoundingClientRect().bottom ?? 0)
         if (bottom > low) window.scrollBy({ top: Math.min(bottom - low + 8, Math.max(0, r.top - head)), behavior: 'auto' })
         else if (r.top < head) window.scrollBy({ top: r.top - head, behavior: 'auto' })
+        else return // ya está a la vista: no se vuelve a tocar el desplazamiento
       }
       if (++tries < 4) window.setTimeout(run, 250)
     }
@@ -1084,16 +1085,16 @@ function ExerciseBlock(props: {
           <div className="wk-adjust" role="group" aria-label={`Ajuste rápido, ${sn}`}>
             {canKg && step !== null && kgShown !== null ? (
               <div className="grp">
-                <button className="btn" disabled={bumpWeight(kgShown, -1, step, lt, bar) === kgShown} onClick={() => props.onSet(aset.id, { [f]: bumpWeight(kgShown, -1, step, lt, bar) })} aria-label={`Bajar ${formatNumber(step)} kg, ${sn}`}>−</button>
+                <button className="btn" disabled={bumpWeight(kgShown, -1, step, lt, bar) === kgShown} onClick={() => props.onSet(aset.id, { [f]: bumpWeight(kgShown, -1, step, lt, bar) })} aria-label={`Ajuste: −${formatNumber(step)} kg, ${sn}`}>−</button>
                 <span className="mid num">{formatNumber(step)} kg</span>
-                <button className="btn" onClick={() => props.onSet(aset.id, { [f]: bumpWeight(kgShown, 1, step, lt, bar) })} aria-label={`Subir ${formatNumber(step)} kg, ${sn}`}>+</button>
+                <button className="btn" onClick={() => props.onSet(aset.id, { [f]: bumpWeight(kgShown, 1, step, lt, bar) })} aria-label={`Ajuste: +${formatNumber(step)} kg, ${sn}`}>+</button>
               </div>
             ) : <span />}
             {repShown !== null ? (
               <div className="grp">
-                <button className="btn" disabled={repShown <= 0} onClick={() => props.onSet(aset.id, { reps: repShown - 1 })} aria-label={`Una repetición menos, ${sn}`}>−</button>
+                <button className="btn" disabled={repShown <= 0} onClick={() => props.onSet(aset.id, { reps: repShown - 1 })} aria-label={`Ajuste: −1 repetición, ${sn}`}>−</button>
                 <span className="mid num">1 rep</span>
-                <button className="btn" onClick={() => props.onSet(aset.id, { reps: repShown + 1 })} aria-label={`Una repetición más, ${sn}`}>+</button>
+                <button className="btn" onClick={() => props.onSet(aset.id, { reps: repShown + 1 })} aria-label={`Ajuste: +1 repetición, ${sn}`}>+</button>
               </div>
             ) : <span />}
           </div>
