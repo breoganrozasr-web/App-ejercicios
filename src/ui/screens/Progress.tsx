@@ -79,7 +79,7 @@ export function ProgressScreen() {
             {real && <PeriodCard sessions={sessions} versions={versions} routineId={currentRoutineId} today={today} />}
             {real && (
               <section className="card stack" aria-label="Constancia">
-                <div className="row between"><h3>Constancia</h3><span className="small muted">{finished.length} {finished.length === 1 ? 'entrenamiento' : 'entrenamientos'} en total</span></div>
+                <div className="row wrap between"><h3>Constancia</h3><span className="small muted">{finished.length} {finished.length === 1 ? 'entrenamiento' : 'entrenamientos'} en total</span></div>
                 <a className="plain-link" href={href('progreso/calendario')} aria-label="Ver el calendario"><Heat sessions={sessions} weeks={16} today={today} /></a>
               </section>
             )}

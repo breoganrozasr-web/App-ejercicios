@@ -15,6 +15,7 @@ import { LearnScreen } from './ui/screens/Learn'
 import { OnboardingScreen } from './ui/screens/Onboarding'
 import { MuscleScreen } from './ui/screens/Muscle'
 import { PhaseScreen } from './ui/screens/Phase'
+import { PlacesScreen } from './ui/screens/Places'
 import { ProgressScreen } from './ui/screens/Progress'
 import { CalendarScreen } from './ui/progress/CalendarScreen'
 import { CompareScreen } from './ui/progress/CompareScreen'
@@ -91,7 +92,7 @@ export function App() {
         else screen = <ProgressScreen />
         break
       case 'ajustes':
-        screen = <SettingsScreen section={route.path[1]} />
+        screen = route.path[1] === 'gimnasios' ? <PlacesScreen id={route.path[2]} /> : <SettingsScreen section={route.path[1]} />
         tab = null
         break
       case 'perfil':

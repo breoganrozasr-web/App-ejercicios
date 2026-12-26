@@ -80,12 +80,12 @@ const covered = (page: Page) => page.evaluate(async () => {
     if (height === before && document.documentElement.scrollHeight === height) break
     before = height
   }
-  const bars = [...document.querySelectorAll('.tabbar, .wk-foot, .restbar, .use-bar')].map((b) => b.getBoundingClientRect().top)
+  const bars = [...document.querySelectorAll('.tabbar, .wk-foot, .wk-zone, .use-bar')].map((b) => b.getBoundingClientRect().top)
   const top = Math.min(window.innerHeight, ...bars)
   // Ni lo plegado ni lo que tiene su propio desplazamiento (listas con alto fijo) cuenta como tapado.
   const inner = (e: Element | null): boolean => !!e && e !== document.body && (/(auto|scroll)/.test(getComputedStyle(e).overflowY) || inner(e.parentElement))
   const shut = (e: Element): boolean => { for (let d = e.closest('details:not([open])'); d; d = d.parentElement?.closest('details:not([open])') ?? null) if (!d.querySelector(':scope > summary')?.contains(e)) return true; return false }
-  const last = [...document.querySelectorAll('main *, .page *')].filter((e) => !e.closest('.tabbar, .wk-foot, .restbar, .use-bar') && e.getClientRects().length && !inner(e.parentElement) && !shut(e) && (e.matches('button, a, input, summary') || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())))
+  const last = [...document.querySelectorAll('main *, .page *')].filter((e) => !e.closest('.tabbar, .wk-foot, .wk-zone, .use-bar') && e.getClientRects().length && !inner(e.parentElement) && !shut(e) && (e.matches('button, a, input, summary') || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())))
   const low = last.filter((e) => e.getBoundingClientRect().bottom > top + 1 && e.getBoundingClientRect().height > 0)
   window.scrollTo(0, 0)
   return low.slice(0, 3).map((e) => `${e.tagName} «${(e.textContent ?? '').slice(0, 30)}»`)
@@ -114,8 +114,8 @@ for (const [w, h] of SIZES) {
     await page.reload()
     const workout = page.url().split('#/')[1]
     const routes = ['hoy', 'rutinas', `rutinas/${routine}`, `rutinas/${routine}/editar`, 'rutinas/plantillas', 'rutinas/plantillas/sh4', 'rutinas/plantillas/guided4', 'rutinas/plantillas/comparar?ids=ul4_gym,sh4,antpost4', 'rutinas/generar',
-      'ejercicios', 'ejercicios/nuevo', 'ejercicios/press_banca_barra', 'ejercicios/sentadilla_hack', 'ejercicios/plancha', 'progreso', 'progreso?vista=ejercicios', 'progreso?vista=cuerpo', 'progreso/fase', `progreso/sesion/${done}`, 'progreso/musculo/chest', 'progreso/musculo/core_iso',
-      'ajustes', 'ajustes/copias', 'ajustes/material', 'ajustes/entreno', 'ajustes/licencias', 'perfil', 'aprender', 'aprender/fuentes', workout]
+      'ejercicios', 'ejercicios/nuevo', 'ejercicios/press_banca_barra', 'ejercicios/sentadilla_hack', 'ejercicios/plancha', 'progreso', 'progreso?vista=ejercicios', 'progreso?vista=cuerpo', 'progreso/fase', 'progreso/calendario', 'progreso/objetivos', 'progreso/anual', 'progreso/comparar', `progreso/sesion/${done}`, 'progreso/musculo/chest', 'progreso/musculo/core_iso',
+      'ajustes', 'ajustes/copias', 'ajustes/material', 'ajustes/entreno', 'ajustes/licencias', 'ajustes/apariencia', 'ajustes/gimnasios', 'ajustes/gimnasios/base', 'ajustes/gimnasios/nuevo', 'perfil', 'aprender', 'aprender/fuentes', workout]
     const wrong: string[] = []
     for (const zoom of ['', '200%']) {
       for (const scheme of ['light', 'dark'] as const) {
@@ -180,6 +180,7 @@ test('El alta, las hojas y las filas abiertas de Ajustes tampoco se salen, ni co
   await look('opciones')
   await page.getByRole('button', { name: 'Cambiar por otro ejercicio' }).click()
   await look('cambiar')
+  await page.waitForTimeout(400) // la primera alternativa sale justo donde se acaba de tocar: a velocidad humana no es un doble toque
   await page.getByRole('dialog').locator('.list-item').first().click()
   await look('solo hoy o siempre')
   await page.getByRole('alertdialog').getByRole('button', { name: 'Solo hoy' }).click()

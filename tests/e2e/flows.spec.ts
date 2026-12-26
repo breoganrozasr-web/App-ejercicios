@@ -140,7 +140,7 @@ test('Caso 11 · editar rutina crea versión nueva y las sesiones pasadas no cam
   await expect(page.getByRole('button', { name: 'Editar sesión' })).toBeVisible()
   const sessionUrl = page.url()
   await page.goto('/#/rutinas')
-  await page.locator('a.card').first().click()
+  await page.getByRole('link', { name: 'Ver rutina' }).click()
   await page.getByRole('link', { name: 'Editar' }).click()
   await (await openInEditor(page)).getByRole('button', { name: 'Quitar' }).click()
   await page.getByRole('button', { name: 'Guardar cambios' }).click()

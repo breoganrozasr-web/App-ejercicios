@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronRight, Download, FileDown, HardDrive, Trash2, Upload, Volume2 } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChartLine, Check, Compass, Download, Dumbbell, FileDown, HardDrive, Info, Lightbulb, MapPin, Palette, Pencil, ShieldCheck, Smartphone, Trash2, Upload, User, Volume2, Zap } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useApp } from '../../App'
 import { CONTINUITY_LABEL, EXPERIENCE_LABEL, continuityOf, experienceOf } from '../../domain/profile'
@@ -11,25 +11,30 @@ import { getMeta, getProgramState, getRoutineBundle, saveProfile, setMeta, updat
 import { EXTERNAL_DEMOS } from '../../domain/catalog/external'
 import { ALL_MEDIA, COMMONS_MANIFEST, MEDIA_MANIFEST, REPDB_MANIFEST, VIDEO_MANIFEST, demoBytes } from '../../domain/catalog/media'
 import { ENGINE_VERSION } from '../../domain/engine/params'
-import { DEFAULT_PLATES, PLATE_CHOICES } from '../../domain/plates'
+import { DEFAULT_PLATES } from '../../domain/plates'
 import type { Increments, ProgramState, Session } from '../../domain/types'
 import { formatDateShort, formatNumber, toLocalDate } from '../../domain/util'
-import { Chip, DecimalInput, Segmented, Toggle } from '../components/inputs'
+import { Segmented, Toggle } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
 import { useRoutineOffline } from '../components/OfflineStatus'
 import { useOnline } from '../hooks'
-import { isIOS, isStandalone, persistenceStatus, requestPersistence } from '../pwa'
+import { isStandalone, persistenceStatus, requestPersistence } from '../pwa'
 import { back, href } from '../router'
+import { download, shareOrDownload } from '../files'
+import { currentGym, listGyms } from '../../data/places'
+import { RowLink } from '../components/brasa'
+import { ACCENTS, getTheme, setPrefs, setTheme, syncPrefs, usePrefs, type Theme } from '../prefs'
+import { LoadsForm } from './Places'
 import { getKeepAwake, getSoundMode, hasAudioSessionApi, setKeepAwake, setSoundMode, testSound, type SoundMode } from '../sound'
 import { wakeLockSupported } from '../wakelock'
 
 const GOAL_TXT = { hypertrophy: 'Ganar músculo', strength: 'Ganar fuerza', mixed: 'Fuerza + músculo', general: 'Condición física' }
 
 /** Una fila que se abre al tocarla. A la derecha, el valor actual: casi siempre basta con verlo. */
-function Row({ id, title, value, open, children }: { id: string; title: string; value?: ReactNode; open: boolean; children: ReactNode }) {
+function Row({ id, icon, title, value, open, danger, children }: { id: string; icon: ReactNode; title: string; value?: ReactNode; open: boolean; danger?: boolean; children: ReactNode }) {
   return (
     <details id={`s-${id}`} className="more set-row" open={open} style={{ scrollMarginTop: 70 }}>
-      <summary><span className="grow">{title}</span>{value && <span className="small muted set-value">{value}</span>}</summary>
+      <summary><span className={`tile${danger ? ' danger' : ''}`} aria-hidden>{icon}</span><span className="grow">{title}</span>{value && <span className="small muted set-value">{value}</span>}</summary>
       <div className="stack" style={{ padding: '4px 0 14px' }}>{children}</div>
     </details>
   )
@@ -38,39 +43,12 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="stack-sm">
       <h2 className="section-title">{title}</h2>
-      <div className="card flat list" style={{ padding: '0 14px' }}>{children}</div>
+      <div className="card flat list set-list">{children}</div>
     </section>
   )
 }
 /** Enlaces antiguos a secciones que ahora comparten fila. */
-const ROW_OF: Record<string, string> = { sonido: 'entreno', almacenamiento: 'copias', perfil: '', aprender: '', ayuda: '' }
-
-function download(name: string, content: string, type: string) {
-  const blob = new Blob([content], { type })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
-}
-
-async function shareOrDownload(name: string, content: string, type: string): Promise<'shared' | 'downloaded'> {
-  const file = typeof File !== 'undefined' ? new File([content], name, { type }) : null
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
-  if (file && isIOS() && nav.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: name })
-      return 'shared'
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') throw e
-    }
-  }
-  download(name, content, type)
-  return 'downloaded'
-}
+const ROW_OF: Record<string, string> = { sonido: 'entreno', almacenamiento: 'copias', material: 'incrementos', perfil: '', aprender: '', ayuda: '' }
 
 export function SettingsScreen({ section }: { section?: string }) {
   const { profile, currentRoutineId } = useApp()
@@ -86,7 +64,10 @@ export function SettingsScreen({ section }: { section?: string }) {
   const [persist, setPersist] = useState<boolean | null>(null)
   const [preview, setPreview] = useState<BackupPreview | null>(null)
   const [restoreErr, setRestoreErr] = useState<string | null>(null)
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('forja-theme') ?? 'auto' } catch { return 'auto' } })
+  const [theme, setThemeNow] = useState<Theme>(getTheme)
+  const prefs = usePrefs()
+  const gyms = useLiveQuery(() => listGyms(), [], [])
+  const gymName = useLiveQuery(async () => (await currentGym()).name, [], '')
   const [sound, setSound] = useState<SoundMode>(getSoundMode())
   const [awake, setAwake] = useState(getKeepAwake())
   const [showKcal, setShowKcal] = useState(() => { try { return localStorage.getItem('forja-show-kcal') !== 'off' } catch { return true } })
@@ -131,8 +112,8 @@ export function SettingsScreen({ section }: { section?: string }) {
     }
   }
 
-  const setIncrement = (k: keyof Increments, v: number | null) => {
-    if (!profile || v === null || v < 0) return
+  const setIncrement = (k: keyof Increments, v: number) => {
+    if (!profile || v < 0) return
     void saveProfile({ ...profile, increments: { ...profile.increments, [k]: v } }, 'Incrementos de carga actualizados')
   }
   const is = (id: string) => target === id
@@ -145,51 +126,65 @@ export function SettingsScreen({ section }: { section?: string }) {
         <span className="title grow">Ajustes</span>
       </header>
       <main className="page">
-        <Group title="Tú">
-          <a className="list-item" href={href('perfil')}>
+        {profile && (
+          <a className="profile-head" href={href('perfil')}>
+            <span className="avatar" aria-hidden><User /></span>
             <span className="grow stack-sm" style={{ gap: 2 }}>
-              <span style={{ fontWeight: 650 }}>Perfil</span>
-              {profile && <span className="small muted">{EXPERIENCE_LABEL[experienceOf(profile)]} · {CONTINUITY_LABEL[continuityOf(profile)].toLowerCase()} · {GOAL_TXT[profile.goal].toLowerCase()} · {profile.days.length} días · {profile.minutesPerSession} min</span>}
+              <strong>Mi perfil</strong>
+              <span className="small muted">{EXPERIENCE_LABEL[experienceOf(profile)]} · {CONTINUITY_LABEL[continuityOf(profile)].toLowerCase()} · {GOAL_TXT[profile.goal].toLowerCase()} · {profile.days.length} días · {profile.minutesPerSession} min</span>
             </span>
-            <ChevronRight size={18} className="faint" aria-hidden />
+            <Pencil size={20} className="faint" aria-hidden />
           </a>
-          <a className="list-item" href={href('progreso/fase')}><span className="grow" style={{ fontWeight: 650 }}>Cómo avanza mi programa</span><ChevronRight size={18} className="faint" aria-hidden /></a>
-        </Group>
-
-        <Group title="Al entrenar">
-          <Row id="entreno" title="Sonido y pantalla" value={{ always: 'Siempre suena', mix: 'Con música', off: 'Sin sonido' }[sound]} open={is('entreno')}>
+        )}
+        <Group title="Entrenamiento">
+          <RowLink icon={<Compass />} title="Cómo avanza mi programa" href={href('progreso/fase')} />
+          <Row id="entreno" icon={<Volume2 />} title="Sonido y pantalla" value={{ always: 'Siempre suena', mix: 'Con música', off: 'Sin sonido' }[sound]} open={is('entreno')}>
             <Segmented label="Aviso al terminar el descanso" value={sound} onChange={(v) => { setSound(v); setSoundMode(v) }} options={[{ value: 'always', label: 'Siempre' }, { value: 'mix', label: 'Con música' }, { value: 'off', label: 'Sin sonido' }]} />
             <p className="small muted">{{ always: 'Suena aunque el iPhone esté en silencio, pero puede parar tu música.', mix: 'Suena sin parar tu música, pero no con el iPhone en silencio.', off: 'Solo se ve en la pantalla.' }[sound]}</p>
             {sound !== 'off' && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => testSound()}><Volume2 size={16} /> Probar sonido</button>}
             {sound === 'always' && !hasAudioSessionApi() && <p className="small muted">Si no oyes la prueba, quita el modo silencio: este navegador no deja elegir.</p>}
             <Toggle checked={awake} onChange={(v) => { setAwake(v); setKeepAwake(v) }} label="Pantalla encendida al entrenar" desc={wakeLockSupported() ? 'Con la pantalla bloqueada, el aviso no puede sonar.' : 'Este navegador no lo permite.'} />
           </Row>
-          {profile && (
-            <Row id="incrementos" title="Pesos que tengo" value={`barra +${formatNumber(profile.increments.barbellKg)} kg`} open={is('incrementos')}>
-              <p className="small muted">El salto más pequeño que puedes hacer con cada cosa.</p>
-              <div className="row wrap">
-                {([['barbellKg', 'Barra (en total)'], ['barKg', 'Peso de la barra'], ['dumbbellKg', 'Entre mancuernas'], ['machineKg', 'Máquinas'], ['cableKg', 'Poleas']] as [keyof Increments, string][]).map(([k, l]) => (
-                  <label key={k} className="stack-sm" style={{ width: 'calc(50% - 4px)', gap: 2 }}>
-                    <span className="small">{l} (kg)</span>
-                    <DecimalInput className="input" label={l} value={profile.increments[k]} onChange={(v) => setIncrement(k, v)} max={100} />
-                  </label>
-                ))}
-              </div>
-              <span className="label">Discos que tienes (por lado)</span>
-              <div className="row wrap" role="group" aria-label="Discos disponibles">
-                {PLATE_CHOICES.map((p) => (
-                  <Chip key={p} on={plates.includes(p)} label={`Disco de ${formatNumber(p)} kg`} onClick={() => { const next = plates.includes(p) ? plates.filter((x) => x !== p) : [...plates, p].sort((a, b) => b - a); void setMeta('plates', next) }}>{formatNumber(p)}</Chip>
-                ))}
-              </div>
-            </Row>
-          )}
-          <Row id="tecnicas" title="Técnicas para ahorrar tiempo" value={program.techniquesConsent ? 'Sí' : 'No'} open={is('tecnicas')}>
+          <Row id="ayudas" icon={<Lightbulb />} title="Ayudas" value={[prefs.timeLeft, prefs.tips, prefs.celebrate].filter(Boolean).length === 3 ? 'Todas' : undefined} open={is('ayudas')}>
+            <Toggle checked={prefs.timeLeft} onChange={(v) => setPrefs({ timeLeft: v })} label="Tiempo que queda y hora de salida" />
+            <Toggle checked={prefs.tips} onChange={(v) => setPrefs({ tips: v })} label="Consejos con mis datos" desc="Uno cada vez, en Hoy. Los avisos de seguridad salen siempre." />
+            <Toggle checked={prefs.celebrate} onChange={(v) => setPrefs({ celebrate: v })} label="Señalar mis récords al conseguirlos" />
+            <Toggle checked={showKcal} onChange={(v) => { setShowKcal(v); try { localStorage.setItem('forja-show-kcal', v ? 'on' : 'off') } catch { /* nada */ } }} label="Calorías aproximadas en el resumen" />
+          </Row>
+          <Row id="tecnicas" icon={<Zap />} title="Técnicas para ahorrar tiempo" value={program.techniquesConsent ? 'Sí' : 'No'} open={is('tecnicas')}>
             <Toggle checked={!!program.techniquesConsent} onChange={(v) => void updateProgramState((s) => ({ ...s, techniquesConsent: v }), v ? 'Técnicas opcionales activadas' : 'Técnicas opcionales desactivadas')} label="Proponerme superseries, descendentes y rest-pause" desc="No hacen falta para progresar. Apuntarlas siempre se puede." />
           </Row>
         </Group>
 
-        <Group title="Tus datos">
-          <Row id="copias" title="Copia de seguridad" value={lastBackup ? formatDateShort(toLocalDate(lastBackup)) : 'nunca'} open={is('copias')}>
+        <Group title="Gimnasios y material">
+          <RowLink icon={<MapPin />} title="Mis gimnasios" value={gyms.length > 1 ? `${gyms.length} · ${gymName}` : gymName} href={href('ajustes/gimnasios')} />
+          {profile && (
+            <Row id="incrementos" icon={<Dumbbell />} title="Pesos que tengo" value={`barra +${formatNumber(profile.increments.barbellKg)} kg`} open={is('incrementos')}>
+              {gyms.length > 1 && <p className="small muted">Los de «{gyms[0].name}». Los de otros sitios se cambian en cada uno.</p>}
+              <LoadsForm inc={profile.increments} onInc={setIncrement} plates={plates} onPlates={(p) => void setMeta('plates', p)} />
+            </Row>
+          )}
+        </Group>
+
+        <Group title="Apariencia">
+          <Row id="apariencia" icon={<Palette />} title="Aspecto" value={{ auto: 'Como el iPhone', light: 'Claro', dark: 'Oscuro' }[theme]} open={is('apariencia')}>
+            <Segmented label="Tema" value={theme} onChange={(v) => { setThemeNow(v); setTheme(v) }} options={[{ value: 'auto', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' }]} />
+            <Toggle checked={prefs.oled} onChange={(v) => setPrefs({ oled: v })} label="Fondo negro puro" desc="Solo cuando se ve el tema oscuro." />
+            <span className="label" id="acc">Color</span>
+            <div className="accents" role="radiogroup" aria-labelledby="acc">
+              {ACCENTS.map((a) => (
+                <button key={a.id} role="radio" aria-checked={prefs.accent === a.id} className="accent-pick" data-pick={a.id} onClick={() => setPrefs({ accent: a.id })}>
+                  <i aria-hidden>{prefs.accent === a.id && <Check />}</i>{a.name}
+                </button>
+              ))}
+            </div>
+            <div className="look-demo" aria-hidden><span className="btn primary small">Empezar</span><span className="badge ok"><Check size={14} /> Hecha</span><span className="badge accent">Propuesta</span></div>
+            {(prefs.accent !== 'brasa' || prefs.oled) && <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => setPrefs({ accent: 'brasa', oled: false })}>Volver al aspecto de siempre</button>}
+          </Row>
+        </Group>
+
+        <Group title="Datos y copias">
+          <Row id="copias" icon={<HardDrive />} title="Copia de seguridad" value={lastBackup ? formatDateShort(toLocalDate(lastBackup)) : 'nunca'} open={is('copias')}>
             <p className="small">Todo está solo en este teléfono. Si borras los datos de Safari o cambias de móvil sin una copia, se pierde.</p>
             <p className="small">Última copia: <strong>{lastBackup ? formatDateShort(toLocalDate(lastBackup)) : 'nunca'}</strong>{sinceBackup > 0 ? ` · ${sinceBackup} ${sinceBackup === 1 ? 'entrenamiento' : 'entrenamientos'} sin guardar en ella` : ''}</p>
             {photoCount > 0 && <Toggle checked={withPhotos} onChange={setWithPhotos} label={`Incluir mis fotos (${photoCount})`} />}
@@ -223,8 +218,8 @@ export function SettingsScreen({ section }: { section?: string }) {
                 <span className="small">{preview.counts.sessions ?? 0} sesiones{preview.sessionRange ? ` (${formatDateShort(preview.sessionRange.from)} – ${formatDateShort(preview.sessionRange.to)})` : ''} · {preview.counts.routines ?? 0} rutinas · {preview.counts.customExercises ?? 0} ejercicios propios · {preview.counts.bodyweight ?? 0} pesos · {preview.counts.measurements ?? 0} medidas{preview.file.tables.photos ? ` · ${preview.counts.photos ?? 0} fotos` : ''}</span>
                 {preview.existingIds > 0 && <span className="small">{preview.existingIds} ya los tienes aquí.</span>}
                 {preview.warnings.map((w) => <span key={w} className="small muted">{w}</span>)}
-                <button className="btn primary" onClick={async () => { if (!(await confirm({ title: 'Fusionar', body: 'Se añade lo que no tienes. Si algo está en los dos sitios, se queda lo más reciente.', confirm: 'Fusionar' }))) return; const r = await restoreBackup(preview.file, 'merge'); setPreview(null); toast(`Fusionado: ${r.added} nuevos, ${r.updated} actualizados`) }}>Fusionar con mis datos</button>
-                <button className="btn soft danger" onClick={async () => { if (!(await confirm({ title: 'Reemplazar todo', body: 'Se borran TODOS los datos de este teléfono y se cargan los de la copia. Si algo falla, no se borra nada.', confirm: 'Reemplazar', danger: true }))) return; await restoreBackup(preview.file, 'replace'); setPreview(null); toast('Datos reemplazados por la copia') }}>Reemplazar mis datos</button>
+                <button className="btn primary" onClick={async () => { if (!(await confirm({ title: 'Fusionar', body: 'Se añade lo que no tienes. Si algo está en los dos sitios, se queda lo más reciente.', confirm: 'Fusionar' }))) return; const r = await restoreBackup(preview.file, 'merge'); await syncPrefs(); setPreview(null); toast(`Fusionado: ${r.added} nuevos, ${r.updated} actualizados`) }}>Fusionar con mis datos</button>
+                <button className="btn soft danger" onClick={async () => { if (!(await confirm({ title: 'Reemplazar todo', body: 'Se borran TODOS los datos de este teléfono y se cargan los de la copia. Si algo falla, no se borra nada.', confirm: 'Reemplazar', danger: true }))) return; await restoreBackup(preview.file, 'replace'); await syncPrefs(); setPreview(null); toast('Datos reemplazados por la copia') }}>Reemplazar mis datos</button>
                 <button className="btn ghost" onClick={() => setPreview(null)}>Cancelar</button>
               </div>
             )}
@@ -239,7 +234,7 @@ export function SettingsScreen({ section }: { section?: string }) {
               </ol>
             </details>
           </Row>
-          <Row id="demos" title="Usarla sin conexión" value={!bundle || !st ? undefined : ready ? 'Lista' : st.prepared < st.local ? `Faltan ${st.local - st.prepared}` : undefined} open={is('demos')}>
+          <Row id="demos" icon={<Download />} title="Usarla sin conexión" value={!bundle || !st ? undefined : ready ? 'Lista' : st.prepared < st.local ? `Faltan ${st.local - st.prepared}` : undefined} open={is('demos')}>
             {bundle && st ? (
               <ul className="small stack-sm" style={{ margin: 0, paddingLeft: 18 }} aria-label="Estado sin conexión de tu rutina">
                 <li>La app: {st.appCached ? <strong>guardada</strong> : <strong>aún no; ábrela otra vez con conexión</strong>}.</li>
@@ -253,7 +248,7 @@ export function SettingsScreen({ section }: { section?: string }) {
             <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(ALL_MEDIA.map((m) => m.exerciseId))}><Download size={18} /> Guardar todos los ejercicios ({formatBytes(demoBytes(ALL_MEDIA.map((m) => m.exerciseId)))})</button>
             {!!cache?.files && <button className="btn ghost danger small" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (await confirm({ title: 'Borrar vídeos e imágenes guardados', body: 'Podrás volver a guardarlos con conexión.', confirm: 'Borrar', danger: true })) { await setMeta('autoDrawings', false); await clearDemos(); setCache(await demoCacheInfo()); toast('Borrados') } }}><Trash2 size={16} /> Borrar lo guardado ({formatBytes(cache.bytes)})</button>}
           </Row>
-          <Row id="demo" title="Datos de ejemplo" value={demoCount > 0 ? 'Puestos' : undefined} open={is('demo')}>
+          <Row id="demo" icon={<ChartLine />} title="Datos de ejemplo" value={demoCount > 0 ? 'Puestos' : undefined} open={is('demo')}>
             <p className="small muted">Sirven para ver cómo quedan los gráficos. No se mezclan con los tuyos.</p>
             {demoCount > 0 ? (
               <button className="btn soft danger" onClick={async () => { const n = await clearDemo(); toast(`${n} sesiones de ejemplo borradas`) }}><Trash2 size={18} /> Borrar datos de ejemplo ({demoCount})</button>
@@ -261,24 +256,16 @@ export function SettingsScreen({ section }: { section?: string }) {
               <button className="btn soft" onClick={async () => { const n = await loadDemo(); toast(`${n} sesiones de ejemplo cargadas`) }}>Cargar datos de ejemplo</button>
             )}
           </Row>
-          <Row id="borrar" title="Borrar todos mis datos" open={is('borrar')}>
-            <p className="small">No se puede deshacer: exporta antes una copia.</p>
-            <button className="btn danger solid" onClick={async () => {
-              if (!(await confirm({ title: '¿Borrar todos tus datos?', body: 'Perfil, rutinas, sesiones, pesos, medidas, fotos y ejercicios propios de este teléfono.', confirm: 'Continuar', danger: true }))) return
-              if (!(await confirm({ title: 'Última pregunta', body: 'No se puede deshacer.', confirm: 'Borrar definitivamente', danger: true }))) return
-              await db().transaction('rw', TABLES.map((t) => db().table(t)), async () => { for (const t of TABLES) await db().table(t).clear() })
-              window.location.hash = '#/hoy'
-              toast('Datos borrados')
-            }}><Trash2 size={18} /> Borrar todo</button>
-          </Row>
         </Group>
 
-        <Group title="La app">
-          <Row id="apariencia" title="Aspecto" value={{ auto: 'Como el iPhone', light: 'Claro', dark: 'Oscuro' }[theme] ?? ''} open={is('apariencia')}>
-            <Segmented label="Tema" value={theme} onChange={(v) => { setTheme(v); try { if (v === 'auto') localStorage.removeItem('forja-theme'); else localStorage.setItem('forja-theme', v) } catch { /* sin almacenamiento */ } if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v }} options={[{ value: 'auto', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' }]} />
-            <Toggle checked={showKcal} onChange={(v) => { setShowKcal(v); try { localStorage.setItem('forja-show-kcal', v ? 'on' : 'off') } catch { /* nada */ } }} label="Calorías aproximadas en el resumen" />
+        <Group title="Privacidad e información">
+          <Row id="privacidad" icon={<ShieldCheck />} title="Privacidad" value="Todo en tu móvil" open={is('privacidad')}>
+            <p className="small">Tus entrenamientos, medidas, notas y fotos se guardan en este teléfono. No hay cuentas, anuncios ni seguimiento, y la app no los manda a ningún sitio.</p>
+            <p className="small">Solo sale algo si tú lo compartes: una copia, una imagen de la sesión o una rutina. Las dos últimas no llevan notas, fotos ni datos de salud.</p>
+            <p className="small">La app se descarga de GitHub Pages. Los vídeos de YouTube solo se cargan si los pulsas.</p>
           </Row>
-          <Row id="instalar" title="Instalar en el iPhone" value={isStandalone() ? 'Instalada' : undefined} open={is('instalar')}>
+          <RowLink icon={<BookOpen />} title="Aprender" href={href('aprender')} />
+          <Row id="instalar" icon={<Smartphone />} title="Instalar en el iPhone" value={isStandalone() ? 'Instalada' : undefined} open={is('instalar')}>
             {isStandalone() ? <p className="small">Ya la tienes instalada.</p> : (
               <ol className="small stack-sm" style={{ paddingLeft: 18 }}>
                 <li>Abre esta página en Safari.</li>
@@ -287,15 +274,27 @@ export function SettingsScreen({ section }: { section?: string }) {
               </ol>
             )}
           </Row>
-          <a className="list-item" href={href('aprender')}><span className="grow" style={{ fontWeight: 650 }}>Aprender</span><ChevronRight size={18} className="faint" aria-hidden /></a>
-          <Row id="licencias" title="Versión y créditos" value={APP_VERSION} open={is('licencias')}>
+          <Row id="licencias" icon={<Info />} title="Versión y créditos" value={APP_VERSION} open={is('licencias')}>
             <p className="small">App {APP_VERSION}. Sin anuncios ni cuentas: nada sale de tu teléfono.</p>
             <p className="small">Vídeos ({VIDEO_MANIFEST.clips.length}) y fotos: {VIDEO_MANIFEST.clips.filter((c) => c.author.startsWith('Goulart')).length} de Goulart en <a href="https://wger.de/" target="_blank" rel="noreferrer">wger</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>, y {VIDEO_MANIFEST.clips.filter((c) => c.author === 'FitnessScape').length} de FitnessScape en <a href="https://commons.wikimedia.org/wiki/File:Half_rack_resistance_exercise_workout.webm" target="_blank" rel="noreferrer">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>. Recortados, sin sonido y en bucle; los de CC BY-SA mantienen su licencia.</p>
             <p className="small">Dibujos de línea ({MEDIA_MANIFEST.items.length}): <a href={MEDIA_MANIFEST.source.repo} target="_blank" rel="noreferrer">Everkinetic</a> (Greg Priday), <a href={MEDIA_MANIFEST.source.licenseUrl} target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Adaptados: escala de grises, formato WebP y colores invertidos en modo oscuro; misma licencia.</p>
             <p className="small">Dibujos en color ({REPDB_MANIFEST.items.length}): <a href="https://repdb.co/" target="_blank" rel="noreferrer">Exercise data by RepDB (repdb.co)</a>, <a href={REPDB_MANIFEST.items[0].licenseUrl} target="_blank" rel="noreferrer">RepDB Free Tier License</a>. Solo se ha cambiado el tamaño.</p>
             <p className="small">Otros dibujos ({COMMONS_MANIFEST.items.length}): Wikimedia Commons. «Squats.gif» de Wensceslao y «Plank exercise.svg» de Pk0001 (CC BY-SA 4.0), y los CDC de EE. UU. (dominio público).</p>
-            <p className="small">Los de YouTube (el que pongas tú y los de {EXTERNAL_DEMOS.length} ejercicios) se ven dentro de la app al pulsarlos y son de sus autores. Código: licencia MIT. Letra Bricolage Grotesque (SIL Open Font License). Iconos Lucide (ISC).</p>
+            <p className="small">Los de YouTube (el que pongas tú y los de {EXTERNAL_DEMOS.length} ejercicios) se ven dentro de la app al pulsarlos y son de sus autores. Código: licencia MIT. Letras Barlow Condensed e Inter (SIL Open Font License). Iconos Lucide (ISC).</p>
             <p className="tiny muted">Para informar de un fallo: build <span data-testid="build-commit">{__BUILD_COMMIT__}</span> · reglas {ENGINE_VERSION} · datos v{SCHEMA_VERSION}</p>
+          </Row>
+        </Group>
+
+        <Group title="Zona delicada">
+          <Row id="borrar" danger icon={<Trash2 />} title="Borrar todos mis datos" open={is('borrar')}>
+            <p className="small">No se puede deshacer: exporta antes una copia.</p>
+            <button className="btn danger solid" onClick={async () => {
+              if (!(await confirm({ title: '¿Borrar todos tus datos?', body: 'Perfil, rutinas, sesiones, pesos, medidas, fotos y ejercicios propios de este teléfono.', confirm: 'Continuar', danger: true }))) return
+              if (!(await confirm({ title: 'Última pregunta', body: 'No se puede deshacer.', confirm: 'Borrar definitivamente', danger: true }))) return
+              await db().transaction('rw', TABLES.map((t) => db().table(t)), async () => { for (const t of TABLES) await db().table(t).clear() })
+              window.location.hash = '#/hoy'
+              toast('Datos borrados')
+            }}><Trash2 size={18} /> Borrar todo</button>
           </Row>
         </Group>
       </main>

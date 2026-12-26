@@ -11,6 +11,7 @@ import { LineChart } from '../components/Charts'
 import { DecimalInput, Segmented } from '../components/inputs'
 import { Sheet, useConfirm, useToast } from '../components/overlay'
 import { compressImage } from '../photos'
+import { PhotoCompare } from './PhotoCompare'
 
 export const SITE_LABEL: Record<MeasureSite, string> = {
   waist: 'Cintura',
@@ -202,7 +203,7 @@ export function PhotosCard() {
           ))}
         </div>
       ) : <p className="small muted">Aún no hay fotos de {POSE_LABEL[pose].toLowerCase()}.</p>}
-      {ofPose.length >= 2 && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => setCompare(true)}><Columns2 size={16} /> Comparar primera y última</button>}
+      {ofPose.length >= 2 && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => setCompare(true)}><Columns2 size={16} /> Comparar dos fotos</button>}
       <p className="tiny muted">Misma luz y misma distancia, para poder comparar. {photos.length} fotos, {(totalBytes / 1048576).toFixed(1).replace('.', ',')} MB.</p>
       <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={async () => {
         if (photos.length && !(await confirm({ title: 'Desactivar fotos', body: '¿Quieres borrar también las fotos guardadas? Si eliges «Desactivar y borrar» no se pueden recuperar.', confirm: 'Desactivar y borrar', danger: true, cancel: 'Cancelar' }))) return
@@ -219,17 +220,8 @@ export function PhotosCard() {
           </div>
         )}
       </Sheet>
-      <Sheet open={compare} onClose={() => setCompare(false)} title={`Comparar · ${POSE_LABEL[pose]}`}>
-        {ofPose.length >= 2 && (
-          <div className="row" style={{ alignItems: 'flex-start', gap: 8 }}>
-            {[ofPose[ofPose.length - 1], ofPose[0]].map((p) => (
-              <figure key={p.id} className="grow" style={{ margin: 0, minWidth: 0 }}>
-                <img src={p.dataUrl} alt={`${POSE_LABEL[p.pose]}, ${formatDateShort(p.date)}`} style={{ width: '100%', borderRadius: 10 }} />
-                <figcaption className="small center">{formatDateShort(p.date)}</figcaption>
-              </figure>
-            ))}
-          </div>
-        )}
+      <Sheet open={compare} onClose={() => setCompare(false)} title="Comparar fotos">
+        {compare && <PhotoCompare photos={photos} pose={pose} poses={(Object.keys(POSE_LABEL) as PhotoPose[]).map((p) => ({ value: p, label: POSE_LABEL[p] }))} onPose={setPose} />}
       </Sheet>
     </section>
   )

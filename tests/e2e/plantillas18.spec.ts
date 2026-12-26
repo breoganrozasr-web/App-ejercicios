@@ -157,7 +157,7 @@ test('Versiones guardadas: volver a una anterior y deshacerlo no borra ninguna',
   await onboard(page)
   await acceptProposal(page)
   await page.goto('/#/rutinas')
-  await page.locator('a.card').first().click()
+  await page.getByRole('link', { name: 'Ver rutina' }).click()
   const firstDay = page.getByRole('region', { name: /^Día A ·/ })
   const first = (await firstDay.locator('.list-item span[style*="650"]').first().textContent())!
   await page.getByRole('link', { name: 'Editar' }).click()

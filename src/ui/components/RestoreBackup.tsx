@@ -1,3 +1,4 @@
+import { syncPrefs } from '../prefs'
 import { Upload } from 'lucide-react'
 import { useState } from 'react'
 import { BackupError, parseBackupText, previewBackup, restoreBackup } from '../../data/backup'
@@ -18,6 +19,7 @@ export function RestoreOnWelcome() {
     setBusy(true)
     try {
       await restoreBackup(pv.file, 'replace')
+      await syncPrefs()
       toast('Datos recuperados')
       go('hoy', true)
     } catch (e) {

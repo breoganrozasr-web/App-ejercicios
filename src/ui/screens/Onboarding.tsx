@@ -1,4 +1,5 @@
-import { ArrowLeft, HeartPulse, Info, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, HeartPulse, ShieldCheck, Smartphone } from 'lucide-react'
+import { Brand, Discs } from '../components/brasa'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
@@ -260,35 +261,34 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
           <button className="icon-btn" onClick={() => back('ajustes')} aria-label="Volver"><ArrowLeft /></button>
           <span className="title grow">Tu perfil</span>
         </header>
-        <main className="page">
+        <main className="page full">
           {steps.map((s) => (
             <section key={s.title} className="card stack">
-              <h2>{s.title}</h2>
+              <h2 className="up">{s.title}</h2>
               {s.body}
             </section>
           ))}
-          <button className="btn primary big block" disabled={!steps.every((s) => s.valid)} onClick={() => void save()}>
-            Guardar perfil
-          </button>
         </main>
+        <div className="wk-foot"><div className="inner"><button className="btn primary big block" disabled={!steps.every((s) => s.valid)} onClick={() => void save()}>Guardar perfil</button></div></div>
       </>
     )
   }
 
   if (step === 0) {
     return (
-      <main className="page" style={{ paddingTop: 'calc(var(--safe-top) + 32px)' }}>
-        <div className="stack-lg">
-          <div className="stack">
-            <span className="badge accent" style={{ alignSelf: 'flex-start' }}>Forja</span>
-            <h1>Tu cuaderno de entrenamiento</h1>
-            <p className="muted">Qué toca hoy, cómo se hace y qué hiciste la última vez.</p>
-          </div>
+      <main className="page full welcome">
+        <Brand />
+        <div className="welcome-discs" aria-hidden><Discs /></div>
+        <div className="stack">
+          <h1>Tu cuaderno de entrenamiento</h1>
+          <p className="muted">Elige una rutina, apunta tus series y mira cómo avanzas.</p>
           <div className="note info">
-            <Info aria-hidden />
+            <Smartphone aria-hidden />
             <span className="small">Tus datos se quedan en este teléfono. En Ajustes puedes hacer copias.</span>
           </div>
-          <button className="btn primary big block" onClick={() => setStep(1)}>Empezar (2 minutos)</button>
+        </div>
+        <div className="stack-sm">
+          <button className="btn primary big block" onClick={() => setStep(1)}>Empezar (2 minutos) <ArrowRight size={20} aria-hidden /></button>
           <RestoreOnWelcome />
         </div>
       </main>
@@ -308,14 +308,14 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
       <main className="page full">
         <h1>{cur.title}</h1>
         {cur.body}
-        <div className="row" style={{ marginTop: 8 }}>
+      </main>
+      <div className="wk-foot"><div className="inner">
           {step < steps.length ? (
             <button className="btn primary big block" disabled={!cur.valid} onClick={() => setStep(step + 1)}>Continuar</button>
           ) : (
             <button className="btn primary big block" onClick={() => void save()}>Ver mi propuesta</button>
           )}
-        </div>
-      </main>
+      </div></div>
     </>
   )
 }

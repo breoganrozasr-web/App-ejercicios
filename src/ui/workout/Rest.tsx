@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Flag, Timer, Undo2 } from 'lucide-react'
+import { ArrowRight, Check, Flag, Timer, Trophy, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Session } from '../../domain/types'
 import { formatDuration } from '../../domain/util'
@@ -8,7 +8,7 @@ import { restDoneAlert } from '../sound'
 import type { Upd } from './shared'
 
 /** Lo último que se registró, con su «Deshacer». Una sola línea, siempre en el mismo sitio. */
-export interface LastDone { text: string; saved: boolean; failed: boolean; undo: () => void; retry: () => void }
+export interface LastDone { text: string; record?: string; saved: boolean; failed: boolean; undo: () => void; retry: () => void }
 /** Lo que toca al acabar un ejercicio o la sesión entera. */
 export type NextStep = { kind: 'go'; name: string; run: () => void } | { kind: 'finish'; run: () => void } | null
 
@@ -50,9 +50,9 @@ export function RestZone({ s, update, last, next, after }: { s: Session; update:
   return (
     <div className="wk-zone" ref={box}>
       {last && (
-        <div className="wk-status" role="status" aria-live="polite">
-          <Check size={17} aria-hidden />
-          <span className="grow">{last.failed ? 'No guardada · lo escrito sigue aquí' : `${last.text}${showRest && !next && after && kind !== 'transition' ? ` · después, ${after}` : ''}`}</span>
+        <div className={`wk-status${last.record ? ' rec' : ''}`} role="status" aria-live="polite">
+          {last.record ? <Trophy size={18} aria-hidden /> : <Check size={17} aria-hidden />}
+          <span className="grow">{last.failed ? 'No guardada · lo escrito sigue aquí' : last.record ?? `${last.text}${showRest && !next && after && kind !== 'transition' ? ` · después, ${after}` : ''}`}</span>
           {last.failed && <button className="btn small" onClick={last.retry}>Reintentar</button>}
           <button className="btn small" onClick={last.undo}><Undo2 size={16} aria-hidden /> Deshacer</button>
         </div>

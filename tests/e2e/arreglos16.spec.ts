@@ -105,6 +105,7 @@ test('4 · buscar en Ejercicios: erratas, filtros que esconden y crear lo que fa
   await box.fill('bicpes')
   await expect(page.getByRole('link', { name: /Curl con barra/ }).first()).toBeVisible()
   await box.fill('sentadilla')
+  await page.getByRole('button', { name: 'Músculo', exact: true }).click()
   await page.getByRole('group', { name: 'Filtrar por músculo' }).getByRole('button', { name: 'Bíceps' }).click()
   await page.getByRole('button', { name: /Quitar filtros/ }).click()
   await expect(page.getByRole('link', { name: /Sentadilla con barra/ }).first()).toBeVisible()

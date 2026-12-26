@@ -62,7 +62,7 @@ test('A15 · una parcial aparece primero en Hoy; retomar no duplica; repetir pro
   await page.getByRole('button', { name: 'Repetirla otro día' }).click()
   await page.goto('/#/hoy')
   await expect(page.getByRole('region', { name: 'Entrenamiento a medias' })).toHaveCount(0)
-  await expect(page.locator('.hero-day').first()).toHaveText(/Día A/)
+  await expect(page.locator('.hero-title').first()).toHaveText(/Día A/)
   expect(await countSessions(page)).toBe(1)
 })
 
@@ -120,8 +120,13 @@ test('A19/A11 · el vídeo solo se pide al pulsar; plancha con segundos y esfuer
   await first.getByRole('textbox', { name: 'Repeticiones, serie 1' }).fill('10')
   await markDone(first, 1)
   await expect(page.getByRole('timer', { name: 'Descanso' })).toBeVisible()
-  await page.getByRole('button', { name: 'Añadir 60 segundos' }).click()
   await page.getByRole('button', { name: 'Añadir 30 segundos' }).click()
+  // 1.15: +60 va en la hoja del descanso, que se abre tocando el tiempo
+  await page.getByRole('button', { name: /Más opciones de descanso/ }).click()
+  const rest = async () => page.evaluate(() => new Promise<number>((ok) => { const r = indexedDB.open('forja'); r.onsuccess = () => { const q = r.result.transaction('sessions').objectStore('sessions').getAll(); q.onsuccess = () => ok(q.result.find((s: { status: string }) => s.status === 'active').rest.durationSec) } }))
+  const before = await rest()
+  await page.getByRole('dialog').getByRole('button', { name: 'Añadir 60 segundos' }).click()
+  await expect.poll(rest).toBe(before + 60)
   expect(errors).toEqual([])
 })
 

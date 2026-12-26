@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  Archive, ArrowDown, ArrowLeft, ArrowUp, CalendarDays, ChevronDown, Copy, FilePlus2, History, Info, Link2, Pencil, Plus, Repeat, Search, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
+  Archive, ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ChevronRight, Columns2, Copy, Dumbbell, Ellipsis, FileInput, History, Info, Layers, Link2, Pencil, PersonStanding, Plus, Repeat, Share2, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
-import { RECIPES, RETIRED_TEMPLATES } from '../../domain/engine/recipes'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { PLACE_LABEL, RECIPES, RETIRED_TEMPLATES, rankRecipes } from '../../domain/engine/recipes'
 import { groupFromPrescription, groupsText, withGroups } from '../../domain/setGroups'
 import { AdoptionCard } from './Adoption'
 import { RecommendedTemplates } from './Catalog'
@@ -32,7 +32,9 @@ import { RepPreference } from '../components/RepPreference'
 import { experienceOf, wantsReturnAdaptation } from '../../domain/profile'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, listText, newId, toLocalDate, upperFirst, weekStart, weekdayMon0 } from '../../domain/util'
 import { Chip, DecimalInput } from '../components/inputs'
-import { useConfirm, useSave, useToast } from '../components/overlay'
+import { Sheet, useConfirm, useSave, useToast } from '../components/overlay'
+import { Discs, RowLink, Sec } from '../components/brasa'
+import { ImportRoutineSheet, ShareRoutineSheet } from './RoutineFile'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
 import { back, go, href } from '../router'
@@ -48,58 +50,98 @@ function Header({ title, onBack = () => back('rutinas') }: { title: string; onBa
 
 // ───────────────────────── Lista ─────────────────────────
 
+const SPLIT_ICON: Record<string, ReactNode> = { full: <PersonStanding />, upper_lower: <Columns2 />, ppl: <Repeat /> }
+
 export function RoutinesScreen() {
-  const { currentRoutineId } = useApp()
-  const routines = useLiveQuery(() => db().routines.toArray(), [], [] as Routine[])
-  const active = routines.filter((r) => r.status === 'active').sort((a, b) => (a.id === currentRoutineId ? -1 : b.id === currentRoutineId ? 1 : b.updatedAt - a.updatedAt))
+  const { profile, currentRoutineId } = useApp()
+  const routines = useLiveQuery(() => db().routines.toArray(), [], null)
+  const [file, setFile] = useState(false)
+  // Tres que encajan con el perfil; si no se le proponen rutinas, las tres primeras del catálogo.
+  const picks = useMemo(() => {
+    const adult = !!profile && checkScope(profile).kind === 'adult'
+    const list = adult ? rankRecipes(profile).map((f) => f.recipe) : []
+    return (list.length >= 3 ? list : RECIPES).slice(0, 3)
+  }, [profile])
+  if (!routines) return null
+  const active = routines.filter((r) => r.status === 'active').sort((a, b) => b.updatedAt - a.updatedAt)
+  const current = active.find((r) => r.id === currentRoutineId)
+  const rest = active.filter((r) => r.id !== currentRoutineId)
   const archived = routines.filter((r) => r.status === 'archived')
   return (
     <>
-      <header className="topbar"><h1 className="grow" style={{ fontSize: '1.6rem' }}>Rutinas</h1></header>
+      <header className="topbar home">
+        <h1 className="grow">Rutinas</h1>
+        <button className="icon-btn round" aria-label="Traer una rutina de un archivo" onClick={() => setFile(true)}><FileInput /></button>
+      </header>
       <main className="page">
-        <div className="stack-sm">
-          <a className="btn primary block" href={href('rutinas/plantillas')}><Search size={18} /> Ver plantillas ({RECIPES.length})</a>
-          <div className="row wrap">
-            <a className="btn soft grow" href={href('rutinas/generar')}><Wand2 size={18} /> Proponerme una</a>
-            <a className="btn soft grow" href={href('rutinas/nueva/editar')}><FilePlus2 size={18} /> Crear la mía</a>
-          </div>
-        </div>
-        <h2 className="section-title">Mis rutinas</h2>
-        {active.length === 0 && (
-          <div className="card empty">
-            <CalendarDays aria-hidden />
-            <p>Aún no tienes rutinas. Pide una propuesta, elige una plantilla o empieza en blanco.</p>
+        {current ? <CurrentRoutine r={current} /> : (
+          <div className="empty">
+            <Layers aria-hidden />
+            <p>Aún no tienes rutina. Pide una propuesta, elige una plantilla o empieza en blanco.</p>
           </div>
         )}
-        {active.map((r) => <RoutineCard key={r.id} r={r} current={r.id === currentRoutineId} />)}
+        <div className="row">
+          <a className="btn soft grow" href={href('rutinas/generar')}><Wand2 size={18} aria-hidden /> Proponerme una</a>
+          <a className="btn soft grow" href={href('rutinas/nueva/editar')}><Plus size={18} aria-hidden /> Crear la mía</a>
+        </div>
+        {rest.length > 0 && (
+          <section aria-label="Mis otras rutinas">
+            <div className="sec"><h2>Mis otras rutinas</h2></div>
+            <div className="list">{rest.map((r) => <RoutineRow key={r.id} r={r} />)}</div>
+          </section>
+        )}
+        <section aria-label="Plantillas">
+          <Sec title="Plantillas" to={href('rutinas/plantillas')} link={`Ver las ${RECIPES.length}`} />
+          <div className="card flat list set-list">
+            {picks.map((r) => <RowLink key={r.id} icon={SPLIT_ICON[r.splits[0]] ?? <Dumbbell />} title={r.name} desc={`${r.sessions.length} días · ${PLACE_LABEL[r.place]}`} href={href(`rutinas/plantillas/${r.id}`)} />)}
+          </div>
+        </section>
         {archived.length > 0 && (
           <details className="more">
             <summary>Archivadas ({archived.length})</summary>
-            <div className="stack" style={{ paddingTop: 8 }}>
-              {archived.map((r) => <RoutineCard key={r.id} r={r} current={false} />)}
-            </div>
+            <div className="list">{archived.map((r) => <RoutineRow key={r.id} r={r} />)}</div>
           </details>
         )}
       </main>
+      <ImportRoutineSheet open={file} onClose={() => setFile(false)} />
     </>
   )
 }
 
-function RoutineCard({ r, current }: { r: Routine; current: boolean }) {
+const daysText = (v: RoutineVersion) => `${v.days.length} ${v.days.length === 1 ? 'día' : 'días'} · ${v.schedule.length ? v.schedule.map((s) => WEEKDAY_SHORT[s.weekday]).join(' ') : 'sin días fijos'}`
+
+function CurrentRoutine({ r }: { r: Routine }) {
+  const v = useLiveQuery(() => db().routineVersions.get(r.currentVersionId), [r.currentVersionId])
+  const long = r.name.length > 24 || r.name.split(/[ ·/]+/).some((w) => w.length > 11)
+  return (
+    <section className={`brasa-hero on-dark routine${long ? ' long' : ''}`} aria-label="Tu rutina">
+      <Discs />
+      <span className="badge accent">En uso</span>
+      <h2 className="hero-title">{r.name}</h2>
+      {v && (
+        <>
+          <span className="small muted">{v.days.length} {v.days.length === 1 ? 'día' : 'días'}{r.isDemo ? ' · ejemplo' : ''}</span>
+          <div className="day-pills" role="img" aria-label={v.schedule.length ? `Días: ${v.schedule.map((s) => WEEKDAY_NAME[s.weekday]).join(', ')}` : 'Sin días fijos'}>
+            {WEEKDAY_SHORT.map((d, i) => <span key={d} className={v.schedule.some((s) => s.weekday === i) ? 'on' : ''}>{d}</span>)}
+          </div>
+        </>
+      )}
+      <div className="row">
+        <a className="btn soft grow" href={href(`rutinas/${r.id}/editar`)}><Pencil size={18} aria-hidden /> Editar</a>
+        <a className="btn go grow" href={href(`rutinas/${r.id}`)}>Ver rutina <ChevronRight size={18} aria-hidden style={{ fill: 'none' }} /></a>
+      </div>
+    </section>
+  )
+}
+
+function RoutineRow({ r }: { r: Routine }) {
   const v = useLiveQuery(() => db().routineVersions.get(r.currentVersionId), [r.currentVersionId])
   return (
-    <a className="card stack-sm" href={href(`rutinas/${r.id}`)} style={{ textDecoration: 'none', color: 'inherit' }}>
-      <div className="row between">
-        <h3 className="grow">{r.name}</h3>
-        {current && <span className="badge accent"><Star size={12} aria-hidden /> Actual</span>}
-        {r.status === 'archived' && <span className="badge">Archivada</span>}
-        {r.isDemo && <span className="badge demo">Ejemplo</span>}
-      </div>
-      {v && (
-        <span className="small muted">
-          {v.days.length} {v.days.length === 1 ? 'día' : 'días'} · {v.schedule.length ? v.schedule.map((s) => WEEKDAY_SHORT[s.weekday]).join(' ') : 'sin días fijos'}
-        </span>
-      )}
+    <a className="list-item" href={href(`rutinas/${r.id}`)}>
+      <span className="grow stack-sm" style={{ gap: 2 }}><strong>{r.name}</strong>{v && <span className="small muted">{daysText(v)}</span>}</span>
+      {r.status === 'archived' && <span className="badge">Archivada</span>}
+      {r.isDemo && <span className="badge demo">Ejemplo</span>}
+      <ChevronRight size={18} className="faint" aria-hidden />
     </a>
   )
 }
@@ -258,6 +300,8 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
   const confirm = useConfirm()
   const toast = useToast()
   const [moving, setMoving] = useState<{ date: string; dayId: string } | null>(null)
+  const [menu, setMenu] = useState(false)
+  const [share, setShare] = useState(false)
   if (bundle === undefined || !program.ready) return null
   if (!bundle) return <><Header title="Rutina" /><main className="page"><p>Esta rutina ya no existe.</p></main></>
   const { routine, version, versions } = bundle
@@ -270,24 +314,27 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
       <Header title="Rutina" />
       <main className="page">
         <div className="stack-sm">
-          <div className="row wrap">
-            {isCurrent && <span className="badge accent"><Star size={12} aria-hidden /> Actual</span>}
-            {routine.status === 'archived' && <span className="badge">Archivada</span>}
-          </div>
+          {(isCurrent || routine.status === 'archived') && <div className="row wrap">{isCurrent ? <span className="badge accent">En uso</span> : <span className="badge">Archivada</span>}</div>}
           <h1>{routine.name}</h1>
+          <span className="small muted">{daysText(version)}</span>
           {routine.templateId && RETIRED_TEMPLATES[routine.templateId] && <span className="tiny muted">Su plantilla ya no está en el catálogo; la rutina sigue igual.</span>}
         </div>
-        <div className="row wrap">
-          <a className="btn soft small" href={href(`rutinas/${routine.id}/editar`)}><Pencil size={16} /> Editar</a>
-          {!isCurrent && routine.status === 'active' && <button className="btn soft small" onClick={async () => { await setCurrentRoutine(routine.id); toast('Ahora es tu rutina actual') }}><Star size={16} /> Hacer actual</button>}
-          <button className="btn soft small" onClick={async () => { const r = await duplicateRoutine(routine.id); if (r) { toast('Rutina duplicada'); go(`rutinas/${r.id}`) } }}><Copy size={16} /> Duplicar</button>
-          {routine.status === 'active' ? (
-            <button className="btn soft small" onClick={async () => { if (await confirm({ title: 'Archivar rutina', body: 'Deja de salir en Hoy. Puedes recuperarla cuando quieras.', confirm: 'Archivar' })) { await setRoutineStatus(routine.id, 'archived'); toast('Rutina archivada', { label: 'Deshacer', run: () => void setRoutineStatus(routine.id, 'active') }) } }}><Archive size={16} /> Archivar</button>
-          ) : (
-            <button className="btn soft small" onClick={async () => { await setRoutineStatus(routine.id, 'active'); toast('Rutina restaurada') }}><Repeat size={16} /> Restaurar</button>
-          )}
-          <button className="btn soft small danger" onClick={async () => { if (await confirm({ title: '¿Eliminar la rutina?', body: 'Se borra la rutina. Lo que ya entrenaste sigue en tu historial.', confirm: 'Eliminar', danger: true })) { await deleteRoutine(routine.id); toast('Rutina eliminada'); go('rutinas', true) } }}><Trash2 size={16} /> Eliminar</button>
+        <div className="row">
+          {!isCurrent && (routine.status === 'active'
+            ? <button className="btn primary grow" onClick={async () => { await setCurrentRoutine(routine.id); toast('Ahora es tu rutina actual') }}><Star size={18} aria-hidden /> Hacer actual</button>
+            : <button className="btn primary grow" onClick={async () => { await setRoutineStatus(routine.id, 'active'); toast('Rutina restaurada') }}><Repeat size={18} aria-hidden /> Restaurar</button>)}
+          <a className="btn soft grow" href={href(`rutinas/${routine.id}/editar`)}><Pencil size={18} aria-hidden /> Editar</a>
+          <button className="btn soft" aria-label="Más opciones de la rutina" onClick={() => setMenu(true)}><Ellipsis size={20} aria-hidden /></button>
         </div>
+        <Sheet open={menu} onClose={() => setMenu(false)} title="Rutina">
+          <div className="list">
+            <RowLink icon={<Share2 />} title="Compartir la estructura" desc="Ejercicios, series y descansos. Sin tus kilos ni tus notas" onClick={() => { setMenu(false); setShare(true) }} />
+            <RowLink icon={<Copy />} title="Duplicar" onClick={async () => { setMenu(false); const r = await duplicateRoutine(routine.id); if (r) { toast('Rutina duplicada'); go(`rutinas/${r.id}`) } }} />
+            {routine.status === 'active' && <RowLink icon={<Archive />} title="Archivar" desc="Deja de salir en Hoy. Se puede recuperar" onClick={async () => { setMenu(false); if (await confirm({ title: 'Archivar rutina', body: 'Deja de salir en Hoy. Puedes recuperarla cuando quieras.', confirm: 'Archivar' })) { await setRoutineStatus(routine.id, 'archived'); toast('Rutina archivada', { label: 'Deshacer', run: () => void setRoutineStatus(routine.id, 'active') }) } }} />}
+            <RowLink icon={<Trash2 />} danger title="Eliminar" desc="Lo que ya entrenaste sigue en tu historial" onClick={async () => { setMenu(false); if (await confirm({ title: '¿Eliminar la rutina?', body: 'Se borra la rutina. Lo que ya entrenaste sigue en tu historial.', confirm: 'Eliminar', danger: true })) { await deleteRoutine(routine.id); toast('Rutina eliminada'); go('rutinas', true) } }} />
+          </div>
+        </Sheet>
+        <ShareRoutineSheet open={share} onClose={() => setShare(false)} name={routine.name} version={version} />
 
         {version.schedule.length > 0 && (
           <section className="card stack-sm">

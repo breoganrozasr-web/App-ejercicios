@@ -36,7 +36,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   const confirm = useConfirm()
   const toast = useToast()
   if (s === null) return null
-  if (!s) return <main className="page"><p>Sesión no encontrada.</p><a className="btn" href={href('progreso')}>Volver</a></main>
+  if (!s) return <main className="page"><div className="empty"><p>Esta sesión ya no está.</p><a className="btn soft" href={href('progreso')}>Volver a Progreso</a></div></main>
   if (s.status === 'active') {
     go(`entreno/${s.id}`, true)
     return null

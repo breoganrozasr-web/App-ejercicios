@@ -118,7 +118,7 @@ test('D16 · series distintas entre sí: principal 1×4–6 + complementarias 2�
   await page.getByRole('button', { name: 'Usar esta plantilla' }).click()
   await expect(page.getByRole('heading', { name: 'Hoy' })).toBeVisible()
   await page.goto('/#/rutinas')
-  await page.locator('a.card').first().click()
+  await page.getByRole('link', { name: 'Ver rutina' }).click()
   await page.getByRole('link', { name: 'Editar' }).click()
   const card = await openInEditor(page)
   await card.getByText('Series distintas entre sí').click()
@@ -150,7 +150,7 @@ test('D18 · D24 · Ajustes agrupados con estado sin conexión real; Progreso en
   await onboardWith(page, 'Principiante', 'Aún no he empezado')
   await acceptProposal(page)
   await page.goto('/#/ajustes')
-  for (const h of ['Tú', 'Al entrenar', 'Tus datos', 'La app']) await expect(page.locator('h2.section-title', { hasText: h }).first()).toBeVisible()
+  for (const h of ['Entrenamiento', 'Gimnasios y material', 'Apariencia', 'Datos y copias', 'Privacidad e información', 'Zona delicada']) await expect(page.locator('h2.section-title', { hasText: h }).first()).toBeVisible()
   // Todo plegado: cada fila enseña su valor y se abre al tocarla.
   await expect(page.locator('details.set-row[open]')).toHaveCount(0)
   await page.getByText('Usarla sin conexión').click()

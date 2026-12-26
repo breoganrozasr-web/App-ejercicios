@@ -164,12 +164,12 @@ textarea.input { min-height: 84px; resize: vertical; }
 details.more { border-radius: var(--radius-sm); }
 details.more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 650; color: var(--muted); }
 details.more > summary::-webkit-details-marker { display: none; }
-details.more > summary::after { content: '▾'; margin-left: auto; transition: transform 0.2s; }
-details.more[open] > summary::after { transform: rotate(180deg); }
+details.more > summary::after { content: ''; flex: none; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); margin-inline: 6px 4px; opacity: 0.8; margin-left: auto; transition: transform 0.2s; }
+details.more[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 /* Ajustes: una fila por tema, con su valor a la derecha. */
 details.set-row { border-radius: 0; }
 details.set-row > summary { color: var(--text); min-height: 52px; }
-details.set-row > summary::after { margin-left: 0; color: var(--faint); }
+details.set-row > summary::after { margin-left: 6px; color: var(--faint); }
 .set-value { text-align: right; font-weight: 500; }
 
 /* ───────────── Sheet / diálogo / toast ───────────── */
@@ -225,8 +225,8 @@ details.set-row > summary::after { margin-left: 0; color: var(--faint); }
 /* La sugerencia en una línea; al tocarla se explica. */
 .wk-last > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-block: -6px; cursor: pointer; list-style: none; font-size: 0.92rem; }
 .wk-last > summary::-webkit-details-marker { display: none; }
-.wk-last > summary::after { content: '▾'; flex: none; color: var(--muted); padding: 0 4px; }
-.wk-last[open] > summary::after { transform: rotate(180deg); }
+.wk-last > summary::after { content: ''; flex: none; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); margin-inline: 6px 4px; opacity: 0.8; }
+.wk-last[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .wk-last ul { margin: 2px 0 6px; padding-left: 18px; display: grid; gap: 4px; }
 .wk-tip > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-block: -2px; cursor: pointer; list-style: none; font-weight: 650; font-size: 0.92rem; color: var(--suggest); }
 .wk-tip > summary::-webkit-details-marker { display: none; }

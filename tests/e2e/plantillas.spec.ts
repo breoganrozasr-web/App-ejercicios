@@ -16,7 +16,7 @@ test('C01 · C04 · C20 · catálogo: búsqueda por alias, filtros, conflicto de
   const errors = collectErrors(page)
   await onboard(page, { freq: '2' })
   await page.goto('/#/rutinas')
-  await page.getByRole('link', { name: 'Ver plantillas (38)' }).click()
+  await page.getByRole('link', { name: 'Ver las 38' }).click()
   await expect(page.getByRole('heading', { name: /Encajan contigo/ })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Buscar plantilla' }).fill('push pull legs')
   await expect(page.getByRole('heading', { name: /^4 resultados/ })).toBeVisible()

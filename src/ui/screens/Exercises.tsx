@@ -1,16 +1,25 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Image as ImageIcon, Plus, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Image as ImageIcon, Plus, SlidersHorizontal, Star, Target, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { TERMS } from '../../domain/content/learn'
-import { allExercises, getExercise, hasEquipment } from '../../domain/catalog'
-import { MUSCLE_LABEL } from '../../domain/catalog/exercises'
+import { allExercises, getExercise, hasEquipment, isCardio } from '../../domain/catalog'
+import { EQUIPMENT_LABEL, LOAD_LABEL, MUSCLE_LABEL } from '../../domain/catalog/exercises'
+import { currentGym, fitId } from '../../data/places'
+import { nextRoutineDay } from '../../data/repo'
+import { fitText } from '../../domain/places'
+import { materialsOf } from '../../domain/repRecords'
+import { RowLink, Sec } from '../components/brasa'
+import { StallNote } from '../progress/ExerciseProgress'
+import { RepTable } from '../progress/RepTable'
+import { useProgram } from '../useProgram'
+import { MachineSheet } from '../workout/MachineSheet'
 import { checkScope } from '../../domain/engine/scope'
 import { alternativesFor } from '../../domain/engine/substitution'
 import { useFavoriteExercises, useRecentExercises } from '../favorites'
 import { computeRecords, exerciseTrend } from '../../domain/records'
-import type { MuscleId, Session } from '../../domain/types'
+import type { EquipmentId, Exercise, MuscleId, Session } from '../../domain/types'
 import { formatDateShort, formatNumber, newId, timeLabel } from '../../domain/util'
 import { defaultIncrement, historyFor } from '../../domain/engine/progression'
 import { DEFAULT_INCREMENTS } from '../../domain/profile'
@@ -30,55 +39,79 @@ import type { ProgramState, SetMethod } from '../../domain/types'
 import { back, go, href } from '../router'
 
 
+const MATERIALS: EquipmentId[] = ['machine', 'cable', 'barbell', 'dumbbell', 'smith', 'ez_bar', 'bench', 'pullup_bar', 'bands']
+
+function ExerciseRow({ e, fav, onFav }: { e: Exercise; fav: boolean; onFav: () => void }) {
+  return (
+    <div className="ex-row">
+      <a className="list-item" href={href(`ejercicios/${e.id}`)}>
+        <Thumb exerciseId={e.id} />
+        <span className="grow stack-sm" style={{ gap: 2 }}>
+          <strong>{e.name}</strong>
+          <span className="small muted">{exerciseLine(e)}{e.custom ? ' · propio' : ''}</span>
+        </span>
+      </a>
+      <button className="icon-btn" aria-pressed={fav} aria-label={fav ? `Quitar ${e.name} de favoritos` : `Añadir ${e.name} a favoritos`} onClick={onFav}><Star fill={fav ? 'currentColor' : 'none'} className={fav ? 'accent-ic' : 'faint'} /></button>
+    </div>
+  )
+}
+
 export function ExercisesScreen() {
-  const { profile } = useApp()
+  const { profile, activeSession } = useApp()
   const [q, setQ] = useState('')
   const [muscle, setMuscle] = useState<MuscleId | null>(null)
-  const [mine, setMine] = useState(false)
+  const [equip, setEquip] = useState<EquipmentId | 'mine' | null>(null)
   const [onlyFav, setOnlyFav] = useState(false)
-  const [fav] = useFavoriteExercises()
+  const [open, setOpen] = useState<'muscle' | 'equip' | null>(null)
+  const [fav, toggleFav] = useFavoriteExercises()
   const recent = useRecentExercises()
+  const { bundle, sessions } = useProgram()
   const query = q.trim()
   const { list, hidden } = useMemo(() => {
     const found = searchExercises(allExercises(), query)
-    const shown = found.filter((e) => (!muscle || e.primary.includes(muscle)) && (!mine || !profile || hasEquipment(profile.equipment, e)) && (!onlyFav || fav.includes(e.id)))
+    const shown = found.filter((e) => (!muscle || e.primary.includes(muscle)) && (!equip || (equip === 'mine' ? !profile || hasEquipment(profile.equipment, e) : e.equipment.includes(equip))) && (!onlyFav || fav.includes(e.id)))
     if (!query) shown.sort((a, b) => a.name.localeCompare(b.name, 'es'))
     return { list: shown, hidden: shown.length ? 0 : found.length }
-  }, [query, muscle, mine, profile, onlyFav, fav])
+  }, [query, muscle, equip, profile, onlyFav, fav])
+  const next = bundle ? nextRoutineDay(bundle.version, sessions, bundle.routine.id) : null
+  const today = (activeSession ? activeSession.exercises.map((e) => e.exerciseId) : next?.exercises.map((e) => e.exerciseId) ?? []).map((id) => getExercise(id)).filter((e): e is Exercise => !!e)
   const createUrl = (name: string) => `ejercicios/nuevo?nombre=${encodeURIComponent(name)}`
+  const plain = !query && !onlyFav && !muscle && !equip
+  const row = (e: Exercise) => <ExerciseRow key={e.id} e={e} fav={fav.includes(e.id)} onFav={() => toggleFav(e.id)} />
   return (
     <>
-      <header className="topbar">
-        <h1 className="grow" style={{ fontSize: '1.6rem' }}>Ejercicios</h1>
-        <a className="icon-btn soft" href={href('ejercicios/nuevo')} aria-label="Crear ejercicio propio"><Plus /></a>
+      <header className="topbar home">
+        <h1 className="grow">Ejercicios</h1>
+        <a className="icon-btn round" href={href('ejercicios/nuevo')} aria-label="Crear ejercicio propio"><Plus /></a>
       </header>
       <main className="page">
         <SearchBox value={q} onChange={setQ} />
-        <div className="chips-scroll" role="group" aria-label="Filtrar por músculo">
-          <Chip on={onlyFav} onClick={() => setOnlyFav(!onlyFav)}><Star aria-hidden /> Favoritos</Chip>
-          <Chip on={mine} onClick={() => setMine(!mine)}>Mi material</Chip>
-          {PICK_MUSCLES.map((m) => <Chip key={m} on={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>{MUSCLE_LABEL[m]}</Chip>)}
+        <div className="filter-row" role="group" aria-label="Filtros">
+          <Chip on={onlyFav} onClick={() => setOnlyFav(!onlyFav)}><Star size={17} aria-hidden /> Favoritos</Chip>
+          <button className="chip" aria-pressed={!!muscle} aria-expanded={open === 'muscle'} onClick={() => setOpen(open === 'muscle' ? null : 'muscle')}><span className="cut">{muscle ? MUSCLE_LABEL[muscle] : 'Músculo'}</span> <ChevronDown size={16} aria-hidden /></button>
+          <button className="chip" aria-pressed={!!equip} aria-expanded={open === 'equip'} onClick={() => setOpen(open === 'equip' ? null : 'equip')}><span className="cut">{equip === 'mine' ? 'El mío' : equip ? EQUIPMENT_LABEL[equip] : 'Material'}</span> <ChevronDown size={16} aria-hidden /></button>
         </div>
-        {!q.trim() && !onlyFav && !muscle && recent.length > 0 && (
-          <section className="stack-sm" aria-label="Usados recientemente">
-            <span className="label">Usados recientemente</span>
-            <div className="row wrap" style={{ gap: 6 }}>{recent.map((id) => <a key={id} className="chip" href={href(`ejercicios/${id}`)}>{getExercise(id)?.name ?? id}</a>)}</div>
+        {open === 'muscle' && <div className="row wrap" role="group" aria-label="Filtrar por músculo">{PICK_MUSCLES.map((m) => <Chip key={m} on={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>{MUSCLE_LABEL[m]}</Chip>)}</div>}
+        {open === 'equip' && <div className="row wrap" role="group" aria-label="Filtrar por material"><Chip on={equip === 'mine'} onClick={() => setEquip(equip === 'mine' ? null : 'mine')}>Lo que tengo</Chip>{MATERIALS.map((m) => <Chip key={m} on={equip === m} onClick={() => setEquip(equip === m ? null : m)}>{EQUIPMENT_LABEL[m]}</Chip>)}</div>}
+        {plain && today.length > 0 && (
+          <section aria-label={activeSession ? 'En tu sesión de ahora' : 'En tu próxima sesión'}>
+            <Sec title={activeSession ? 'En tu sesión de ahora' : 'En tu próxima sesión'} link={`${today.length}`} />
+            <div className="list">{today.map(row)}</div>
           </section>
         )}
-        {list.length > 0 && <span className="small muted">{list.length} {list.length === 1 ? 'ejercicio' : 'ejercicios'}</span>}
-        {!list.length && <NoResults query={query} hidden={hidden} onClearFilters={() => { setMuscle(null); setMine(false); setOnlyFav(false) }} onPick={(e) => go(`ejercicios/${e.id}`)} onCreate={(name) => go(createUrl(name))} />}
-        <div className="card flat list" style={{ padding: '0 12px' }} hidden={!list.length}>
-          {list.map((e) => (
-            <a key={e.id} className="list-item" href={href(`ejercicios/${e.id}`)}>
-              <Thumb exerciseId={e.id} />
-              <span className="grow stack-sm" style={{ gap: 2 }}>
-                <span style={{ fontWeight: 650 }}>{e.name}</span>
-                <span className="tiny muted">{exerciseLine(e)}</span>
-                {e.custom && <span className="badge" style={{ alignSelf: 'flex-start' }}>Propio</span>}
-              </span>
-            </a>
-          ))}
-        </div>
+        {plain && recent.length > 0 && (
+          <section className="stack-sm" aria-label="Usados recientemente">
+            <div className="sec"><h2>Recientes</h2></div>
+            <div className="chips-scroll">{recent.map((id) => <a key={id} className="chip" href={href(`ejercicios/${id}`)}>{getExercise(id)?.name ?? id}</a>)}</div>
+          </section>
+        )}
+        {!list.length && <NoResults query={query} hidden={hidden} onClearFilters={() => { setMuscle(null); setEquip(null); setOnlyFav(false) }} onPick={(e) => go(`ejercicios/${e.id}`)} onCreate={(name) => go(createUrl(name))} />}
+        {list.length > 0 && (
+          <section aria-label="Lista de ejercicios">
+            {plain ? <Sec title="Todos" link={`${list.length} ejercicios`} /> : <span className="small muted">{list.length} {list.length === 1 ? 'ejercicio' : 'ejercicios'}</span>}
+            <div className="list long">{list.map(row)}</div>
+          </section>
+        )}
         {list.length > 0 && query && <a className="btn ghost small" href={href(createUrl(query))}><Plus size={16} aria-hidden /> ¿No está? Crear «{query}»</a>}
       </main>
     </>
@@ -90,10 +123,16 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
   const ex = getExercise(exerciseId)
   const sessions = useLiveQuery(() => db().sessions.toArray(), [], [] as Session[])
   const [tab, setTab] = useState<'como' | 'historial'>(() => (new URLSearchParams(location.hash.split('?')[1] ?? '').get('vista') === 'historial' ? 'historial' : 'como'))
-  if (!ex) return <main className="page"><p>Ejercicio no encontrado.</p></main>
+  const [pickCtx, setPickCtx] = useState<string | null | undefined>(undefined)
+  const [fitOpen, setFitOpen] = useState(false)
+  const gym = useLiveQuery(() => currentGym(), [])
+  const fit = useLiveQuery(async () => { const g = await currentGym(); return (await db().machines.get(fitId(g.id, exerciseId))) ?? null }, [exerciseId], null)
+  if (!ex) return <><header className="topbar"><button className="icon-btn" onClick={() => back('ejercicios')} aria-label="Volver"><ArrowLeft /></button><span className="title grow">Ejercicio</span></header><main className="page"><div className="empty"><p>Este ejercicio no está en la app.</p><a className="btn soft" href={href('ejercicios')}>Ver todos</a></div></main></>
   const allowE1rm = !profile || checkScope(profile).kind === 'adult'
-  const rec = computeRecords(sessions, ex.id, allowE1rm)
-  const trend = exerciseTrend(sessions, ex.id, allowE1rm)
+  const mats = materialsOf(sessions, ex.id)
+  const context = pickCtx === undefined ? mats[0]?.context ?? null : pickCtx
+  const rec = computeRecords(sessions, ex.id, allowE1rm, context)
+  const trend = exerciseTrend(sessions, ex.id, allowE1rm, context)
   const alts = alternativesFor(ex.id, profile?.equipment ?? null, profile?.level ?? 'beginner').slice(0, 4)
   return (
     <>
@@ -102,9 +141,10 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
         <span className="title grow">Ejercicio</span>
         <FavButton id={ex.id} name={ex.name} />
       </header>
-      <main className="page">
-        <div className="stack-sm" style={{ gap: 2 }}>
-          <h1 style={{ fontSize: '1.6rem' }}>{ex.name}</h1>
+      <main className="page ficha">
+        <div className="stack-sm" style={{ gap: 4 }}>
+          <h1 className="ficha-title">{ex.name}</h1>
+          <span className="muted">{[ex.equipment.length ? EQUIPMENT_LABEL[ex.equipment[0]] : 'Sin material', LOAD_LABEL[ex.loadType].field].filter(Boolean).join(' · ')}</span>
           {ex.synonyms.length > 0 && <span className="small muted">También: {ex.synonyms.join(', ')}</span>}
         </div>
         <Segmented label="Sección de la ficha" value={tab} onChange={setTab} options={[{ value: 'como', label: 'Cómo hacerlo' }, { value: 'historial', label: 'Mi historial' }]} />
@@ -112,11 +152,16 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
           <>
             <DemoPlayer exerciseId={ex.id} />
             {ex.custom && <OwnImages exerciseId={ex.id} />}
-            <HowTo ex={ex} />
             <WhatItWorks ex={ex} />
+            <HowTo ex={ex} />
+            {gym && ex.loadType !== 'time' && (
+              <div className="card flat list set-list">
+                <RowLink icon={<SlidersHorizontal />} title="Mi máquina y mis ajustes" desc={fitText(fit) || 'Asiento, agarre, nota y foto'} onClick={() => setFitOpen(true)} />
+              </div>
+            )}
             {alts.length > 0 && (
-              <section className="card stack-sm" aria-label="Alternativas">
-                <h3>Alternativas</h3>
+              <details className="more ficha-fold" aria-label="Alternativas">
+                <summary>Alternativas</summary>
                 <div className="list">
                   {alts.map((a) => (
                     <a key={a.exercise.id} className="list-item" href={href(`ejercicios/${a.exercise.id}`)}>
@@ -128,12 +173,13 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
                     </a>
                   ))}
                 </div>
-              </section>
+              </details>
             )}
           </>
         )}
         {tab === 'historial' && (
           <>
+            {mats.length > 1 && <label className="field"><span className="small muted">Con qué material</span><select className="input" value={context ?? ''} onChange={(e) => setPickCtx(e.target.value || null)}>{mats.map((m) => <option key={m.context ?? ''} value={m.context ?? ''}>{m.context ?? 'Sin máquina apuntada'} ({m.days})</option>)}</select></label>}
             {rec ? (
               <section className="card stack">
                 <h3>Tu historial</h3>
@@ -144,14 +190,6 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
                     second={allowE1rm && trend.some((t) => t.e1rm) ? trend.map((t) => ({ x: t.date, y: t.e1rm })) : undefined}
                     label={`Evolución de ${ex.name}`}
                   />
-                )}
-                {rec.bestLoadForReps.length > 0 && (
-                  <div className="stack-sm">
-                    <span className="small muted">Tu mejor peso con cada número de repeticiones</span>
-                    <div className="row wrap">
-                      {rec.bestLoadForReps.map((r) => <span key={r.reps} className="badge ok num">{r.reps} rep: {formatNumber(r.kg)} kg</span>)}
-                    </div>
-                  </div>
                 )}
                 {rec.bestE1rm && (
                   <details className="more">
@@ -164,13 +202,16 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
                 {rec.bestTimeSec && <p className="small">Mayor tiempo: <strong>{timeLabel(rec.bestTimeSec.sec)}</strong> · {formatDateShort(rec.bestTimeSec.date)}</p>}
               </section>
             ) : <p className="small muted">Aún no lo has hecho.</p>}
+            <RepTable exerciseId={ex.id} sessions={sessions} context={context} />
+            <StallNote exerciseId={ex.id} sessions={sessions} />
+            {!isCardio(ex.id) && <a className="btn soft block" href={href(`progreso/objetivos?ejercicio=${ex.id}`)}><Target size={18} aria-hidden /> Ponerme un objetivo</a>}
             <FamiliarityCard exerciseId={ex.id} sessions={sessions} />
-            <ExerciseHistory exerciseId={ex.id} sessions={sessions} />
+            <ExerciseHistory exerciseId={ex.id} sessions={sessions} context={mats.length > 1 ? context : undefined} />
             {(ex.loadType !== 'time' && ex.loadType !== 'band') && <ExerciseSettingsCard exerciseId={ex.id} />}
           </>
         )}
-
       </main>
+      {gym && <MachineSheet open={fitOpen} exerciseId={ex.id} gym={gym} onClose={() => setFitOpen(false)} />}
     </>
   )
 }
@@ -267,8 +308,10 @@ function FamiliarityCard({ exerciseId, sessions }: { exerciseId: string; session
 }
 
 /** Últimas sesiones de ESTE ejercicio (misma variante), con series de trabajo y calentamiento separados. */
-function ExerciseHistory({ exerciseId, sessions }: { exerciseId: string; sessions: Session[] }) {
-  const items = historyFor(exerciseId, sessions).slice(0, 8)
+function ExerciseHistory({ exerciseId, sessions, context }: { exerciseId: string; sessions: Session[]; context?: string | null }) {
+  const [n, setN] = useState(8)
+  const every = historyFor(exerciseId, sessions).filter((h) => context === undefined || (h.ex.equipmentContext ?? null) === context)
+  const items = every.slice(0, n)
   if (!items.length) return null
   return (
     <section className="card stack-sm">
@@ -289,6 +332,7 @@ function ExerciseHistory({ exerciseId, sessions }: { exerciseId: string; session
           )
         })}
       </div>
+      {every.length > n && <button className="btn ghost small" onClick={() => setN(n + 20)}>Ver más ({every.length - n})</button>}
     </section>
   )
 }

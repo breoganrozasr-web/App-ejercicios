@@ -52,6 +52,8 @@ import { workSets } from '../../domain/pace'
 import type { Gym, Machine } from '../../domain/types'
 import { useFavoriteExercises } from '../favorites'
 import { usePrefs } from '../prefs'
+import { syncGoals } from '../../data/goals'
+import { goalTitle } from '../../domain/goals'
 import { AdjustSheet, type AdjustTarget } from '../workout/AdjustSheet'
 import { BusySheet } from '../workout/BusySheet'
 import { HeadTitle, TimeLeftLine } from '../workout/Clock'
@@ -474,7 +476,8 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
     setBusy(true)
     try {
       const saved = await finishSession(sRef.current, status)
-      toast(status === 'partial' ? 'Guardado a medias' : 'Entrenamiento guardado')
+      const won = await syncGoals().catch(() => [])
+      toast(won.length ? `Objetivo conseguido: ${goalTitle(won[0])}` : status === 'partial' ? 'Guardado a medias' : 'Entrenamiento guardado')
       go(`progreso/sesion/${saved.id}?fin=1`, true)
     } finally {
       setBusy(false)
@@ -566,7 +569,9 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   /** La última serie registrada: la del aviso reciente o, si se recarga, la que puso en marcha el descanso. */
   const lastRef = backdated ? null : findSet(statusLive?.setId) ?? (quiet ? null : findSet(s.rest?.setId))
   const last = lastRef?.x.completed && !isBlock(lastRef.x) ? {
-    text: `${nameOfSet(lastRef.e, lastRef.x.id)} ${statusLive && !statusLive.saved ? 'hecha' : 'guardada'}${statusLive?.text ? ` · ${statusLive.text}` : ''}`,
+    text: `${nameOfSet(lastRef.e, lastRef.x.id)} ${statusLive && !statusLive.saved ? 'hecha' : 'guardada'}`,
+    // La marca se señala cuando ya está guardada, y solo en el momento: al recargar no se repite.
+    record: prefs.celebrate && statusLive?.saved && statusLive.text ? statusLive.text : undefined,
     saved: statusLive?.saved ?? true, failed: saveFailed,
     undo: () => { update((x) => unmarkSet(x, lastRef.e.uid, lastRef.x.id)); setStatus(null) },
     retry: () => void saveSession(sRef.current).then(() => setSaveFailed(false), () => undefined),

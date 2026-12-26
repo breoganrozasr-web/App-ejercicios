@@ -32,6 +32,7 @@ import { RepeatSheet } from '../workout/RepeatSheet'
 import { RushSheet } from '../workout/RushSheet'
 import { useAdoptionPending } from './Adoption'
 import { TodayProgramCards } from './Phase'
+import { TodayTip } from './TodayTip'
 
 const doseText = (p: Prescription, time: boolean): string => `${p.sets} × ${time ? timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30) : p.repMin === p.repMax ? p.repMin : `${p.repMin}–${p.repMax}`}`
 
@@ -264,6 +265,10 @@ export function TodayScreen() {
         )}
         {activeSession && <ActiveNext s={activeSession} />}
 
+        {/* El consejo cede el sitio a cualquier aviso: seguridad, algo a medias, una pregunta del programa o una copia pendiente. */}
+        {prefs.tips && !activeSession && !openPartial && !toughStreak(done) && !showBackup && !program?.reviewDue && !program?.readaptation.offer && !program?.readaptation.ended && !programState.readaptation?.on?.startsWith(today) && away <= 21 && (
+          <TodayTip sessions={sessions} day={doneToday ? null : next} routineId={bundle?.routine.id ?? null} pace={pace} today={today} />
+        )}
         {!activeSession && (
           <div className="row between wrap">
           {bundle && <a className="btn ghost small cut-btn" href={href(`rutinas/${bundle.routine.id}`)}><Layers size={18} aria-hidden /> <span className="cut">{bundle.routine.name}</span></a>}
