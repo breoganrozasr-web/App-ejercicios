@@ -17,10 +17,17 @@ export function sessionWorkSummary(s: Pick<Session, 'exercises'>): { planned: nu
   return { planned, done }
 }
 
-/** Proporción de series de trabajo hechas en una sesión (el calentamiento no cuenta). */
-export function completionRatio(s: Pick<Session, 'exercises'>): number {
+/** Series de trabajo que se dejaron con «Tengo prisa»: estaban en el plan de hoy y no se hicieron. */
+export function trimmedWork(s: Pick<Session, 'trimmed'>): number {
+  const n = (sets: { kind: string }[]) => sets.filter((x) => x.kind === 'work').length
+  return s.trimmed ? s.trimmed.sets.reduce((a, x) => a + n(x.sets), 0) + s.trimmed.exercises.reduce((a, x) => a + n(x.exercise.sets), 0) : 0
+}
+
+/** Proporción de series de trabajo hechas en una sesión, sobre el plan entero de ese día (el calentamiento no cuenta). */
+export function completionRatio(s: Pick<Session, 'exercises' | 'trimmed'>): number {
   const { planned, done } = sessionWorkSummary(s)
-  return planned ? done / planned : 0
+  const all = planned + trimmedWork(s)
+  return all ? done / all : 0
 }
 
 /**
@@ -30,8 +37,7 @@ export function completionRatio(s: Pick<Session, 'exercises'>): number {
 export function isValidSession(s: Session): boolean {
   if (s.isDemo) return false
   if (s.status !== 'completed' && s.status !== 'partial') return false
-  const { planned, done } = sessionWorkSummary(s)
-  return planned > 0 && done / planned >= FAMILIARIZATION_MIN_COMPLETION
+  return sessionWorkSummary(s).planned > 0 && completionRatio(s) >= FAMILIARIZATION_MIN_COMPLETION
 }
 
 /** Días válidos: como máximo uno por fecha local (dos sesiones el mismo día no aceleran nada). Orden ascendente. */
@@ -69,6 +75,22 @@ export function doLater<T extends Pick<SessionExercise, 'uid' | 'superset' | 'se
   if (!pending || idx[idx.length - 1] === withPlan.length - 1) return list
   const rest = withPlan.filter((_, k) => !idx.includes(k))
   return [...rest, ...group.map((e) => ({ ...e, movedLater: true }))]
+}
+
+/** «Recuperar» un ejercicio aplazado: vuelve delante de lo primero que quede por hacer, con su pareja. No toca ninguna serie. */
+export function doNow<T extends Pick<SessionExercise, 'uid' | 'superset' | 'sets' | 'movedLater'>>(list: T[], uid: string): T[] {
+  const i = list.findIndex((e) => e.uid === uid)
+  if (i < 0) return list
+  const p = supersetPartner(list, uid)
+  const idx = p >= 0 ? [Math.min(i, p), Math.max(i, p)] : [i]
+  const group = idx.map((k) => ({ ...list[k], movedLater: undefined }))
+  const rest = list.filter((_, k) => !idx.includes(k))
+  const pending = (e: T) => e.sets.some((x) => x.kind === 'work' && !x.completed)
+  let at = rest.findIndex(pending)
+  if (at < 0) at = rest.length
+  // Una superserie a medias no se parte: se entra delante de las dos.
+  if (at > 0 && supersetPartner(rest, rest[at]?.uid) === at - 1) at--
+  return [...rest.slice(0, at), ...group, ...rest.slice(at)]
 }
 
 /** El ejercicio de la sesión dentro de su día de la rutina: por su puesto en el plan y, si se movió, por su nombre. */

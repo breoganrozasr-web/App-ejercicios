@@ -13,6 +13,8 @@ import type {
 import { addDays, daysBetween, newId, toLocalDate, weekStart } from '../domain/util'
 import { db } from './db'
 import { groupForIndex } from '../domain/setGroups'
+import { repeatDraft, type RepeatWhat } from '../domain/repeat'
+import { currentGym, placeExercise } from './places'
 
 // ───────────────────────── Meta ─────────────────────────
 
@@ -163,13 +165,13 @@ export async function backToVersion(routineId: string, versionId: string, from?:
  * Cambia un ejercicio del entrenamiento abierto. Las series ya hechas se quedan con el ejercicio anterior y las que
  * faltan pasan al nuevo, sin trasladar kilos.
  */
-export function replaceInSession(x: Session, uid: string, toId: string, profile: Profile, always = false): Session {
+export function replaceInSession(x: Session, uid: string, toId: string, profile: Profile, always = false, place: (e: SessionExercise) => SessionExercise = (e) => e): Session {
   const idx = x.exercises.findIndex((e) => e.uid === uid)
   if (idx < 0) return x
   const old = x.exercises[idx]
   const role = (old.prescription?.warmupSets ?? 0) >= 2 ? 'main' : getExercise(toId)?.category === 'compound' ? 'secondary' : 'accessory'
   const p = prescriptionFor(toId, role, profile)
-  const fresh = makeSessionExercise(toId, p ? { ...p, sets: old.prescription?.sets ?? p.sets } : null, old.superset)
+  const fresh = place(makeSessionExercise(toId, p ? { ...p, sets: old.prescription?.sets ?? p.sets } : null, old.superset))
   // Si se cambia dos veces, se recuerda el que estaba en el plan.
   fresh.replacedFrom = old.replacedFrom ?? old.exerciseId
   fresh.plannedIndex = old.plannedIndex
@@ -188,7 +190,7 @@ export function replaceInSession(x: Session, uid: string, toId: string, profile:
  * «Siempre»: la versión nueva de la rutina y el entrenamiento abierto se guardan en la misma transacción, o no se guarda
  * ninguno. Devuelve null si el ejercicio ya no está en la rutina (p. ej. se editó en otra pestaña).
  */
-export async function swapAlways(session: Session, uid: string, toId: string, profile: Profile): Promise<{ session: Session; before: string; after: string } | null> {
+export async function swapAlways(session: Session, uid: string, toId: string, profile: Profile, place?: (e: SessionExercise) => SessionExercise): Promise<{ session: Session; before: string; after: string } | null> {
   const e = session.exercises.find((x) => x.uid === uid)
   const routineId = session.routineId
   if (!e || !routineId) return null
@@ -197,7 +199,7 @@ export async function swapAlways(session: Session, uid: string, toId: string, pr
     const before = await swapInRoutine(session, e, toId, profile)
     const after = (await db().routines.get(routineId))?.currentVersionId
     if (!before || !after) return null
-    const next = { ...replaceInSession(session, uid, toId, profile, true), updatedAt: Math.max(Date.now(), (session.updatedAt ?? 0) + 1) }
+    const next = { ...replaceInSession(session, uid, toId, profile, true, place), updatedAt: Math.max(Date.now(), (session.updatedAt ?? 0) + 1) }
     await db().sessions.put(next)
     return { session: next, before, after }
   })
@@ -380,10 +382,9 @@ export interface BackdateOpts {
   durationMin: number
 }
 
-export async function startSessionFromDay(routineId: string, dayId: string, date = toLocalDate(), backdate?: BackdateOpts): Promise<Session> {
-  return db().transaction('rw', [db().sessions, db().routines, db().routineVersions, db().meta, db().profile], async () => {
-    const active = await db().sessions.where('status').equals('active').first()
-    if (active) return active
+/** La sesión que saldría hoy, sin guardarla: sirve para enseñar «Tengo prisa» antes de aceptar nada. */
+export async function buildSessionFromDay(routineId: string, dayId: string, date = toLocalDate(), backdate?: BackdateOpts): Promise<Session> {
+  return db().transaction('r', [db().sessions, db().routines, db().routineVersions, db().meta, db().profile, db().gyms, db().machines], async () => {
     const routine = await db().routines.get(routineId)
     if (!routine) throw new Error('Rutina no encontrada')
     const version = await db().routineVersions.get(routine.currentVersionId)
@@ -411,6 +412,8 @@ export async function startSessionFromDay(routineId: string, dayId: string, date
     // Rutinas del motor 1: semanas de familiarización (o aprendizaje prolongado a petición).
     const ramp = !fam && !version.familiarization && !inProgression && (isRampWeek(routine, version, date) || (!!state.extendLearning && version.rampWeeks > 0))
     const now = Date.now()
+    const gym = await currentGym()
+    const machines = await db().machines.toArray()
     const session: Session = {
       id: newId('ses'),
       status: 'active',
@@ -424,28 +427,59 @@ export async function startSessionFromDay(routineId: string, dayId: string, date
       pausedAt: null,
       pausedTotalMs: 0,
       // Durante la familiarización o la readaptación no se usan bloques especiales: series normales con más margen.
-      exercises: day.exercises.map((re: RoutineExercise, i: number) => ({ ...makeSessionExercise(re.exerciseId, fam ? applyFamiliarization(re.prescription, getExercise(re.exerciseId)) : ramp ? applyRamp(re.prescription) : structuredClone(re.prescription), re.superset, fam || ramp ? undefined : re.technique), plannedIndex: i })),
+      exercises: day.exercises.map((re: RoutineExercise, i: number) => ({ ...placeExercise(makeSessionExercise(re.exerciseId, fam ? applyFamiliarization(re.prescription, getExercise(re.exerciseId)) : ramp ? applyRamp(re.prescription) : structuredClone(re.prescription), re.superset, fam || ramp ? undefined : re.technique), gym, machines, all), plannedIndex: i })),
       notes: '',
       rampApplied: ramp || !!fam,
       familiarization: fam,
       engineVersion: version.engineVersion,
       updatedAt: now,
       rest: null,
+      gymId: gym.id,
+      gymName: gym.name,
       ...(backdate ? { backdated: true, manualDurationMin: backdate.durationMin } : {}),
     }
-    await db().sessions.add(session)
     return session
   })
 }
 
+/** Guarda una sesión nueva como la activa. Si ya hay una abierta, devuelve esa: dos toques seguidos no crean dos. */
+export async function openSession(s: Session): Promise<Session> {
+  return db().transaction('rw', db().sessions, async () => {
+    const active = await db().sessions.where('status').equals('active').first()
+    if (active) return active
+    await db().sessions.add(s)
+    return s
+  })
+}
+
+export async function startSessionFromDay(routineId: string, dayId: string, date = toLocalDate(), backdate?: BackdateOpts): Promise<Session> {
+  return (await getActiveSession()) ?? openSession(await buildSessionFromDay(routineId, dayId, date, backdate))
+}
+
+/** «Repetir» una sesión guardada: borrador nuevo con el lugar de hoy. Si hay un entrenamiento abierto, devuelve ese sin tocarlo. */
+export async function repeatSession(sourceId: string, what: RepeatWhat, skip: string[] = []): Promise<Session> {
+  const active = await getActiveSession()
+  if (active) return active
+  const source = await db().sessions.get(sourceId)
+  if (!source) throw new Error('Sesión no encontrada')
+  const routine = source.routineId ? await db().routines.get(source.routineId) : undefined
+  const version = routine ? await db().routineVersions.get(routine.currentVersionId) : undefined
+  const keepDay = !!version?.days.some((d) => d.id === source.dayId)
+  const [gym, machines, all] = [await currentGym(), await db().machines.toArray(), await db().sessions.toArray()]
+  const draft = repeatDraft(source, what, { now: Date.now(), date: toLocalDate(), engineVersion: ENGINE_VERSION, skip, keepDay })
+  return openSession({ ...draft, exercises: draft.exercises.map((e) => placeExercise(e, gym, machines, all)), gymId: gym.id, gymName: gym.name })
+}
+
+
 export async function startFreeSession(date = toLocalDate(), backdate?: BackdateOpts): Promise<Session> {
+  const gym = await currentGym()
   return db().transaction('rw', db().sessions, async () => {
     const active = await db().sessions.where('status').equals('active').first()
     if (active) return active
     const now = Date.now()
     const s: Session = {
       id: newId('ses'), status: 'active', routineId: null, routineVersionId: null, dayId: null, title: 'Sesión libre', date, startedAt: backdate?.startedAt ?? now, endedAt: null,
-      pausedAt: null, pausedTotalMs: 0, exercises: [], notes: '', rampApplied: false, engineVersion: ENGINE_VERSION, updatedAt: now, rest: null,
+      pausedAt: null, pausedTotalMs: 0, exercises: [], notes: '', rampApplied: false, engineVersion: ENGINE_VERSION, updatedAt: now, rest: null, gymId: gym.id, gymName: gym.name,
       ...(backdate ? { backdated: true, manualDurationMin: backdate.durationMin } : {}),
     }
     await db().sessions.add(s)
@@ -572,6 +606,7 @@ export async function finishSession(s0: Session, status: 'completed' | 'partial'
   // Al terminar (también tras retomar una parcial) se vuelve a ofrecer la elección si queda parcial.
   const base: Session = { ...s }
   delete base.partialAction
+  delete base.effort // un cronómetro sin usar no se guarda con la sesión
   const done: Session = s.backdated
     ? { ...base, status, endedAt: s.startedAt + (s.manualDurationMin ?? 60) * 60000, pausedAt: null, pausedTotalMs: 0, rest: null, updatedAt: now }
     : { ...base, status, endedAt: now, pausedAt: null, pausedTotalMs: s.pausedTotalMs + pausedExtra, rest: null, updatedAt: now }

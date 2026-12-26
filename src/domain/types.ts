@@ -569,6 +569,35 @@ export interface SessionExercise {
   movedLater?: boolean
   /** 1.5: contexto de material con nombre libre («Polea A»). Sin valor = contexto no especificado. No se comparan contextos distintos. */
   equipmentContext?: string
+  /** 1.15: máquina concreta (ficha en «machines»). `equipmentContext` sigue siendo lo que decide con qué se compara. */
+  machineId?: string
+  /** 1.15: lugar en el que se hizo este ejercicio. Sin valor = el de siempre. */
+  gymId?: string
+}
+
+/** Esfuerzo cronometrado en marcha (plancha, cardio). Solo marcas de tiempo: sobrevive a recargar y a bloquear el móvil. */
+export interface EffortTimer {
+  exUid: string
+  setId: string
+  /** Cuenta atrás hasta los segundos previstos, o cronómetro libre (null). */
+  targetSec: number | null
+  /** Segundos de preparación antes de empezar a contar. */
+  prepSec: number
+  /** Desde cuándo corre (incluida la preparación). null = en pausa. */
+  runningSince: number | null
+  /** Milisegundos ya contados antes de la última pausa (con la preparación). */
+  elapsedMs: number
+  /** La puso en pausa el entrenamiento entero, no la persona. */
+  pausedBySession?: boolean
+}
+
+/** «Tengo prisa»: lo que se quitó hoy, para poder recuperarlo y para no contarlo como hecho. La rutina no cambia. */
+export interface TrimmedWork {
+  at: number
+  minutes: number
+  /** Series quitadas de un ejercicio que sigue hoy, y ejercicios enteros que se dejan. */
+  sets: { exUid: string; sets: SetEntry[] }[]
+  exercises: { index: number; exercise: SessionExercise }[]
 }
 
 export type SessionStatus = 'active' | 'completed' | 'partial' | 'discarded'
@@ -610,6 +639,13 @@ export interface Session {
   tolerance?: SessionTolerance | null
   /** Correcciones hechas después de guardar (1.4). Cada una guarda los valores anteriores para poder deshacerla. */
   corrections?: SessionCorrection[]
+  /** 1.15: lugar de la sesión y su nombre de entonces. Sin valor = no consta (el de siempre). */
+  gymId?: string
+  gymName?: string
+  effort?: EffortTimer | null
+  trimmed?: TrimmedWork | null
+  /** 1.15: sesión de la que se copió la estructura («Repetir»). */
+  repeatedFrom?: string
 }
 
 export interface SessionTolerance {
@@ -739,6 +775,79 @@ export interface ExerciseSetting {
   note?: string
   /** 1.5: contextos de material guardados para este ejercicio («Polea A», «Prensa de mi gimnasio»). */
   contexts?: string[]
+}
+
+// ───────────────────────── Lugares, máquinas y objetivos (1.15) ─────────────────────────
+
+/** Lugar de entrenamiento. El primero («base») toma material y saltos del perfil: quien solo usa uno no nota nada. */
+export interface Gym {
+  id: string
+  name: string
+  /** Sin valor en «base»: valen los del perfil. */
+  equipment?: EquipmentId[]
+  increments?: Increments
+  plates?: number[]
+  archivedAt?: number | null
+  createdAt: number
+  updatedAt: number
+}
+
+/** Ficha de una máquina (o de cómo te colocas en un ejercicio) dentro de un lugar. Todo es opcional. */
+export interface Machine {
+  id: string
+  gymId: string
+  /** Vacío = solo ajustes de ese ejercicio en ese lugar, sin distinguir máquina. */
+  name: string
+  exerciseIds: string[]
+  /** Nombre estable con el que se comparan los kilos: no cambia al renombrarla. */
+  context?: string
+  incrementKg?: number
+  seat?: string
+  back?: string
+  pulley?: string
+  grip?: string
+  note?: string
+  /** Se propone antes al sustituir. */
+  favorite?: boolean
+  archivedAt?: number | null
+  createdAt: number
+  updatedAt: number
+}
+
+/** Foto del equipo, aparte de las corporales. `id` = el de la máquina. */
+export interface MachinePhoto {
+  id: string
+  dataUrl: string
+  thumb: string
+  bytes: number
+  width: number
+  height: number
+  createdAt: number
+}
+
+export type GoalStatus = 'active' | 'paused' | 'done' | 'archived'
+export interface PersonalGoal {
+  id: string
+  kind: 'load' | 'reps' | 'time' | 'sessions'
+  exerciseId?: string
+  /** Carga con la que se mide («load»): kilos totales, por mancuerna o de lastre, según el ejercicio. */
+  kg?: number
+  reps?: number
+  sec?: number
+  /** Entrenamientos en el periodo («sessions»). */
+  count?: number
+  period?: 'week' | 'month'
+  /** Material con el que se compara (el mismo criterio que los kilos). null = sin máquina apuntada. */
+  context?: string | null
+  from: string
+  due?: string | null
+  /** Mejor marca comparable al crearlo. null = sin referencia todavía. */
+  start?: { value: string; date: string } | null
+  status: GoalStatus
+  createdAt: number
+  updatedAt: number
+  doneAt?: string | null
+  doneSessionId?: string | null
 }
 
 export interface MetaEntry {

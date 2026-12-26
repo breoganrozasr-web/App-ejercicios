@@ -6,10 +6,10 @@ import type { RoutineDay, Session, SessionExercise } from './types'
 /** Un hueco mayor sin pausa declarada no se toma por descanso: puede ser la app olvidada abierta. */
 const MAX_GAP_MIN = 20
 const r5 = (n: number) => Math.max(5, Math.round(n / 5) * 5)
-const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
+export const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
 
 /** Series de un ejercicio para el tiempo: tres por lado son tres (cada una ya cuenta los dos lados), no seis. */
-const timedSets = (e: Pick<SessionExercise, 'sets'>): number => { const c = countSides(conventionalWork(e.sets)); return c.full + c.extra }
+export const timedSets = (e: Pick<SessionExercise, 'sets'>): number => { const c = countSides(conventionalWork(e.sets)); return c.full + c.extra }
 
 /** Minutos que la app calculaba para lo que llevaba esa sesión. Sale de lo ya guardado en ella: no hay datos nuevos. */
 export function plannedMinutes(s: Session): number | null {

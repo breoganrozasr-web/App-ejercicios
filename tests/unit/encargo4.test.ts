@@ -223,7 +223,7 @@ describe('D19 · copia formato 4', () => {
     await db().sessions.put(s)
     const file = await exportBackup()
     expect(file.formatVersion).toBe(BACKUP_FORMAT_VERSION)
-    expect(BACKUP_FORMAT_VERSION).toBe(4)
+    expect(BACKUP_FORMAT_VERSION).toBe(5)
     const text = JSON.stringify(file)
     useDatabase(`e4-restore-${Date.now()}`)
     await restoreBackup(parseBackupText(text), 'replace')

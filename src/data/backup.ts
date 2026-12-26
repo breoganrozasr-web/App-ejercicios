@@ -21,11 +21,14 @@ import { loadCustomExercises, log, setMeta } from './repo'
  * Versión 4 (app 1.5): experiencia y situación actual en el perfil, objetivos por serie (setGroups y groupId), contexto de
  * material, orden planificado, favoritos de ejercicios, contextos guardados y vuelta gradual manual. Una app 1.4 la
  * rechaza (interpretaría mal el perfil y los grupos). Las copias 1, 2 y 3 se restauran igual.
+ * Versión 5 (app 1.15): lugares (gyms), máquinas con ajustes y foto (machines, machinePhotos), objetivos (goals), preferencias
+ * de aspecto (meta «prefs») y campos opcionales nuevos en la sesión. Aditiva: las copias 1 a 4 se restauran igual y, al fusionar,
+ * no tocan nada de lo nuevo. Una app 1.14 o anterior la rechaza con un aviso claro (perdería esas tablas).
  * Incluye imágenes propias (data URL) de ejercicios creados por la persona. No incluye demostraciones de terceros.
  * Las fotos de progreso solo se incluyen si se pide expresamente (tabla «photos» ausente = la copia no las lleva).
  */
 export const BACKUP_FORMAT = 'forja-backup'
-export const BACKUP_FORMAT_VERSION = 4
+export const BACKUP_FORMAT_VERSION = 5
 export const MAX_BACKUP_BYTES = 100 * 1024 * 1024
 export const APP_VERSION = '1.14.0'
 
@@ -39,7 +42,7 @@ export interface BackupFile {
 }
 
 const KEY_OF: Record<TableName, string> = {
-  meta: 'key', profile: 'id', routines: 'id', routineVersions: 'id', overrides: 'id', sessions: 'id', bodyweight: 'id', changelog: 'id', customExercises: 'id', exerciseSettings: 'exerciseId', userMedia: 'id', measurements: 'id', photos: 'id',
+  meta: 'key', profile: 'id', routines: 'id', routineVersions: 'id', overrides: 'id', sessions: 'id', bodyweight: 'id', changelog: 'id', customExercises: 'id', exerciseSettings: 'exerciseId', userMedia: 'id', measurements: 'id', photos: 'id', gyms: 'id', machines: 'id', machinePhotos: 'id', goals: 'id',
 }
 
 /** Claves de meta que NO se exportan (son del dispositivo). */
@@ -148,6 +151,10 @@ function validateRow(table: TableName, row: unknown): string | null {
   if (table === 'bodyweight' && typeof r.kg !== 'number') return 'peso corporal no válido'
   if (table === 'measurements' && (typeof r.cm !== 'number' || !isStr(r.site) || !isStr(r.date))) return 'medida no válida'
   if (table === 'photos' && (!isStr(r.dataUrl) || !isStr(r.date))) return 'foto no válida'
+  if (table === 'gyms' && (typeof r.name !== 'string' || !optList(r.equipment) || !optList(r.plates) || (!!r.increments && ['barbellKg', 'dumbbellKg', 'machineKg', 'cableKg', 'barKg'].some((k) => !isNum(asObj(r.increments)?.[k]))))) return 'lugar no válido'
+  if (table === 'machines' && (!isStr(r.gymId) || typeof r.name !== 'string' || !Array.isArray(r.exerciseIds) || !optNum(r.incrementKg))) return 'máquina no válida'
+  if (table === 'machinePhotos' && !/^data:image\//.test(String(r.dataUrl ?? ''))) return 'foto de máquina no válida'
+  if (table === 'goals' && (!['load', 'reps', 'time', 'sessions'].includes(r.kind as string) || !['active', 'paused', 'done', 'archived'].includes(r.status as string) || !isStr(r.from) || ['kg', 'reps', 'sec', 'count'].some((k) => !optNum(r[k])))) return 'objetivo no válido'
   // Lo que se enseña o se abre desde una copia no puede ser otra cosa que una imagen guardada o una página web.
   if (table === 'userMedia' && !(isStr(r.value) && (r.kind === 'image' ? /^data:image\//i : /^https?:\/\//i).test(r.value as string))) return r.kind === 'image' ? 'imagen no válida' : 'enlace no válido'
   return null

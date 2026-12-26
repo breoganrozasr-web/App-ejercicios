@@ -2,7 +2,7 @@ import { getExercise } from './catalog'
 import { INDIRECT_WEIGHT } from './engine/analysis'
 import { PANEL_REGIONS, contributionOf, muscleMapFor } from './engine/contribution'
 import { blocksOf, contextKey, conventionalWork, countSides, exerciseTonnage, isBlock, type SideCount } from './techniques'
-import type { LoadType, Region, Session, SetEntry } from './types'
+import type { LoadType, Region, Session, SessionExercise, SetEntry } from './types'
 import { addDays, round2, weekStart, timeLabel } from './util'
 
 /**
@@ -30,12 +30,12 @@ export interface ExerciseSetPoint {
   set: SetEntry
 }
 
-export function completedWorkSets(sessions: Session[], exerciseId: string): ExerciseSetPoint[] {
+export function completedWorkSets(sessions: Session[], exerciseId: string, context?: string | null): ExerciseSetPoint[] {
   const out: ExerciseSetPoint[] = []
   for (const s of sessions) {
     if (s.status !== 'completed' && s.status !== 'partial') continue
     for (const ex of s.exercises) {
-      if (ex.exerciseId !== exerciseId) continue
+      if (ex.exerciseId !== exerciseId || !sameMaterial(ex, context)) continue
       for (const set of conventionalWork(ex.sets)) if (set.completed) out.push({ date: s.date, sessionId: s.id, set })
     }
   }
@@ -52,11 +52,11 @@ export interface RecordsSummary {
   minAssist: { kg: number; reps: number; date: string } | null
 }
 
-export function computeRecords(sessions: Session[], exerciseId: string, allowE1rm: boolean): RecordsSummary | null {
+export function computeRecords(sessions: Session[], exerciseId: string, allowE1rm: boolean, context?: string | null): RecordsSummary | null {
   const ex = getExercise(exerciseId)
   if (!ex) return null
   const lt = ex.loadType
-  const pts = completedWorkSets(sessions, exerciseId)
+  const pts = completedWorkSets(sessions, exerciseId, context)
   if (!pts.length) return null
   const res: RecordsSummary = { loadType: lt, bestLoadForReps: [], bestE1rm: null, bestReps: null, bestTimeSec: null, minAssist: null }
   if (lt === 'time') {
@@ -108,11 +108,11 @@ export function computeRecords(sessions: Session[], exerciseId: string, allowE1r
 }
 
 /** Serie por sesión para gráficos de tendencia: carga máxima de trabajo y 1RM estimado de la sesión. */
-export function exerciseTrend(sessions: Session[], exerciseId: string, allowE1rm: boolean): { date: string; topKg: number | null; topReps: number | null; e1rm: number | null; reps: number | null; sec: number | null }[] {
+export function exerciseTrend(sessions: Session[], exerciseId: string, allowE1rm: boolean, context?: string | null): { date: string; topKg: number | null; topReps: number | null; e1rm: number | null; reps: number | null; sec: number | null }[] {
   const ex = getExercise(exerciseId)
   const lt = ex?.loadType
   const bySession = new Map<string, ExerciseSetPoint[]>()
-  for (const p of completedWorkSets(sessions, exerciseId)) {
+  for (const p of completedWorkSets(sessions, exerciseId, context)) {
     const arr = bySession.get(p.sessionId) ?? []
     arr.push(p)
     bySession.set(p.sessionId, arr)
@@ -293,12 +293,18 @@ export function setRecord(set: SetEntry, lt: LoadType, prior: SetEntry[], fmt: (
   return null
 }
 
-/** Series de trabajo completadas de un ejercicio en sesiones terminadas ANTERIORES a `before`. */
-export function priorSets(sessions: Session[], exerciseId: string, before: { id: string; startedAt: number }): SetEntry[] {
+/** ¿Se hizo con el mismo material? Dos poleas o dos prensas distintas no comparten kilos ni récords. */
+const sameMaterial = (e: Pick<SessionExercise, 'equipmentContext'>, context: string | null | undefined): boolean => context === undefined || (e.equipmentContext ?? null) === context
+
+/**
+ * Series de trabajo completadas de un ejercicio en sesiones terminadas ANTERIORES a `before`. Con `context` (null = sin
+ * máquina apuntada), solo las hechas con ese mismo material.
+ */
+export function priorSets(sessions: Session[], exerciseId: string, before: { id: string; startedAt: number }, context?: string | null): SetEntry[] {
   const out: SetEntry[] = []
   for (const s of sessions) {
     if (s.id === before.id || (s.status !== 'completed' && s.status !== 'partial') || s.startedAt >= before.startedAt) continue
-    for (const ex of s.exercises) if (ex.exerciseId === exerciseId) for (const set of conventionalWork(ex.sets)) if (set.completed) out.push(set)
+    for (const ex of s.exercises) if (ex.exerciseId === exerciseId && sameMaterial(ex, context)) for (const set of conventionalWork(ex.sets)) if (set.completed) out.push(set)
   }
   return out
 }
@@ -308,13 +314,15 @@ export function sessionRecords(session: Session, all: Session[], fmt: (n: number
   const out: { exerciseId: string; name: string; rec: SetRecord }[] = []
   const seen = new Set<string>()
   for (const ex of session.exercises) {
-    if (seen.has(ex.exerciseId)) continue
-    seen.add(ex.exerciseId)
-    const prior = priorSets(all, ex.exerciseId, session)
+    const mat = ex.equipmentContext ?? null
+    const key = `${ex.exerciseId}|${mat ?? ''}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const prior = priorSets(all, ex.exerciseId, session, mat)
     if (!prior.length) continue
     // Un único récord por ejercicio: la serie que más mejora lo anterior.
     let best: SetRecord | null = null
-    const sets = session.exercises.filter((e) => e.exerciseId === ex.exerciseId).flatMap((e) => e.sets)
+    const sets = session.exercises.filter((e) => e.exerciseId === ex.exerciseId && sameMaterial(e, mat)).flatMap((e) => e.sets)
     for (const set of sets) {
       if (set.kind !== 'work' || !set.completed || isBlock(set)) continue
       const r = setRecord(set, ex.loadTypeSnapshot, prior, fmt)

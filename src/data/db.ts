@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type {
-  BodyWeightEntry, ChangeLogEntry, Exercise, ExerciseSetting, MeasurementEntry, MetaEntry, Profile, ProgressPhoto, Routine, RoutineVersion, ScheduleOverride, Session,
+  BodyWeightEntry, ChangeLogEntry, Exercise, ExerciseSetting, Gym, Machine, MachinePhoto, MeasurementEntry, MetaEntry, PersonalGoal, Profile, ProgressPhoto, Routine, RoutineVersion, ScheduleOverride, Session,
 } from '../domain/types'
 import { migrateProfile } from '../domain/profile'
 
@@ -20,7 +20,7 @@ export interface UserMedia {
  * Esquema versionado. Para cambiarlo: añadir this.version(N+1).stores({...}).upgrade(tx => ...)
  * SIN borrar las versiones anteriores. Nunca se borra la base al actualizar la app.
  */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 export class ForjaDB extends Dexie {
   meta!: Table<MetaEntry, string>
@@ -36,6 +36,10 @@ export class ForjaDB extends Dexie {
   userMedia!: Table<UserMedia, string>
   measurements!: Table<MeasurementEntry, string>
   photos!: Table<ProgressPhoto, string>
+  gyms!: Table<Gym, string>
+  machines!: Table<Machine, string>
+  machinePhotos!: Table<MachinePhoto, string>
+  goals!: Table<PersonalGoal, string>
 
   constructor(name = 'forja') {
     super(name)
@@ -67,11 +71,18 @@ export class ForjaDB extends Dexie {
         p.level = m.level
       })
     })
+    // v4 (app 1.15): lugares, máquinas con sus ajustes y su foto, y objetivos. Solo añade tablas vacías.
+    this.version(4).stores({
+      gyms: 'id',
+      machines: 'id, gymId',
+      machinePhotos: 'id',
+      goals: 'id, status',
+    })
   }
 }
 
 export const TABLES = [
-  'meta', 'profile', 'routines', 'routineVersions', 'overrides', 'sessions', 'bodyweight', 'changelog', 'customExercises', 'exerciseSettings', 'userMedia', 'measurements', 'photos',
+  'meta', 'profile', 'routines', 'routineVersions', 'overrides', 'sessions', 'bodyweight', 'changelog', 'customExercises', 'exerciseSettings', 'userMedia', 'measurements', 'photos', 'gyms', 'machines', 'machinePhotos', 'goals',
 ] as const
 export type TableName = (typeof TABLES)[number]
 
