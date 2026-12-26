@@ -167,7 +167,7 @@ test('El alta, las hojas y las filas abiertas de Ajustes tampoco se salen, ni co
   await expect(page.locator('header .title', { hasText: 'Propuesta' })).toBeVisible()
   await look('propuesta')
   await acceptProposal(page)
-  await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
+  await page.getByRole('button', { name: 'Cambiar día' }).click()
   await look('otro día')
   await close()
   await page.getByRole('button', { name: /^Empezar$/ }).click()
@@ -248,7 +248,7 @@ test('A 390 × 844, la primera serie de verdad se ve entera al abrir: la primera
   }
   const open = async () => {
     await page.goto('/#/hoy')
-    await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
+    await page.getByRole('button', { name: 'Cambiar día' }).click()
     await page.getByRole('dialog').getByRole('button').filter({ hasText: 'fuerza' }).first().click()
     await expect(page.getByRole('button', { name: 'Terminar' })).toBeVisible()
     await page.waitForTimeout(300)

@@ -151,7 +151,7 @@ test('Un entrenamiento entero con un toque por serie la segunda vez', async ({ p
   await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar así' }).click()
   await expect(page.getByText('Quedó a medias. ¿Qué hacemos?')).toBeVisible()
   await page.goto('/#/hoy')
-  await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
+  await page.getByRole('button', { name: 'Cambiar día' }).click()
   await page.getByRole('dialog').getByRole('button').filter({ hasText: 'Día A' }).click()
   const again = page.locator('section.wk-ex').first()
   for (let n = 1; n <= count; n++) {

@@ -301,7 +301,7 @@ details.set-row > summary::after { margin-left: 0; color: var(--faint); }
 .vol-target { position: absolute; top: -2px; bottom: -2px; border-left: 2px solid var(--text); border-right: 2px solid var(--text); opacity: 0.35; }
 
 .empty { text-align: center; padding: 28px 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--muted); }
-.empty svg { width: 40px; height: 40px; color: var(--faint); }
+.empty > svg { width: 40px; height: 40px; color: var(--faint); }
 .hero-day { font-family: var(--font-display); font-size: 1.6rem; font-weight: 760; line-height: 1.1; }
 .kpi { font-family: var(--font-display); font-size: 1.6rem; font-weight: 760; font-variant-numeric: tabular-nums; }
 .ex-row-thumb { display: flex; gap: 12px; align-items: center; }

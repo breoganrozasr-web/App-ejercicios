@@ -116,7 +116,7 @@ test('5000 kg se pregunta antes de guardarlo; deshacer quita solo esa serie y no
   await expect(timer).toBeVisible()
   await expect(ex.getByRole('textbox', { name: /^kg.*, serie 1$/ })).toHaveValue('52,5')
   // «Deshacer la última serie» quita la segunda y su descanso.
-  await timer.getByRole('button', { name: 'Deshacer la última serie' }).click()
+  await page.getByRole('button', { name: 'Deshacer', exact: true }).click()
   await expect(ex.getByRole('button', { name: 'Marcar serie 2 como hecha' })).toBeVisible()
   await expect(page.getByRole('timer')).toHaveCount(0)
 })

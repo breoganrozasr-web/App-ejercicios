@@ -166,7 +166,7 @@ export const readAll = <T,>(page: Page, store: string): Promise<T[]> => page.eva
 /** Empieza el día de la rutina cuyo nombre se dice. */
 export async function trainDay(page: Page, name: string | RegExp): Promise<void> {
   await page.goto('/#/hoy')
-  await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
+  await page.getByRole('button', { name: 'Cambiar día' }).click()
   await page.getByRole('dialog').getByRole('button', { name }).click()
   await expect(page.locator('section.wk-ex').first()).toBeVisible()
 }

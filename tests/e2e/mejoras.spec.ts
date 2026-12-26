@@ -38,7 +38,7 @@ test('Preparación del día, récord en directo, resumen con calorías y nota fi
 
   // 2.ª sesión del mismo día de rutina, con preparación baja
   await page.goto('/#/hoy')
-  await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
+  await page.getByRole('button', { name: 'Cambiar día' }).click()
   await page.getByRole('dialog').getByRole('button').filter({ hasText: 'Día A' }).click()
   await page.getByRole('heading', { name: '¿Cómo llegas hoy?' }).click()
   await page.getByRole('button', { name: 'Sueño 2' }).click()
@@ -80,6 +80,7 @@ test('Registrar una sesión pasada y cambiarle la fecha', async ({ page }) => {
   await page.getByRole('button', { name: 'Anotar' }).first().click()
   await expect(page.getByText(/Último: 75 kg/)).toBeVisible()
   await page.goto('/#/hoy')
+  await page.getByRole('button', { name: 'Más formas de entrenar' }).click()
   await page.getByRole('button', { name: 'Registrar una sesión pasada' }).click()
   const dlg = page.getByRole('dialog')
   await dlg.getByLabel('Fecha').fill('2026-11-10')

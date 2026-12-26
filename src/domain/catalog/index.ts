@@ -2,12 +2,14 @@ import type { EquipmentId, Exercise, Location } from '../types'
 import { EXERCISES, EXERCISE_BY_ID } from './exercises'
 
 let customExercises: Exercise[] = []
-let merged: Record<string, Exercise> = { ...EXERCISE_BY_ID }
+/** Sin prototipo: un id raro venido de un archivo («__proto__») no existe, en vez de devolver otra cosa. */
+const table = (): Record<string, Exercise> => Object.assign(Object.create(null) as Record<string, Exercise>, EXERCISE_BY_ID)
+let merged = table()
 
 /** Registra los ejercicios propios guardados en la base de datos (contenido de la persona usuaria). */
 export function setCustomExercises(list: Exercise[]): void {
   customExercises = list.map((e) => ({ ...e, custom: true }))
-  merged = { ...EXERCISE_BY_ID }
+  merged = table()
   for (const e of customExercises) merged[e.id] = e
 }
 

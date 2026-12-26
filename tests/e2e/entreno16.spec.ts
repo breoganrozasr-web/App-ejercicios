@@ -12,7 +12,7 @@ async function finishPartial(page: Page) {
 }
 async function dayA(page: Page) {
   await page.goto('/#/hoy')
-  await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
+  await page.getByRole('button', { name: 'Cambiar día' }).click()
   await page.getByRole('dialog').getByRole('button').filter({ hasText: 'Día A' }).click()
   await expect(page.getByRole('button', { name: 'Terminar' })).toBeVisible()
 }
@@ -40,8 +40,12 @@ test('Al empezar se ven foto, nombre y la primera serie sin deslizar; la segunda
   await expect(again.getByText(/^50×/)).toBeVisible()
   const r1 = again.getByRole('button', { name: 'Marcar serie 1 como hecha' })
   expect((await r1.boundingBox())!.y + (await r1.boundingBox())!.height).toBeLessThan(600)
-  // La explicación de «primera vez» sale abierta solo en el primer ejercicio nuevo
-  await expect(page.locator('.wk-tip[open]')).toHaveCount(1)
+  // 1.15: la explicación de «primera vez» va detrás de «Por qué», para que se vean más series; su frase corta siempre está
+  await expect(page.locator('.wk-tip[open]')).toHaveCount(0)
+  const fresh = page.locator('section.wk-ex').nth(1).locator('.wk-tip')
+  await expect(fresh.locator('summary')).toContainText('Primera vez: empieza ligero')
+  await fresh.locator('summary').click()
+  await expect(fresh.getByText(/podrías hacer/)).toBeVisible()
 })
 
 test('Cambiar un ejercicio: «Solo hoy» no toca la rutina; «Siempre» sale la próxima vez y se puede deshacer', async ({ page }) => {
@@ -59,6 +63,7 @@ test('Cambiar un ejercicio: «Solo hoy» no toca la rutina; «Siempre» sale la 
     await page.getByRole('button', { name: 'Cambiar por otro ejercicio' }).click()
     // Las cuatro mejores, con foto y motivo
     await expect(page.getByRole('dialog').locator('.list-item')).toHaveCount(4)
+    await page.waitForTimeout(400) // la primera alternativa sale justo donde se acaba de tocar
     await page.getByRole('dialog').locator('.list-item').first().click()
     // Como una persona: la app no hace caso a un segundo toque en el mismo sitio en menos de 350 ms (sería un doble toque)
     await page.getByRole('alertdialog').waitFor()

@@ -138,6 +138,7 @@ test('D16 · series distintas entre sí: principal 1×4–6 + complementarias 2�
   await expect(page.getByText('Versiones guardadas (2)')).toBeVisible()
   await page.goto('/#/hoy')
   await page.getByRole('button', { name: /^Empezar$/ }).click()
+  await expect(page.locator('section.wk-ex').first()).toBeVisible() // la sesión ya está guardada
   const s = await readActive(page)
   const groups = s.exercises[0].sets.filter((x) => x.groupId).map((x) => x.groupId)
   expect(groups).toHaveLength(3)

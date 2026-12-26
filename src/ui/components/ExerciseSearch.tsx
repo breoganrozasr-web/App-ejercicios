@@ -76,11 +76,13 @@ interface PickerProps {
   excluded?: string[]
   /** Además de sus favoritos, los marcados en las máquinas de este lugar. */
   favorites?: string[]
+  /** Elegir uno solo: se elige al tocarlo, sin botón de añadir. */
+  single?: boolean
 }
 
 const BEST = 4
 
-function PickerBody({ onPick, replacing, equipment, level, excluded, favorites }: PickerProps) {
+function PickerBody({ onPick, replacing, equipment, level, excluded, favorites, single }: PickerProps) {
   const [q, setQ] = useState('')
   const [muscle, setMuscle] = useState<MuscleId | null>(null)
   const [onlyMine, setOnlyMine] = useState(!!equipment)
@@ -90,7 +92,7 @@ function PickerBody({ onPick, replacing, equipment, level, excluded, favorites }
   const [fav] = useFavoriteExercises()
   const recent = useRecentExercises()
   const query = q.trim()
-  const multi = !replacing
+  const multi = !replacing && !single
   const alts = useMemo(() => (replacing ? favoritesFirst(alternativesFor(replacing, onlyMine ? equipment ?? null : null, level, excluded), [...fav, ...(favorites ?? [])]) : []), [replacing, onlyMine, equipment, level, excluded, favorites, fav])
   const suggesting = !!replacing && !query && !all
   const { list, hidden } = useMemo(() => {

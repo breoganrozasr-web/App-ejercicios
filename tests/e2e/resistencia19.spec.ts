@@ -195,7 +195,7 @@ test('Cambiar de ejercicio varias veces con series hechas: cancelar, solo hoy, s
   await page.getByRole('alertdialog').getByRole('button', { name: 'Guardar así' }).click()
   await page.getByRole('button', { name: 'Repetirla otro día' }).click()
   await page.goto('/#/hoy')
-  await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
+  await page.getByRole('button', { name: 'Cambiar día' }).click()
   await page.getByRole('dialog').getByRole('button').filter({ hasText: 'Día A' }).click()
   await expect(page.getByRole('button', { name: 'Terminar' })).toBeVisible()
   expect(await names()).toEqual(day)

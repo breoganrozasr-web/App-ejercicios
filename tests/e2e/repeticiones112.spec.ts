@@ -123,7 +123,7 @@ test('Caso 17 entrenando: con 6–8 el peso lo eliges tú; la banca de fuerza de
   const line = bench.locator('.wk-tip > summary')
   const train = async (day: string) => {
     await page.goto('/#/hoy')
-    await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
+    await page.getByRole('button', { name: 'Cambiar día' }).click()
     await page.getByRole('dialog').getByRole('button', { name: new RegExp(day) }).click()
     await expect(bench).toBeVisible()
   }

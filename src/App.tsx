@@ -16,6 +16,10 @@ import { OnboardingScreen } from './ui/screens/Onboarding'
 import { MuscleScreen } from './ui/screens/Muscle'
 import { PhaseScreen } from './ui/screens/Phase'
 import { ProgressScreen } from './ui/screens/Progress'
+import { CalendarScreen } from './ui/progress/CalendarScreen'
+import { CompareScreen } from './ui/progress/CompareScreen'
+import { GoalsScreen } from './ui/progress/GoalsScreen'
+import { YearScreen } from './ui/progress/YearScreen'
 import { SessionDetailScreen } from './ui/screens/SessionDetail'
 import { TemplateCompareScreen, TemplatePreviewScreen, TemplatesScreen } from './ui/screens/Catalog'
 import { GenerateScreen, RoutineDetailScreen, RoutineEditScreen, RoutinesScreen } from './ui/screens/Routines'
@@ -78,6 +82,10 @@ export function App() {
         break
       case 'progreso':
         if (route.path[1] === 'sesion' && route.path[2]) screen = <SessionDetailScreen sessionId={route.path[2]} />
+        else if (route.path[1] === 'calendario') screen = <CalendarScreen />
+        else if (route.path[1] === 'objetivos') screen = <GoalsScreen />
+        else if (route.path[1] === 'anual') screen = <YearScreen />
+        else if (route.path[1] === 'comparar') screen = <CompareScreen />
         else if (route.path[1] === 'fase') screen = <PhaseScreen />
         else if (route.path[1] === 'musculo' && isRegion(route.path[2])) screen = <MuscleScreen key={route.path[2]} region={route.path[2]} />
         else screen = <ProgressScreen />

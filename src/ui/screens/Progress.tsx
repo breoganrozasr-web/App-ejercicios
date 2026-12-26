@@ -1,18 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChartLine, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, CalendarRange, ChartLine, Columns2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
-import { getExercise } from '../../domain/catalog'
 import { weeklyBudget } from '../../domain/engine/params'
 import { checkScope } from '../../domain/engine/scope'
-import { doneByRegion, exerciseTrend, sessionsPerWeek, setsText, weeklyRegionSets } from '../../domain/records'
+import { doneByRegion, weeklyRegionSets } from '../../domain/records'
 import { PhaseCard } from './Phase'
 import { PANEL_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
 import { priorityRegionsOf } from '../../domain/engine/generator'
-import type { Region, Session } from '../../domain/types'
-import { WEEKDAY_SHORT, addDays, weekStart, formatDateShort, formatNumber, toLocalDate } from '../../domain/util'
-import { LineChart, WeekBars } from '../components/Charts'
+import type { PersonalGoal, Region, RoutineVersion, Session } from '../../domain/types'
+import { listGoals } from '../../data/goals'
+import { RowLink, Sec } from '../components/brasa'
+import { SessionRows } from '../progress/CalendarScreen'
+import { ExerciseProgress } from '../progress/ExerciseProgress'
+import { GoalLine } from '../progress/GoalsScreen'
+import { Heat } from '../progress/Heat'
+import { PeriodCard } from '../progress/PeriodCard'
+import { addDays, weekStart, formatDateShort, formatNumber, toLocalDate } from '../../domain/util'
 import { go, href, useRoute } from '../router'
 import { Segmented } from '../components/inputs'
 import { VolumeMap, rowsFromDone, rowsFromPlan } from '../components/VolumeMap'
@@ -29,9 +34,10 @@ export function ProgressScreen() {
   const view = (route.query.get('vista') as 'entreno' | 'ejercicios' | 'cuerpo' | null) ?? 'entreno'
   const setView = (v: string) => go(`progreso?vista=${v}`, true)
   const sessions = useLiveQuery(() => db().sessions.toArray(), [], [] as Session[])
+  const versions = useLiveQuery(() => db().routineVersions.toArray(), [], [] as RoutineVersion[])
+  const goals = useLiveQuery(() => listGoals(), [], [] as PersonalGoal[])
   const bundle = useLiveQuery(async () => (currentRoutineId ? await getRoutineBundle(currentRoutineId) : null), [currentRoutineId])
   const finished = sessions.filter((s) => s.status === 'completed' || s.status === 'partial').sort((a, b) => b.startedAt - a.startedAt)
-  const perWeek = sessionsPerWeek(finished, 12, today)
   const regionWeeks = weeklyRegionSets(finished, 2, today)
   const none = { direct: {}, oneSide: {}, secondary: {}, blocks: {} }
   const thisWeek = regionWeeks[regionWeeks.length - 1] ?? none
@@ -49,34 +55,41 @@ export function ProgressScreen() {
   const monday = addDays(weekStart(today), -7 * weekOffset)
   const sel = exSel ?? exIds[0] ?? null
   const allowE1rm = !profile || checkScope(profile).kind === 'adult'
-  const trend = sel ? exerciseTrend(finished, sel, allowE1rm) : []
-  const selEx = sel ? getExercise(sel) : undefined
   const hasDemo = finished.some((s) => s.isDemo)
   const planRows = useMemo(() => (bundle ? rowsFromPlan(weeklyRegionVolume(bundle.version)) : []), [bundle])
   const doneRows = useMemo(() => rowsFromDone(doneByRegion(sessions, monday)), [sessions, monday])
 
+  const active = goals.filter((g) => g.status === 'active').slice(0, 2)
+  const real = finished.some((s) => !s.isDemo)
   return (
     <>
-      <header className="topbar"><h1 className="grow" style={{ fontSize: '1.6rem' }}>Progreso</h1></header>
+      <header className="topbar home"><h1 className="grow">Progreso</h1><a className="icon-btn round" href={href('progreso/calendario')} aria-label="Calendario e historial"><CalendarDays /></a></header>
       <main className="page">
-        <Segmented label="Vista de progreso" value={view} onChange={setView} options={[{ value: 'entreno', label: 'Entrenamiento' }, { value: 'ejercicios', label: 'Ejercicios' }, { value: 'cuerpo', label: 'Cuerpo' }]} />
+        <Segmented label="Vista de progreso" value={view} onChange={setView} options={[{ value: 'entreno', label: 'Resumen' }, { value: 'ejercicios', label: 'Ejercicios' }, { value: 'cuerpo', label: 'Cuerpo' }]} />
         {view === 'entreno' && (
           <>
-            <PhaseCard />
-            {hasDemo && <div className="note warn"><span className="badge demo">Ejemplo</span><span className="small">Hay datos de ejemplo. <a href={href('ajustes/demo')}>Quitarlos</a></span></div>}
+            {hasDemo && <div className="note warn"><span className="badge demo">Ejemplo</span><span className="small">Hay datos de ejemplo. No cuentan en tus resúmenes. <a href={href('ajustes/demo')}>Quitarlos</a></span></div>}
             {finished.length === 0 && (
-              <div className="card empty">
+              <div className="empty">
                 <ChartLine aria-hidden />
                 <p>Aquí verás tus entrenamientos y lo que has trabajado.</p>
                 <a className="btn soft" href={href('ajustes/demo')}>Ver con datos de ejemplo</a>
               </div>
             )}
-            {finished.length > 0 && (
-              <section className="card stack">
-                <div className="row wrap between"><h3>Constancia</h3><span className="small muted">{finished.length} {finished.length === 1 ? 'entrenamiento' : 'entrenamientos'} en total</span></div>
-                <WeekBars data={perWeek.map((w) => ({ week: w.week, value: w.count }))} label="Sesiones por semana" unit="sesiones" />
+            {real && <PeriodCard sessions={sessions} versions={versions} routineId={currentRoutineId} today={today} />}
+            {real && (
+              <section className="card stack" aria-label="Constancia">
+                <div className="row between"><h3>Constancia</h3><span className="small muted">{finished.length} {finished.length === 1 ? 'entrenamiento' : 'entrenamientos'} en total</span></div>
+                <a className="plain-link" href={href('progreso/calendario')} aria-label="Ver el calendario"><Heat sessions={sessions} weeks={16} today={today} /></a>
               </section>
             )}
+            {(real || active.length > 0) && (
+              <section aria-label="Objetivos">
+                <Sec title="Objetivos" to={href('progreso/objetivos')} link={active.length ? 'Ver todos' : 'Poner uno'} />
+                {active.length > 0 ? <div className="list">{active.map((g) => <GoalLine key={g.id} g={g} sessions={sessions} />)}</div> : <p className="small muted">Una marca o un número de entrenamientos.</p>}
+              </section>
+            )}
+            <PhaseCard />
             <section className="card stack" aria-label="Reparto muscular">
               <h3>Reparto muscular</h3>
               <Segmented label="Planificado o realizado" value={mapKind} onChange={(v) => setMapKind(v as 'done' | 'plan')} options={[{ value: 'done', label: 'Realizado' }, { value: 'plan', label: 'Planificado' }]} />
@@ -126,52 +139,21 @@ export function ProgressScreen() {
               </details>
             )}
             {finished.length > 0 && <MuscleRecencyCard sessions={finished} />}
-            {finished.length > 0 && <MonthCalendar sessions={finished} />}
             {finished.length > 0 && (
-              <section className="stack-sm">
-                <h2 className="section-title">Historial</h2>
-                <div className="card flat list" style={{ padding: '0 12px' }}>
-                  {finished.slice(0, 60).map((s) => {
-                    return (
-                      <a key={s.id} className="list-item" href={href(`progreso/sesion/${s.id}`)}>
-                        <span className="grow stack-sm" style={{ gap: 2 }}>
-                          <span style={{ fontWeight: 650 }}>{s.title}</span>
-                          <span className="small muted">{formatDateShort(s.date)} · {setsText(s)}</span>
-                        </span>
-                        {s.status === 'partial' && <span className="badge warn">Parcial</span>}
-                        {s.isDemo && <span className="badge demo">Ejemplo</span>}
-                        <ChevronRight size={18} aria-hidden />
-                      </a>
-                    )
-                  })}
-                </div>
+              <section aria-label="Últimas sesiones">
+                <Sec title="Últimas sesiones" to={href('progreso/calendario')} link="Ver todas" />
+                <SessionRows list={finished.slice(0, 5)} />
               </section>
+            )}
+            {real && (
+              <div className="list">
+                <RowLink icon={<Columns2 />} title="Comparar rutinas" desc="Dos rutinas o versiones, con tus datos" href={href('progreso/comparar')} />
+                <RowLink icon={<CalendarRange />} title="Tu año" desc="Sesiones, días y marcas" href={href('progreso/anual')} />
+              </div>
             )}
           </>
         )}
-        {view === 'ejercicios' && (
-          sel ? (
-            <section className="card stack">
-              <div className="field">
-                <label htmlFor="exsel">Evolución de un ejercicio</label>
-                <select id="exsel" className="input" value={sel} onChange={(e) => setExSel(e.target.value)}>
-                  {exIds.map((id) => <option key={id} value={id}>{getExercise(id)?.name ?? id}</option>)}
-                </select>
-              </div>
-              {trend.length >= 2 ? (
-                <LineChart
-                  points={trend.map((t) => ({ x: t.date, y: selEx?.loadType === 'time' ? t.sec : selEx?.loadType === 'bodyweight' || selEx?.loadType === 'band' ? t.reps : t.topKg }))}
-                  second={allowE1rm && trend.some((t) => t.e1rm) ? trend.map((t) => ({ x: t.date, y: t.e1rm })) : undefined}
-                  yLabel={selEx?.loadType === 'time' ? 's' : selEx?.loadType === 'bodyweight' || selEx?.loadType === 'band' ? 'rep.' : 'kg'}
-                  label={`Evolución de ${selEx?.name ?? ''}`}
-                />
-              ) : (
-                <p className="small muted">Con dos días de este ejercicio verás aquí la gráfica.</p>
-              )}
-              <a className="btn soft small" style={{ alignSelf: 'flex-start' }} href={href(`ejercicios/${sel}?vista=historial`)}>Récords e historial</a>
-            </section>
-          ) : <div className="card empty"><ChartLine aria-hidden /><p>Aquí verás cómo avanzas en cada ejercicio.</p></div>
-        )}
+        {view === 'ejercicios' && (sel ? <ExerciseProgress sessions={finished} ids={exIds} sel={sel} onSel={setExSel} allowE1rm={allowE1rm} /> : <div className="empty"><ChartLine aria-hidden /><p>Aquí verás cómo avanzas en cada ejercicio.</p></div>)}
         {view === 'cuerpo' && (
           <>
             <BodyweightCard />
@@ -181,49 +163,5 @@ export function ProgressScreen() {
         )}
       </main>
     </>
-  )
-}
-
-/** Calendario mensual (semana de lunes a domingo) con las sesiones registradas. */
-function MonthCalendar({ sessions }: { sessions: Session[] }) {
-  const today = toLocalDate()
-  const [month, setMonth] = useState(today.slice(0, 7))
-  const first = `${month}-01`
-  const start = weekStart(first)
-  const [y, m] = month.split('-').map(Number)
-  const monthName = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1))
-  const label = monthName.charAt(0).toUpperCase() + monthName.slice(1)
-  const byDate = new Map<string, Session[]>()
-  for (const s of sessions) byDate.set(s.date, [...(byDate.get(s.date) ?? []), s])
-  const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i)).filter((d, i) => i < 35 || d.slice(0, 7) === month)
-  const shift = (n: number) => { const d = new Date(y, m - 1 + n, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
-  return (
-    <section className="card stack-sm" aria-label="Calendario de sesiones">
-      <div className="row">
-        <button className="icon-btn" onClick={() => shift(-1)} aria-label="Mes anterior"><ChevronLeft /></button>
-        <h3 className="grow center">{label}</h3>
-        <button className="icon-btn" onClick={() => shift(1)} aria-label="Mes siguiente"><ChevronRight /></button>
-      </div>
-      <div className="week" style={{ gap: 4 }}>
-        {WEEKDAY_SHORT.map((d) => <span key={d} className="tiny muted center">{d}</span>)}
-        {cells.map((d) => {
-          const list = byDate.get(d) ?? []
-          const inMonth = d.slice(0, 7) === month
-          const status = list.some((s) => s.status === 'completed') ? 'done' : list.length ? 'partial' : 'none'
-          const content = (
-            <>
-              <span className="tiny">{Number(d.slice(8))}</span>
-              <span className={`dot ${status}`} style={{ width: 14, height: 14 }} />
-            </>
-          )
-          const style = { minHeight: 48, padding: '4px 0', opacity: inMonth ? 1 : 0.4, gap: 2 } as const
-          return list.length ? (
-            <a key={d} className={`d ${d === today ? 'today' : ''}`} style={{ ...style, textDecoration: 'none' }} href={href(`progreso/sesion/${list[0].id}`)} aria-label={`${d}: ${list.length} sesión${list.length > 1 ? 'es' : ''}`}>{content}</a>
-          ) : (
-            <div key={d} className={`d ${d === today ? 'today' : ''}`} style={style} aria-hidden>{content}</div>
-          )
-        })}
-      </div>
-    </section>
   )
 }

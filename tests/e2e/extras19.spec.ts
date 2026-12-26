@@ -176,7 +176,7 @@ test('C · E · «Última vez» enseña las tres últimas con su RIR y aparta ot
   await seedPast(page, [{ daysAgo: 20, kg: 70, minutes: 86 }, { daysAgo: 16, kg: 72.5, rir: 2, minutes: 84 }, { daysAgo: 12, kg: 75, rir: 1, minutes: 85 }, { daysAgo: 8, kg: 40, context: 'Prensa vieja', minutes: 87 }])
   await page.goto('/#/hoy')
   // Día A otra vez: con sus tiempos reales, no con el cálculo
-  await page.getByRole('button', { name: 'Otro día de la rutina' }).click()
+  await page.getByRole('button', { name: 'Cambiar día' }).click()
   await page.getByRole('dialog').getByRole('button').filter({ hasText: 'Día A' }).click()
   const ex = page.locator('section.wk-ex').first()
   await ex.locator('details.wk-last > summary').click()
@@ -193,7 +193,7 @@ test('C · E · «Última vez» enseña las tres últimas con su RIR y aparta ot
 test('E · con tres veces parecidas, Hoy enseña lo que sueles tardar y el resumen ofrece acortar el día', async ({ page }) => {
   await onboard(page, { level: 'Intermedio' })
   await acceptProposal(page)
-  const planned = await page.locator('main').getByText(/ejercicios · /).first().textContent()
+  const planned = await page.locator('.brasa-hero .meta').textContent()
   expect(planned).toMatch(/\d+–\d+ min/)
   await page.getByRole('button', { name: /^Empezar$/ }).click()
   await markDone(page.locator('section.wk-ex').first(), 1, '50')

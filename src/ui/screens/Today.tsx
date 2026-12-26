@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, Info, ListChecks, MapPin, Minus, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, Info, Layers, ListChecks, MapPin, Minus, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
@@ -265,7 +265,10 @@ export function TodayScreen() {
         {activeSession && <ActiveNext s={activeSession} />}
 
         {!activeSession && (
+          <div className="row between wrap">
+          {bundle && <a className="btn ghost small cut-btn" href={href(`rutinas/${bundle.routine.id}`)}><Layers size={18} aria-hidden /> <span className="cut">{bundle.routine.name}</span></a>}
           <button className="btn ghost small more-ways" onClick={() => setMore(true)}><Ellipsis size={18} aria-hidden /> Más formas de entrenar</button>
+          </div>
         )}
 
         {showBackup && (

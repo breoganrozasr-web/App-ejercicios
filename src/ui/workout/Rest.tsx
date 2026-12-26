@@ -52,9 +52,9 @@ export function RestZone({ s, update, last, next, after }: { s: Session; update:
       {last && (
         <div className="wk-status" role="status" aria-live="polite">
           <Check size={17} aria-hidden />
-          <span className="grow">{last.failed ? 'No guardada · lo escrito sigue aquí' : last.text}</span>
+          <span className="grow">{last.failed ? 'No guardada · lo escrito sigue aquí' : `${last.text}${showRest && !next && after && kind !== 'transition' ? ` · después, ${after}` : ''}`}</span>
           {last.failed && <button className="btn small" onClick={last.retry}>Reintentar</button>}
-          <button className="btn small" onClick={last.undo} aria-label="Deshacer la última serie"><Undo2 size={16} aria-hidden /> Deshacer</button>
+          <button className="btn small" onClick={last.undo}><Undo2 size={16} aria-hidden /> Deshacer</button>
         </div>
       )}
       {next && (
@@ -79,7 +79,7 @@ export function RestZone({ s, update, last, next, after }: { s: Session; update:
             <button className="btn" onClick={() => stretch(update, plus)} aria-label={`Añadir ${plus} segundos`}>+{plus}</button>
             <button className="btn skip" onClick={() => update((x) => ({ ...x, rest: null }))} aria-label={kind === 'transition' ? 'Cerrar transición' : 'Saltar descanso'}>{over ? 'Seguir' : 'Saltar'}</button>
           </div>
-          {(kind === 'transition' || (after && !next)) && <div className="rest-after tiny">{kind === 'transition' ? `${rest.label ?? 'Pasa al otro ejercicio'}. Descansas después de hacer los dos.` : `Después, ${after}`}</div>}
+          {(kind === 'transition' || (after && !next && !last)) && <div className="rest-after tiny">{kind === 'transition' ? `${rest.label ?? 'Pasa al otro ejercicio'}. Descansas después de hacer los dos.` : `Después, ${after}`}</div>}
         </div>
       )}
       <Sheet open={more && !!showRest} onClose={() => setMore(false)} title="Descanso">

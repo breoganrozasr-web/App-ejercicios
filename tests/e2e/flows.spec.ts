@@ -48,7 +48,7 @@ test('Caso 1/8 · perfil → rutina → entrenar con coma decimal → recargar �
   await page.getByRole('button', { name: 'Terminar' }).click()
   await expect(page.getByText('Faltan series')).toBeVisible()
   await page.getByRole('button', { name: 'Guardar así' }).click()
-  await expect(page.getByText('Parcial').first()).toBeVisible()
+  await expect(page.getByText('A medias').first()).toBeVisible()
   await expect(page.getByText(/52,5 kg × 10 · RIR 2/)).toBeVisible()
   expect(await countSessions(page, 'partial')).toBe(1)
   expect(await countSessions(page)).toBe(1)

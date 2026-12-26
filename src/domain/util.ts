@@ -59,6 +59,10 @@ export function formatDateLong(s: string): string {
 export function formatDateShort(s: string): string {
   return shortFmt.format(parseLocalDate(s))
 }
+/** «diciembre», o «diciembre de 2025» con el año. */
+export function monthName(date: string, year = false): string {
+  return new Intl.DateTimeFormat('es-ES', { month: 'long', ...(year ? { year: 'numeric' } : {}) }).format(parseLocalDate(`${date.slice(0, 7)}-01`))
+}
 export function formatTime(ms: number): string {
   return timeFmt.format(new Date(ms))
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { formatDateShort, formatNumber } from '../../domain/util'
 
 interface Pt {
@@ -8,7 +8,7 @@ interface Pt {
 
 const W = 340
 const H = 170
-const PAD = { l: 34, r: 10, t: 12, b: 24 }
+const PAD = { l: 8, r: 40, t: 14, b: 26 }
 
 function niceTicks(min: number, max: number, n = 4): number[] {
   if (min === max) return [min]
@@ -25,6 +25,7 @@ function niceTicks(min: number, max: number, n = 4): number[] {
 /** Línea de evolución (un solo eje). Serie opcional discontinua (p. ej. 1RM estimado, misma unidad). Tooltip al tocar y tabla accesible. */
 export function LineChart({ points, second, yLabel, label, secondLabel = '1RM estimado' }: { points: Pt[]; second?: Pt[]; yLabel: string; label: string; secondLabel?: string }) {
   const ref = useRef<SVGSVGElement>(null)
+  const fill = useId()
   const [hover, setHover] = useState<number | null>(null)
   const data = useMemo(() => points.filter((p) => p.y !== null) as { x: string; y: number }[], [points])
   const data2 = useMemo(() => (second ?? []).filter((p) => p.y !== null) as { x: string; y: number }[], [second])
@@ -75,15 +76,17 @@ export function LineChart({ points, second, yLabel, label, secondLabel = '1RM es
           {ticks.map((t) => (
             <g key={t}>
               <line className="grid" x1={PAD.l} x2={W - PAD.r} y1={sy(t)} y2={sy(t)} />
-              <text x={PAD.l - 6} y={sy(t) + 4} textAnchor="end">{formatNumber(t)}</text>
+              <text x={W - PAD.r + 8} y={sy(t) + 4}>{formatNumber(t)}</text>
             </g>
           ))}
           <text x={sx(0)} y={H - 6} textAnchor="start">{formatDateShort(xs[0])}</text>
           <text x={sx(xs.length - 1)} y={H - 6} textAnchor="end">{formatDateShort(xs[xs.length - 1])}</text>
+          <defs><linearGradient id={fill} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--chart-1)" stopOpacity="0.32" /><stop offset="1" stopColor="var(--chart-1)" stopOpacity="0" /></linearGradient></defs>
+          <path d={`${path(data)} L${sx(ix(data[data.length - 1].x)).toFixed(1)},${H - PAD.b} L${sx(ix(data[0].x)).toFixed(1)},${H - PAD.b} Z`} fill={`url(#${fill})`} />
           {data2.length > 1 && <path className="line alt" d={path(data2)} />}
           <path className="line" d={path(data)} />
           {hover !== null && <line className="xhair" x1={sx(hover)} x2={sx(hover)} y1={PAD.t} y2={H - PAD.b} />}
-          {data.map((d) => <circle key={d.x} className="pt" cx={sx(ix(d.x))} cy={sy(d.y)} r={hover !== null && xs[hover] === d.x ? 6 : 4} />)}
+          {data.map((d, i) => (data.length <= 24 || i === data.length - 1 || (hover !== null && xs[hover] === d.x)) && <circle key={d.x} className="pt" cx={sx(ix(d.x))} cy={sy(d.y)} r={i === data.length - 1 || (hover !== null && xs[hover] === d.x) ? 6 : 3.6} />)}
         </svg>
         {hover !== null && hx && (
           <div className="chart-tip" style={{ left: `${(sx(hover) / W) * 100}%` }}>
@@ -121,7 +124,7 @@ export function WeekBars({ data, label, unit }: { data: { week: string; value: n
           {ticks.map((t) => (
             <g key={t}>
               <line className="grid" x1={PAD.l} x2={W - PAD.r} y1={sy(t)} y2={sy(t)} />
-              <text x={PAD.l - 6} y={sy(t) + 4} textAnchor="end">{formatNumber(t)}</text>
+              <text x={W - PAD.r + 8} y={sy(t) + 4}>{formatNumber(t)}</text>
             </g>
           ))}
           {data.map((d, i) => {

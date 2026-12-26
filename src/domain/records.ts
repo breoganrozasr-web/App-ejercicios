@@ -154,6 +154,34 @@ export interface WeekRegionSets {
   blocks: Record<string, { blocks: number; segments: number }>
 }
 
+/** Suma a un recuento las series de una sesión, cada una con el mapa muscular de su versión. */
+function addRegions(bucket: Omit<WeekRegionSets, 'week'>, s: Session): void {
+  for (const ex of s.exercises) {
+    const { full: n, extra } = countSides(conventionalWork(ex.sets).filter((x) => x.completed))
+    const doneBlocks = blocksOf(ex.sets).filter((x) => x.completed)
+    const segs = doneBlocks.reduce((a, b) => a + (b.block?.segments.length ?? 0), 0)
+    if (!n && !extra && !doneBlocks.length) continue
+    // Cada sesión se cuenta con el mapa de su versión de motor (no se reescribe el cálculo del historial).
+    for (const c of contributionOf(ex.exerciseId, muscleMapFor(s)).items) {
+      if (c.weight === 1) {
+        if (n) bucket.direct[c.region] = (bucket.direct[c.region] ?? 0) + n
+        if (extra) bucket.oneSide[c.region] = (bucket.oneSide[c.region] ?? 0) + extra
+        if (doneBlocks.length) {
+          const cur = bucket.blocks[c.region] ?? { blocks: 0, segments: 0 }
+          bucket.blocks[c.region] = { blocks: cur.blocks + doneBlocks.length, segments: cur.segments + segs }
+        }
+      } else if (c.weight === 0.5 && n) bucket.secondary[c.region] = (bucket.secondary[c.region] ?? 0) + n
+    }
+  }
+}
+
+/** Series por músculo de unas sesiones cualesquiera (un mes, un año). */
+export function regionSets(sessions: Session[]): Omit<WeekRegionSets, 'week'> {
+  const out = { direct: {}, oneSide: {}, secondary: {}, blocks: {} }
+  for (const s of sessions) if (s.status === 'completed' || s.status === 'partial') addRegions(out, s)
+  return out
+}
+
 /** Series de trabajo completadas por región y semana: directas y secundarias por separado (motor 2, política de familias). */
 export function weeklyRegionSets(sessions: Session[], weeks: number, today: string): WeekRegionSets[] {
   const start = addDays(weekStart(today), -7 * (weeks - 1))
@@ -163,23 +191,7 @@ export function weeklyRegionSets(sessions: Session[], weeks: number, today: stri
     if (s.status !== 'completed' && s.status !== 'partial') continue
     const bucket = res.get(weekStart(s.date))
     if (!bucket) continue
-    for (const ex of s.exercises) {
-      const { full: n, extra } = countSides(conventionalWork(ex.sets).filter((x) => x.completed))
-      const doneBlocks = blocksOf(ex.sets).filter((x) => x.completed)
-      const segs = doneBlocks.reduce((a, b) => a + (b.block?.segments.length ?? 0), 0)
-      if (!n && !extra && !doneBlocks.length) continue
-      // Cada sesión se cuenta con el mapa de su versión de motor (no se reescribe el cálculo del historial).
-      for (const c of contributionOf(ex.exerciseId, muscleMapFor(s)).items) {
-        if (c.weight === 1) {
-          if (n) bucket.direct[c.region] = (bucket.direct[c.region] ?? 0) + n
-          if (extra) bucket.oneSide[c.region] = (bucket.oneSide[c.region] ?? 0) + extra
-          if (doneBlocks.length) {
-            const cur = bucket.blocks[c.region] ?? { blocks: 0, segments: 0 }
-            bucket.blocks[c.region] = { blocks: cur.blocks + doneBlocks.length, segments: cur.segments + segs }
-          }
-        } else if (c.weight === 0.5 && n) bucket.secondary[c.region] = (bucket.secondary[c.region] ?? 0) + n
-      }
-    }
+    addRegions(bucket, s)
   }
   return [...res.entries()].map(([week, v]) => ({ week, ...v }))
 }

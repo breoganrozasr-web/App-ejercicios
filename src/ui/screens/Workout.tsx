@@ -154,12 +154,16 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
     const t = window.setInterval(() => void saveSession(sRef.current).then(() => setSaveFailed(false), () => undefined), 4000)
     return () => window.clearInterval(t)
   }, [saveFailed])
+  /** Mientras se ve un aviso con su «Deshacer», el de la última serie se aparta: dos botones iguales confunden. */
+  const [quiet, setQuiet] = useState(false)
+  const quietT = useRef(0)
+  const hush = useCallback(() => { setStatus(null); setQuiet(true); window.clearTimeout(quietT.current); quietT.current = window.setTimeout(() => setQuiet(false), 6200) }, [])
   const update = useCallback<Upd>((f, undoLabel) => {
     const prev = sRef.current
     const next = f(structuredClone(prev))
     put(next)
     if (undoLabel) {
-      setStatus(null) // una sola zona con «Deshacer» a la vez
+      hush()
       toast(undoLabel, {
         label: 'Deshacer',
         // Solo se deshace este cambio: lo anotado después se queda.
@@ -170,7 +174,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
         },
       })
     }
-  }, [toast, put])
+  }, [toast, put, hush])
 
   // Cualquier toque durante el entrenamiento deja el audio listo (iOS solo lo permite tras un gesto), p. ej. tras recargar a mitad de un descanso.
   useEffect(() => {
@@ -200,7 +204,6 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   /** La serie que toca: se señala en su fila, sin mover la pantalla. */
   const up = backdated ? null : nextUp(s.exercises)
   const currentUid = up?.uid ?? s.exercises.find((e) => e.sets.some((x) => x.kind === 'work' && !x.completed))?.uid
-  const firstNewUid = s.exercises.find((e) => e.prescription && !historyOf(e.exerciseId).length)?.uid
   const focusIdx = Math.max(0, s.exercises.findIndex((e) => e.uid === (focusUid ?? currentUid ?? s.exercises[0]?.uid)))
 
   // El cronómetro sale abajo. Si tapa la serie recién marcada o la siguiente de ese ejercicio, la página sube despacio lo
@@ -215,7 +218,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
     if (!row || !bar || row.getBoundingClientRect().top > window.innerHeight || row.getBoundingClientRect().bottom < 0) return
     const low = (row.closest('.wk-ex')?.querySelector('.set-line.next') ?? row).getBoundingClientRect().bottom
     const up = Math.max(low, row.getBoundingClientRect().bottom) + 8 - bar.top
-    if (up <= 0 || up > 170) return
+    if (up <= 0 || up > 260) return
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     window.scrollBy({ top: up, behavior: calm ? 'auto' : 'smooth' })
   }, [restAt])
@@ -270,7 +273,6 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
 
   const lastToggle = useRef(new Map<string, number>())
   /** Cuándo se pulsó el último ✓: al plegar el calentamiento, la fila que sube bajo el dedo no recibe un doble toque. */
-  const lastToggleAt = useRef(0)
   /** Si el peso parece una errata, se pregunta enseñando la cifra. Nunca se corrige solo. */
   const kgIsRight = async (e: SessionExercise, setId: string, kg: number): Promise<boolean> => {
     const own = needsWeight(e.loadTypeSnapshot)
@@ -284,7 +286,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
     if (!backdated) unlockAudio()
     // Idempotente: un doble toque sobre la misma serie no la marca y desmarca (ni duplica nada).
     const nowT = Date.now()
-    if (nowT - (lastToggle.current.get(setStale.id) ?? 0) < 600 || nowT < lastToggleAt.current) return
+    if (nowT - (lastToggle.current.get(setStale.id) ?? 0) < 600) return
     lastToggle.current.set(setStale.id, nowT)
     // Valores FRESCOS (lo recién escrito puede no haberse pintado todavía): evita pisarlo con los propuestos.
     const e = sRef.current.exercises.find((x) => x.uid === eStale.uid) ?? eStale
@@ -528,6 +530,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
       const after = sRef.current === before ? done.session : replaceInSession(sRef.current, uid, newExId, here ?? profile, true, place)
       const base = sRef.current
       put(after)
+      hush()
       toast(`Tu rutina lleva ahora ${target.name}`, {
         label: 'Deshacer',
         run: () => {
@@ -561,7 +564,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   const findSet = (setId: string | null | undefined) => { for (const e of s.exercises) { const x = e.sets.find((y) => y.id === setId); if (x) return { e, x } } return null }
   const nameOfSet = (e: SessionExercise, setId: string) => { const x = e.sets.find((y) => y.id === setId); const same = e.sets.filter((y) => y.kind === x?.kind); return `${x?.kind === 'warmup' ? 'Calentamiento' : 'Serie'} ${same.findIndex((y) => y.id === setId) + 1}` }
   /** La última serie registrada: la del aviso reciente o, si se recarga, la que puso en marcha el descanso. */
-  const lastRef = backdated ? null : findSet(statusLive?.setId) ?? findSet(s.rest?.setId)
+  const lastRef = backdated ? null : findSet(statusLive?.setId) ?? (quiet ? null : findSet(s.rest?.setId))
   const last = lastRef?.x.completed && !isBlock(lastRef.x) ? {
     text: `${nameOfSet(lastRef.e, lastRef.x.id)} ${statusLive && !statusLive.saved ? 'hecha' : 'guardada'}${statusLive?.text ? ` · ${statusLive.text}` : ''}`,
     saved: statusLive?.saved ?? true, failed: saveFailed,
@@ -603,7 +606,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
         {!backdated && s.exercises.length > 1 && <div className="wk-progress" aria-hidden>{s.exercises.map((x, i) => <span key={x.uid} className={exerciseDone(x) ? 'done' : i === curIdx ? 'cur' : ''} />)}</div>}
         {!backdated && prefs.timeLeft && s.exercises.length > 0 && <div className="wk-leftline"><TimeLeftLine s={s} pace={pace} /></div>}
       </header>
-      <main className="page full" style={{ paddingTop: 12 }}>
+      <main className="page full wk-page">
         {saveFailed && <div className="note danger" role="alert"><TriangleAlert aria-hidden /><span className="small"><strong>No se ha guardado el último cambio.</strong> No cierres la app: lo sigo intentando. Si el móvil está lleno, libera espacio.</span></div>}
         {s.pausedAt && (
           <div className="note info"><Pause aria-hidden /><span className="small">En pausa. Puedes cerrar la app y volver.</span></div>
@@ -659,9 +662,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
             onAdjust={(a) => setAdjust({ ...a, exUid: e.uid })}
             effort={s.effort?.exUid === e.uid ? s.effort.setId : null}
             effortPanel={(setId, setName, target) => <EffortPanel s={s} exUid={e.uid} setId={setId} setName={setName} target={target} update={update} />}
-            lastToggleAt={lastToggleAt}
             onPlates={(kg) => setPlatesFor({ exUid: e.uid, kg })}
-            explain={e.uid === firstNewUid}
             groups={groupTips(e)}
             suggestion={e.prescription ? suggestFor(e, e.prescription, historyOf(e.exerciseId)) : null}
             pair={(() => { const p = supersetPartner(s.exercises, e.uid); return p < 0 ? null : { first: p > i, partnerName: s.exercises[p].nameSnapshot, kind: pairKind(e.exerciseId, s.exercises[p].exerciseId) } })()}
@@ -849,11 +850,11 @@ type ShownOption = LoadOption & { on: boolean }
 const sameKg = (a: number | null | undefined, b: number | null) => typeof a === 'number' && b !== null && Math.abs(a - b) < 0.005
 
 /** La ayuda de hoy: una línea, el «por qué» plegado y, aparte, la opción que solo puede decidir la persona. */
-function Tip({ sug, lt, prefix = '', proposal, label, open, opt, onOption, onRepeat, onSwitchVariant, onHelp, onWhySets, sets }: { sug: Suggestion; lt: LoadType; prefix?: string; /** Lo que se anotará al tocar el ✓ de la serie que toca. */ proposal?: { kind: 'Propuesta' | 'Editado' | 'Hoy'; text: string } | null; label?: string; open?: boolean; opt: ShownOption | null; onOption: (o: ShownOption) => void; onRepeat: (() => void) | null; onSwitchVariant?: (exerciseId: string) => void; onHelp: (k: Help) => void; onWhySets?: () => void; sets?: number }) {
+function Tip({ sug, lt, prefix = '', proposal, label, opt, onOption, onRepeat, onSwitchVariant, onHelp, onWhySets, sets }: { sug: Suggestion; lt: LoadType; prefix?: string; /** Lo que se anotará al tocar el ✓ de la serie que toca. */ proposal?: { kind: 'Propuesta' | 'Editado' | 'Hoy'; text: string } | null; label?: string; opt: ShownOption | null; onOption: (o: ShownOption) => void; onRepeat: (() => void) | null; onSwitchVariant?: (exerciseId: string) => void; onHelp: (k: Help) => void; onWhySets?: () => void; sets?: number }) {
   const variant = sug.harderExerciseId ?? sug.easierExerciseId
   return (
     <div>
-      <details className="wk-tip" aria-label={label} open={open}>
+      <details className="wk-tip" aria-label={label}>
         <summary>
           <Target aria-hidden />
           <span className="grow">
@@ -905,7 +906,6 @@ function ExerciseBlock(props: {
   effort: string | null
   effortPanel: (setId: string, setName: string, target: number | null) => React.ReactNode
   /** Hasta cuándo no cuenta un toque en ✓ (las filas se acaban de mover). */
-  lastToggleAt: React.RefObject<number>
   /** Cómo se hace hoy (máquina, superserie, bloques): de ahí sale con qué vez se compara. */
   context: string
   /** Día de esta sesión. */
@@ -916,7 +916,6 @@ function ExerciseBlock(props: {
   painAt: number | null
   onPlates: (kg: number | null) => void
   /** Primer ejercicio nuevo de la sesión: solo en él se enseña abierta la explicación de cómo elegir el peso. */
-  explain: boolean
   onDemo: () => void
   /** De dónde salen sus series. Solo si el ejercicio está en la rutina. */
   onWhySets?: () => void
@@ -969,13 +968,20 @@ function ExerciseBlock(props: {
   useEffect(() => {
     if (!wantFold) { setFolded(false); return }
     if (folded) return
-    // Se espera a que pase el posible doble toque y, al plegar, la página se mueve lo mismo: la fila sigue bajo la vista.
-    const t = window.setTimeout(() => {
+    // Se espera a que pase el posible doble toque y, al plegar, la página se mueve lo mismo: la fila sigue bajo la vista. Si
+    // la página está tan arriba que no se puede mover, se pliega más tarde, cuando se baje.
+    let t = 0
+    const fold = () => {
+      const rows = [...(grid.current?.querySelectorAll('.set-line.warm') ?? [])]
+      const height = rows.length ? rows[rows.length - 1].getBoundingClientRect().bottom - rows[0].getBoundingClientRect().top + 12 : 0
+      if (warmPick === null && window.scrollY < height) return
       anchor.current = grid.current?.querySelector('.set-line:not(.warm), .block-row')?.getBoundingClientRect().top ?? null
-      props.lastToggleAt.current = Date.now() + 450
       setFolded(true)
-    }, warmPick === null ? 900 : 0)
-    return () => window.clearTimeout(t)
+    }
+    const later = () => { window.clearTimeout(t); t = window.setTimeout(fold, 350) }
+    t = window.setTimeout(fold, warmPick === null ? 900 : 0)
+    window.addEventListener('scroll', later, { passive: true })
+    return () => { window.clearTimeout(t); window.removeEventListener('scroll', later) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantFold, folded])
   useLayoutEffect(() => {
@@ -1135,7 +1141,7 @@ function ExerciseBlock(props: {
           return <Tip key={g.id} sug={gs} lt={lt} prefix={`${name}: `} proposal={proposalFor(g.id)} label={`Sugerencia del grupo ${name}`} opt={optionFor(gs, g.id)} onOption={(o) => props.onOption(o, takers(o, g.id), g.id)} onRepeat={repeatFor(gs, g.id)} onHelp={props.onHelp} {...(g === props.groups?.[0].g ? { onWhySets: props.onWhySets, sets: p?.sets } : {})} />
         })}
         {sug && !props.groups && (
-          <Tip sug={sug} lt={lt} proposal={proposalFor()} open={props.explain && sug.kind === 'first_time'} opt={optionFor(sug)} onOption={(o) => props.onOption(o, takers(o))} onRepeat={repeatFor(sug)} onSwitchVariant={props.onSwitchVariant} onHelp={props.onHelp} onWhySets={props.onWhySets} sets={p?.sets} />
+          <Tip sug={sug} lt={lt} proposal={proposalFor()} opt={optionFor(sug)} onOption={(o) => props.onOption(o, takers(o))} onRepeat={repeatFor(sug)} onSwitchVariant={props.onSwitchVariant} onHelp={props.onHelp} onWhySets={props.onWhySets} sets={p?.sets} />
         )}
       </div>
 
@@ -1247,7 +1253,7 @@ function ExerciseBlock(props: {
       <div className="row wk-actions">
         <button className="btn ghost small" onClick={props.onAddSet}><Plus size={17} /> Serie</button>
         {lt === 'barbell_total' && <button className="btn ghost small" onClick={() => props.onPlates(kgOf(nextRow()) ?? workTarget ?? null)}><Disc3 size={17} /> Discos</button>}
-        {props.onLater && <button className="btn ghost small" onClick={props.onLater}><CornerDownRight size={17} /> Hacer después</button>}
+        {props.onLater && <button className="btn ghost small" onClick={props.onLater}><CornerDownRight size={17} /> Más tarde</button>}
         <button className="icon-btn" onClick={() => showNotes[1](!showNotes[0])} aria-label="Nota de hoy"><StickyNote size={18} /></button>
       </div>
       {(showNotes[0] || e.notes) && (
@@ -1258,7 +1264,7 @@ function ExerciseBlock(props: {
 }
 
 /** Lo de la última vez en esa misma serie, solo si cabe en la columna: «65×6», «40 s». */
-const shortPrev = (before?: string): string | undefined => (before && before.length <= 8 && !before.includes('(') ? before : undefined)
+const shortPrev = (before?: string): string | undefined => (before && before.length <= 8 && !before.includes('(') ? before.replace('×', '\u200a×\u200a') : undefined)
 
 interface BlockHandlers {
   draft: (setId: string, patch: { weightKg?: number | null; reps?: number | null; rir?: number | null }) => void

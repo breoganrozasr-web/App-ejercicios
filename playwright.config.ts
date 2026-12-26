@@ -4,6 +4,9 @@ import { defineConfig, devices } from '@playwright/test'
 // pero NO es WebKit/Safari real. Ver docs/PRUEBAS.md para la verificación pendiente en iPhone físico.
 const iphone = (name: keyof typeof devices) => ({ ...devices[name], browserName: 'chromium' as const, defaultBrowserType: 'chromium' as const })
 
+/** Con E2E_PORT se prueba una copia ya servida en ese puerto, sin tocar `dist`. */
+const port = process.env.E2E_PORT ?? '4173'
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
@@ -11,8 +14,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 2,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4173', locale: 'es-ES', timezoneId: 'Europe/Madrid', trace: 'off' },
-  webServer: { command: 'npm run preview', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 60_000 },
+  use: { baseURL: `http://localhost:${port}`, locale: 'es-ES', timezoneId: 'Europe/Madrid', trace: 'off' },
+  webServer: { command: 'npm run preview', url: `http://localhost:${port}`, reuseExistingServer: true, timeout: 60_000 },
   projects: [
     { name: 'iphone-13', use: iphone('iPhone 13') },
     { name: 'iphone-se', use: iphone('iPhone SE'), testMatch: /layout\.spec\.ts/ },
