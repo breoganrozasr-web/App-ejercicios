@@ -203,6 +203,7 @@ export function TemplateCompareScreen({ ids }: { ids: string[] }) {
   if (!fits) return null
   const list = ids.map((id) => fits.find((f) => f.recipe.id === id)).filter((x): x is RecipeFit => !!x).slice(0, 3)
   const cell = { padding: '6px 4px', textAlign: 'right' as const }
+  if (!list.length) return <><Header title="Comparar plantillas" onBack={() => back('rutinas/plantillas')} /><main className="page"><div className="empty"><p>Elige dos o tres plantillas para compararlas.</p><a className="btn soft" href={href('rutinas/plantillas')}>Ver plantillas</a></div></main></>
   return (
     <>
       <Header title="Comparar plantillas" onBack={() => back('rutinas/plantillas')} />

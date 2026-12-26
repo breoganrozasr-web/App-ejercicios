@@ -108,8 +108,10 @@ export function parseRoutineFile(raw: string): SharedRoutine {
 
 function readExercise(e0: unknown): SharedExercise {
   const e = obj(e0, 'Hay un ejercicio que no se entiende.')
+  // Lo que se hace por tiempo o distancia no lleva repeticiones: ahí el cero es normal.
+  const least = e.unit === 'time' || e.unit === 'distance' || e.timeMinSec !== undefined ? 0 : 1
   const range = (x: Record<string, unknown>) => {
-    const repMin = int(x.repMin, 1, LIMITS.reps, DOSE)
+    const repMin = int(x.repMin, least, LIMITS.reps, DOSE)
     const rirMin = int(x.rirMin, 0, 10, DOSE)
     return { repMin, repMax: int(x.repMax, repMin, LIMITS.reps, DOSE), rirMin, rirMax: int(x.rirMax, rirMin, 10, DOSE), restSec: int(x.restSec, 0, LIMITS.rest, DOSE) }
   }

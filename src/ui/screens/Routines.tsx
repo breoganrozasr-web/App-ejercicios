@@ -80,7 +80,7 @@ export function RoutinesScreen() {
             <p>Aún no tienes rutina. Pide una propuesta, elige una plantilla o empieza en blanco.</p>
           </div>
         )}
-        <div className="row">
+        <div className="row wrap">
           <a className="btn soft grow" href={href('rutinas/generar')}><Wand2 size={18} aria-hidden /> Proponerme una</a>
           <a className="btn soft grow" href={href('rutinas/nueva/editar')}><Plus size={18} aria-hidden /> Crear la mía</a>
         </div>
@@ -314,7 +314,7 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
       <Header title="Rutina" />
       <main className="page">
         <div className="stack-sm">
-          {(isCurrent || routine.status === 'archived') && <div className="row wrap">{isCurrent ? <span className="badge accent">En uso</span> : <span className="badge">Archivada</span>}</div>}
+          {(isCurrent || routine.status === 'archived') && <div className="row wrap">{isCurrent ? <span className="badge accent">Tu rutina</span> : <span className="badge">Archivada</span>}</div>}
           <h1>{routine.name}</h1>
           <span className="small muted">{daysText(version)}</span>
           {routine.templateId && RETIRED_TEMPLATES[routine.templateId] && <span className="tiny muted">Su plantilla ya no está en el catálogo; la rutina sigue igual.</span>}

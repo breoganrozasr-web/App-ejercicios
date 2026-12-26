@@ -666,7 +666,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
             onLater={canLater(e) ? () => later(e.uid) : undefined}
             onAdjust={(a) => setAdjust({ ...a, exUid: e.uid })}
             effort={s.effort?.exUid === e.uid ? s.effort.setId : null}
-            effortPanel={(setId, setName, target) => <EffortPanel s={s} exUid={e.uid} setId={setId} setName={setName} target={target} update={update} />}
+            effortPanel={(setId, setName, target) => backdated ? null : <EffortPanel s={s} exUid={e.uid} setId={setId} setName={setName} target={target} update={update} />}
             onPlates={(kg) => setPlatesFor({ exUid: e.uid, kg })}
             groups={groupTips(e)}
             suggestion={e.prescription ? suggestFor(e, e.prescription, historyOf(e.exerciseId)) : null}
@@ -980,13 +980,16 @@ function ExerciseBlock(props: {
       const rows = [...(grid.current?.querySelectorAll('.set-line.warm') ?? [])]
       const height = rows.length ? rows[rows.length - 1].getBoundingClientRect().bottom - rows[0].getBoundingClientRect().top + 12 : 0
       if (warmPick === null && window.scrollY < height) return
+      // Mientras se escribe no se mueve nada: el teclado ya está colocando la casilla.
+      if (warmPick === null && document.activeElement instanceof HTMLInputElement) return
       anchor.current = grid.current?.querySelector('.set-line:not(.warm), .block-row')?.getBoundingClientRect().top ?? null
       setFolded(true)
     }
     const later = () => { window.clearTimeout(t); t = window.setTimeout(fold, 350) }
     t = window.setTimeout(fold, warmPick === null ? 900 : 0)
     window.addEventListener('scroll', later, { passive: true })
-    return () => { window.clearTimeout(t); window.removeEventListener('scroll', later) }
+    document.addEventListener('focusout', later)
+    return () => { window.clearTimeout(t); window.removeEventListener('scroll', later); document.removeEventListener('focusout', later) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantFold, folded])
   useLayoutEffect(() => {
@@ -1250,7 +1253,7 @@ function ExerciseBlock(props: {
         )
       })()}
       {lt === 'time' && (() => {
-        const row = e.sets.find((x) => x.id === props.effort) ?? e.sets.find((x) => x.id === props.nextId && !x.completed)
+        const row = e.sets.find((x) => x.id === props.effort) ?? e.sets.find((x) => x.id === props.nextId && !x.completed) ?? e.sets.find((x) => x.kind === 'work' && !x.completed)
         if (!row) return null
         const same = e.sets.filter((x) => x.kind === row.kind)
         return props.effortPanel(row.id, `${row.kind === 'warmup' ? 'calentamiento' : 'serie'} ${same.indexOf(row) + 1}`, rows.get(row.id)?.ph.durationSec ?? p?.timeMaxSec ?? null)

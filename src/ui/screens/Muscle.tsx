@@ -2,12 +2,14 @@ import { ArrowLeft, Check } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { backToVersion, saveRoutineVersion } from '../../data/repo'
-import { REGION_LABEL } from '../../domain/engine/contribution'
+import { REGION_LABEL, contributionOf, muscleMapFor } from '../../domain/engine/contribution'
+import { counted, plannedWeek } from '../../domain/periods'
+import { lastTrainedByRegion, regionSets } from '../../domain/records'
 import { holdReason, noteDoseEdits } from '../../domain/explain'
 import { firstTarget, reviewMuscle, setTargets, type MuscleFacts } from '../../domain/muscleReview'
 import { repGate } from '../../domain/repPreference'
 import type { Region } from '../../domain/types'
-import { addDays, formatDateShort, formatNumber, listText, toLocalDate } from '../../domain/util'
+import { addDays, formatDateShort, formatNumber, listText, toLocalDate, weekStart } from '../../domain/util'
 import { changeSets, weekChange, weekChangeLines, weekChangeNotes } from '../../domain/volume'
 import { useSave, useToast } from '../components/overlay'
 import { back, href } from '../router'
@@ -30,6 +32,12 @@ export function MuscleScreen({ region }: { region: Region }) {
   const store = useSave()
   const version = bundle?.version ?? null
   const review = useMemo(() => (ready ? reviewMuscle({ region, sessions, today, version, routineId: bundle?.routine.id }) : null), [ready, region, sessions, today, version, bundle?.routine.id])
+  // Previsto y hecho, solo si se cuentan igual y la rutina no cambió a mitad de semana.
+  const monday = weekStart(today)
+  const plan = version && bundle && region !== 'core_iso' ? plannedWeek(sessions, bundle.versions, monday, { routineId: bundle.routine.id, today })?.direct[region] : undefined
+  const madeNow = regionSets(sessions.filter((s) => counted(s) && s.date >= monday)).direct[region] ?? 0
+  const lastDate = lastTrainedByRegion(sessions.filter(counted), [region])[region]
+  const lastDay = sessions.find((s) => counted(s) && s.date === lastDate && s.exercises.some((e) => e.sets.some((x) => x.kind === 'work' && x.completed) && contributionOf(e.exerciseId, muscleMapFor(s)).items.some((c) => c.region === region && c.weight === 1)))
   if (!ready || !review || !profile || !view) return null
   const label = REGION_LABEL[region]
   const { facts } = review
@@ -57,6 +65,8 @@ export function MuscleScreen({ region }: { region: Region }) {
       <main className="page">
         <section className="card stack-sm" aria-label="Series por semana">
           <h3>Series por semana</h3>
+          {plan ? <p><strong className="num">{madeNow} de {plan}</strong> series directas previstas esta semana.</p> : null}
+          {lastDay && <p className="small muted">La última vez: <a href={href(`progreso/sesion/${lastDay.id}`)}>{formatDateShort(lastDay.date)}, {lastDay.title}</a>.</p>}
           <Weeks facts={facts} time={region === 'core_iso'} />
           {facts.weeks.some((w) => w.oneSide) && <p className="tiny muted">«+1 lado»: una serie de un solo lado que se quedó sin pareja.</p>}
           {region !== 'core_iso' && <p className="tiny muted">Ayuda: series de otros ejercicios en los que colabora. Cada una cuenta la mitad; es una estimación.</p>}

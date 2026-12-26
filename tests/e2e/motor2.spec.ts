@@ -76,7 +76,7 @@ test('A18 · la ficha abre arriba con título y demostración; al volver, la lis
   const before = await page.evaluate(() => window.scrollY)
   expect(before).toBeGreaterThan(1500)
   const link = page.locator('a.list-item').filter({ hasText: /./ }).nth(30)
-  const name = (await link.locator('span[style*="font-weight"]').first().textContent())!.trim()
+  const name = (await link.locator('strong').first().textContent())!.trim()
   await link.scrollIntoViewIfNeeded()
   const listY = await page.evaluate(() => window.scrollY)
   await link.click()

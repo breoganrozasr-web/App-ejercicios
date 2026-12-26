@@ -277,7 +277,10 @@ test('Con el teclado abierto, la casilla en la que se escribe no queda debajo de
   // 844 px menos un teclado de 336: lo que queda a la vista al escribir.
   await page.setViewportSize({ width: 390, height: 508 })
   const hidden: string[] = []
-  for (const box of await page.locator('section.wk-ex input').all()) {
+  // La lista se mira cada vez: al bajar, los calentamientos ya hechos se pliegan y hay menos casillas.
+  const boxes = page.locator('section.wk-ex input')
+  for (let i = 0; i < await boxes.count(); i++) {
+    const box = boxes.nth(i)
     await box.focus()
     // La app la lleva al centro, con suavidad, cuando el teclado ya ha salido: se espera a que pare.
     let m = { name: '', top: 0, bottom: 0, head: 0, rest: 0 }

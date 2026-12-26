@@ -125,7 +125,8 @@ test('Caso 10 · exportar copia y rechazar archivo corrupto sin tocar los datos'
   await page.getByRole('alertdialog').getByRole('button', { name: 'Fusionar' }).click()
   await expect(page.getByText(/Fusionado: 0 nuevos/)).toBeVisible()
   await page.goto('/#/rutinas')
-  await expect(page.locator('a.card h3')).toHaveCount(1)
+  await expect(page.getByRole('region', { name: 'Tu rutina' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Mis otras rutinas' })).toHaveCount(0) // sigue habiendo una sola
 })
 
 test('Caso 11 · editar rutina crea versión nueva y las sesiones pasadas no cambian', async ({ page }) => {

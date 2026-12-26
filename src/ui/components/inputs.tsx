@@ -135,7 +135,7 @@ export function Toggle({ checked, onChange, label, desc }: { checked: boolean; o
         <span style={{ fontWeight: 650 }}>{label}</span>
         {desc && <span className="muted small" style={{ display: 'block' }}>{desc}</span>}
       </span>
-      <input type="checkbox" className="check" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="check switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   )
 }
