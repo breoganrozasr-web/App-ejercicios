@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BookOpen, ChartLine, House, ListChecks, RefreshCw } from 'lucide-react'
+import { ChartNoAxesCombined, Dumbbell, House, Layers, RefreshCw } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { db } from './data/db'
 import { keepRoutineMedia } from './data/offline'
@@ -15,7 +15,8 @@ import { LearnScreen } from './ui/screens/Learn'
 import { OnboardingScreen } from './ui/screens/Onboarding'
 import { MuscleScreen } from './ui/screens/Muscle'
 import { PhaseScreen } from './ui/screens/Phase'
-import { ProgressScreen, SessionDetailScreen } from './ui/screens/Progress'
+import { ProgressScreen } from './ui/screens/Progress'
+import { SessionDetailScreen } from './ui/screens/SessionDetail'
 import { TemplateCompareScreen, TemplatePreviewScreen, TemplatesScreen } from './ui/screens/Catalog'
 import { GenerateScreen, RoutineDetailScreen, RoutineEditScreen, RoutinesScreen } from './ui/screens/Routines'
 import { SettingsScreen } from './ui/screens/Settings'
@@ -178,9 +179,9 @@ function useScrollRestoration(key: string): void {
 function TabBar({ current }: { current: string }) {
   const items = [
     { id: 'hoy', label: 'Hoy', icon: <House aria-hidden /> },
-    { id: 'rutinas', label: 'Rutinas', icon: <ListChecks aria-hidden /> },
-    { id: 'ejercicios', label: 'Ejercicios', icon: <BookOpen aria-hidden /> },
-    { id: 'progreso', label: 'Progreso', icon: <ChartLine aria-hidden /> },
+    { id: 'rutinas', label: 'Rutinas', icon: <Layers aria-hidden /> },
+    { id: 'ejercicios', label: 'Ejercicios', icon: <Dumbbell aria-hidden /> },
+    { id: 'progreso', label: 'Progreso', icon: <ChartNoAxesCombined aria-hidden /> },
   ]
   return (
     <div className="tabbar">

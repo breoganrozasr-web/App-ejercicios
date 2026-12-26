@@ -27,7 +27,8 @@ export function resumeEffort(t: EffortTimer, now: number): EffortTimer {
 export function takeEffort(s: Session, now: number): Session {
   const t = s.effort
   if (!t) return s
-  const sec = effortSec(t, now)
+  // En una cuenta atrás no se apunta más de lo previsto: si se vuelve tarde al móvil, el resto no fue esfuerzo.
+  const sec = t.targetSec ? Math.min(t.targetSec, effortSec(t, now)) : effortSec(t, now)
   return {
     ...s,
     effort: null,

@@ -1,28 +1,39 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarPlus, Check, ChevronRight, Clock, Dumbbell, HardDriveDownload, Info, Minus, Play, Repeat, Settings, SkipForward, Wand2 } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, Info, ListChecks, MapPin, Minus, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
-import { familiarizationStatus, getMeta, getRoutineBundle, localDateTime, nextRoutineDay, plannedForWeek, resumeSession, setMeta, setPartialAction, startFreeSession, startSessionFromDay } from '../../data/repo'
+import { currentGym, listGyms, setCurrentGym } from '../../data/places'
+import { buildSessionFromDay, familiarizationStatus, getMeta, getRoutineBundle, localDateTime, nextRoutineDay, openSession, plannedForWeek, resumeSession, setMeta, setPartialAction, startFreeSession, startSessionFromDay } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
-import { durationText } from '../../domain/engine/analysis'
+import { EQUIPMENT_LABEL } from '../../domain/catalog/exercises'
+import { dayDuration, durationText } from '../../domain/engine/analysis'
+import { applyFamiliarization, isTimePrescription } from '../../domain/engine/prescription'
+import { sessionMinutes } from '../../domain/energy'
+import { toughStreak } from '../../domain/explain'
 import { usualPace } from '../../domain/pace'
-import type { RoutineDay, ScheduleOverride, Session } from '../../domain/types'
-import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, daysBetween, formatDateLong, formatDateShort, toLocalDate, weekStart, weekdayMon0 } from '../../domain/util'
+import { BASE_GYM } from '../../domain/places'
+import { setsText } from '../../domain/records'
+import { endClock, ownPace } from '../../domain/timeLeft'
+import type { Gym, Prescription, RoutineDay, ScheduleOverride, Session } from '../../domain/types'
+import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, daysBetween, formatDateLong, formatDateShort, timeRangeLabel, toLocalDate, weekStart, weekdayMon0 } from '../../domain/util'
+import { Brand, Discs, RowLink, Sec } from '../components/brasa'
 import { DecimalInput } from '../components/inputs'
 import { OfflineLine } from '../components/OfflineStatus'
 import { Sheet, useToast } from '../components/overlay'
+import { Thumb } from '../components/RoutineParts'
 import { useNow } from '../hooks'
+import { usePrefs } from '../prefs'
 import { requestPersistence } from '../pwa'
 import { go, href } from '../router'
-import { TodayProgramCards } from './Phase'
 import { useProgram } from '../useProgram'
-import { toughStreak } from '../../domain/explain'
-import symbolUrl from '../../assets/brasa/simbolo.svg'
-import discsUrl from '../../assets/brasa/discos.webp'
-import { setsText } from '../../domain/records'
+import { ActiveHero, ActiveNext } from '../workout/ActiveHero'
+import { RepeatSheet } from '../workout/RepeatSheet'
+import { RushSheet } from '../workout/RushSheet'
 import { useAdoptionPending } from './Adoption'
-import { applyFamiliarization } from '../../domain/engine/prescription'
+import { TodayProgramCards } from './Phase'
+
+const doseText = (p: Prescription, time: boolean): string => `${p.sets} × ${time ? timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30) : p.repMin === p.repMax ? p.repMin : `${p.repMin}–${p.repMax}`}`
 
 export function TodayScreen() {
   const { currentRoutineId, activeSession } = useApp()
@@ -32,6 +43,15 @@ export function TodayScreen() {
   const overrides = useLiveQuery(async () => (currentRoutineId ? await db().overrides.where('routineId').equals(currentRoutineId).toArray() : []), [currentRoutineId], [] as ScheduleOverride[])
   const backupInfo = useLiveQuery(async () => ({ last: await getMeta<number | null>('lastBackupAt', null), since: await getMeta<number>('sessionsSinceBackup', 0), snooze: await getMeta<number>('backupSnoozeUntil', 0) }), [])
   const [busy, setBusy] = useState(false)
+  const [more, setMore] = useState(false)
+  const [all, setAll] = useState(false)
+  const [rush, setRush] = useState<Session | null>(null)
+  /** '' = eligiendo cuál; con id, la vista previa. */
+  const [repeat, setRepeat] = useState<string | null>(null)
+  const [gymPick, setGymPick] = useState(false)
+  const gyms = useLiveQuery(() => listGyms(), [], [] as Gym[])
+  const gymId = useLiveQuery(async () => (await currentGym()).id, [], BASE_GYM)
+  const prefs = usePrefs()
   const [pickDay, setPickDay] = useState(false)
   const [past, setPast] = useState<{ date: string; hhmm: string; dur: number | null; what: string } | null>(null)
   const toast = useToast()
@@ -105,21 +125,48 @@ export function TodayScreen() {
 
   const pace = bundle && next ? usualPace(done, bundle.routine.id, next.id, countSets(light ? lightDay(next) : next)) : null
 
+  const own = bundle && next ? ownPace(done, { id: '', routineId: bundle.routine.id, dayId: next.id }, countSets(light ? lightDay(next) : next)) : null
+  const ratio = own ? own.minutes / own.planned : 1
+
   const showBackup = backupInfo && now > backupInfo.snooze && sessions.some((s) => !s.isDemo && s.status !== 'active') && (backupInfo.since >= 4 || (backupInfo.last !== null && now - backupInfo.last > 14 * 86400000 && backupInfo.since > 0) || (backupInfo.last === null && backupInfo.since >= 2))
 
+  // Una sola acción principal: seguir lo abierto, retomar lo que quedó a medias, empezar o, si hoy ya está hecho, ver el resumen.
+  const doneToday = !activeSession && !openPartial ? done.filter((s) => s.date === today && s.status === 'completed' && !s.isDemo).sort((a, b) => b.startedAt - a.startedAt)[0] : undefined
+  const weekDone = planned.length > 0 && planned.every((p) => p.date <= today && done.some((s) => s.date === p.date && s.status === 'completed'))
+  const long = (name: string) => (name.length > 24 || name.split(/[ ·/]+/).some((w) => w.length > 11) ? ' long' : '')
+  const nextList = next?.exercises ?? []
+  const away = lastFinished ? daysBetween(lastFinished.date, today) : 0
+  const kicker = isFirst ? 'Primer día de la rutina'
+    : away > 21 ? 'De vuelta'
+      : weekDone ? 'Semana completa · siguiente'
+        : todayPlanned ? 'Hoy toca'
+          : nextPlannedDate ? `Hoy descansas · toca el ${WEEKDAY_NAME[weekdayMon0(nextPlannedDate)]}` : 'Siguiente'
+  const minutes = pace?.minutes ?? (next ? dayDuration(light ? lightDay(next) : next).rounded : 0)
+  const free = async () => { if (busy) return; setBusy(true); try { const s = await startFreeSession(); go(`entreno/${s.id}`) } finally { setBusy(false) } }
+  const startShort = async () => { if (!bundle || !next) return; setMore(false); setRush(await buildSessionFromDay(bundle.routine.id, next.id, today)) }
   return (
     <>
-      <header className="topbar">
-        <div className="grow">
-          <div className="brand"><img src={symbolUrl} alt="" width={30} height={28} /><span>FORJA</span></div>
-          <div className="row between" style={{ alignItems: 'baseline', marginTop: 4 }}>
-            <h1>Hoy</h1>
-            <div className="small muted">{formatDateLong(today)}</div>
-          </div>
-        </div>
-        <a className="icon-btn" href={href('ajustes')} aria-label="Ajustes"><Settings /></a>
+      <header className="topbar home">
+        <span className="grow"><Brand /></span>
+        <a className="icon-btn round" href={href('ajustes')} aria-label="Ajustes"><Settings2 /></a>
       </header>
       <main className="page">
+        <div className="row between title-row"><h1>Hoy</h1><span className="muted">{formatDateLong(today)}</span></div>
+        <section aria-label="Semana">
+          <div className="week-strip">
+            {WEEKDAY_SHORT.map((d, i) => {
+              const date = addDays(wk, i)
+              const doneHere = done.filter((s) => s.date === date)
+              const isPlanned = planned.some((p) => p.date === date)
+              const status = doneHere.some((s) => s.status === 'completed') ? 'done' : doneHere.length ? 'partial' : isPlanned ? (date < today ? 'missed' : 'planned') : 'none'
+              const label = `${WEEKDAY_NAME[i]} ${Number(date.slice(8))}${date === today ? ', hoy' : ''}: ${status === 'done' ? 'entrenado' : status === 'partial' ? 'sesión parcial' : status === 'none' ? 'descanso' : 'planificado'}`
+              const body = <><span className="l">{d}</span><span className="n num">{Number(date.slice(8))}</span><span className={`m ${status}`}>{status === 'done' ? <Check aria-hidden /> : status === 'partial' ? <Minus aria-hidden /> : null}</span></>
+              return doneHere.length
+                ? <a key={d} className={`d ${date === today ? 'today' : ''}`} aria-label={label} href={href(`progreso/sesion/${doneHere[doneHere.length - 1].id}`)}>{body}</a>
+                : <div key={d} className={`d ${date === today ? 'today' : ''}`} aria-label={label} role="img">{body}</div>
+            })}
+          </div>
+        </section>
         <TodayProgramCards hasActive={!!activeSession} />
         {!activeSession && toughStreak(done) && bundle && (
           <section className="note info" aria-label="Sesiones muy duras">
@@ -127,88 +174,98 @@ export function TodayScreen() {
             <span className="small">Tus últimos entrenamientos fueron muy duros o con molestias. Prueba con algo menos de peso o de series (<a href={href(`rutinas/${bundle.routine.id}/editar`)}>editar</a>). Si la molestia sigue, consulta a un profesional.</span>
           </section>
         )}
-        {openPartial && (
-          <section className="card stack" aria-label="Entrenamiento a medias">
-            <span className="small muted">A medias · {formatDateShort(openPartial.date)}</span>
-            <div className="hero-day" style={{ fontSize: '1.3rem' }}>{openPartial.title}</div>
-            <span className="small">Hiciste {setsText(openPartial)}. Están guardadas.</span>
-            <button className="btn primary block" disabled={busy} onClick={async () => { try { const s = await resumeSession(openPartial.id); go(`entreno/${s.id}`) } catch (e) { toast((e as Error).message) } }}><Play size={18} /> Seguir donde lo dejé</button>
+        {gyms.length > 1 && !activeSession && <button className="btn soft small gym-pick" onClick={() => setGymPick(true)}><MapPin size={16} aria-hidden /> {gyms.find((g) => g.id === gymId)?.name ?? gyms[0].name}<ChevronDown size={16} aria-hidden /></button>}
+
+        {activeSession ? <ActiveHero s={activeSession} /> : openPartial ? (
+          <section className={`brasa-hero on-dark${long(openPartial.title)}`} aria-label="Entrenamiento a medias">
+            <Discs />
+            <span className="kicker">A medias · {formatDateShort(openPartial.date)}</span>
+            <div className="hero-title">{openPartial.title}</div>
+            <div className="meta"><span><ListChecks aria-hidden /> Hiciste {setsText(openPartial)}. Están guardadas.</span></div>
+            <button className="btn go big block" disabled={busy} onClick={async () => { try { const s = await resumeSession(openPartial.id); go(`entreno/${s.id}`) } catch (e) { toast((e as Error).message) } }}><Play size={20} aria-hidden /> Seguir donde lo dejé</button>
             <div className="row">
-              <button className="btn soft small grow" onClick={() => void setPartialAction(openPartial.id, 'next')}><SkipForward size={16} /> Pasar a la siguiente</button>
-              <button className="btn soft small grow" onClick={() => void setPartialAction(openPartial.id, 'repeat')}><Repeat size={16} /> Repetirla otro día</button>
+              <button className="btn soft small grow" onClick={() => void setPartialAction(openPartial.id, 'next')}><SkipForward size={16} aria-hidden /> Pasar a la siguiente</button>
+              <button className="btn soft small grow" onClick={() => void setPartialAction(openPartial.id, 'repeat')}><Repeat size={16} aria-hidden /> Repetirla otro día</button>
             </div>
           </section>
-        )}
-        {activeSession ? (
-          <section className="card accent stack">
-            <span className="small muted">Entrenamiento en curso</span>
-            <div className="hero-day">{activeSession.title}</div>
-            <span className="small muted"><Clock size={14} aria-hidden /> {activeSession.backdated ? `Del ${formatDateShort(activeSession.date)}` : `Empezado hace ${Math.max(1, Math.round((now - activeSession.startedAt - activeSession.pausedTotalMs) / 60000))} min${activeSession.pausedAt ? ' · en pausa' : ''}`}</span>
-            <a className="btn big block" style={{ background: 'var(--accent-ink)', color: 'var(--accent)', border: 0 }} href={href(`entreno/${activeSession.id}`)}>
-              <Play size={20} /> Continuar
-            </a>
+        ) : doneToday ? (
+          <section className={`brasa-hero on-dark${long(doneToday.title)}`} aria-label="Entrenamiento de hoy hecho">
+            <Discs />
+            <span className="kicker">{weekDone ? 'Semana completa' : 'Hecho hoy'}</span>
+            <div className="hero-title">{doneToday.title}</div>
+            <div className="meta"><span><Clock aria-hidden /> {Math.max(1, Math.round(sessionMinutes(doneToday)))} min</span><span><ListChecks aria-hidden /> {setsText(doneToday)}</span></div>
+            <a className="btn go big block" href={href(`progreso/sesion/${doneToday.id}`)}>Ver el resumen</a>
           </section>
         ) : bundle && next ? (
-          <section className="brasa-hero" aria-label="Entrenamiento de hoy">
-            <img className="discs" src={discsUrl} alt="" width={720} height={720} decoding="async" />
-            <span className="kicker">{isFirst ? 'Primer día de la rutina' : todayPlanned ? 'Hoy toca' : 'Siguiente'}</span>
+          <section className={`brasa-hero on-dark${long(next.name)}`} aria-label="Entrenamiento de hoy">
+            <Discs />
+            <span className="kicker">{kicker}</span>
             <div className="hero-title">{next.name}</div>
-<a className="small tap" href={href(`rutinas/${bundle.routine.id}`)} style={{ alignSelf: 'flex-start' }}>{bundle.routine.name}</a>
-            {adoptPending && <a className="btn soft small" href={href(`rutinas/${bundle.routine.id}`)} style={{ alignSelf: 'flex-start' }}>Hay una propuesta más nueva</a>}
-            <span className="small muted">
-              {next.exercises.length} ejercicios · {pace ? `sueles tardar ${pace.minutes} min` : durationText(light ? lightDay(next) : next)}
-              {!todayPlanned && nextPlannedDate ? ` · tocaba el ${WEEKDAY_NAME[weekdayMon0(nextPlannedDate)]}` : ''}
-            </span>
-            {adaptation && <span className="small" data-testid="adaptation-line">{adaptation}</span>}
-            <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
-              {next.exercises.slice(0, 2).map((e) => <li key={e.uid}>{getExercise(e.exerciseId)?.name ?? e.exerciseId}{!light && e.technique ? ` · con bloque ${e.technique.method === 'drop' ? 'descendente' : 'rest-pause'}` : ''}</li>)}
-              {next.exercises.length > 2 && <li>y {next.exercises.length - 2} más</li>}
-            </ul>
-            <button className="btn go big block" disabled={busy || next.exercises.length === 0} onClick={() => void start(next.id)}>
-              <Play size={20} /> Empezar
-            </button>
-            {next.exercises.length === 0 && <span className="small muted">Este día no tiene ejercicios. Edita la rutina para añadirlos.</span>}
-            <OfflineLine exerciseIds={[...new Set(bundle.version.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))]} />
-            <div className="row">
-              <button className="btn ghost small grow" onClick={() => setPickDay(true)}>Otro día de la rutina</button>
-              <button className="btn ghost small grow" disabled={busy} onClick={async () => { const s = await startFreeSession(); go(`entreno/${s.id}`) }}>Sesión libre</button>
+            <div className="meta">
+              <span><Dumbbell aria-hidden /> {nextList.length} {nextList.length === 1 ? 'ejercicio' : 'ejercicios'}</span>
+              <span><Clock aria-hidden /> {pace ? `sueles tardar ${pace.minutes} min` : durationText(light ? lightDay(next) : next)}</span>
             </div>
+            {adaptation && <span className="small" data-testid="adaptation-line">{adaptation}</span>}
+            <button className="btn go big block" disabled={busy || nextList.length === 0} onClick={() => void start(next.id)}><Play size={20} aria-hidden /> Empezar</button>
+            {nextList.length === 0 ? <span className="small muted">Este día no tiene ejercicios. Edita la rutina para añadirlos.</span>
+              : prefs.timeLeft && <span className="small muted">Si empiezas ahora, acabas sobre las {endClock(now + minutes * 60000)}.</span>}
+            <OfflineLine exerciseIds={[...new Set(bundle.version.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))]} />
           </section>
         ) : (
-          <section className="card stack">
-            <Dumbbell className="faint" aria-hidden />
-            <h2>Elige cómo empezar</h2>
-            <a className="btn primary big block" href={href('rutinas/generar')}><Wand2 size={20} /> Proponme una rutina</a>
+          <section className="brasa-hero on-dark" aria-label="Elegir rutina">
+            <Discs />
+            <span className="kicker">Sin rutina</span>
+            <div className="hero-title">Elige cómo empezar</div>
+            <a className="btn go big block" href={href('rutinas/generar')}><Wand2 size={20} aria-hidden /> Proponme una rutina</a>
             <div className="row">
               <a className="btn soft grow" href={href('rutinas/plantillas')}>Plantillas</a>
-              <button className="btn soft grow" onClick={async () => { const s = await startFreeSession(); go(`entreno/${s.id}`) }}>Sesión libre</button>
+              <button className="btn soft grow" disabled={busy} onClick={() => void free()}>Sesión libre</button>
             </div>
           </section>
         )}
 
-        <section className="stack-sm" aria-label="Semana">
-          <h2 className="section-title">Esta semana</h2>
-          <div className="week">
-            {WEEKDAY_SHORT.map((d, i) => {
-              const date = addDays(wk, i)
-              const doneHere = done.filter((s) => s.date === date)
-              const isPlanned = planned.some((p) => p.date === date)
-              const status = doneHere.some((s) => s.status === 'completed') ? 'done' : doneHere.length ? 'partial' : isPlanned ? 'planned' : 'none'
-              const label = `${WEEKDAY_NAME[i]}: ${status === 'done' ? 'entrenado' : status === 'partial' ? 'sesión parcial' : status === 'planned' ? 'planificado' : 'libre'}`
-              return (
-                <div key={d} className={`d ${date === today ? 'today' : ''}`} aria-label={label} role="img">
-                  <span>{d}</span>
-                  <span className={`dot ${status}`}>{status === 'done' ? <Check aria-hidden /> : status === 'partial' ? <Minus aria-hidden /> : null}</span>
+        {bundle && next && !activeSession && (
+          <>
+            {(openPartial || doneToday) && (
+              <div className="card tight row">
+                <span className="grow stack-sm" style={{ gap: 2 }}><span className="small muted">{openPartial ? 'O empieza el siguiente' : nextPlannedDate ? `El ${WEEKDAY_NAME[weekdayMon0(nextPlannedDate)]}` : 'Siguiente'}</span><strong>{next.name}</strong>{adaptation && <span className="small muted" data-testid="adaptation-line">{adaptation}</span>}</span>
+                <button className="btn soft small" disabled={busy || nextList.length === 0} onClick={() => void start(next.id)}>Empezar</button>
+              </div>
+            )}
+            <div className="row">
+              <button className="btn soft grow" onClick={() => setPickDay(true)}><CalendarDays size={18} aria-hidden /> Cambiar día</button>
+              <button className="btn soft grow" disabled={busy} onClick={() => void free()}><Plus size={18} aria-hidden /> Sesión libre</button>
+            </div>
+            {adoptPending && (
+              <a className="card tight row plain-link" href={href(`rutinas/${bundle.routine.id}`)}>
+                <Sparkles className="accent-ic" size={20} aria-hidden /><span className="grow"><strong>Hay una propuesta más nueva</strong><br /><span className="small muted">Para {bundle.routine.name}</span></span><ChevronRight size={18} className="faint" aria-hidden />
+              </a>
+            )}
+            {nextList.length > 0 && (
+              <section aria-label="Ejercicios">
+                <Sec title="Ejercicios" link={nextList.length > 2 ? (all ? 'Ver menos' : `Ver los ${nextList.length}`) : undefined} onLink={nextList.length > 2 ? () => setAll(!all) : undefined} />
+                <div className="list">
+                  {(all ? nextList : nextList.slice(0, 2)).map((e) => {
+                    const ex = getExercise(e.exerciseId)
+                    const rx = light ? applyFamiliarization(e.prescription, ex) : e.prescription
+                    return (
+                      <a key={e.uid} className="list-item" href={href(`ejercicios/${e.exerciseId}`)}>
+                        <Thumb exerciseId={e.exerciseId} />
+                        <span className="grow stack-sm" style={{ gap: 2 }}><strong>{ex?.name ?? e.exerciseId}</strong><span className="small muted">{ex?.equipment.length ? EQUIPMENT_LABEL[ex.equipment[0]] : 'Sin material'}{!light && e.technique ? ` · con bloque ${e.technique.method === 'drop' ? 'descendente' : 'rest-pause'}` : ''}</span></span>
+                        <span className="small num dose">{doseText(rx, isTimePrescription(rx, ex))}</span>
+                        <ChevronRight size={18} className="faint" aria-hidden />
+                      </a>
+                    )
+                  })}
                 </div>
-              )
-            })}
-          </div>
-        </section>
+              </section>
+            )}
+          </>
+        )}
+        {activeSession && <ActiveNext s={activeSession} />}
 
         {!activeSession && (
-          <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => setPast({ date: addDays(today, -1), hhmm: '18:00', dur: 60, what: next?.id ?? 'free' })}>
-            <CalendarPlus size={16} /> Registrar una sesión pasada
-          </button>
+          <button className="btn ghost small more-ways" onClick={() => setMore(true)}><Ellipsis size={18} aria-hidden /> Más formas de entrenar</button>
         )}
 
         {showBackup && (
@@ -227,6 +284,18 @@ export function TodayScreen() {
           </a>
         )}
       </main>
+      <Sheet open={more} onClose={() => setMore(false)} title="Más formas de entrenar">
+        <div className="list">
+          {bundle && next && nextList.length > 0 && <RowLink icon={<Zap />} title="Tengo prisa" desc="Una versión corta de lo que toca, solo hoy" onClick={() => void startShort()} />}
+          {done.some((s) => !s.isDemo) && <RowLink icon={<Repeat />} title="Repetir una sesión" desc="La misma estructura, con las series por hacer" onClick={() => { setMore(false); setRepeat('') }} />}
+          <RowLink icon={<CalendarPlus />} title="Registrar una sesión pasada" onClick={() => { setMore(false); setPast({ date: addDays(today, -1), hhmm: '18:00', dur: 60, what: next?.id ?? 'free' }) }} />
+        </div>
+      </Sheet>
+      <RushSheet s={rush} factor={ratio} onClose={() => setRush(null)} title="Versión corta de hoy" onAccept={(s) => { setRush(null); void openSession({ ...s, startedAt: Date.now(), updatedAt: Date.now() }).then((x) => go(`entreno/${x.id}`)) }} />
+      <RepeatSheet id={repeat} sessions={done} onClose={() => setRepeat(null)} onPick={setRepeat} />
+      <Sheet open={gymPick} onClose={() => setGymPick(false)} title="Dónde entrenas">
+        <div className="list">{gyms.map((g) => <button key={g.id} className="list-item" aria-pressed={g.id === gymId} onClick={() => { void setCurrentGym(g.id); setGymPick(false) }}><span className="grow"><strong>{g.name}</strong></span>{g.id === gymId && <Check className="accent-ic" aria-hidden />}</button>)}</div>
+      </Sheet>
       <Sheet open={!!past} onClose={() => setPast(null)} title="Registrar una sesión pasada">
         {past && (
           <div className="stack">

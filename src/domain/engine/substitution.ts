@@ -76,3 +76,9 @@ export function alternativesFor(exerciseId: string, equipment: EquipmentId[] | n
   }
   return sorted
 }
+
+/** Las favoritas que ya son compatibles (misma función, tu material y sin excluir) van delante. No se elige ninguna sola. */
+export function favoritesFirst(list: Alternative[], favorites: string[]): (Alternative & { favorite: boolean })[] {
+  const marked = list.map((a) => ({ ...a, favorite: a.available && favorites.includes(a.exercise.id) }))
+  return [...marked.filter((a) => a.favorite), ...marked.filter((a) => !a.favorite)]
+}

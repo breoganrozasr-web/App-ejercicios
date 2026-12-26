@@ -2,7 +2,7 @@ import { Check, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { allExercises, getExercise, hasEquipment } from '../../domain/catalog'
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '../../domain/catalog/exercises'
-import { alternativesFor } from '../../domain/engine/substitution'
+import { alternativesFor, favoritesFirst } from '../../domain/engine/substitution'
 import { closestExercises, searchExercises } from '../../domain/search'
 import type { EquipmentId, Exercise, Level, MuscleId } from '../../domain/types'
 import { useFavoriteExercises, useRecentExercises } from '../favorites'
@@ -72,11 +72,15 @@ interface PickerProps {
   equipment?: EquipmentId[]
   level: Level
   title?: string
+  /** Los que no quiere: no se proponen como alternativa. */
+  excluded?: string[]
+  /** Además de sus favoritos, los marcados en las máquinas de este lugar. */
+  favorites?: string[]
 }
 
 const BEST = 4
 
-function PickerBody({ onPick, replacing, equipment, level }: PickerProps) {
+function PickerBody({ onPick, replacing, equipment, level, excluded, favorites }: PickerProps) {
   const [q, setQ] = useState('')
   const [muscle, setMuscle] = useState<MuscleId | null>(null)
   const [onlyMine, setOnlyMine] = useState(!!equipment)
@@ -87,7 +91,7 @@ function PickerBody({ onPick, replacing, equipment, level }: PickerProps) {
   const recent = useRecentExercises()
   const query = q.trim()
   const multi = !replacing
-  const alts = useMemo(() => (replacing ? alternativesFor(replacing, onlyMine ? equipment ?? null : null, level) : []), [replacing, onlyMine, equipment, level])
+  const alts = useMemo(() => (replacing ? favoritesFirst(alternativesFor(replacing, onlyMine ? equipment ?? null : null, level, excluded), [...fav, ...(favorites ?? [])]) : []), [replacing, onlyMine, equipment, level, excluded, favorites, fav])
   const suggesting = !!replacing && !query && !all
   const { list, hidden } = useMemo(() => {
     const everything = allExercises().filter((e) => e.id !== replacing)

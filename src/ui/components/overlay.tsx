@@ -97,7 +97,7 @@ export function useSave(): (fn: () => Promise<unknown>) => Promise<boolean> {
  */
 function useDoubleTapGuard() {
   useEffect(() => {
-    const OVER = '.scrim, .restbar, .toast-zone, .wk-status'
+    const OVER = '.scrim, .restbar, .toast-zone, .wk-status, .wk-next'
     let last = { x: 0, y: 0, t: -1e9, over: null as Element | null }
     const onClick = (e: MouseEvent) => {
       if (!e.detail) return // teclado o VoiceOver
