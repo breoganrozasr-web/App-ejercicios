@@ -350,7 +350,8 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
       {t.blocks > 0 && (
         <p className="small muted">Y {t.blocks} {t.blocks === 1 ? 'bloque especial' : 'bloques especiales'}: {t.segments} tramos, {t.segmentReps} repeticiones.</p>
       )}
-      {prev && pt && (comparable ? (
+      {/* Media sesión frente a una entera no dice nada: «series −17» parece un fallo y no lo es. */}
+      {prev && pt && !(s.status === 'partial' && t.sets * 2 < pt.sets) && (comparable ? (
         <p className="small muted">Comparado con el {formatDateShort(prev.date)}: series {delta(t.sets, pt.sets)}, repeticiones {delta(t.reps, pt.reps)}.</p>
       ) : (
         <p className="small muted">El {formatDateShort(prev.date)} lo hiciste de otra forma: no se puede comparar.</p>

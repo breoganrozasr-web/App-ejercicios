@@ -1,3 +1,4 @@
+import { useHere } from '../here'
 import { ChevronRight, Repeat } from 'lucide-react'
 import { useState } from 'react'
 import { useApp } from '../../App'
@@ -29,7 +30,8 @@ export function RepeatSheet({ id, sessions, onClose, onPick }: { id: string | nu
 }
 
 function Preview({ s, onClose }: { s: Session; onClose: () => void }) {
-  const { profile, activeSession } = useApp()
+  const { activeSession } = useApp()
+  const profile = useHere()
   const toast = useToast()
   const [what, setWhat] = useState<RepeatWhat>('done')
   const [skip, setSkip] = useState<string[]>([])

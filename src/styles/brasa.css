@@ -540,3 +540,9 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--accent); ma
 .wk-photo .play { right: -7px; bottom: -7px; border-radius: 50%; box-shadow: 0 0 0 3px var(--surface); }
 .wk-photo { margin: 0 7px 0 0; }
 .wk-top { gap: 8px; }
+/* Cambios de estado cortos, que se entienden y no hacen esperar. */
+.set-line { transition: background-color 160ms ease-out; }
+@keyframes come-up { from { transform: translateY(14px); } to { transform: none; } }
+.restbar, .wk-next { animation: come-up 170ms ease-out; }
+.tab svg { transition: transform 140ms ease-out; }
+.tab[aria-current='page'] svg { transform: translateY(-1px) scale(1.06); }

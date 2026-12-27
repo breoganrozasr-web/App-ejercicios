@@ -37,6 +37,7 @@ import { getProgramState, updateProgramState } from '../../data/repo'
 import { PHASE_RULES, exerciseFamiliarity } from '../../domain/program'
 import { METHOD_LABEL, blockText, blocksOf, conventionalWork, sideMark } from '../../domain/techniques'
 import type { ProgramState, SetMethod } from '../../domain/types'
+import { useHere } from '../here'
 import { useKept } from '../kept'
 import { back, go, href } from '../router'
 
@@ -61,7 +62,7 @@ function ExerciseRow({ e, fav, onFav }: { e: Exercise; fav: boolean; onFav: () =
 const NO_SESSIONS: Session[] = []
 
 export function ExercisesScreen() {
-  const { profile, activeSession } = useApp()
+  const { activeSession } = useApp()
   const [q, setQ] = useKept('ej.q', '')
   const [muscle, setMuscle] = useKept<MuscleId | null>('ej.musculo', null)
   const [equip, setEquip] = useKept<EquipmentId | 'mine' | null>('ej.material', null)
@@ -70,13 +71,14 @@ export function ExercisesScreen() {
   const [fav, toggleFav] = useFavoriteExercises()
   const recent = useRecentExercises()
   const { bundle, sessions } = useProgram()
+  const here = useHere()
   const query = q.trim()
   const { list, hidden } = useMemo(() => {
     const found = searchExercises(allExercises(), query)
-    const shown = found.filter((e) => (!muscle || e.primary.includes(muscle)) && (!equip || (equip === 'mine' ? !profile || hasEquipment(profile.equipment, e) : e.equipment.includes(equip))) && (!onlyFav || fav.includes(e.id)))
+    const shown = found.filter((e) => (!muscle || e.primary.includes(muscle)) && (!equip || (equip === 'mine' ? !here || hasEquipment(here.equipment, e) : e.equipment.includes(equip))) && (!onlyFav || fav.includes(e.id)))
     if (!query) shown.sort((a, b) => a.name.localeCompare(b.name, 'es'))
     return { list: shown, hidden: shown.length ? 0 : found.length }
-  }, [query, muscle, equip, profile, onlyFav, fav])
+  }, [query, muscle, equip, here, onlyFav, fav])
   const next = bundle ? nextRoutineDay(bundle.version, sessions, bundle.routine.id) : null
   const today = (activeSession ? activeSession.exercises.map((e) => e.exerciseId) : next?.exercises.map((e) => e.exerciseId) ?? []).map((id) => getExercise(id)).filter((e): e is Exercise => !!e)
   const createUrl = (name: string) => `ejercicios/nuevo?nombre=${encodeURIComponent(name)}`
@@ -125,6 +127,7 @@ export function ExercisesScreen() {
 
 export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
   const { profile } = useApp()
+  const here = useHere()
   const ex = getExercise(exerciseId)
   const sessions = useAllSessions() ?? NO_SESSIONS
   const [tab, setTab] = useState<'como' | 'historial'>(() => (new URLSearchParams(location.hash.split('?')[1] ?? '').get('vista') === 'historial' ? 'historial' : 'como'))
@@ -138,7 +141,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
   const context = pickCtx === undefined ? mats[0]?.context ?? null : pickCtx
   const rec = computeRecords(sessions, ex.id, allowE1rm, context)
   const trend = exerciseTrend(sessions, ex.id, allowE1rm, context)
-  const alts = alternativesFor(ex.id, profile?.equipment ?? null, profile?.level ?? 'beginner').slice(0, 4)
+  const alts = alternativesFor(ex.id, here?.equipment ?? null, profile?.level ?? 'beginner').slice(0, 4)
   return (
     <>
       <header className="topbar">

@@ -335,3 +335,18 @@ test('P16 · textos: singular y plural, decimales con coma y nada interno a la v
   await look('lista de la sesión')
   expect([...new Set(wrong)]).toEqual([])
 })
+
+test('P12 · repetir una sesión y «Lo que tengo» miran el gimnasio de ahora, no el de siempre', async ({ page }) => {
+  await base(page, [{ ago: 3, day: 0, done: { 0: { sets: same(20, [10]) }, 1: { sets: same(50, [10]) } } }])
+  await page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('forja'); r.onsuccess = () => { const tx = r.result.transaction(['gyms', 'meta'], 'readwrite'); tx.objectStore('gyms').put({ id: 'casa', name: 'Casa', equipment: ['dumbbell', 'bench', 'chair'], createdAt: 1, updatedAt: 1 }); tx.objectStore('meta').put({ key: 'currentGymId', value: 'casa' }); tx.oncomplete = () => { r.result.close(); ok() } } }))
+  await page.goto('/#/progreso/sesion/hecha-0')
+  await page.reload()
+  await page.getByRole('button', { name: 'Repetir', exact: true }).click()
+  const row = page.getByRole('dialog').locator('li, .row, .list-item').filter({ hasText: REMO.name }).first()
+  await expect(row).toContainText(/material/i)
+  await page.goto('/#/ejercicios')
+  await page.getByRole('button', { name: /^Material/ }).click()
+  await page.getByRole('button', { name: 'Lo que tengo' }).click()
+  await page.getByRole('searchbox').fill('polea')
+  await expect(page.getByText(/No hay ningún ejercicio con «polea»/)).toBeVisible()
+})
