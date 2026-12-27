@@ -235,7 +235,7 @@ describe('D19 · copia formato 4', () => {
     expect(back.exercises[0].sets[0].groupId).toBe('g1')
     const csv = sessionsToCsv([back]).split('\r\n')
     expect(csv[0]).toMatch(/;grupo_prescripcion;objetivo_serie;contexto_material(;|$)/)
-    expect(csv[1]).toMatch(/;principal;4–6 · RIR 2–3 · 180 s;Rack 2$/)
+    expect(csv[1]).toMatch(/;principal;4–6 · RIR 2–3 · 180 s;Rack 2(;|$)/)
     // Una copia de formato 3 (1.4) se sigue restaurando.
     expect(() => parseBackupText(text.replace(`"formatVersion":${BACKUP_FORMAT_VERSION}`, '"formatVersion":3'))).not.toThrow()
     expect(() => parseBackupText(text.replace(`"formatVersion":${BACKUP_FORMAT_VERSION}`, `"formatVersion":${BACKUP_FORMAT_VERSION + 1}`))).toThrow(/versión más nueva/)

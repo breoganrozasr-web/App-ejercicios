@@ -29,6 +29,7 @@ import { DemoPlayer, ownImage } from '../components/DemoPlayer'
 import { Chip, DecimalInput, Segmented } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
 import { HowTo, WhatItWorks } from '../components/ExerciseGuide'
+import { LadderCard } from '../components/LadderCard'
 import { NoResults, SearchBox, exerciseLine } from '../components/ExerciseSearch'
 import { NewExerciseForm, PICK_MUSCLES } from '../components/NewExerciseForm'
 import { Thumb } from '../components/RoutineParts'
@@ -156,7 +157,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
       <main className="page ficha">
         <div className="stack-sm" style={{ gap: 4 }}>
           <h1 className="ficha-title">{ex.name}</h1>
-          <span className="muted">{[ex.equipment.length ? EQUIPMENT_LABEL[ex.equipment[0]] : 'Sin material', LOAD_LABEL[ex.loadType].field].filter(Boolean).join(' · ')}</span>
+          <span className="muted">{[ex.equipment.length ? EQUIPMENT_LABEL[ex.equipment[0]] : 'Sin material', isCardio(ex.id) ? 'en minutos' : ex.pattern === 'power' ? 'potencia' : LOAD_LABEL[ex.loadType].field].filter(Boolean).join(' · ')}</span>
           {ex.synonyms.length > 0 && <span className="small muted">También: {ex.synonyms.join(', ')}</span>}
         </div>
         <Segmented label="Sección de la ficha" value={tab} onChange={setTab} options={[{ value: 'como', label: 'Cómo hacerlo' }, { value: 'historial', label: 'Mi historial' }]} />
@@ -166,6 +167,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
             {ex.custom && <OwnImages exerciseId={ex.id} />}
             <WhatItWorks ex={ex} />
             <HowTo ex={ex} />
+            <LadderCard exerciseId={ex.id} sessions={sessions} />
             {gym && ex.loadType !== 'time' && (
               <div className="card flat list set-list">
                 <RowLink icon={<SlidersHorizontal />} title="Mi máquina y mis ajustes" desc={fitText(fit) || 'Asiento, agarre, nota y foto'} onClick={() => setFitOpen(true)} />

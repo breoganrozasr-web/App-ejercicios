@@ -85,7 +85,7 @@ const look = async (page: Page, theme: string, prefs: object) => page.evaluate((
 }), { theme, prefs })
 
 test('Contraste AA en todas las pantallas: claro, oscuro, negro puro y los cuatro acentos', async ({ page }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(330_000)
   await page.setViewportSize({ width: 390, height: 844 })
   await onboard(page, { level: 'Intermedio' })
   await acceptProposal(page)
@@ -96,7 +96,7 @@ test('Contraste AA en todas las pantallas: claro, oscuro, negro puro y los cuatr
   await markDone(page.locator('section.wk-ex').first(), 1, '50')
   await page.locator('section.wk-ex').first().getByRole('textbox', { name: /^kg.*, serie 2$/ }).fill('52,5')
   const workout = page.url().split('#/')[1]
-  const routes = [workout, 'hoy', 'rutinas', 'rutinas/plantillas', 'rutinas/plantillas/sh4', 'rutinas/generar', 'ejercicios', 'ejercicios/press_banca_barra', 'ejercicios/press_banca_barra?vista=historial', 'progreso', 'progreso?vista=ejercicios', 'progreso?vista=cuerpo', 'progreso/calendario', 'progreso/anual', 'progreso/objetivos', 'progreso/fase', 'progreso/musculo/chest', 'ajustes/apariencia', 'ajustes/copias', 'ajustes/borrar', 'ajustes/gimnasios/base', 'aprender', 'perfil']
+  const routes = [workout, 'rutinas/combinado', 'ajustes/deportes', 'progreso/rendimiento', 'rutinas/plantillas/hy_bal5', 'ejercicios/carrera_exterior', 'ejercicios/dominadas_negativas', 'hoy', 'rutinas', 'rutinas/plantillas', 'rutinas/plantillas/sh4', 'rutinas/generar', 'ejercicios', 'ejercicios/press_banca_barra', 'ejercicios/press_banca_barra?vista=historial', 'progreso', 'progreso?vista=ejercicios', 'progreso?vista=cuerpo', 'progreso/calendario', 'progreso/anual', 'progreso/objetivos', 'progreso/fase', 'progreso/musculo/chest', 'ajustes/apariencia', 'ajustes/copias', 'ajustes/borrar', 'ajustes/gimnasios/base', 'aprender', 'perfil']
   const wrong: string[] = []
   for (const [name, theme, prefs] of LOOKS) {
     await look(page, theme, prefs)

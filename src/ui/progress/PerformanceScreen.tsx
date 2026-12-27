@@ -42,7 +42,7 @@ export function PerformanceScreen() {
                       <>
                         <span className="small muted">{l.label}{l.date ? ` · ${formatDateShort(l.date)}` : ''}</span>
                         <strong className="num">{l.value}</strong>
-                        {(l.before || l.trend) && <span className="small muted">{l.trend ? <span className={`tr ${l.trend}`}>{TREND[l.trend][1]} {TREND[l.trend][0]}</span> : null}{l.before ? <> antes, {l.before}</> : null}</span>}
+                        {(l.before || l.trend) && <span className="small muted">{l.trend ? <span className={`tr t-${l.trend}`}>{TREND[l.trend][1]} {TREND[l.trend][0]}</span> : null}{l.before ? <> antes, {l.before}</> : null}</span>}
                       </>
                     )
                     return <li key={i}>{l.exerciseId ? <a className="plain-link" href={href(`ejercicios/${l.exerciseId}?vista=historial`)}>{body}</a> : body}</li>

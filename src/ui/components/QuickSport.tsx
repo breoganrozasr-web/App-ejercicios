@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react'
+import { Play, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { ACTIVITIES, INTENSITY, cardioPrescription, isRun, planSec } from '../../domain/cardio'
@@ -53,7 +53,7 @@ export function SportSheet({ what, onClose, action, onPick, busy, children }: { 
           {timed && iv ? <PlanEditor plan={iv} onChange={setPlan} /> : <label className="field"><span>Minutos</span><DecimalInput className="input" integer label="Minutos de cardio" value={min} onChange={setMin} min={5} max={600} /></label>}
           <p className="small muted">{INTENSITY[dose.cardio!.intensity].name}: {INTENSITY[dose.cardio!.intensity].talk.toLowerCase()}. Esfuerzo {dose.cardio!.rpe[0]}–{dose.cardio!.rpe[1]} de 10{iv ? `, ${minutesText(planSec(iv) / 60)} en total` : ''}.</p>
           {children?.(pick)}
-          <button className="btn primary big block" disabled={busy} onClick={() => onPick(pick)}><Play size={20} aria-hidden /> {action}</button>
+          <button className="btn primary big block" disabled={busy} onClick={() => onPick(pick)}>{action === 'Empezar' ? <Play size={20} aria-hidden /> : <Plus size={20} aria-hidden />} {action}</button>
         </div>
       )}
       {what === 'mobility' && (
@@ -65,7 +65,7 @@ export function SportSheet({ what, onClose, action, onPick, busy, children }: { 
           </ul>
           <p className="small muted">Para moverte con más recorrido. Antes de entrenar, mejor lo de moverte; lo de mantener, después. No está demostrado que evite lesiones.</p>
           {children?.(pick)}
-          <button className="btn primary big block" disabled={busy || !list.length} onClick={() => onPick(pick)}><Play size={20} aria-hidden /> {action}</button>
+          <button className="btn primary big block" disabled={busy || !list.length} onClick={() => onPick(pick)}>{action === 'Empezar' ? <Play size={20} aria-hidden /> : <Plus size={20} aria-hidden />} {action}</button>
         </div>
       )}
     </Sheet>

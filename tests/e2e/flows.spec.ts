@@ -160,7 +160,7 @@ test('Plantillas: todas se abren, se pueden revisar y una se activa sin errores'
   await expect(page.getByRole('heading', { name: /Encajan contigo/ })).toBeVisible()
   const all = page.getByRole('button', { name: /^Ver todas \(\d+\)$/ })
   const total = Number((await all.textContent())!.match(/\d+/)![0])
-  expect(total).toBe(38)
+  expect(total).toBe(50)
   await all.click()
   const links = [...new Set(await page.locator('section.card').getByRole('link', { name: 'Ver', exact: true }).evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute('href'))))]
   expect(links).toHaveLength(total)

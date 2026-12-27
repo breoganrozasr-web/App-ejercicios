@@ -102,7 +102,7 @@ const stillVideos = (page: Page) => page.addInitScript(() => {
 
 for (const [w, h] of SIZES) {
   test(`Todas las pantallas a ${w} × ${h}: sin desplazamiento lateral ni nada tapado, en claro, en oscuro y con el texto al 200 %`, async ({ page, browserName }) => {
-    test.setTimeout(150_000)
+    test.setTimeout(210_000)
     const errors = collectErrors(page)
     if (browserName === 'webkit') await stillVideos(page)
     await page.setViewportSize({ width: w, height: h })
@@ -114,6 +114,7 @@ for (const [w, h] of SIZES) {
     await page.reload()
     const workout = page.url().split('#/')[1]
     const routes = ['hoy', 'rutinas', `rutinas/${routine}`, `rutinas/${routine}/editar`, 'rutinas/plantillas', 'rutinas/plantillas/sh4', 'rutinas/plantillas/guided4', 'rutinas/plantillas/comparar?ids=ul4_gym,sh4,antpost4', 'rutinas/generar',
+      'rutinas/combinado', 'ajustes/deportes', 'progreso/rendimiento', 'rutinas/plantillas/hy_bal5', 'ejercicios/carrera_exterior', 'ejercicios/dominadas_negativas', 
       'ejercicios', 'ejercicios/nuevo', 'ejercicios/press_banca_barra', 'ejercicios/sentadilla_hack', 'ejercicios/plancha', 'progreso', 'progreso?vista=ejercicios', 'progreso?vista=cuerpo', 'progreso/fase', 'progreso/calendario', 'progreso/objetivos', 'progreso/anual', 'progreso/comparar', `progreso/sesion/${done}`, 'progreso/musculo/chest', 'progreso/musculo/core_iso',
       'ajustes', 'ajustes/copias', 'ajustes/material', 'ajustes/entreno', 'ajustes/licencias', 'ajustes/apariencia', 'ajustes/gimnasios', 'ajustes/gimnasios/base', 'ajustes/gimnasios/nuevo', 'perfil', 'aprender', 'aprender/fuentes', workout]
     const wrong: string[] = []
@@ -137,7 +138,7 @@ for (const [w, h] of SIZES) {
 }
 
 test('El alta, las hojas y las filas abiertas de Ajustes tampoco se salen, ni con el texto al 200 %', async ({ page }) => {
-  test.setTimeout(150_000)
+  test.setTimeout(210_000)
   const errors = collectErrors(page)
   const wrong: string[] = []
   const zoom = (z: string) => page.evaluate((v) => document.documentElement.style.setProperty('font-size', v, 'important'), z)

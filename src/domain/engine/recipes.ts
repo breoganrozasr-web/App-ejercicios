@@ -481,6 +481,7 @@ export function rankRecipes(profile: Profile, opts: { split?: SplitPref; learnin
   const wantsLower = LOWER.some((r) => priorities.has(r))
   const adapting = profile.level !== 'intermediate' ? !opts.learningDone : wantsReturnAdaptation(profile)
   const mixed = !!profile.modality
+  const focus: HybridFocus = profile.modality === 'endurance' || profile.modality === 'calisthenics' ? profile.modality : profile.modality === 'custom' ? (profile.sport?.secondary?.includes('calisthenics') ? 'calisthenics' : profile.goal === 'hypertrophy' ? 'hypertrophy' : 'balanced') : profile.sport?.focus ?? 'balanced'
   const out: RecipeFit[] = RECIPES.map((r) => {
     const build = buildFromRecipe(r, profile, { learningDone: opts.learningDone, changes: opts.changes?.id === r.id ? opts.changes.map : undefined })
     const k = r.sessions.length
@@ -526,7 +527,7 @@ export function rankRecipes(profile: Profile, opts: { split?: SplitPref; learnin
     const tie = TIE_ORDER.indexOf(r.code)
     if (r.mix && mixed && fits) reasons.unshift(MIX_LABEL[r.mix[0]])
     // Con una modalidad elegida, primero lo que la mezcla y tiene su prioridad. Sin ella, el orden de siempre.
-    const mixRank = mixed ? [r.mix ? 0 : 1, r.comeback && fits ? 0 : 1, profile.sport?.focus && r.focus?.includes(profile.sport.focus) ? 0 : 1] : []
+    const mixRank = mixed ? [r.mix ? 0 : 1, r.comeback && fits ? 0 : 1, r.focus?.includes(focus) ? 0 : 1] : []
     const rank = [fits ? 0 : 1, ...mixRank, splitRank, dayRank, placeRank, goalIdx, freqRank, overTime ? 1 : 0, wanted ? 0 : 1, tie < 0 ? TIE_ORDER.length : tie]
     return { recipe: r, build, fits, conflicts, reasons, rank }
   })
