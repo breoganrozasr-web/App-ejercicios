@@ -29,7 +29,7 @@ export function HeadTitle({ s, index, onOpen, note }: { s: Session; index: numbe
   return (
     <button className="wk-title" onClick={onOpen} aria-label={`${s.title}. ${many ? `${label}. ` : ''}Ver la sesión`}>
       <span className="name">{s.title}{note && <span className="tiny muted"> {note}</span>}</span>
-      <span className="small muted num"><Elapsed s={s} />{s.pausedAt ? ' · en pausa' : ''}{many ? ` · ${label}` : ''}<ChevronDown size={14} aria-hidden /></span>
+      <span className="small muted num"><Elapsed s={s} />{s.pausedAt ? ' · en pausa' : ''}{many ? <> · <span className="long-only">Ejercicio </span>{index + 1} de {s.exercises.length}</> : null}<ChevronDown size={14} aria-hidden /></span>
     </button>
   )
 }

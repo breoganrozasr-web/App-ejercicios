@@ -77,7 +77,7 @@ export function RoutinesScreen() {
         {current ? <CurrentRoutine r={current} /> : (
           <div className="empty">
             <Layers aria-hidden />
-            <p>Aún no tienes rutina. Pide una propuesta, elige una plantilla o empieza en blanco.</p>
+            <p>{rest.length ? 'Ahora no sigues ninguna. Abre una de las tuyas y pulsa «Hacer actual», o pide otra.' : 'Aún no tienes rutina. Pide una propuesta, elige una plantilla o empieza en blanco.'}</p>
           </div>
         )}
         <div className="row wrap">

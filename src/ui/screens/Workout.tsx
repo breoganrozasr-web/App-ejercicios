@@ -858,7 +858,7 @@ type ShownOption = LoadOption & { on: boolean }
 const sameKg = (a: number | null | undefined, b: number | null) => typeof a === 'number' && b !== null && Math.abs(a - b) < 0.005
 
 /** La ayuda de hoy: una línea, el «por qué» plegado y, aparte, la opción que solo puede decidir la persona. */
-function Tip({ sug, lt, prefix = '', proposal, label, opt, onOption, onRepeat, onSwitchVariant, onHelp, onWhySets, sets }: { sug: Suggestion; lt: LoadType; prefix?: string; /** Lo que se anotará al tocar el ✓ de la serie que toca. */ proposal?: { kind: 'Propuesta' | 'Editado' | 'Hoy'; text: string } | null; label?: string; opt: ShownOption | null; onOption: (o: ShownOption) => void; onRepeat: (() => void) | null; onSwitchVariant?: (exerciseId: string) => void; onHelp: (k: Help) => void; onWhySets?: () => void; sets?: number }) {
+function Tip({ sug, lt, prefix = '', proposal, label, opt, onOption, onRepeat, onSwitchVariant, onHelp, onWhySets, sets }: { sug: Suggestion; lt: LoadType; prefix?: string; /** Lo que se anotará al tocar el ✓ de la serie que toca. */ proposal?: { kind: 'Propuesta' | 'Editado' | 'Hoy'; text: string; carried?: boolean } | null; label?: string; opt: ShownOption | null; onOption: (o: ShownOption) => void; onRepeat: (() => void) | null; onSwitchVariant?: (exerciseId: string) => void; onHelp: (k: Help) => void; onWhySets?: () => void; sets?: number }) {
   const variant = sug.harderExerciseId ?? sug.easierExerciseId
   return (
     <div>
@@ -867,7 +867,7 @@ function Tip({ sug, lt, prefix = '', proposal, label, opt, onOption, onRepeat, o
           <Target aria-hidden />
           <span className="grow">
             {proposal && <span className="prop">{proposal.kind} <strong className="num">{proposal.text}</strong></span>}
-            <span className={proposal ? 'line' : 'prop'}>{prefix}{opt?.on ? opt.line : suggestionLine(sug, lt)}</span>
+            <span className={proposal ? 'line' : 'prop'}>{prefix}{opt?.on ? opt.line : proposal?.carried ? 'Como tu última serie de hoy' : suggestionLine(sug, lt)}</span>
           </span>
           <span className="why">Por qué <ChevronDown size={15} aria-hidden /></span>
         </summary>
@@ -1082,7 +1082,7 @@ function ExerciseBlock(props: {
   }
   const nextRow = (groupId?: string) => pendingRows.find((x) => x.id === props.nextId && rows.get(x.id)?.groupId === groupId) ?? pendingRows.find((x) => rows.get(x.id)?.groupId === groupId)
   /** Lo mismo que se guardará al tocar ✓. Si falta un dato que la app no propone, no se inventa. */
-  const proposalFor = (groupId?: string): { kind: 'Propuesta' | 'Editado' | 'Hoy'; text: string } | null => {
+  const proposalFor = (groupId?: string, from: Suggestion | null = sug): { kind: 'Propuesta' | 'Editado' | 'Hoy'; text: string; carried?: boolean } | null => {
     const row = nextRow(groupId)
     if (!row) return null
     const ph = rows.get(row.id)?.ph ?? {}
@@ -1097,7 +1097,11 @@ function ExerciseBlock(props: {
       : f === 'assistKg' && kg ? `${formatNumber(kg)} kg de ayuda × ${reps}`
         : f === 'addedKg' ? (kg ? `+${formatNumber(kg)} kg × ${reps}` : `${reps} rep`)
           : lt === 'band' || kg === null ? `${reps} rep` : `${formatNumber(kg)} kg${lt === 'dumbbell_each' ? ' c/u' : ''} × ${reps}`
-    return { kind: fresh ? 'Hoy' : edited ? 'Editado' : 'Propuesta', text }
+    // Si hoy se ha hecho una serie con otro peso, las siguientes lo siguen: la sugerencia de antes ya no describe lo que se anotará.
+    const target = f === 'weightKg' ? from?.targetWeightKg : f === 'assistKg' ? from?.targetAssistKg : f === 'addedKg' ? from?.targetAddedKg : undefined
+    const opt = from ? optionFor(from, groupId) : null
+    const carried = !edited && !opt?.on && f !== null && typeof target === 'number' && ph[f] != null && Math.abs((ph[f] as number) - target) > 0.005 && e.sets.some((x) => x.kind === 'work' && x.completed && x[f] === ph[f])
+    return { kind: fresh || carried ? 'Hoy' : edited ? 'Editado' : 'Propuesta', text, carried }
   }
   const badges = [
     props.pair && (
@@ -1149,7 +1153,7 @@ function ExerciseBlock(props: {
         ) : <span className="small">{lastLine}</span>)}
         {props.groups?.map(({ g, sug: gs }) => {
           const name = `${g.label ? GROUP_LABEL[g.label] : 'Grupo'} ${g.count}×${g.repMin}–${g.repMax}`
-          return <Tip key={g.id} sug={gs} lt={lt} prefix={`${name}: `} proposal={proposalFor(g.id)} label={`Sugerencia del grupo ${name}`} opt={optionFor(gs, g.id)} onOption={(o) => props.onOption(o, takers(o, g.id), g.id)} onRepeat={repeatFor(gs, g.id)} onHelp={props.onHelp} {...(g === props.groups?.[0].g ? { onWhySets: props.onWhySets, sets: p?.sets } : {})} />
+          return <Tip key={g.id} sug={gs} lt={lt} prefix={`${name}: `} proposal={proposalFor(g.id, gs)} label={`Sugerencia del grupo ${name}`} opt={optionFor(gs, g.id)} onOption={(o) => props.onOption(o, takers(o, g.id), g.id)} onRepeat={repeatFor(gs, g.id)} onHelp={props.onHelp} {...(g === props.groups?.[0].g ? { onWhySets: props.onWhySets, sets: p?.sets } : {})} />
         })}
         {sug && !props.groups && (
           <Tip sug={sug} lt={lt} proposal={proposalFor()} opt={optionFor(sug)} onOption={(o) => props.onOption(o, takers(o))} onRepeat={repeatFor(sug)} onSwitchVariant={props.onSwitchVariant} onHelp={props.onHelp} onWhySets={props.onWhySets} sets={p?.sets} />

@@ -90,10 +90,10 @@ h3 { font-size: 1.25rem; line-height: 1.15; }
 @media (max-width: 345px) { .brasa-hero .discs { width: 210px; height: 210px; } }
 
 /* ───────────── Semana ───────────── */
-.week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .week-strip .d { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 74px; padding: 6px 0; border-radius: var(--radius-sm); border: 0; background: none; color: var(--text); font: inherit; text-decoration: none; }
-.week-strip .d .l { font-size: 0.8rem; color: var(--muted); }
-.week-strip .d .n { font-size: 1.12rem; font-weight: 700; line-height: 1.1; }
+.week-strip .d .l { font-size: min(0.8rem, 5vw); color: var(--muted); }
+.week-strip .d .n { font-size: min(1.12rem, 6.4vw); font-weight: 700; line-height: 1.1; }
 .week-strip .d.today { background: var(--accent); color: var(--accent-ink); }
 .week-strip .d.today .l { color: inherit; }
 .week-strip .m { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; }
@@ -198,7 +198,7 @@ h3 { font-size: 1.25rem; line-height: 1.15; }
 .big-kg { width: 4.2ch; border: 0; background: none; color: var(--text); text-align: right; font-weight: 700; font-size: 3rem; padding: 0; border-bottom: 2px solid var(--control-line); }
 .big-kg:focus { outline: none; border-color: var(--accent); }
 .big-adjust .muted { font-size: 1.3rem; }
-.fit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); gap: 10px; align-items: end; }
 .fit-photo { padding: 0; border: 0; background: none; border-radius: var(--radius-sm); overflow: hidden; cursor: pointer; }
 .fit-photo img { display: block; width: 100%; max-height: 220px; object-fit: cover; }
 .jump { gap: 8px; }
@@ -258,7 +258,7 @@ h3 { font-size: 1.25rem; line-height: 1.15; }
 
 /* ───────────── Progreso ───────────── */
 .topbar.home h1 { font-size: 2.4rem; }
-.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.1rem), 1fr)); gap: 8px; }
 .stat-row > div { display: grid; gap: 2px; text-align: center; }
 .stat-row strong { font-family: var(--font-display); font-size: 2.3rem; line-height: 1; white-space: nowrap; }
 .stat-row .of { font-size: 1.15rem; color: var(--muted); }
@@ -283,8 +283,8 @@ button.h::before { content: ''; position: absolute; inset: -5px; }
 .heat-key { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .heat-key span { display: inline-flex; align-items: center; gap: 5px; }
 .heat-key .h { width: 11px; }
-.month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-.md { display: grid; place-items: center; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: 0.95rem; }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.md { display: grid; place-items: center; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: min(0.95rem, 5.4vw); padding: 0; min-width: 0; }
 button.md { cursor: pointer; font-weight: 700; }
 .md.done { background: var(--accent-soft); color: var(--accent-strong); }
 .md.done.l3 { background: var(--accent); color: var(--accent-ink); }
@@ -415,3 +415,35 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--accent); ma
 .dialog { overflow-wrap: anywhere; }
 .input::placeholder { color: var(--faint); opacity: 1; }
 .btn.danger.solid { color: var(--danger-ink); }
+
+/* ───────────── Pantallas de 320 a 350 px ───────────── */
+.brasa-hero .row .btn { white-space: nowrap; }
+.long-only { white-space: pre; }
+@media (max-width: 350px) {
+  .long-only { display: none; }
+  .wk-photo .demo-thumb { width: 62px; height: 60px; }
+  .wk-top { gap: 9px; }
+  .wk-ex h3 { font-size: 1.02rem; }
+  .filter-row { gap: 6px; }
+  .filter-row .chip { padding-inline: 4px; font-size: 0.84rem; gap: 2px; }
+  .brasa-hero.routine .btn { padding-inline: 10px; }
+}
+@media (max-width: 350px) {
+  .num-input { font-size: min(1.1rem, 5vw); padding-inline: 1px; }
+  .set-grid { grid-template-columns: 36px 1fr 1fr 46px 50px; gap: 5px; }
+  .set-grid.three { grid-template-columns: 36px 1fr 46px 50px; }
+  .set-tag, .set-tag .prev { max-width: 36px; }
+  .set-done { width: 50px; }
+  .row.between { flex-wrap: wrap; }
+  .badge { white-space: normal; }
+  .set-list .tile { width: 38px; height: 38px; }
+  .set-value { flex: 0 1 auto; min-width: 0; max-width: 27%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .map-item { flex-wrap: wrap; }
+  .map-item > .grow { flex: 1 1 100%; }
+  .freq-table th, .freq-table td { padding-inline: 2px; }
+  .freq-table thead th { letter-spacing: 0; font-size: 0.66rem; }
+  .vol-row { grid-template-columns: minmax(0, 1.3fr) 1fr minmax(0, auto); }
+  .brasa-hero .row { flex-wrap: wrap; }
+  .sec { flex-wrap: wrap; gap: 0 12px; }
+  .chip, .use-bar .btn, .wk-foot .btn { white-space: normal; overflow-wrap: anywhere; }
+}

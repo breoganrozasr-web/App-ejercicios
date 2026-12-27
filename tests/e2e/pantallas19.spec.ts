@@ -6,7 +6,7 @@ import { acceptProposal, appErrors, applyTemplate, collectErrors, markDone, onbo
  * el texto normal y al 200 %. Nada se sale por los lados, nada queda debajo de las barras fijas y, a 390 × 844, la primera
  * serie de verdad se ve entera sin deslizar.
  */
-const SIZES = [[375, 667], [390, 844], [430, 932]] as const
+const SIZES = [[320, 568], [375, 667], [390, 844], [430, 932]] as const
 
 /** Cuatro días completos y uno a medias, hechos a partir de una sesión real de la propia app. */
 async function seed(page: Page): Promise<{ done: string; routine: string }> {

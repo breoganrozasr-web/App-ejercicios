@@ -259,7 +259,7 @@ export function SettingsScreen({ section }: { section?: string }) {
         </Group>
 
         <Group title="Privacidad e información">
-          <Row id="privacidad" icon={<ShieldCheck />} title="Privacidad" value="Todo en tu móvil" open={is('privacidad')}>
+          <Row id="privacidad" icon={<ShieldCheck />} title="Privacidad" value="En tu móvil" open={is('privacidad')}>
             <p className="small">Tus entrenamientos, medidas, notas y fotos se guardan en este teléfono. No hay cuentas, anuncios ni seguimiento, y la app no los manda a ningún sitio.</p>
             <p className="small">Solo sale algo si tú lo compartes: una copia, una imagen de la sesión o una rutina. Las dos últimas no llevan notas, fotos ni datos de salud.</p>
             <p className="small">La app se descarga de GitHub Pages. Los vídeos de YouTube solo se cargan si los pulsas.</p>

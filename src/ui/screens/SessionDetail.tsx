@@ -103,7 +103,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
         )}
         {!edit && s.status === 'partial' && !s.partialAction && !s.isDemo && <PartialChoices s={s} />}
         {!edit && !s.isDemo && (
-          <div className="row">
+          <div className="row wrap">
             <button className="btn soft grow" onClick={() => setShare(true)}><Share2 size={18} aria-hidden /> Compartir</button>
             <button className="btn soft grow" onClick={() => setRepeat(s.id)}><Repeat size={18} aria-hidden /> Repetir</button>
           </div>

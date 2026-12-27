@@ -52,7 +52,7 @@
 /* Zona siempre oscura (tarjeta con los discos), también en el tema claro: todo lo de dentro usa los colores oscuros. */
 .on-dark {
   --surface: #1c1e21; --surface-2: #34363b; --surface-3: #44474d; --text: #f7f7f8; --muted: #cfd2d8; --faint: #c2c6cd; --border: #45484f; --control-line: #9298a3;
-  --accent: var(--acc-d, #ff763d); --accent-strong: var(--acc-d-strong, #ffa679); --accent-ink: #121313; --accent-soft: #4a2f26;
+  --accent: var(--acc-d, #ff763d); --accent-strong: var(--acc-d-strong, #ffa679); --accent-ink: #121313; --accent-soft: color-mix(in srgb, var(--acc-d, #ff763d) 24%, #1c1e21);
   --ok: #73e0b0; --ok-soft: #173329; --warn: #ffd183; --warn-soft: #372a15; --danger: #ff9f9a; --danger-ink: #121313; --danger-soft: #3d1a17; --suggest: var(--accent-strong);
   color: var(--text);
 }
