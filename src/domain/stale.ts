@@ -1,3 +1,4 @@
+import { viewRun } from './cardio'
 import { sessionMinutes } from './energy'
 import { isBlock } from './techniques'
 import type { Session } from './types'
@@ -37,8 +38,11 @@ export function lastSet(s: Pick<Session, 'exercises'>): LastSet | null {
   return best
 }
 
+/** Con unos intervalos en marcha no hace falta tocar el móvil: cuenta como activo hasta que acaben. */
+const runEnd = (s: Session): number => (s.intervalRun ? Math.min(Date.now(), s.intervalRun.pausedAt ?? s.intervalRun.startedAt + s.intervalRun.pausedMs + viewRun(s.intervalRun, s.intervalRun.startedAt).totalSec * 1000) : 0)
+
 /** Último momento en que la persona hizo algo en la sesión. Guardar al cerrar la app no cuenta. */
-export const lastActivity = (s: Session): number => Math.max(s.startedAt, s.touchedAt ?? 0, s.pausedAt ?? 0, s.rest?.startedAt ?? 0, lastSet(s)?.at ?? 0)
+export const lastActivity = (s: Session): number => Math.max(s.startedAt, s.touchedAt ?? 0, s.pausedAt ?? 0, s.rest?.startedAt ?? 0, lastSet(s)?.at ?? 0, runEnd(s))
 
 const pausedMs = (s: Session, now: number) => s.pausedTotalMs + (s.pausedAt ? Math.max(0, now - s.pausedAt) : 0)
 /** Minutos hasta la última serie, sin las pausas anteriores. */

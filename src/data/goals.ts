@@ -14,10 +14,10 @@ export async function saveGoal(g: Omit<PersonalGoal, 'id' | 'createdAt' | 'updat
 
 /** Marca cumplidos o reabre según el historial. Se llama al guardar un entrenamiento y al abrir los objetivos. */
 export async function syncGoals(): Promise<PersonalGoal[]> {
-  return db().transaction('rw', db().goals, db().sessions, async () => {
+  return db().transaction('rw', db().goals, db().sessions, db().bodyweight, async () => {
     const goals = await db().goals.toArray()
     if (!goals.some((g) => g.status === 'active' || g.status === 'done')) return []
-    const changed = refreshGoals(goals, await db().sessions.toArray(), toLocalDate())
+    const changed = refreshGoals(goals, await db().sessions.toArray(), toLocalDate(), Date.now(), await db().bodyweight.toArray())
     if (changed.length) await db().goals.bulkPut(changed)
     return changed.filter((g) => g.status === 'done')
   })

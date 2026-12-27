@@ -1,7 +1,7 @@
 import { countText } from '../../domain/util'
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, CalendarRange, ChartLine, Columns2 } from 'lucide-react'
+import { CalendarDays, CalendarRange, ChartLine, Columns2, Gauge } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
@@ -87,6 +87,7 @@ export function ProgressScreen() {
                 <a className="plain-link" href={href('progreso/calendario')} aria-label="Ver el calendario"><Heat sessions={sessions} weeks={16} today={today} /></a>
               </section>
             )}
+            {real && <div className="card flat list set-list"><RowLink icon={<Gauge />} title="Rendimiento" desc="Fuerza, resistencia, potencia y lo demás, cada uno por su lado" href={href('progreso/rendimiento')} /></div>}
             {(real || active.length > 0) && (
               <section aria-label="Objetivos">
                 <Sec title="Objetivos" to={href('progreso/objetivos')} link={active.length ? 'Ver todos' : 'Poner uno'} />

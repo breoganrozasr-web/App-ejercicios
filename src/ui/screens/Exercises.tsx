@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { TERMS } from '../../domain/content/learn'
-import { allExercises, getExercise, hasEquipment, isCardio } from '../../domain/catalog'
+import { DISCIPLINE_LABEL, allExercises, disciplineOf, getExercise, hasEquipment, isCardio, type Discipline } from '../../domain/catalog'
 import { EQUIPMENT_LABEL, LOAD_LABEL, MUSCLE_LABEL } from '../../domain/catalog/exercises'
 import { currentGym, fitId } from '../../data/places'
 import { nextRoutineDay } from '../../data/repo'
@@ -32,6 +32,7 @@ import { HowTo, WhatItWorks } from '../components/ExerciseGuide'
 import { NoResults, SearchBox, exerciseLine } from '../components/ExerciseSearch'
 import { NewExerciseForm, PICK_MUSCLES } from '../components/NewExerciseForm'
 import { Thumb } from '../components/RoutineParts'
+import { cardioText, powerText } from '../../domain/cardio'
 import { searchExercises } from '../../domain/search'
 import { getProgramState, updateProgramState } from '../../data/repo'
 import { PHASE_RULES, exerciseFamiliarity } from '../../domain/program'
@@ -66,8 +67,9 @@ export function ExercisesScreen() {
   const [q, setQ] = useKept('ej.q', '')
   const [muscle, setMuscle] = useKept<MuscleId | null>('ej.musculo', null)
   const [equip, setEquip] = useKept<EquipmentId | 'mine' | null>('ej.material', null)
+  const [kind, setKind] = useKept<Discipline | null>('ej.tipo', null)
   const [onlyFav, setOnlyFav] = useKept('ej.fav', false)
-  const [open, setOpen] = useState<'muscle' | 'equip' | null>(null)
+  const [open, setOpen] = useState<'muscle' | 'equip' | 'kind' | null>(null)
   const [fav, toggleFav] = useFavoriteExercises()
   const recent = useRecentExercises()
   const { bundle, sessions } = useProgram()
@@ -75,15 +77,15 @@ export function ExercisesScreen() {
   const query = q.trim()
   const { list, hidden } = useMemo(() => {
     const found = searchExercises(allExercises(), query)
-    const shown = found.filter((e) => (!muscle || e.primary.includes(muscle)) && (!equip || (equip === 'mine' ? !here || hasEquipment(here.equipment, e) : e.equipment.includes(equip))) && (!onlyFav || fav.includes(e.id)))
+    const shown = found.filter((e) => (!kind || disciplineOf(e) === kind) && (!muscle || e.primary.includes(muscle)) && (!equip || (equip === 'mine' ? !here || hasEquipment(here.equipment, e) : e.equipment.includes(equip))) && (!onlyFav || fav.includes(e.id)))
     if (!query) shown.sort((a, b) => a.name.localeCompare(b.name, 'es'))
     return { list: shown, hidden: shown.length ? 0 : found.length }
-  }, [query, muscle, equip, here, onlyFav, fav])
+  }, [query, muscle, equip, kind, here, onlyFav, fav])
   const next = bundle ? nextRoutineDay(bundle.version, sessions, bundle.routine.id) : null
   const today = (activeSession ? activeSession.exercises.map((e) => e.exerciseId) : next?.exercises.map((e) => e.exerciseId) ?? []).map((id) => getExercise(id)).filter((e): e is Exercise => !!e)
   const createUrl = (name: string) => `ejercicios/nuevo?nombre=${encodeURIComponent(name)}`
-  const reset = () => { setQ(''); setMuscle(null); setEquip(null); setOnlyFav(false); setOpen(null); window.scrollTo(0, 0) }
-  const plain = !query && !onlyFav && !muscle && !equip
+  const reset = () => { setQ(''); setMuscle(null); setEquip(null); setKind(null); setOnlyFav(false); setOpen(null); window.scrollTo(0, 0) }
+  const plain = !query && !onlyFav && !muscle && !equip && !kind
   const row = (e: Exercise) => <ExerciseRow key={e.id} e={e} fav={fav.includes(e.id)} onFav={() => toggleFav(e.id)} />
   return (
     <>
@@ -95,9 +97,11 @@ export function ExercisesScreen() {
         <SearchBox value={q} onChange={setQ} />
         <div className="filter-row" role="group" aria-label="Filtros">
           <Chip on={onlyFav} onClick={() => setOnlyFav(!onlyFav)}><Star size={17} aria-hidden /> Favoritos</Chip>
+          <button className="chip" aria-pressed={!!kind} aria-expanded={open === 'kind'} onClick={() => setOpen(open === 'kind' ? null : 'kind')}><span className="cut">{kind ? DISCIPLINE_LABEL[kind] : 'Tipo'}</span><ChevronDown size={16} aria-hidden /></button>
           <button className="chip" aria-pressed={!!muscle} aria-expanded={open === 'muscle'} onClick={() => setOpen(open === 'muscle' ? null : 'muscle')}><span className="cut">{muscle ? MUSCLE_LABEL[muscle] : 'Músculo'}</span> <ChevronDown size={16} aria-hidden /></button>
           <button className="chip" aria-pressed={!!equip} aria-expanded={open === 'equip'} onClick={() => setOpen(open === 'equip' ? null : 'equip')}><span className="cut">{equip === 'mine' ? 'El mío' : equip ? EQUIPMENT_LABEL[equip] : 'Material'}</span> <ChevronDown size={16} aria-hidden /></button>
         </div>
+        {open === 'kind' && <div className="row wrap" role="group" aria-label="Filtrar por tipo">{(Object.keys(DISCIPLINE_LABEL) as Discipline[]).map((d) => <Chip key={d} on={kind === d} onClick={() => setKind(kind === d ? null : d)}>{DISCIPLINE_LABEL[d]}</Chip>)}</div>}
         {open === 'muscle' && <div className="row wrap" role="group" aria-label="Filtrar por músculo">{PICK_MUSCLES.map((m) => <Chip key={m} on={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>{MUSCLE_LABEL[m]}</Chip>)}</div>}
         {open === 'equip' && <div className="row wrap" role="group" aria-label="Filtrar por material"><Chip on={equip === 'mine'} onClick={() => setEquip(equip === 'mine' ? null : 'mine')}>Lo que tengo</Chip>{MATERIALS.map((m) => <Chip key={m} on={equip === m} onClick={() => setEquip(equip === m ? null : m)}>{EQUIPMENT_LABEL[m]}</Chip>)}</div>}
         {plain && today.length > 0 && (
@@ -112,7 +116,7 @@ export function ExercisesScreen() {
             <div className="chips-scroll">{recent.map((id) => <a key={id} className="chip" href={href(`ejercicios/${id}`)}>{getExercise(id)?.name ?? id}</a>)}</div>
           </section>
         )}
-        {!list.length && <NoResults query={query} hidden={hidden} onClearFilters={() => { setMuscle(null); setEquip(null); setOnlyFav(false) }} onPick={(e) => go(`ejercicios/${e.id}`)} onCreate={(name) => go(createUrl(name))} />}
+        {!list.length && <NoResults query={query} hidden={hidden} onClearFilters={() => { setKind(null); setMuscle(null); setEquip(null); setOnlyFav(false) }} onPick={(e) => go(`ejercicios/${e.id}`)} onCreate={(name) => go(createUrl(name))} />}
         {list.length > 0 && (
           <section aria-label="Lista de ejercicios">
             {plain ? <Sec title="Todos" link={`${list.length} ejercicios`} /> : <div className="row between"><span className="small muted">{list.length} {list.length === 1 ? 'ejercicio' : 'ejercicios'}</span><button className="btn ghost small" onClick={reset}>Ver todos</button></div>}
@@ -193,8 +197,8 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
                 <h3>Tu historial</h3>
                 {trend.length >= 2 && (
                   <LineChart
-                    points={trend.map((t) => ({ x: t.date, y: ex.loadType === 'time' ? t.sec : ex.loadType === 'bodyweight' || ex.loadType === 'band' ? t.reps : t.topKg }))}
-                    yLabel={ex.loadType === 'time' ? 's' : ex.loadType === 'bodyweight' || ex.loadType === 'band' ? 'rep.' : 'kg'}
+                    points={trend.map((t) => ({ x: t.date, y: ex.loadType === 'time' ? (isCardio(ex.id) && t.sec !== null ? Math.round(t.sec / 6) / 10 : t.sec) : ex.loadType === 'bodyweight' || ex.loadType === 'band' ? t.reps : t.topKg }))}
+                    yLabel={isCardio(ex.id) ? 'min' : ex.loadType === 'time' ? 's' : ex.loadType === 'bodyweight' || ex.loadType === 'band' ? 'rep.' : 'kg'}
                     second={allowE1rm && trend.some((t) => t.e1rm) ? trend.map((t) => ({ x: t.date, y: t.e1rm })) : undefined}
                     label={`Evolución de ${ex.name}`}
                   />
@@ -212,7 +216,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
             ) : <p className="small muted">Aún no lo has hecho.</p>}
             <RepTable exerciseId={ex.id} sessions={sessions} context={context} />
             <StallNote exerciseId={ex.id} sessions={sessions} />
-            {!isCardio(ex.id) && <a className="btn soft block" href={href(`progreso/objetivos?ejercicio=${ex.id}`)}><Target size={18} aria-hidden /> Ponerme un objetivo</a>}
+            {ex.pattern !== 'mobility' && <a className="btn soft block" href={href(`progreso/objetivos?ejercicio=${ex.id}`)}><Target size={18} aria-hidden /> Ponerme un objetivo</a>}
             <FamiliarityCard exerciseId={ex.id} sessions={sessions} />
             <ExerciseHistory exerciseId={ex.id} sessions={sessions} context={mats.length > 1 ? context : undefined} />
             {(ex.loadType !== 'time' && ex.loadType !== 'band') && <ExerciseSettingsCard exerciseId={ex.id} />}
@@ -329,7 +333,7 @@ function ExerciseHistory({ exerciseId, sessions, context }: { exerciseId: string
           const work = conventionalWork(h.ex.sets).filter((x) => x.completed)
           const lt = h.ex.loadTypeSnapshot
           const txt = [
-            ...work.map((x) => lt === 'time' ? timeLabel(x.durationSec) : lt === 'assisted' ? `${x.reps ?? '?'} (asist. ${formatNumber(x.assistKg)})` : lt === 'bodyweight' || lt === 'band' ? `${x.reps ?? '?'}${x.addedKg ? ` +${formatNumber(x.addedKg)}` : ''}` : `${formatNumber(x.weightKg)}×${x.reps ?? '?'}`).map((t, i) => `${t}${sideMark(work[i])}`),
+            ...work.map((x) => isCardio(exerciseId) ? cardioText(x, exerciseId) : x.power ? [lt === 'time' ? timeLabel(x.durationSec) : `${x.reps ?? '?'} rep`, powerText(x.power)].join(' · ') : lt === 'time' ? timeLabel(x.durationSec) : lt === 'assisted' ? `${x.reps ?? '?'} (asist. ${formatNumber(x.assistKg)})` : lt === 'bodyweight' || lt === 'band' ? `${x.reps ?? '?'}${x.addedKg ? ` +${formatNumber(x.addedKg)}` : ''}` : `${formatNumber(x.weightKg)}×${x.reps ?? '?'}`).map((t, i) => `${t}${sideMark(work[i])}`),
             ...blocksOf(h.ex.sets).filter((x) => x.block?.segments.length).map((x) => `${METHOD_LABEL[x.method as SetMethod].toLowerCase()}: ${blockText(x, lt, formatNumber)}`),
           ].join(' · ')
           return (

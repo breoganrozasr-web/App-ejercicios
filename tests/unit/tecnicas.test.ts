@@ -457,7 +457,7 @@ describe('B20–B21 · copias, CSV y propuestas', () => {
     expect(ps.techniquesConsent).toBe(true)
     const csv = sessionsToCsv([s])
     const lines = csv.split('\r\n')
-    expect(lines[0]).toMatch(/;metodo;id_bloque;tramo;pausa_s;estado_bloque;superserie;rango_prescrito;corregida;dificultad_sesion;grupo_prescripcion;objetivo_serie;contexto_material$/)
+    expect(lines[0]).toMatch(/;metodo;id_bloque;tramo;pausa_s;estado_bloque;superserie;rango_prescrito;corregida;dificultad_sesion;grupo_prescripcion;objetivo_serie;contexto_material(;|$)/)
     const blockLines = lines.filter((l) => l.includes(';descendente;'))
     expect(blockLines).toHaveLength(2)
     expect(blockLines[0]).toMatch(/;40;10;1;.*;descendente;[^;]+;0;;completo;;10–15;;;;;$/)

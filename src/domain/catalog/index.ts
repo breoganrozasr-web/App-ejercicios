@@ -41,6 +41,15 @@ export const isCardio = (id: string): boolean => merged[id]?.pattern === 'cardio
 export const isPower = (id: string): boolean => merged[id]?.pattern === 'power'
 export const isMobility = (id: string): boolean => merged[id]?.pattern === 'mobility'
 
+export type Discipline = 'weights' | 'cardio' | 'calisthenics' | 'power' | 'mobility'
+export const DISCIPLINE_LABEL: Record<Discipline, string> = { weights: 'Pesas y máquinas', cardio: 'Cardio', calisthenics: 'Calistenia', power: 'Potencia', mobility: 'Movilidad' }
+/** Categoría de la biblioteca (1.17). Es para buscar: no cambia lo que cuenta cada ejercicio. */
+export function disciplineOf(ex: Pick<Exercise, 'pattern' | 'loadType' | 'equipment'>): Discipline {
+  if (ex.pattern === 'cardio' || ex.pattern === 'power' || ex.pattern === 'mobility') return ex.pattern
+  if ((ex.loadType === 'bodyweight' || ex.loadType === 'assisted' || ex.loadType === 'time') && !ex.equipment.some((e) => ['dumbbell', 'barbell', 'cable', 'hyper_bench'].includes(e))) return 'calisthenics'
+  return 'weights'
+}
+
 /** ¿Está disponible todo el material que necesita el ejercicio? Un banco sirve como "silla o banco estable". */
 export function hasEquipment(available: EquipmentId[], ex: Exercise): boolean {
   const set = new Set(available)

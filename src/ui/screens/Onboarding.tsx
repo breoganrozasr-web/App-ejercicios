@@ -10,6 +10,7 @@ import { allExercises } from '../../domain/catalog'
 import { REGION_LABEL } from '../../domain/engine/contribution'
 import { priorityRegionsOf, referenceCandidates, targetRegionsFor } from '../../domain/engine/generator'
 import { checkScope } from '../../domain/engine/scope'
+import { MODALITIES, MODALITY } from '../../domain/hybrid'
 import { CONTINUITY_LABEL, EXPERIENCE_HELP, EXPERIENCE_LABEL, continuityOf, defaultProfile, effectiveLevel, experienceOf } from '../../domain/profile'
 import type { AgeBand, Continuity, Experience, FrequencyPref, Goal, Location, Profile, Region } from '../../domain/types'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, newId, toLocalDate } from '../../domain/util'
@@ -58,10 +59,10 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
     if (bw !== null && bw > 0) await db().bodyweight.put({ id: newId('bw'), date: toLocalDate(), kg: bw })
     if (editing) {
       const regen = await confirm({ title: 'Perfil guardado', body: 'Tu rutina actual no cambia. ¿Quieres ver una propuesta nueva con estos datos? Podrás compararla antes de usarla.', confirm: 'Ver propuesta', cancel: 'Ahora no' })
-      if (regen) go('rutinas/generar')
+      if (regen) go(p.modality ? 'rutinas/combinado' : 'rutinas/generar')
       else back('ajustes')
       toast('Perfil guardado')
-    } else go('rutinas/generar', true)
+    } else go(p.modality && checkScope(p).kind === 'adult' ? 'rutinas/combinado' : 'rutinas/generar', true)
   }
 
   const scope = checkScope(p)
@@ -74,8 +75,15 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
           <ExperienceFields p={p} setP={setP} />
           <span className="label">¿Qué buscas principalmente?</span>
           <div className="choice-grid">
-            {GOALS.map((g) => <Choice key={g.v} selected={p.goal === g.v} onClick={() => set('goal', g.v)} title={g.t} desc={g.d} />)}
+            {GOALS.map((g) => <Choice key={g.v} selected={p.goal === g.v && (!p.modality || p.modality === 'custom')} onClick={() => setP((x) => ({ ...x, goal: g.v, modality: x.modality === 'custom' ? 'custom' : undefined }))} title={g.t} desc={g.d} />)}
           </div>
+          <details className="more" open={!!p.modality}>
+            <summary>O combina pesas, cardio y calistenia</summary>
+            <div className="choice-grid" style={{ paddingTop: 8 }}>
+              {MODALITIES.map((m) => <Choice key={m} selected={p.modality === m} onClick={() => set('modality', p.modality === m ? undefined : m)} title={MODALITY[m].name} desc={MODALITY[m].desc} />)}
+            </div>
+            {p.modality && <p className="small muted">{editing ? 'Tu rutina no cambia. Los detalles, en Ajustes, «Modalidad y deportes».' : 'Al terminar te pregunto por el cardio y ves la semana entera.'}</p>}
+          </details>
         </div>
       ),
     },

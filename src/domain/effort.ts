@@ -1,3 +1,4 @@
+import { pauseRun, resumeRun } from './cardio'
 import type { EffortTimer, Session } from './types'
 
 /** Cronómetro por ejercicio (M07). Solo marcas de tiempo: no hay contador que se pare al bloquear el móvil. */
@@ -40,7 +41,8 @@ export function takeEffort(s: Session, now: number): Session {
 export function toggleSessionPause(s: Session, now: number): Session {
   if (s.pausedAt) {
     const effort = s.effort?.pausedBySession ? resumeEffort(s.effort, now) : s.effort
-    return { ...s, pausedTotalMs: s.pausedTotalMs + (now - s.pausedAt), pausedAt: null, ...(s.effort ? { effort } : {}) }
+    const { pausedBySession: held, ...run } = s.intervalRun ?? { pausedBySession: false }
+    return { ...s, pausedTotalMs: s.pausedTotalMs + (now - s.pausedAt), pausedAt: null, ...(s.effort ? { effort } : {}), ...(s.intervalRun && held ? { intervalRun: resumeRun(run as NonNullable<Session['intervalRun']>, now) } : {}) }
   }
-  return { ...s, pausedAt: now, ...(s.effort?.runningSince ? { effort: pauseEffort(s.effort, now, true) } : {}) }
+  return { ...s, pausedAt: now, ...(s.effort?.runningSince ? { effort: pauseEffort(s.effort, now, true) } : {}), ...(s.intervalRun && !s.intervalRun.pausedAt ? { intervalRun: { ...pauseRun(s.intervalRun, now), pausedBySession: true } } : {}) }
 }

@@ -265,6 +265,8 @@ export interface IntervalRun {
   extra: Record<number, number>
   /** Tramos saltados: no cuentan como hechos. */
   skipped: number[]
+  /** Lo paró el entrenamiento entero, no la persona. */
+  pausedBySession?: boolean
 }
 export type AgeBand = 'under14' | '14to17' | '18to39' | '40to64' | '65plus'
 export type FrequencyPref = 'auto' | 1 | 2 | 3
@@ -782,7 +784,7 @@ export interface CorrectionChange {
   /** Tramo del bloque (si el cambio es en un tramo). */
   segmentId?: string
   /** `completed` (1.11): una serie que se marcó o se desmarcó al corregir; 1 = hecha, 0 = sin hacer. */
-  field: 'weightKg' | 'reps' | 'rir' | 'durationSec' | 'assistKg' | 'addedKg' | 'completed'
+  field: 'weightKg' | 'reps' | 'rir' | 'durationSec' | 'assistKg' | 'addedKg' | 'completed' | 'distanceM' | 'effort'
   from: number | null
   to: number | null
 }

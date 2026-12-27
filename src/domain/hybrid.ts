@@ -97,6 +97,21 @@ export function moveDay<T extends Week>(v: T, from: number, to: number): T {
   return { ...v, schedule: v.schedule.map((s) => (s.weekday === from ? { ...s, weekday: to } : s.weekday === to ? { ...s, weekday: from } : s)).sort((a, b) => a.weekday - b.weekday) }
 }
 
+/** Suma cardio o movilidad a una rutina cualquiera: al final de un día que ya existe o en un día libre. No toca nada más. */
+export function addToWeek<T extends Week>(v: T, pick: { title: string; items: { exerciseId: string; prescription: Prescription }[] }, where: { dayId: string } | { weekday: number }): T {
+  const taken = new Set(v.days.flatMap((d) => d.exercises.map((e) => e.uid)))
+  const make = (dayId: string): RoutineExercise[] => pick.items.map((x) => { let n = 0; while (taken.has(uidOf(dayId, x.exerciseId, n))) n++; const uid = uidOf(dayId, x.exerciseId, n); taken.add(uid); return { uid, exerciseId: x.exerciseId, prescription: x.prescription } })
+  if ('dayId' in where) return { ...v, days: v.days.map((d) => (d.id === where.dayId ? { ...d, exercises: [...d.exercises, ...make(d.id)] } : d)) }
+  let k = 1
+  while (v.days.some((d) => d.id === `x${k}`)) k++
+  const id = `x${k}`
+  // El orden de los días es el de la semana: es el que sigue «el siguiente entrenamiento».
+  const schedule = [...v.schedule, { weekday: where.weekday, dayId: id }].sort((a, b) => a.weekday - b.weekday)
+  const days = [...v.days, { id, name: pick.title, focus: 'custom' as const, exercises: make(id) }]
+  const order = new Map(schedule.map((s, i) => [s.dayId, i]))
+  return { ...v, schedule, days: v.schedule.length === v.days.length ? days.sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99)) : days }
+}
+
 // ───────────────────────── Qué lleva la semana ─────────────────────────
 
 export interface WeekTarget { strength: number; cardio: number }

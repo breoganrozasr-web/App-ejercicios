@@ -7,7 +7,7 @@ import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { justRead, backToVersion, closeOpenBlocks, deleteSession, finishSession, getRoutineBundle, makeSessionExercise, newSet, plannedSlot, replaceInSession, restoreSession, saveSession, sessionWorkSummary, swapAlways } from '../../data/repo'
 import { afterPain, dropOnePending, painSince, pendingAgain, togglePain, undoEdit, unmarkSet } from '../../domain/sessionEdits'
-import { getExercise, hasEquipment, isCardio } from '../../domain/catalog'
+import { getExercise, hasEquipment, isCardio, isPower } from '../../domain/catalog'
 import { LOAD_LABEL } from '../../domain/catalog/exercises'
 import { prescriptionFor } from '../../domain/engine/generator'
 import { HowTo, WhatItWorks } from '../components/ExerciseGuide'
@@ -32,7 +32,7 @@ import {
 import type { ExerciseSetting, Increments, LoadType, Prescription, SetGroup, Readiness, Session, SessionExercise, SetEntry, SetMethod } from '../../domain/types'
 import { formatDateShort, formatNumber, minutesText, newId, timeLabel, timeRangeLabel } from '../../domain/util'
 import { DemoPlayer } from '../components/DemoPlayer'
-import { DecimalInput } from '../components/inputs'
+import { DecimalInput, Toggle } from '../components/inputs'
 import { Sheet, useConfirm, useToast } from '../components/overlay'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { Thumb, WhyDay } from '../components/RoutineParts'
@@ -59,6 +59,8 @@ import { AdjustSheet, type AdjustTarget } from '../workout/AdjustSheet'
 import { BusySheet } from '../workout/BusySheet'
 import { HeadTitle, TimeLeftLine } from '../workout/Clock'
 import { EffortPanel } from '../workout/Effort'
+import { CardioSheet, EffortScale, IntervalPanel, PowerSheet, SportBar } from '../workout/Sport'
+import { cardioDone, cardioPrescription, cardioText, isHard, powerText } from '../../domain/cardio'
 import { GymMoveSheet, MaterialSheet } from '../workout/GymSheets'
 import { MachineSheet } from '../workout/MachineSheet'
 import { RestZone, type NextStep } from '../workout/Rest'
@@ -129,6 +131,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   const [gone, setGone] = useState<string | null>(null)
   const prefs = usePrefs()
   const [favorites] = useFavoriteExercises()
+  const [sportFor, setSportFor] = useState<{ exUid: string; setId: string } | null>(null)
   const [effortFor, setEffortFor] = useState<{ exUid: string; setId: string } | null>(null)
   const [view, setView] = useState<'list' | 'focus'>(() => { try { return localStorage.getItem('forja-workout-view') === 'focus' ? 'focus' : 'list' } catch { return 'list' } })
   /** «?ej=…»: el ejercicio que se ha tocado fuera. Manda sobre el ajuste automático a la serie que toca, una sola vez. */
@@ -365,7 +368,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
     const merged: SetEntry = { ...next, completed: true }
     const prior = priorSets(finished, e.exerciseId, sRef.current, e.equipmentContext ?? null)
     const today_ = sRef.current.exercises.filter((ee) => ee.exerciseId === e.exerciseId && (ee.equipmentContext ?? '') === (e.equipmentContext ?? '')).flatMap((ee) => ee.sets).filter((x) => x.id !== set.id && x.kind === 'work' && x.completed)
-    const rec = prior.length ? setRecord(merged, e.loadTypeSnapshot, [...prior, ...today_], formatNumber) : null
+    const rec = prior.length && getExercise(e.exerciseId)?.pattern !== 'mobility' ? setRecord(merged, e.loadTypeSnapshot, [...prior, ...today_], formatNumber) : null
     const recTxt = rec ? `Récord: ${rec.value} (${rec.detail})` : ''
     update((x) => ({
       ...x,
@@ -633,7 +636,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   const lastDone = s.exercises.reduce<{ uid: string; at: number } | null>((m, e) => e.sets.reduce((k, x) => (x.completed && (x.completedAt ?? 0) >= (k?.at ?? 0) ? { uid: e.uid, at: x.completedAt ?? 0 } : k), m), null)
   const nextEx = up ? s.exercises.find((e) => e.uid === up.uid) : undefined
   // Al acabar un ejercicio se ofrece ir al siguiente; al acabar todo, revisar. Nunca se hace solo.
-  const nextStep: NextStep = backdated || !lastDone || s.effort ? null
+  const nextStep: NextStep = backdated || !lastDone || s.effort || s.intervalRun ? null
     : !up ? { kind: 'finish', run: () => void finish() }
       : nextEx && nextEx.uid !== lastDone.uid && nextEx.uid !== gone && s.rest?.kind !== 'transition' && s.rest?.kind !== 'round' && exerciseDone(s.exercises.find((e) => e.uid === lastDone.uid) as SessionExercise) && !nextEx.sets.some((x) => x.completed)
         ? { kind: 'go', name: nextEx.nameSnapshot, run: () => jumpTo(nextEx.uid) } : null
@@ -687,6 +690,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
         {level === 'low' && s.readiness && (
           <div className="note warn stack-sm" role="status">
             <span className="small"><strong>Hoy vas con menos margen</strong> ({readinessReasons(s.readiness).join(', ')}). Deja una repetición más sin hacer y no busques récords.</span>
+            {s.exercises.some((e) => isHard(e.prescription?.cardio) && !e.sets.some((x) => x.completed)) && !s.intervalRun && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={() => update((x) => ({ ...x, exercises: x.exercises.map((e) => (isHard(e.prescription?.cardio) && !e.sets.some((y) => y.completed) ? { ...e, prescription: cardioPrescription('easy', [20, 30]) } : e)) }), 'Cardio suave solo hoy')}>Hacer el cardio suave, solo hoy</button>}
             {canRemovePending && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={removeOnePending}>Quitar una serie pendiente de cada ejercicio</button>}
           </div>
         )}
@@ -754,6 +758,9 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
               rir: (setId) => setRirFor({ exUid: e.uid, setId, block: true }),
             }}
             onEffort={(setId) => setEffortFor({ exUid: e.uid, setId })}
+            onSport={(setId) => setSportFor({ exUid: e.uid, setId })}
+            intervals={(setId) => backdated ? null : <IntervalPanel s={s} exUid={e.uid} setId={setId} prescription={e.prescription} update={update} />}
+            runningIntervals={s.intervalRun?.exUid === e.uid}
             onSwitchVariant={(id) => void switchVariant(e.uid, id)}
             onDemo={() => setDemoFor(e.exerciseId)}
             onWhySets={planDay && plannedSlot(planDay, e) >= 0 ? () => setWhyFor(e.uid) : undefined}
@@ -809,15 +816,25 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
       <Sheet open={!!effortFor} onClose={() => setEffortFor(null)} title="Esfuerzo (0–10)">
         <div className="stack">
           <p className="small">¿Cuánto te ha costado aguantar? 0 es nada y 10, lo máximo.</p>
-          <div className="row wrap">
+          {effortFor && isCardio(s.exercises.find((x) => x.uid === effortFor.exUid)?.exerciseId ?? '') ? (
+            <EffortScale value={s.exercises.find((x) => x.uid === effortFor.exUid)?.sets.find((x) => x.id === effortFor.setId)?.effort} onChange={(n) => { updSet(effortFor.exUid, effortFor.setId, { effort: n }); setEffortFor(null) }} />
+          ) : <div className="row wrap">
             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
               <button key={n} className="chip" style={{ minWidth: 48, justifyContent: 'center' }} onClick={() => { if (effortFor) updSet(effortFor.exUid, effortFor.setId, { effort: n }); setEffortFor(null) }}>{n}</button>
             ))}
-          </div>
+          </div>}
           <button className="btn soft" onClick={() => { if (effortFor) updSet(effortFor.exUid, effortFor.setId, { effort: null }); setEffortFor(null) }}>No anotar</button>
         </div>
       </Sheet>
 
+      {(() => {
+        const e = s.exercises.find((x) => x.uid === sportFor?.exUid)
+        const set = e?.sets.find((x) => x.id === sportFor?.setId) ?? null
+        if (!e || !set) return null
+        const n = e.sets.filter((x) => x.kind === set.kind).indexOf(set) + 1
+        const props = { open: true, onClose: () => setSportFor(null), exerciseId: e.exerciseId, set, setName: `serie ${n}`, onSet: (p: Partial<SetEntry>) => updSet(e.uid, set.id, p) }
+        return isCardio(e.exerciseId) ? <CardioSheet {...props} done={cardioDone(finished)} today={today} /> : <PowerSheet {...props} />
+      })()}
       <SetMenu target={setMenu} session={s} onClose={() => setSetMenu(null)} update={update} onHelp={setHelp} />
       <ExerciseMenu uid={exMenu} session={s} assisted={assisted} onClose={() => setExMenu(null)} update={update} onReplace={(uid) => { setExMenu(null); setPicker({ replaceUid: uid }) }} onNote={(id) => { setExMenu(null); setNoteFor(id) }} onVariant={(uid, id) => { setExMenu(null); void switchVariant(uid, id) }} available={variantAvailable} onReorganize={(uid) => { setExMenu(null); setReorg(uid) }} onHelp={setHelp} onContext={(uid) => { setExMenu(null); setCtxFor(uid) }} onBusy={(uid) => { setExMenu(null); setBusyFor(uid) }} canLater={canLater} onLater={later} />
       <MachineSheet
@@ -1022,6 +1039,9 @@ function ExerciseBlock(props: {
   onOption: (o: ShownOption, ids: string[], groupId?: string) => void
   onNotes: (n: string) => void
   onEffort: (setId: string) => void
+  onSport: (setId: string) => void
+  intervals: (setId: string) => React.ReactNode
+  runningIntervals: boolean
   onSwitchVariant: (exerciseId: string) => void
   focus?: boolean
   /** Objetivos por serie: una sugerencia por grupo (cada uno con su referencia). */
@@ -1088,9 +1108,10 @@ function ExerciseBlock(props: {
   const isBw = lt === 'bodyweight'
   const { useAssist } = props
   const cardio = isCardio(e.exerciseId)
-  const cols = lt === 'time' ? 'three' : ''
+  const power = isPower(e.exerciseId)
+  const cols = lt === 'time' || power ? 'three' : ''
   const kgLabel = lt === 'assisted' ? 'Asist.' : lt === 'band' ? 'Banda' : isBw ? (useAssist ? 'Asist.' : 'Lastre') : 'kg'
-  const lastSummary = [...lastWork.map((x) => describeSet(x, lt)), ...lastBlocks.map((x) => `${METHOD_LABEL[x.method as SetMethod].toLowerCase()}: ${blockText(x, lt, formatNumber)}`)].join(' · ')
+  const lastSummary = [...lastWork.map((x) => describeSet(x, lt, e.exerciseId)), ...lastBlocks.map((x) => `${METHOD_LABEL[x.method as SetMethod].toLowerCase()}: ${blockText(x, lt, formatNumber)}`)].join(' · ')
   const past = lastSessions(history, { p, time: !!p && isTimePrescription(p, ex), lt, context: e.equipmentContext })
   const lastLine = lastH && (
     <span className="grow">
@@ -1119,7 +1140,7 @@ function ExerciseBlock(props: {
     const tip = g ? g.sug : sug
     const ph = workPlaceholder({ lt, sug: tip, last, lastBefore: prevWork && ref[above.indexOf(prevWork)], prevWork, own: set, assistMode: useAssist, repMin: g ? g.g.repMin : p?.repMin, timeMin: p?.timeMinSec })
     // Lo de otro rango o de otra máquina no se pone al lado: ahí despista.
-    const before = last && (!tip?.fresh || tip.kind === 'return_after_break' || tip.kind === 'range_idle') ? describeSet(last, lt) : undefined
+    const before = last && (!tip?.fresh || tip.kind === 'return_after_break' || tip.kind === 'range_idle') ? describeSet(last, lt, e.exerciseId) : undefined
     rows.set(set.id, { ph: withoutBlanks(ph, set), last, groupId: g?.g.id, before })
   }
   const pendingRows = conventionalWork(e.sets).filter((x) => !x.completed)
@@ -1253,9 +1274,9 @@ function ExerciseBlock(props: {
       )}
       <div className={`set-grid ${cols}`} ref={grid}>
         <span className="hdr">Serie</span>
-        {lt !== 'time' && <span className="hdr" title={LOAD_LABEL[lt].help}>{kgLabel}{lt === 'dumbbell_each' && <small>cada una</small>}</span>}
+        {lt !== 'time' && !power && <span className="hdr" title={LOAD_LABEL[lt].help}>{kgLabel}{lt === 'dumbbell_each' && <small>cada una</small>}</span>}
         <span className="hdr">{cardio ? 'Min.' : lt === 'time' ? 'Seg.' : e.unilateralSnapshot ? 'Rep./lado' : 'Rep.'}</span>
-        {lt !== 'time' ? <span className="hdr">RIR</span> : <span className="hdr" title="Esfuerzo percibido 0–10 (opcional)">Esf.</span>}
+        {power ? <span className="hdr">Datos</span> : lt !== 'time' ? <span className="hdr">RIR</span> : <span className="hdr" title="Esfuerzo percibido 0–10 (opcional)">Esf.</span>}
         <span className="hdr">Hecha</span>
         {e.sets.map((set, si) => {
           if (set.kind === 'work') workN++
@@ -1291,6 +1312,8 @@ function ExerciseBlock(props: {
               set={set}
               lt={lt}
               cardio={cardio}
+              power={power}
+              onSport={() => props.onSport(set.id)}
               tag={tag}
               ph={ph}
               useAssist={useAssist}
@@ -1311,7 +1334,7 @@ function ExerciseBlock(props: {
       {(() => {
         // E02: una sola fila bajo la tabla; solo toca la serie que toca y está pendiente. No marca ni abre el teclado.
         const aset = e.sets.find((x) => x.id === props.nextId && !x.completed && !isBlock(x))
-        if (!aset || cardio) return null
+        if (!aset || cardio || power) return null
         const aph = aset.kind === 'warmup' ? withoutBlanks(warmupPlaceholder(warmSteps, e.sets.filter((x) => x.kind === 'warmup').findIndex((x) => x.id === aset.id)), aset) : rows.get(aset.id)?.ph ?? {}
         const f = lt === 'assisted' || (lt === 'bodyweight' && useAssist) ? 'assistKg' : lt === 'bodyweight' ? 'addedKg' : 'weightKg'
         const kgShown = lt === 'time' || lt === 'band' ? null : aset[f] ?? aph[f] ?? (f === 'addedKg' ? 0 : null)
@@ -1344,11 +1367,19 @@ function ExerciseBlock(props: {
           </div>
         )
       })()}
+      {(cardio || (e.exerciseId === 'paseo_granjero')) && (() => {
+        const work = e.sets.filter((x) => x.kind === 'work')
+        const row = work.find((x) => x.id === props.nextId && !x.completed) ?? work.find((x) => !x.completed) ?? work[work.length - 1]
+        return row ? <SportBar set={row} setName={`serie ${work.indexOf(row) + 1}`} exerciseId={e.exerciseId} kind={cardio ? 'cardio' : 'power'} onOpen={() => props.onSport(row.id)} /> : null
+      })()}
       {lt === 'time' && (() => {
         const row = e.sets.find((x) => x.id === props.effort) ?? e.sets.find((x) => x.id === props.nextId && !x.completed) ?? e.sets.find((x) => x.kind === 'work' && !x.completed)
         if (!row) return null
         const same = e.sets.filter((x) => x.kind === row.kind)
-        return props.effortPanel(row.id, `${row.kind === 'warmup' ? 'calentamiento' : 'serie'} ${same.indexOf(row) + 1}`, rows.get(row.id)?.ph.durationSec ?? p?.timeMaxSec ?? null)
+        // Con intervalos previstos, el cronómetro que toca es el suyo; en el resto del cardio están los dos.
+        if (props.runningIntervals || (cardio && p?.cardio?.intervals)) return props.intervals(row.id)
+        const panel = props.effortPanel(row.id, `${row.kind === 'warmup' ? 'calentamiento' : 'serie'} ${same.indexOf(row) + 1}`, rows.get(row.id)?.ph.durationSec ?? p?.timeMaxSec ?? null)
+        return cardio && !props.effort ? <>{panel}{props.intervals(row.id)}</> : panel
       })()}
       <div className="row wk-actions">
         <button className="btn ghost small" onClick={props.onAddSet}><Plus size={17} /> Serie</button>
@@ -1534,7 +1565,9 @@ function ReorganizeSheet({ uid, session, onClose, update }: { uid: string | null
 }
 
 /** «40×10»; si se apuntó por lados, con la misma letra que su fila: «40×10 I». */
-function describeSet(x: SetEntry, lt: LoadType): string {
+function describeSet(x: SetEntry, lt: LoadType, exerciseId = ''): string {
+  if (isCardio(exerciseId)) return cardioText(x, exerciseId)
+  if (isPower(exerciseId) || x.power) { const extra = powerText(x.power); return [lt === 'time' ? timeLabel(x.durationSec) : `${x.reps ?? '—'} rep`, extra].filter(Boolean).join(' · ') }
   const reps = x.reps ?? '?'
   const what = lt === 'time' ? timeLabel(x.durationSec)
     : lt === 'assisted' ? `${reps} (asist. ${formatNumber(x.assistKg ?? x.weightKg)} kg)`
@@ -1548,7 +1581,7 @@ function describeSet(x: SetEntry, lt: LoadType): string {
 function PastSets({ h, why }: { h: HistoryItem; why?: string }) {
   const lt = h.ex.loadTypeSnapshot
   const done = conventionalWork(h.ex.sets).filter((x) => x.completed)
-  const sets = done.map((x) => describeSet(x, lt))
+  const sets = done.map((x) => describeSet(x, lt, h.ex.exerciseId))
   // Igual en todas: una cifra. Distinto: en el mismo orden que las series, con «–» donde no se apuntó.
   const rirs = lt === 'time' || done.every((x) => x.rir === null) ? [] : done.map((x) => (x.rir === null ? '–' : x.rir >= 5 ? '5+' : String(x.rir)))
   const rir = !rirs.length ? '' : `RIR ${new Set(rirs).size === 1 ? rirs[0] : rirs.join('/')}`
@@ -1561,7 +1594,7 @@ function PastSets({ h, why }: { h: HistoryItem; why?: string }) {
   )
 }
 
-function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, next, before, prev, step, barKg, onSet, onToggle, onRir, onEffort, onMenu }: { set: SetEntry; setName: string; lt: LoadType; cardio: boolean; tag: string; ph: Partial<SetEntry>; useAssist: boolean; next: boolean; /** Lo que se hizo en esta misma serie la última vez. */ before?: string; /** Lo mismo, en corto, bajo el número de la serie. */ prev?: string; step: number | null; barKg: number; onSet: (p: Partial<SetEntry>) => void; onToggle: () => void; onRir: () => void; onEffort: () => void; onMenu: () => void }) {
+function SetRow({ set, setName, lt, cardio, power, onSport, tag, ph, useAssist, next, before, prev, step, barKg, onSet, onToggle, onRir, onEffort, onMenu }: { set: SetEntry; setName: string; lt: LoadType; cardio: boolean; power: boolean; onSport: () => void; tag: string; ph: Partial<SetEntry>; useAssist: boolean; next: boolean; /** Lo que se hizo en esta misma serie la última vez. */ before?: string; /** Lo mismo, en corto, bajo el número de la serie. */ prev?: string; step: number | null; barKg: number; onSet: (p: Partial<SetEntry>) => void; onToggle: () => void; onRir: () => void; onEffort: () => void; onMenu: () => void }) {
   const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : formatNumber(n))
   const sideTxt = sideMark(set)
   const cls = `num-input${set.completed ? ' done' : ''}`
@@ -1588,7 +1621,12 @@ function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, next, before, pr
           {cardio
             ? <DecimalInput className={cls} id={fieldId(set.id, 'durationSec')} label={`Minutos, ${setName}`} value={set.durationSec === null ? null : Math.round(set.durationSec / 6) / 10} onChange={(v) => onSet({ durationSec: v === null ? null : Math.round(v * 60) })} placeholder={fmt(ph.durationSec ? Math.round(ph.durationSec / 6) / 10 : null)} max={300} />
             : <DecimalInput className={cls} id={fieldId(set.id, 'durationSec')} label={`Segundos, ${setName}`} integer value={set.durationSec} onChange={(v) => onSet({ durationSec: v })} placeholder={fmt(ph.durationSec)} max={3600} />}
-          <button className={`rir-btn ${set.effort !== null && set.effort !== undefined ? 'set' : ''}`} onClick={onEffort} aria-label={`Esfuerzo percibido ${setName}: ${set.effort ?? 'sin anotar'}`}>{set.effort === null || set.effort === undefined ? '—' : set.effort}</button>
+          {power ? <DataBtn set={set} setName={setName} onClick={onSport} /> : <button className={`rir-btn ${set.effort !== null && set.effort !== undefined ? 'set' : ''}`} onClick={onEffort} aria-label={`Esfuerzo percibido ${setName}: ${set.effort ?? 'sin anotar'}`}>{set.effort === null || set.effort === undefined ? '—' : set.effort}</button>}
+        </>
+      ) : power ? (
+        <>
+          <DecimalInput className={cls} id={fieldId(set.id, 'reps')} label={`Repeticiones, ${setName}`} integer value={set.reps} onChange={(v) => onSet({ reps: v })} placeholder={fmt(ph.reps)} max={100} />
+          <DataBtn set={set} setName={setName} onClick={onSport} />
         </>
       ) : (
         <>
@@ -1626,6 +1664,13 @@ function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, next, before, pr
       )}
     </div>
   )
+}
+
+/** «Datos» de un salto o un lanzamiento: enseña la altura o los metros si se han apuntado. */
+function DataBtn({ set, setName, onClick }: { set: SetEntry; setName: string; onClick: () => void }) {
+  const p = set.power
+  const text = p?.heightCm ? `${formatNumber(p.heightCm)} cm` : p?.distanceM ? `${formatNumber(p.distanceM)} m` : p?.loadKg ? `${formatNumber(p.loadKg)} kg` : p?.quality ? ['', 'Floja', 'Normal', 'Buena'][p.quality] : null
+  return <button className={`rir-btn data ${text ? 'set' : ''}`} onClick={onClick} aria-label={`Datos de ${setName}: ${text ?? 'sin anotar'}`}>{text ?? '+'}</button>
 }
 
 function SetMenu({ target, session, onClose, update, onHelp }: { target: { exUid: string; setId: string } | null; session: Session; onClose: () => void; update: Upd; onHelp: (k: SetMethod) => void }) {
@@ -1761,6 +1806,7 @@ function ExerciseMenu({ uid, session, assisted, onClose, update, onReplace, onNo
 /** «¿Cómo llegas hoy?» ocupa una línea: quien quiera la abre; quien no, la ignora y desaparece con la primera serie. */
 function ReadinessCard({ onAnswer, onSkip }: { onAnswer: (r: Readiness) => void; onSkip: () => void }) {
   const [v, setV] = useState<{ sleep: number | null; energy: number | null; soreness: number | null }>({ sleep: null, energy: null, soreness: null })
+  const [more, setMore] = useState<{ sleepHours: number | null; fatigue: number | null; discomfort: boolean }>({ sleepHours: null, fatigue: null, discomfort: false })
   const complete = v.sleep !== null && v.energy !== null && v.soreness !== null
   return (
     <details className="more wk-ready" aria-label="Cómo llegas hoy">
@@ -1776,9 +1822,18 @@ function ReadinessCard({ onAnswer, onSkip }: { onAnswer: (r: Readiness) => void;
             </div>
           </div>
         ))}
+        <details className="more">
+          <summary>Más: cansancio, horas de sueño y molestias</summary>
+          <div className="stack-sm" style={{ paddingTop: 6 }}>
+            <span className="small"><strong>Cansancio general</strong> <span className="muted">(1 nada · 5 mucho)</span></span>
+            <div className="seg" role="group" aria-label="Cansancio general">{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-pressed={more.fatigue === n} aria-label={`Cansancio general ${n}`} onClick={() => setMore({ ...more, fatigue: more.fatigue === n ? null : n })}>{n}</button>)}</div>
+            <label className="field"><span className="small">Horas de sueño</span><DecimalInput className="input" label="Horas de sueño" value={more.sleepHours} onChange={(x) => setMore({ ...more, sleepHours: x })} max={16} /></label>
+            <Toggle checked={more.discomfort} onChange={(x) => setMore({ ...more, discomfort: x })} label="Algo me molesta hoy" />
+          </div>
+        </details>
         <div className="row">
           <button className="btn ghost small grow" onClick={onSkip}>Omitir</button>
-          <button className="btn primary small grow" disabled={!complete} onClick={() => complete && onAnswer({ sleep: v.sleep as number, energy: v.energy as number, soreness: v.soreness as number, at: Date.now() })}>Guardar</button>
+          <button className="btn primary small grow" disabled={!complete} onClick={() => complete && onAnswer({ sleep: v.sleep as number, energy: v.energy as number, soreness: v.soreness as number, at: Date.now(), ...(more.sleepHours !== null ? { sleepHours: more.sleepHours } : {}), ...(more.fatigue !== null ? { fatigue: more.fatigue } : {}), ...(more.discomfort ? { discomfort: true } : {}) })}>Guardar</button>
         </div>
       </div>
     </details>

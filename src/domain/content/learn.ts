@@ -4,6 +4,8 @@
  * dice. El detalle (población, cifras y límites) está en docs/EVIDENCIA.md.
  */
 
+import { ARTICLES_17, GROUP_17, SOURCES_17 } from './learn17'
+
 export interface Article {
   id: string
   title: string
@@ -102,6 +104,7 @@ export const ARTICLES: Article[] = [
     id: 'fases', title: 'Cómo avanza tu programa', sources: ['FORJA'],
     body: 'Al principio haces la mitad de las series y con margen, para aprender. Después mantienes tus ejercicios y subes con calma. Cuando llevas varias semanas siendo constante, la app te propone revisar la rutina; puedes seguir como estás. Son reglas de la app: ningún estudio dice en qué semana se deja de ser principiante.',
   },
+  ...ARTICLES_17,
 ]
 
 /** Orden de la lista, por lo que se busca. */
@@ -109,6 +112,7 @@ export const ARTICLE_GROUPS: { title: string; ids: string[] }[] = [
   { title: 'Entrenar', ids: ['primera-carga', 'dos-o-tres-series', 'rangos-repeticiones', 'rir', 'descanso', 'que-cuenta-mejora'] },
   { title: 'Elegir rutina y ejercicios', ids: ['elegir-reparto', 'fuerza-y-musculo-misma-rutina', 'recorrido-variantes', 'recorrido-velocidad', 'pierna-anterior-posterior'] },
   { title: 'Crecer', ids: ['como-crece', 'comer-dormir'] },
+  GROUP_17,
   { title: 'Ahorrar tiempo', ids: ['superseries', 'descendentes', 'rest-pause', 'tecnicas-nivel'] },
   { title: 'La app', ids: ['fases'] },
 ]
@@ -497,6 +501,7 @@ export const SOURCES: SourceEntry[] = [
   { code: 'T01', kind: 's2026', title: 'Screen Wake Lock API (MDN y W3C).', urls: ['https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API', 'https://www.w3.org/TR/screen-wake-lock/'], scope: 'Documentación técnica.', synthesis: 'Detectar disponibilidad, gestionar rechazo y liberación y volver a pedirlo al recuperar visibilidad.', decision: '«Pantalla encendida» es una preferencia que depende del navegador y del sistema, no una garantía.' },
   { code: 'T02', kind: 's2026', title: 'WebKit: web push para apps añadidas a la pantalla de inicio (iOS/iPadOS).', urls: ['https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/'], scope: 'Documentación técnica.', synthesis: 'El soporte de push no equivale a un temporizador local preciso mientras iOS suspende una PWA.', decision: 'Forja sigue siendo local, sin push; no promete avisos exactos con la pantalla bloqueada.' },
   { code: 'FORJA', kind: 'forja', title: 'Decisión práctica de Forja.', urls: [], scope: 'No es una fuente externa: valor inicial de la app, revisable.' },
+  ...SOURCES_17,
 ]
 
 export const SOURCE_BY_CODE: Record<string, SourceEntry> = Object.fromEntries(SOURCES.map((s) => [s.code, s]))

@@ -1,6 +1,6 @@
 import { countText } from '../../domain/util'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, BookOpen, ChartLine, Check, Compass, Download, Dumbbell, FileDown, HardDrive, Info, Lightbulb, MapPin, Palette, Pencil, ShieldCheck, Smartphone, Trash2, Upload, User, Volume2, Zap } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChartLine, Check, Compass, Download, Dumbbell, FileDown, HardDrive, HeartPulse, Info, Lightbulb, MapPin, Palette, Pencil, ShieldCheck, Smartphone, Trash2, Upload, User, Volume2, Zap } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useApp } from '../../App'
 import { CONTINUITY_LABEL, EXPERIENCE_LABEL, continuityOf, experienceOf } from '../../domain/profile'
@@ -11,6 +11,7 @@ import { clearDemos, demoCacheInfo, downloadDemos, formatBytes } from '../../dat
 import { getMeta, getProgramState, getRoutineBundle, saveProfile, setMeta, updateProgramState } from '../../data/repo'
 import { EXTERNAL_DEMOS } from '../../domain/catalog/external'
 import { ALL_MEDIA, COMMONS_MANIFEST, MEDIA_MANIFEST, REPDB_MANIFEST, VIDEO_MANIFEST, demoBytes } from '../../domain/catalog/media'
+import { MODALITY } from '../../domain/hybrid'
 import { ENGINE_VERSION } from '../../domain/engine/params'
 import { DEFAULT_PLATES } from '../../domain/plates'
 import type { Increments, ProgramState, Session } from '../../domain/types'
@@ -150,6 +151,7 @@ export function SettingsScreen({ section }: { section?: string }) {
           </a>
         )}
         <Group title="Entrenamiento">
+          {profile && <RowLink icon={<HeartPulse />} title="Modalidad y deportes" value={profile.modality ? MODALITY[profile.modality].name : 'La de siempre'} href={href('ajustes/deportes')} />}
           <RowLink icon={<Compass />} title="Cómo avanza mi programa" href={href('progreso/fase')} />
           <Row id="entreno" icon={<Volume2 />} title="Sonido y pantalla" value={{ always: 'Siempre suena', mix: 'Con música', off: 'Sin sonido' }[sound]} open={is('entreno')}>
             <Segmented label="Aviso al terminar el descanso" value={sound} onChange={(v) => { setSound(v); setSoundMode(v) }} options={[{ value: 'always', label: 'Siempre' }, { value: 'mix', label: 'Con música' }, { value: 'off', label: 'Sin sonido' }]} />

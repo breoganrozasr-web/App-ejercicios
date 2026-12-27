@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Clock, Dumbbell, Repeat, Timer } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { getExercise } from '../../domain/catalog'
+import { doseGuide } from '../../domain/cardio'
+import { hasStrength } from '../../domain/hybrid'
 import { assetUrl, mediaForExercise, positionsFor } from '../../domain/catalog/media'
 import { durationText, recoveryOverlaps, weeklyRegionVolume, type VersionLike } from '../../domain/engine/analysis'
 import { holdReason, whySets } from '../../domain/explain'
@@ -74,9 +76,10 @@ export function DayView({ day, weekdays, onOpenExercise, onChange, familiarizati
                     {re.technique && <span className="badge suggest" style={{ marginLeft: 6 }}>{re.technique.method === 'drop' ? 'Descendente' : 'Rest-pause'}</span>}
                   </span>
                   <span className="small muted">
-                    {shortDose(re.prescription, ex, false)} · <span style={{ whiteSpace: 'nowrap' }}><Timer size={13} aria-hidden /><span className="sr-only">descanso</span> {formatDuration(re.prescription.restSec)}</span>
+                    {shortDose(re.prescription, ex, false)}{re.prescription.restSec > 0 && <> · <span style={{ whiteSpace: 'nowrap' }}><Timer size={13} aria-hidden /><span className="sr-only">descanso</span> {formatDuration(re.prescription.restSec)}</span></>}
                     {re.optional && ' · opcional'}
                   </span>
+                  {re.prescription.cardio && <span className="tiny">{doseGuide(re.prescription.cardio)}</span>}
                   {t && <span className="tiny">{t.after}</span>}
                   {re.prescription.note && !common && <span className="tiny muted">{re.prescription.note}</span>}
                 </span>
@@ -87,7 +90,7 @@ export function DayView({ day, weekdays, onOpenExercise, onChange, familiarizati
           )
         })}
       </div>
-      {version && day.exercises.length > 0 && (
+      {version && hasStrength(day) && (
         <details className="more" onToggle={(ev) => setWhy(ev.currentTarget.open)}>
           <summary>Por qué estas series</summary>
           {why && <WhyDay items={day.exercises} dayId={day.id} version={version} today={(re) => (familiarization ? Math.max(1, Math.ceil(re.prescription.sets / 2)) : null)} />}
@@ -118,6 +121,7 @@ export function VolumePanel({ version, targets, wanted = null, linkTo }: { versi
   const rec = useMemo(() => recoveryOverlaps(version, targets ?? DEFAULT_TARGET_REGIONS), [version, targets])
   const [open, setOpen] = useState<Region | null>(null)
   const rows = vol.filter((v) => v.direct + v.secondary + v.blocks > 0 || tgt.includes(v.region))
+  if (!version.days.some(hasStrength)) return null
   const maxScale = Math.max(8, ...rows.filter((v) => v.region !== 'core_iso').map((v) => v.estimated))
   return (
     <section className="card stack" aria-label="Series por músculo y semana">

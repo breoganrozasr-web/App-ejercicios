@@ -28,7 +28,7 @@ export function olderVersion(a: string | undefined, b: string): boolean {
  */
 export function adoptionCandidate(routine: Routine, version: RoutineVersion): boolean {
   if (routine.kind !== 'template' && routine.kind !== 'generated') return false
-  if (routine.isDemo) return false
+  if (routine.isDemo || version.plan?.hybrid) return false
   const t = version.plan?.template
   if (t) {
     const r = RECIPE_BY_ID[t.id]

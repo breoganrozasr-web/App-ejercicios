@@ -9,11 +9,11 @@ import { getExercise } from '../../domain/catalog'
 import { REGION_LABEL } from '../../domain/engine/contribution'
 import { pickSpacedDays, targetRegionsFor, type RoutineDraft } from '../../domain/engine/generator'
 import {
-  GOAL_LABEL, PLACE_LABEL, RECIPES, RETIRED_TEMPLATES, SPLIT_LABEL, SPLIT_PREF_LABEL, basicsPractice, calendarText, equipmentText,
-  minutesText, onMyDays, rankRecipes, recipeMatches, timeAlternatives, weekdaysFor, type RecipeChanges, type RecipeFit, type RecipePlace, type RecipeSplit,
+  GOAL_LABEL, MIX_LABEL, PLACE_LABEL, RECIPES, RETIRED_TEMPLATES, SPLIT_LABEL, SPLIT_PREF_LABEL, basicsPractice, calendarText, equipmentText,
+  minutesText, onMyDays, rankRecipes, recipeMatches, timeAlternatives, weekdaysFor, type RecipeChanges, type RecipeFit, type RecipeMix, type RecipePlace, type RecipeSplit,
 } from '../../domain/engine/recipes'
 import type { Goal, SplitPref } from '../../domain/types'
-import { WEEKDAY_NAME, listText, upperFirst } from '../../domain/util'
+import { WEEKDAY_NAME, listText, timeRangeLabel, upperFirst } from '../../domain/util'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { Chip } from '../components/inputs'
 import { useSave, useToast } from '../components/overlay'
@@ -72,6 +72,7 @@ const DAY_OPTS = [2, 3, 4, 5, 6]
 const GOAL_OPTS: Goal[] = ['hypertrophy', 'mixed', 'strength', 'general']
 const PLACE_OPTS: RecipePlace[] = ['gym', 'machines', 'home_db', 'home_mixed', 'home_none', 'park']
 const SPLIT_OPTS: RecipeSplit[] = ['full', 'upper_lower', 'ppl', 'ant_post', 'strength', 'groups', 'paired']
+const MIXES: RecipeMix[] = ['hybrid', 'endurance', 'calisthenics']
 const TIME_OPTS = [45, 60, 75]
 
 export function TemplatesScreen() {
@@ -83,26 +84,28 @@ export function TemplatesScreen() {
   const [goal, setGoal] = useKept<Goal | null>('pl.objetivo', null)
   const [place, setPlace] = useKept<RecipePlace | null>('pl.sitio', null)
   const [split, setSplit] = useKept<RecipeSplit | null>('pl.reparto', null)
+  const [mix, setMix] = useKept<RecipeMix | null>('pl.mezcla', null)
   const [maxMin, setMaxMin] = useKept<number | null>('pl.min', null)
   const [onlyFav, setOnlyFav] = useKept('pl.fav', false)
   const [showAll, setShowAll] = useKept('pl.todas', false)
   const [compare, setCompare] = useKept<string[]>('pl.comparar', [])
   const [filtersOpen, setFiltersOpen] = useKept('pl.filtros', false)
   if (!profile || !fits) return null
-  const filtering = !!q.trim() || days !== null || goal !== null || place !== null || split !== null || maxMin !== null || onlyFav
+  const filtering = !!q.trim() || days !== null || goal !== null || place !== null || split !== null || mix !== null || maxMin !== null || onlyFav
   const pass = (f: RecipeFit) =>
     recipeMatches(f.recipe, q) &&
     (days === null || f.recipe.sessions.length === days) &&
     (goal === null || f.recipe.goals.includes(goal)) &&
     (place === null || f.recipe.place === place) &&
     (split === null || f.recipe.splits.includes(split)) &&
+    (mix === null || !!f.recipe.mix?.includes(mix)) &&
     (maxMin === null || f.build.maxMinutes <= maxMin) &&
     (!onlyFav || fav.includes(f.recipe.id))
   const matching = fits.filter(pass)
   const fitting = matching.filter((f) => f.fits)
   const byCode = [...matching].sort((a, b) => a.recipe.code.localeCompare(b.recipe.code))
   const toggleCompare = (id: string) => setCompare(compare.includes(id) ? compare.filter((x) => x !== id) : compare.length >= 3 ? compare : [...compare, id])
-  const nActive = [days, goal, place, split, maxMin].filter((x) => x !== null).length + (onlyFav ? 1 : 0)
+  const nActive = [days, goal, place, split, mix, maxMin].filter((x) => x !== null).length + (onlyFav ? 1 : 0)
   return (
     <>
       <Header title="Plantillas" />
@@ -127,10 +130,11 @@ export function TemplatesScreen() {
           <section className="card flat stack-sm" aria-label="Filtros">
             <FilterRow label="Días">{DAY_OPTS.map((d) => <Chip key={d} on={days === d} onClick={() => setDays(days === d ? null : d)}>{d}</Chip>)}</FilterRow>
             <FilterRow label="Objetivo">{GOAL_OPTS.map((g) => <Chip key={g} on={goal === g} onClick={() => setGoal(goal === g ? null : g)}>{GOAL_LABEL[g]}</Chip>)}</FilterRow>
+            <FilterRow label="Con cardio o calistenia">{MIXES.map((x) => <Chip key={x} on={mix === x} onClick={() => setMix(mix === x ? null : x)}>{MIX_LABEL[x]}</Chip>)}</FilterRow>
             <FilterRow label="Lugar y material">{PLACE_OPTS.map((p) => <Chip key={p} on={place === p} onClick={() => setPlace(place === p ? null : p)}>{PLACE_LABEL[p]}</Chip>)}</FilterRow>
             <FilterRow label="Reparto">{SPLIT_OPTS.map((x) => <Chip key={x} on={split === x} onClick={() => setSplit(split === x ? null : x)}>{SPLIT_LABEL[x]}</Chip>)}</FilterRow>
             <FilterRow label="Duración máxima">{TIME_OPTS.map((m) => <Chip key={m} on={maxMin === m} onClick={() => setMaxMin(maxMin === m ? null : m)}>≤ {m} min</Chip>)}</FilterRow>
-            {nActive > 0 && <button className="btn ghost small" onClick={() => { setDays(null); setGoal(null); setPlace(null); setSplit(null); setMaxMin(null); setOnlyFav(false) }}>Quitar filtros</button>}
+            {nActive > 0 && <button className="btn ghost small" onClick={() => { setDays(null); setGoal(null); setPlace(null); setSplit(null); setMix(null); setMaxMin(null); setOnlyFav(false) }}>Quitar filtros</button>}
           </section>
         )}
         {compare.length > 0 && (
@@ -249,7 +253,7 @@ export function TemplateCompareScreen({ ids }: { ids: string[] }) {
               {f.recipe.sessions.map((s, si) => (
                 <div key={si} className="stack-sm" style={{ gap: 2 }}>
                   <strong className="small">{WEEKDAY_NAME[s.weekday]} · {s.name} <span className="tiny muted">({minutesText(f.build.minutes[si].base)})</span></strong>
-                  <span className="tiny">{s.items.map((it) => `${getExercise(it[0])?.name ?? it[0]} ${it[1]}×${it[2]}–${it[3]}${it[4] === 's' ? ' s' : ''}`).join(' · ')}</span>
+                  <span className="tiny">{s.items.map((it) => `${getExercise(it[0])?.name ?? it[0]} ${it[5] ? timeRangeLabel(it[2], it[3]) : `${it[1]}×${it[2]}–${it[3]}${it[4] === 's' ? ' s' : ''}`}`).join(' · ')}</span>
                 </div>
               ))}
             </div>

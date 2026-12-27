@@ -161,6 +161,17 @@ export function runResult(r: IntervalRun, now: number): { durationSec: number; i
   return { durationSec: Math.max(1, v.activeSec), intervals: { plan: r.plan, done: v.workDone, partial: v.workDone < total, workSec: v.steps.filter((s, i) => s.kind === 'work' && i < v.index && !r.skipped.includes(i)).reduce((a, s) => a + s.sec, 0) } }
 }
 
+/** Pasa a la serie lo hecho con el cronómetro. Lo que ya estaba escrito (metros, pulso, notas) se queda. */
+export function takeRun(s: Session, now: number, complete: boolean): Session {
+  const r = s.intervalRun
+  if (!r) return s
+  const res = runResult(r, now)
+  return {
+    ...s, intervalRun: null, ...(complete ? { rest: null } : {}),
+    exercises: s.exercises.map((e) => (e.uid !== r.exUid ? e : { ...e, sets: e.sets.map((x) => (x.id !== r.setId || x.completed ? x : { ...x, durationSec: res.durationSec, cardio: { ...x.cardio, intervals: res.intervals }, ...(complete ? { completed: true, completedAt: now } : {}) })) })),
+  }
+}
+
 // ───────────────────────── Dosis ─────────────────────────
 
 const plan = (reps: number, workSec: number, recoverSec: number, warm = 600, cool = 300): IntervalPlan => ({ warmupSec: warm, workSec, recoverSec, reps, blocks: 1, blockRestSec: 0, cooldownSec: cool })

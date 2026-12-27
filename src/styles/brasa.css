@@ -546,3 +546,50 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--accent); ma
 .restbar, .wk-next { animation: come-up 170ms ease-out; }
 .tab svg { transition: transform 140ms ease-out; }
 .tab[aria-current='page'] svg { transform: translateY(-1px) scale(1.06); }
+
+/* ───── 1.17 · Cardio, intervalos, potencia y planes combinados ───── */
+.sport-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6rem), 1fr)); gap: 12px; }
+.sport-field { display: grid; gap: 4px; align-content: start; }
+.with-unit { position: relative; display: block; }
+.with-unit .input { padding-right: 3.1rem; font-size: 1.3rem; font-weight: 750; }
+.with-unit > .tiny { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.pace-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 2rem; }
+.pace-line strong { font-family: var(--display, inherit); font-size: 1.7rem; line-height: 1.1; }
+.rpe { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.rpe button { min-width: 0; min-height: 48px; padding: 0; border: 1px solid var(--control-line, var(--border)); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.rpe button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+@media (max-width: 359px) { .rpe { grid-template-columns: repeat(5, 1fr); } }
+.sport-bar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sport-bar strong { overflow-wrap: anywhere; }
+.rir-btn.data.set { font-size: 0.9rem; }
+.interval { display: grid; gap: 8px; margin-top: 10px; padding: 14px; border-radius: var(--radius-sm); background: var(--surface); text-align: center; border: 2px solid var(--border); }
+.interval.work { border-color: var(--accent); background: var(--accent-soft); }
+.interval .kind { font-weight: 800; font-size: 1.15rem; }
+.interval .big-time { font-size: 3.6rem; line-height: 1; }
+.seg-line { display: flex; gap: 2px; height: 10px; }
+.seg-line i { min-width: 2px; flex-basis: 0; border-radius: 3px; background: var(--border); }
+.seg-line i.work { background: var(--control-line, var(--muted)); }
+.seg-line i.past { background: var(--accent); }
+.seg-line i.past:not(.work) { opacity: 0.45; }
+.seg-line i.now { background: var(--text); }
+.seg-line i.skip { background: transparent; box-shadow: inset 0 0 0 1px var(--border); opacity: 1; }
+.weekdays .chip:disabled { opacity: 0.35; }
+.week-plan { display: grid; gap: 8px; }
+.wp { display: flex; align-items: flex-start; gap: 10px; padding: 10px 6px 10px 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); }
+.wp.cardio { border-left-color: var(--ok); }
+.wp.mixed { border-left-style: double; border-left-width: 6px; }
+.wp.off { align-items: center; border-left-color: var(--border); background: transparent; padding-block: 6px; }
+.wp .l { flex: none; width: 1.5rem; padding-top: 2px; font-family: var(--font-display); font-size: 1.25rem; text-align: center; }
+.wp-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wp-list { display: grid; gap: 8px; margin: 6px 0 2px; padding: 0; list-style: none; }
+.wp-list li { display: flex; align-items: center; gap: 10px; }
+.wp-list .demo-thumb { width: 46px; height: 46px; flex: none; }
+.warn-text { color: var(--warn); }
+.perf h2 { display: flex; align-items: center; gap: 8px; font-size: 1.25rem; }
+.perf h2 svg { width: 22px; height: 22px; color: var(--accent-strong); vertical-align: -4px; }
+.perf ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.perf li, .perf li > a { display: grid; gap: 1px; }
+.perf li strong { font-size: 1.12rem; }
+.tr { font-weight: 700; color: var(--text); white-space: nowrap; }
+.tr.up { color: var(--ok); }
+.tr svg { vertical-align: -2px; }

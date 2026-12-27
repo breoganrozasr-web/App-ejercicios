@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  Archive, ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ChevronRight, Columns2, Copy, Dumbbell, Ellipsis, FileInput, History, Info, Layers, Link2, Pencil, PersonStanding, Plus, Repeat, Share2, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
+  Archive, ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ChevronRight, Columns2, Copy, Dumbbell, Ellipsis, FileInput, HeartPulse, History, Info, Layers, Link2, Pencil, PersonStanding, Plus, Repeat, Share2, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
 } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { PLACE_LABEL, RECIPES, RETIRED_TEMPLATES, rankRecipes } from '../../domain/engine/recipes'
@@ -30,11 +30,15 @@ import { PrepareReturn } from './Phase'
 import { useProgram, type ProgramData } from '../useProgram'
 import { RepPreference } from '../components/RepPreference'
 import { experienceOf, wantsReturnAdaptation } from '../../domain/profile'
-import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, listText, newId, toLocalDate, upperFirst, weekStart, weekdayMon0 } from '../../domain/util'
+import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, listText, minutesText, newId, toLocalDate, upperFirst, weekStart, weekdayMon0 } from '../../domain/util'
 import { Chip, DecimalInput } from '../components/inputs'
 import { Sheet, useConfirm, useSave, useToast } from '../components/overlay'
 import { Discs, RowLink, Sec } from '../components/brasa'
 import { ImportRoutineSheet, ShareRoutineSheet } from './RoutineFile'
+import { PlanEditor } from '../workout/Sport'
+import { cardioPrescription, doseGuide } from '../../domain/cardio'
+import { SportSheet, type SportPick } from '../components/QuickSport'
+import { addToWeek, shownConflicts } from '../../domain/hybrid'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
 import { useKept } from '../kept'
@@ -84,6 +88,7 @@ export function RoutinesScreen() {
         <div className="row wrap">
           <a className="btn soft grow" href={href('rutinas/generar')}><Wand2 size={18} aria-hidden /> Proponerme una</a>
           <a className="btn soft grow" href={href('rutinas/nueva/editar')}><Plus size={18} aria-hidden /> Crear la mía</a>
+          <a className="btn soft grow" href={href('rutinas/combinado')}><HeartPulse size={18} aria-hidden /> Pesas y cardio</a>
         </div>
         {rest.length > 0 && (
           <section aria-label="Mis otras rutinas">
@@ -373,6 +378,7 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
         <AdoptionCard routine={routine} version={version} />
         {isCurrent && <PrepareReturn compact program={program} />}
         <RoutineDaysView version={version} onOpenExercise={(id) => go(`ejercicios/${id}`)} />
+        {routine.status === 'active' && <AddSport routine={routine} version={version} />}
         <VolumePanel version={version} targets={version.plan?.targetRegions} linkTo={isCurrent ? (r) => href(`progreso/musculo/${r}`) : undefined} />
         {profile && routine.status === 'active' && <RepPreference routine={routine} version={version} program={program} />}
         {profile && <TechniquesSection routine={routine} version={version} program={program} />}
@@ -402,6 +408,50 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
         </details>
       </main>
     </>
+  )
+}
+
+/** Cardio o movilidad para cualquier rutina: se suma en una versión nueva y se puede deshacer. */
+function AddSport({ routine, version }: { routine: Routine; version: RoutineVersion }) {
+  const [what, setWhat] = useState<'cardio' | 'mobility' | null>(null)
+  const free = version.schedule.length ? [0, 1, 2, 3, 4, 5, 6].filter((w) => !version.schedule.some((s) => s.weekday === w)) : []
+  const [at, setAt] = useState<string | null>(null)
+  const toast = useToast()
+  const save = useSave()
+  const value = at ?? (what === 'cardio' && free.length > 1 ? `w${free[0]}` : `d${version.days[0]?.id}`)
+  const where = value.startsWith('w') ? { weekday: Number(value.slice(1)) } : { dayId: value.slice(1) }
+  const before = shownConflicts(version).map((c) => c.text)
+  const add = async (p: SportPick) => {
+    const next = addToWeek({ days: version.days, schedule: version.schedule }, p, where)
+    if (!(await save(() => saveRoutineVersion(routine.id, next, `Añadido: ${p.title.toLowerCase()}`)))) return
+    setWhat(null)
+    toast(`Añadido: ${p.title}`, { label: 'Deshacer', run: () => void backToVersion(routine.id, version.id) })
+  }
+  if (!version.days.length) return null
+  return (
+    <section aria-label="Sumar cardio o movilidad" className="row">
+      <button className="btn soft grow" onClick={() => { setAt(null); setWhat('cardio') }}><HeartPulse size={18} aria-hidden /> Sumar cardio</button>
+      <button className="btn soft grow" onClick={() => { setAt(null); setWhat('mobility') }}><PersonStanding size={18} aria-hidden /> Movilidad</button>
+      <SportSheet what={what} onClose={() => setWhat(null)} action="Añadir a la rutina" onPick={(p) => void add(p)}>
+        {(p) => {
+          const next = addToWeek({ days: version.days, schedule: version.schedule }, p, where)
+          const news = shownConflicts(next).map((c) => c.text).filter((t) => !before.includes(t))
+          const d = 'dayId' in where ? next.days.find((x) => x.id === where.dayId) : null
+          return (
+            <>
+              <label className="field"><span>Cuándo</span>
+                <select className="input" value={value} onChange={(e) => setAt(e.target.value)}>
+                  {free.map((w) => <option key={w} value={`w${w}`}>{upperFirst(WEEKDAY_NAME[w])}, en un día propio</option>)}
+                  {version.days.map((x) => { const w = version.schedule.find((s) => s.dayId === x.id)?.weekday; return <option key={x.id} value={`d${x.id}`}>Al final de {x.name}{w === undefined ? '' : ` (${WEEKDAY_NAME[w]})`}</option> })}
+                </select>
+              </label>
+              {d && <p className="small muted">Ese día pasa a durar {durationText(d)}.</p>}
+              {news.map((t) => <p key={t} className="note warn small"><TriangleAlert aria-hidden /><span>{t}</span></p>)}
+            </>
+          )
+        }}
+      </SportSheet>
+    </section>
   )
 }
 
@@ -522,8 +572,8 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
                   </div>
                   {openEx === re.uid && <>
                   <div className="row wrap" style={{ gap: 6 }}>
-                    {!re.prescription.setGroups?.length && <Num label="Series" v={re.prescription.sets} on={(v) => setP({ sets: Math.max(1, v ?? 1) })} />}
-                    {ex?.pattern === 'cardio' ? (
+                    {!re.prescription.setGroups?.length && !re.prescription.cardio && <Num label="Series" v={re.prescription.sets} on={(v) => setP({ sets: Math.max(1, v ?? 1) })} />}
+                    {re.prescription.cardio?.intervals ? <span className="small">{minutesText((re.prescription.timeMaxSec ?? 0) / 60)} en total</span> : ex?.pattern === 'cardio' ? (
                       <Num label="Minutos" v={Math.round((re.prescription.timeMaxSec ?? 1200) / 60)} on={(v) => { const s = Math.min(180, Math.max(5, v ?? 20)) * 60; setP({ timeMinSec: s, timeMaxSec: s }) }} />
                     ) : ex?.loadType === 'time' ? (
                       <>
@@ -536,17 +586,20 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
                         <Num label="Rep. máx." v={re.prescription.repMax} on={(v) => setP({ repMax: Math.max(re.prescription.repMin, v ?? re.prescription.repMin) })} />
                       </>
                     )}
-                    {!isTimePrescription(re.prescription, ex) && !re.prescription.setGroups?.length && (
+                    {!isTimePrescription(re.prescription, ex) && ex?.pattern !== 'power' && !re.prescription.setGroups?.length && (
                       <>
                         <Num label="RIR mín." v={re.prescription.rirMin} on={(v) => setP({ rirMin: v ?? 0 })} />
                         <Num label="RIR máx." v={re.prescription.rirMax} on={(v) => setP({ rirMax: Math.max(re.prescription.rirMin, v ?? 0) })} />
                       </>
                     )}
                     {!re.prescription.setGroups?.length && ex?.pattern !== 'cardio' && <Num label="Desc. (s)" v={re.prescription.restSec} on={(v) => setP({ restSec: Math.max(0, v ?? 90) })} />}
-                    {ex?.pattern !== 'cardio' && <Num label="Calent." v={re.prescription.warmupSets} on={(v) => setP({ warmupSets: Math.max(0, v ?? 0) })} />}
+                    {!['cardio', 'mobility', 'power'].includes(ex?.pattern ?? '') && <Num label="Calent." v={re.prescription.warmupSets} on={(v) => setP({ warmupSets: Math.max(0, v ?? 0) })} />}
                   </div>
-                  {re.prescription.restSec < 60 && ex?.pattern !== 'cardio' && <span className="tiny" style={{ color: 'var(--warn)' }}>Con menos de 60 s, la siguiente serie suele salir peor.</span>}
-                  {ex && !isTimePrescription(re.prescription, ex) && (
+                  {re.prescription.cardio && (re.prescription.cardio.intervals
+                    ? <><PlanEditor plan={re.prescription.cardio.intervals} onChange={(iv) => setP(cardioPrescription(re.prescription.cardio!.kind, [0, 0], iv))} /><button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => setP(cardioPrescription('easy', [25, 30]))}>Hacerla suave y seguida</button></>
+                    : <span className="small muted">{doseGuide(re.prescription.cardio)}</span>)}
+                  {re.prescription.restSec < 60 && !['cardio', 'mobility', 'power'].includes(ex?.pattern ?? '') && <span className="tiny" style={{ color: 'var(--warn)' }}>Con menos de 60 s, la siguiente serie suele salir peor.</span>}
+                  {ex && !isTimePrescription(re.prescription, ex) && ex.pattern !== 'power' && (
                     <GroupsEditor p={re.prescription} name={ex.name} onChange={(groups) => updDay(day.id, (x) => ({ ...x, exercises: x.exercises.map((e) => (e.uid === re.uid ? { ...e, prescription: withGroups(e.prescription, groups) } : e)) }))} />
                   )}
                   {adultScope && (program.techniquesConsent || re.technique) && ex && ex.loadType !== 'time' && (() => {

@@ -20,10 +20,12 @@ import { ProgressScreen } from './ui/screens/Progress'
 import { CalendarScreen } from './ui/progress/CalendarScreen'
 import { CompareScreen } from './ui/progress/CompareScreen'
 import { GoalsScreen } from './ui/progress/GoalsScreen'
+import { PerformanceScreen } from './ui/progress/PerformanceScreen'
 import { YearScreen } from './ui/progress/YearScreen'
 import { SessionDetailScreen } from './ui/screens/SessionDetail'
 import { TemplateCompareScreen, TemplatePreviewScreen, TemplatesScreen } from './ui/screens/Catalog'
 import { GenerateScreen, RoutineDetailScreen, RoutineEditScreen, RoutinesScreen } from './ui/screens/Routines'
+import { HybridScreen } from './ui/screens/Hybrid'
 import { SettingsScreen } from './ui/screens/Settings'
 import { TodayScreen } from './ui/screens/Today'
 import { WorkoutScreen } from './ui/screens/Workout'
@@ -69,6 +71,10 @@ export function App() {
         else if (route.path[1] === 'plantillas' && route.path[2]) screen = <TemplatePreviewScreen key={route.path[2]} templateId={route.path[2]} />
         else if (route.path[1] === 'plantillas') screen = <TemplatesScreen />
         else if (route.path[1] === 'generar') screen = <GenerateScreen />
+        else if (route.path[1] === 'combinado') {
+          screen = <HybridScreen />
+          tab = null
+        }
         else if (route.path[1] && route.path[2] === 'editar') {
           screen = <RoutineEditScreen key={route.path[1]} routineId={route.path[1]} />
           tab = null // abajo va «Guardar»
@@ -85,6 +91,7 @@ export function App() {
         if (route.path[1] === 'sesion' && route.path[2]) screen = <SessionDetailScreen sessionId={route.path[2]} />
         else if (route.path[1] === 'calendario') screen = <CalendarScreen />
         else if (route.path[1] === 'objetivos') screen = <GoalsScreen />
+        else if (route.path[1] === 'rendimiento') screen = <PerformanceScreen />
         else if (route.path[1] === 'anual') screen = <YearScreen />
         else if (route.path[1] === 'comparar') screen = <CompareScreen />
         else if (route.path[1] === 'fase') screen = <PhaseScreen />
@@ -92,7 +99,7 @@ export function App() {
         else screen = <ProgressScreen />
         break
       case 'ajustes':
-        screen = route.path[1] === 'gimnasios' ? <PlacesScreen id={route.path[2]} /> : <SettingsScreen section={route.path[1]} />
+        screen = route.path[1] === 'gimnasios' ? <PlacesScreen id={route.path[2]} /> : route.path[1] === 'deportes' ? <HybridScreen key="dep" settings /> : <SettingsScreen section={route.path[1]} />
         tab = null
         break
       case 'perfil':

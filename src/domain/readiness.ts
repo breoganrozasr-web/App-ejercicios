@@ -3,6 +3,7 @@ import type { Readiness } from './types'
 /**
  * Preparación del día (EVIDENCIA, RV43). Autoevaluación breve; no es un diagnóstico.
  * - 'low' si dormiste mal (≤2), tienes la energía baja (≤2) o muchas agujetas (≥4).
+ * - 1.17: también si estás muy cansado en general (≥4) o algo te molesta. Los dos son opcionales; las horas de sueño solo se guardan.
  * - 'ok' en otro caso.
  * Con 'low' se ofrece entrenar de forma más conservadora (sin buscar récords, +1 RIR, una serie menos opcional).
  */
@@ -10,7 +11,7 @@ export type ReadinessLevel = 'low' | 'ok'
 
 export function readinessLevel(r: Readiness | null | undefined): ReadinessLevel | null {
   if (!r) return null
-  return r.sleep <= 2 || r.energy <= 2 || r.soreness >= 4 ? 'low' : 'ok'
+  return r.sleep <= 2 || r.energy <= 2 || r.soreness >= 4 || (r.fatigue ?? 0) >= 4 || !!r.discomfort ? 'low' : 'ok'
 }
 
 export function readinessReasons(r: Readiness): string[] {
@@ -18,6 +19,8 @@ export function readinessReasons(r: Readiness): string[] {
   if (r.sleep <= 2) out.push('has dormido poco o mal')
   if (r.energy <= 2) out.push('tienes poca energía')
   if (r.soreness >= 4) out.push('tienes bastantes agujetas')
+  if ((r.fatigue ?? 0) >= 4) out.push('estás cansado')
+  if (r.discomfort) out.push('algo te molesta')
   return out
 }
 

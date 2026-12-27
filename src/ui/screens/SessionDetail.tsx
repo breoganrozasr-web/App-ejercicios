@@ -5,7 +5,8 @@ import { ArrowLeft, Flame, Pencil, Repeat, Share2, Trash2, TrendingUp, Trophy } 
 import { useEffect, useState } from 'react'
 import { db } from '../../data/db'
 import { deleteSession, restoreSession, resumeSession, retimeSession, sessionWorkSummary, setPartialAction, updateFinishedSession } from '../../data/repo'
-import { getExercise, isCardio } from '../../domain/catalog'
+import { getExercise, isCardio, isPower } from '../../domain/catalog'
+import { cardioText, powerText } from '../../domain/cardio'
 import { KG_MAX, loadField } from '../../domain/setEntry'
 import { bodyweightOn, kcalRange, sessionMinutes } from '../../domain/energy'
 import { plannedMinutes, realMinutes, usualPace, workSets } from '../../domain/pace'
@@ -180,7 +181,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                         <span className="small" style={x.side === 'both' ? { width: 92 } : { width: 54, flex: 'none' }}>{x.side === 'both' ? tag : <><span style={{ whiteSpace: 'nowrap' }}>Serie {n}</span><span className="tiny muted" style={{ display: 'block' }}>{x.side === 'left' ? 'izq.' : 'dcho.'}</span></>}</span>
                         {e.loadTypeSnapshot === 'time' ? (
                           isCardio(e.exerciseId)
-                            ? <DecimalInput label={`Minutos ${tag}`} className="num-input" value={x.durationSec === null ? null : Math.round(x.durationSec / 6) / 10} onChange={(v) => setVal(ei, si, { durationSec: v === null ? null : Math.round(v * 60) })} placeholder="min" />
+                            ? <><DecimalInput label={`Minutos ${tag}`} className="num-input" value={x.durationSec === null ? null : Math.round(x.durationSec / 6) / 10} onChange={(v) => setVal(ei, si, { durationSec: v === null ? null : Math.round(v * 60) })} placeholder="min" /><DecimalInput label={`Kilómetros ${tag}`} className="num-input" value={x.distanceM === null ? null : Math.round(x.distanceM / 10) / 100} onChange={(v) => setVal(ei, si, { distanceM: v === null ? null : Math.round(v * 1000) })} placeholder="km" max={500} /><DecimalInput label={`Esfuerzo ${tag}`} className="num-input" integer value={x.effort ?? null} onChange={(v) => setVal(ei, si, { effort: v })} placeholder="1–10" max={10} /></>
                             : <DecimalInput label={`Segundos ${tag}`} className="num-input" integer value={x.durationSec} onChange={(v) => setVal(ei, si, { durationSec: v })} placeholder="s" />
                         ) : (
                           <>
@@ -196,7 +197,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                   return (
                     <div key={x.id} data-row={x.id} className={`row small${wantSet === x.id ? ' row-mark' : ''}`}>
                       <span style={{ width: 110 }} className={x.kind === 'warmup' ? 'muted' : ''}>{tag}</span>
-                      <span className="grow num">{setText(x, e.loadTypeSnapshot)}{x.rir !== null ? ` · RIR ${x.rir}` : ''}</span>
+                      <span className="grow num">{setText(x, e.loadTypeSnapshot, e.exerciseId)}{x.rir !== null ? ` · RIR ${x.rir}` : ''}</span>
                     </div>
                   )
                 })}
@@ -375,7 +376,7 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
         </div>
       )}
       {s.readiness && (
-        <p className="small muted">Cómo llegabas: {READINESS_SCALES.sleep.label.toLowerCase()} {s.readiness.sleep}/5 · {READINESS_SCALES.energy.label.toLowerCase()} {s.readiness.energy}/5 · {READINESS_SCALES.soreness.label.toLowerCase()} {s.readiness.soreness}/5{lvl === 'low' ? ' (con menos margen)' : ''}.</p>
+        <p className="small muted">Cómo llegabas: {READINESS_SCALES.sleep.label.toLowerCase()} {s.readiness.sleep}/5 · {READINESS_SCALES.energy.label.toLowerCase()} {s.readiness.energy}/5 · {READINESS_SCALES.soreness.label.toLowerCase()} {s.readiness.soreness}/5{s.readiness.fatigue ? ` · cansancio ${s.readiness.fatigue}/5` : ''}{s.readiness.sleepHours ? ` · ${formatNumber(s.readiness.sleepHours)} h de sueño` : ''}{s.readiness.discomfort ? ' · con una molestia' : ''}{lvl === 'low' ? ' (con menos margen)' : ''}.</p>
       )}
     </section>
   )
@@ -396,7 +397,9 @@ function PartialChoices({ s }: { s: Session }) {
   )
 }
 
-function setText(x: SetEntry, lt: Session['exercises'][number]['loadTypeSnapshot']): string {
+function setText(x: SetEntry, lt: Session['exercises'][number]['loadTypeSnapshot'], exerciseId: string): string {
+  if (isCardio(exerciseId)) return cardioText(x, exerciseId) || '—'
+  if (x.power || isPower(exerciseId)) return [lt === 'time' ? timeLabel(x.durationSec) : `${x.reps ?? '—'} rep`, powerText(x.power)].filter(Boolean).join(' · ') + sideName(x)
   const reps = x.reps ?? '—'
   const what = lt === 'time' ? timeLabel(x.durationSec)
     : lt === 'assisted' ? `${reps} rep · asistencia ${formatNumber(x.assistKg ?? x.weightKg)} kg`

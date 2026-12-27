@@ -10,7 +10,7 @@ import type { CorrectionChange, Session, SessionCorrection } from './types'
  * sesión pasa a completa o a medias según lo que conste. Volumen, récords y ayudas se calculan de la sesión: nada se suma
  * dos veces.
  */
-const FIELDS: CorrectionChange['field'][] = ['weightKg', 'reps', 'rir', 'durationSec', 'assistKg', 'addedKg']
+const FIELDS: CorrectionChange['field'][] = ['weightKg', 'reps', 'rir', 'durationSec', 'assistKg', 'addedKg', 'distanceM', 'effort']
 
 /** Cambios de valores entre la sesión guardada y la editada (solo los campos corregibles). */
 export function diffCorrection(before: Session, after: Session): CorrectionChange[] {
@@ -65,7 +65,7 @@ function applyValues(s: Session, changes: CorrectionChange[], dir: 'to' | 'from'
     }
     if (ch.segmentId) {
       const seg = set.block?.segments.find((x) => x.id === ch.segmentId)
-      if (seg && ch.field !== 'durationSec') (seg as unknown as Record<string, unknown>)[ch.field] = v
+      if (seg && ch.field !== 'durationSec' && ch.field !== 'distanceM' && ch.field !== 'effort') (seg as unknown as Record<string, unknown>)[ch.field] = v
     } else {
       ;(set as unknown as Record<string, unknown>)[ch.field] = v
     }
@@ -97,7 +97,7 @@ export function undoLastCorrection(s: Session, at: number): Session | null {
   return restored
 }
 
-const FIELD_LABEL: Record<CorrectionChange['field'], string> = { weightKg: 'kg', reps: 'rep', rir: 'RIR', durationSec: 's', assistKg: 'kg de ayuda', addedKg: 'kg de lastre', completed: '' }
+const FIELD_LABEL: Record<CorrectionChange['field'], string> = { weightKg: 'kg', reps: 'rep', rir: 'RIR', durationSec: 's', assistKg: 'kg de ayuda', addedKg: 'kg de lastre', completed: '', distanceM: 'm', effort: 'de esfuerzo' }
 
 /** Texto de vista previa: «Press de banca, serie 2: 40 → 42,5 kg». */
 export function describeChanges(s: Session, changes: CorrectionChange[], fmt: (n: number) => string): string[] {

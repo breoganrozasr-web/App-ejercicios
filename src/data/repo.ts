@@ -1,3 +1,4 @@
+import { takeRun } from '../domain/cardio'
 import { lastActivity, withDuration } from '../domain/stale'
 import { getExercise, setCustomExercises } from '../domain/catalog'
 import { ENGINE_VERSION } from '../domain/engine/params'
@@ -470,6 +471,16 @@ export async function startSessionFromDay(routineId: string, dayId: string, date
 }
 
 /** «Repetir» una sesión guardada: borrador nuevo con el lugar de hoy. Si hay un entrenamiento abierto, devuelve ese sin tocarlo. */
+/** Una sesión suelta con lo elegido (cardio o movilidad). No pertenece a ninguna rutina. */
+export async function startWith(title: string, items: { exerciseId: string; prescription: Prescription }[]): Promise<Session> {
+  const s = await startFreeSession()
+  // Con otra sesión abierta se vuelve a esa, sin tocarla.
+  if (s.exercises.length || s.routineId) return s
+  const next: Session = { ...s, title, exercises: items.map((x) => makeSessionExercise(x.exerciseId, x.prescription)) }
+  await saveSession(next)
+  return next
+}
+
 export async function repeatSession(sourceId: string, what: RepeatWhat, skip: string[] = []): Promise<Session> {
   const active = await getActiveSession()
   if (active) return active
@@ -615,12 +626,14 @@ export async function finishSession(s0: Session, status: 'completed' | 'partial'
   await flushWrites()
   journalDrop(s0.id)
   const now = Date.now()
-  const s = closeOpenBlocks(s0, o.fix ? lastActivity(s0) : now)
+  // Unos intervalos a medias se guardan hasta donde se llegó.
+  const s = closeOpenBlocks(takeRun(s0, now, true), o.fix ? lastActivity(s0) : now)
   const pausedExtra = s.pausedAt ? now - s.pausedAt : 0
   // Al terminar (también tras retomar una parcial) se vuelve a ofrecer la elección si queda parcial.
   const base: Session = { ...s }
   delete base.partialAction
   delete base.effort // un cronómetro sin usar no se guarda con la sesión
+  delete base.intervalRun
   delete base.touchedAt
   delete base.reviewedAt
   const done: Session = o.fix && !s.backdated

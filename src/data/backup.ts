@@ -1,4 +1,5 @@
 import { getExercise } from '../domain/catalog'
+import { KIND_LABEL, workCount } from '../domain/cardio'
 import { LOAD_LABEL } from '../domain/catalog/exercises'
 import { supersetPartner } from '../domain/sessions'
 import { isBlock } from '../domain/techniques'
@@ -24,13 +25,16 @@ import { loadCustomExercises, log, setMeta } from './repo'
  * Versión 5 (app 1.15): lugares (gyms), máquinas con ajustes y foto (machines, machinePhotos), objetivos (goals), preferencias
  * de aspecto (meta «prefs») y campos opcionales nuevos en la sesión. Aditiva: las copias 1 a 4 se restauran igual y, al fusionar,
  * no tocan nada de lo nuevo. Una app 1.14 o anterior la rechaza con un aviso claro (perdería esas tablas).
+ * Versión 6 (app 1.17): modalidad y preferencias deportivas en el perfil, dosis de cardio en las rutinas, datos de cardio y potencia en
+ * las series, objetivos de distancia, tiempo, salto y fuerza relativa, y ejercicios nuevos del catálogo. Aditiva: las copias 1 a 5 se
+ * restauran igual y nadie recibe una modalidad que no eligió. Una app 1.16 o anterior la rechaza (no conoce esos ejercicios).
  * Incluye imágenes propias (data URL) de ejercicios creados por la persona. No incluye demostraciones de terceros.
  * Las fotos de progreso solo se incluyen si se pide expresamente (tabla «photos» ausente = la copia no las lleva).
  */
 export const BACKUP_FORMAT = 'forja-backup'
-export const BACKUP_FORMAT_VERSION = 5
+export const BACKUP_FORMAT_VERSION = 6
 export const MAX_BACKUP_BYTES = 100 * 1024 * 1024
-export const APP_VERSION = '1.16.0'
+export const APP_VERSION = '1.17.0'
 
 export interface BackupFile {
   format: string
@@ -114,9 +118,24 @@ const asObj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ?
  * Por dentro, lo imprescindible para poder enseñar una rutina o una sesión. Solo se mira lo que existe desde la 1.0: una copia
  * de cualquier versión anterior pasa igual, y una dañada se rechaza entera antes de escribir nada.
  */
+const PLAN_KEYS = ['warmupSec', 'workSec', 'recoverSec', 'reps', 'blocks', 'blockRestSec', 'cooldownSec']
+const badPlan = (v: unknown): boolean => { const p = asObj(v); return !p || PLAN_KEYS.some((k) => !isNum(p[k]) || (p[k] as number) < 0) || (p.reps as number) * (p.blocks as number) > 400 }
+/** Dosis de cardio (1.17): si está, que se pueda enseñar y cronometrar. */
+function badCardio(v: unknown): boolean {
+  if (v === undefined || v === null) return false
+  const c = asObj(v)
+  return !c || !['recovery', 'easy', 'long', 'steady', 'intervals', 'run_walk'].includes(c.kind as string) || !['recovery', 'easy', 'moderate', 'hard', 'very_hard'].includes(c.intensity as string) || !Array.isArray(c.rpe) || c.rpe.length !== 2 || !c.rpe.every(isNum) || (c.intervals !== undefined && c.intervals !== null && badPlan(c.intervals))
+}
+/** Lo apuntado de cardio y de potencia: números o nada. */
+function badSport(s: Record<string, unknown>): boolean {
+  const c = s.cardio === undefined || s.cardio === null ? {} : asObj(s.cardio)
+  const p = s.power === undefined || s.power === null ? {} : asObj(s.power)
+  const i = c && c.intervals ? asObj(c.intervals) : null
+  return !c || !p || ['inclinePct', 'elevationM', 'watts', 'hrAvg', 'hrMax'].some((k) => !optNum(c[k])) || (c.notes !== undefined && typeof c.notes !== 'string') || ['heightCm', 'distanceM', 'timeSec', 'loadKg', 'quality'].some((k) => !optNum(p[k])) || (!!c.intervals && (!i || badPlan(i.plan) || !isNum(i.done)))
+}
 function badDose(v: unknown): boolean {
   const d = asObj(v)
-  return !d || !isNum(d.sets) || d.sets < 0 || d.sets > 100 || !optList(d.setGroups) || ['repMin', 'repMax', 'rirMin', 'rirMax', 'restSec', 'warmupSets', 'timeMinSec', 'timeMaxSec'].some((k) => !optNum(d[k]))
+  return !d || !isNum(d.sets) || d.sets < 0 || d.sets > 100 || !optList(d.setGroups) || ['repMin', 'repMax', 'rirMin', 'rirMax', 'restSec', 'warmupSets', 'timeMinSec', 'timeMaxSec'].some((k) => !optNum(d[k])) || badCardio(d.cardio)
 }
 function badDay(v: unknown): boolean {
   const d = asObj(v)
@@ -127,7 +146,7 @@ function badDay(v: unknown): boolean {
 }
 function badSet(v: unknown): boolean {
   const s = asObj(v)
-  return !s || !isStr(s.id) || typeof s.completed !== 'boolean' || ['weightKg', 'reps', 'rir', 'durationSec', 'distanceM', 'assistKg', 'addedKg'].some((k) => !optNum(s[k])) || !optList(s.blank) || (!!s.block && !Array.isArray(asObj(s.block)?.segments))
+  return !s || !isStr(s.id) || typeof s.completed !== 'boolean' || badSport(s) || !optNum(s.effort) || ['weightKg', 'reps', 'rir', 'durationSec', 'distanceM', 'assistKg', 'addedKg'].some((k) => !optNum(s[k])) || !optList(s.blank) || (!!s.block && !Array.isArray(asObj(s.block)?.segments))
 }
 
 function validateRow(table: TableName, row: unknown): string | null {
@@ -146,6 +165,7 @@ function validateRow(table: TableName, row: unknown): string | null {
   }
   if (table === 'routineVersions' && (!Array.isArray(r.days) || !Array.isArray(r.schedule) || r.days.some(badDay) || r.schedule.some((x) => !isNum(asObj(x)?.weekday) || !isStr(asObj(x)?.dayId)))) return 'versión de rutina no válida'
   if (table === 'routines' && !isStr(r.currentVersionId)) return 'rutina sin versión'
+  if (table === 'profile' && r.sport !== undefined && r.sport !== null && (!asObj(r.sport) || ['secondary', 'gymDays', 'cardioDays', 'activities'].some((k) => !optList(asObj(r.sport)?.[k])))) return 'preferencias deportivas no válidas'
   if (table === 'profile' && (r.id !== 'me' || !Array.isArray(r.days) || !Array.isArray(r.equipment) || ['locations', 'excludedExercises', 'priorityMuscles', 'priorityRegions', 'strengthRefs'].some((k) => !optList(r[k])))) return 'perfil no válido'
   if (table === 'customExercises' && (!isStr(r.name) || !Array.isArray(r.primary) || ['secondary', 'equipment', 'synonyms', 'instructions', 'errors', 'media'].some((k) => !optList(r[k])))) return 'ejercicio propio no válido'
   if (table === 'bodyweight' && typeof r.kg !== 'number') return 'peso corporal no válido'
@@ -154,7 +174,7 @@ function validateRow(table: TableName, row: unknown): string | null {
   if (table === 'gyms' && (typeof r.name !== 'string' || !optList(r.equipment) || !optList(r.plates) || (!!r.increments && ['barbellKg', 'dumbbellKg', 'machineKg', 'cableKg', 'barKg'].some((k) => !isNum(asObj(r.increments)?.[k]))))) return 'lugar no válido'
   if (table === 'machines' && (!isStr(r.gymId) || typeof r.name !== 'string' || !Array.isArray(r.exerciseIds) || !optNum(r.incrementKg))) return 'máquina no válida'
   if (table === 'machinePhotos' && !/^data:image\//.test(String(r.dataUrl ?? ''))) return 'foto de máquina no válida'
-  if (table === 'goals' && (!['load', 'reps', 'time', 'sessions'].includes(r.kind as string) || !['active', 'paused', 'done', 'archived'].includes(r.status as string) || !isStr(r.from) || ['kg', 'reps', 'sec', 'count'].some((k) => !optNum(r[k])))) return 'objetivo no válido'
+  if (table === 'goals' && (!['load', 'reps', 'time', 'sessions', 'distance', 'race', 'relative', 'jump'].includes(r.kind as string) || !['active', 'paused', 'done', 'archived'].includes(r.status as string) || !isStr(r.from) || ['kg', 'reps', 'sec', 'count', 'meters', 'ratio', 'cm'].some((k) => !optNum(r[k])))) return 'objetivo no válido'
   // Lo que se enseña o se abre desde una copia no puede ser otra cosa que una imagen guardada o una página web.
   if (table === 'userMedia' && !(isStr(r.value) && (r.kind === 'image' ? /^data:image\//i : /^https?:\/\//i).test(r.value as string))) return r.kind === 'image' ? 'imagen no válida' : 'enlace no válido'
   return null
@@ -287,6 +307,7 @@ export function sessionsToCsv(sessions: Session[]): string {
     'metodo', 'id_bloque', 'tramo', 'pausa_s', 'estado_bloque', 'superserie',
     'rango_prescrito', 'corregida', 'dificultad_sesion',
     'grupo_prescripcion', 'objetivo_serie', 'contexto_material',
+    'esfuerzo', 'tipo_cardio', 'inclinacion_pct', 'desnivel_m', 'vatios', 'pulso_medio', 'pulso_max', 'intervalos_hechos', 'intervalos_previstos', 'altura_cm', 'metros_potencia', 'tiempo_potencia_s', 'kg_potencia',
   ]
   const lines = [head.join(';')]
   const sorted = [...sessions].filter((s) => s.status === 'completed' || s.status === 'partial').sort((a, b) => a.startedAt - b.startedAt)
@@ -325,6 +346,8 @@ export function sessionsToCsv(sessions: Session[]): string {
           side(set.side), set.completed ? 'sí' : 'no', e.painFlag ? 'sí' : '', e.notes,
           set.kind === 'work' ? 'convencional' : '', '', '', '', '', ss, set.kind === 'work' ? rx : '', corrected(set.id), diff,
           ...grp(set), mat,
+          set.effort ?? null, e.prescription?.cardio ? KIND_LABEL[e.prescription.cardio.kind] : null, set.cardio?.inclinePct, set.cardio?.elevationM, set.cardio?.watts, set.cardio?.hrAvg, set.cardio?.hrMax,
+          set.cardio?.intervals?.done, set.cardio?.intervals ? workCount(set.cardio.intervals.plan) : null, set.power?.heightCm, set.power?.distanceM, set.power?.timeSec, set.power?.loadKg,
         ].map(csvCell).join(';'))
       }
     }

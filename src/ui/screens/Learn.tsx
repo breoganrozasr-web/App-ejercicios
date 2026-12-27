@@ -68,7 +68,7 @@ function SourceLinks({ codes }: { codes: string[] }) {
 const KINDS: { title: string; kinds: SourceEntry['kind'][] }[] = [
   { title: 'Estudios y guías', kinds: ['cientifica', 'f2026'] },
   { title: 'Superseries, descendentes y rest-pause', kinds: ['avanzada'] },
-  { title: 'Vuelta tras una pausa, anatomía y técnica', kinds: ['s2026', 'tecnica'] },
+  { title: 'Vuelta tras una pausa, cardio, anatomía y técnica', kinds: ['s2026', 'tecnica'] },
 ]
 
 function SourcesScreen({ focus }: { focus: string | null }) {

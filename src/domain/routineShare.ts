@@ -2,7 +2,8 @@ import { allExercises, getExercise, hasEquipment } from './catalog'
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from './catalog/exercises'
 import { checkScope } from './engine/scope'
 import { plain } from './search'
-import type { EquipmentId, Exercise, LoadType, MuscleId, Pattern, Prescription, Profile, RoutineDay, RoutineExercise, RoutineVersion, SessionFocus } from './types'
+import { cardioPrescription } from './cardio'
+import type { CardioKind, IntervalPlan, EquipmentId, Exercise, LoadType, MuscleId, Pattern, Prescription, Profile, RoutineDay, RoutineExercise, RoutineVersion, SessionFocus } from './types'
 import { newId } from './util'
 
 /**
@@ -11,7 +12,7 @@ import { newId } from './util'
  */
 export const ROUTINE_FILE_VERSION = 1
 export const MAX_ROUTINE_BYTES = 200_000
-const LIMITS = { days: 7, exercises: 30, name: 80, sets: 20, reps: 100, rest: 900, sec: 3600, custom: 60 }
+const LIMITS = { days: 7, exercises: 30, name: 80, sets: 20, reps: 100, rest: 900, sec: 21600, custom: 60 }
 
 export interface SharedCustom { name: string; primary: MuscleId[]; equipment: EquipmentId[]; loadType: LoadType; unilateral: boolean; category: Exercise['category']; pattern: Pattern }
 export interface SharedExercise {
@@ -23,6 +24,8 @@ export interface SharedExercise {
   sets: number; repMin: number; repMax: number; rirMin: number; rirMax: number; restSec: number; warmupSets: number
   timeMinSec?: number; timeMaxSec?: number; unit?: 'reps' | 'time' | 'distance'
   groups?: { count: number; repMin: number; repMax: number; rirMin: number; rirMax: number; restSec: number; label?: 'principal' | 'complementaria' }[]
+  /** 1.17: tipo de cardio y sus intervalos. */
+  cardio?: { kind: CardioKind; intervals?: IntervalPlan }
 }
 export interface SharedRoutine { app: 'forja'; type: 'routine'; formatVersion: number; name: string; days: { name: string; weekdays: number[]; exercises: SharedExercise[] }[] }
 
@@ -35,6 +38,7 @@ const EQUIPMENT = Object.keys(EQUIPMENT_LABEL) as EquipmentId[]
 const doseOf = (p: Prescription) => ({
   sets: p.sets, repMin: p.repMin, repMax: p.repMax, rirMin: p.rirMin, rirMax: p.rirMax, restSec: p.restSec, warmupSets: p.warmupSets,
   ...(p.timeMinSec !== undefined ? { timeMinSec: p.timeMinSec } : {}), ...(p.timeMaxSec !== undefined ? { timeMaxSec: p.timeMaxSec } : {}), ...(p.unit ? { unit: p.unit } : {}),
+  ...(p.cardio ? { cardio: { kind: p.cardio.kind, ...(p.cardio.intervals ? { intervals: p.cardio.intervals } : {}) } } : {}),
   ...(p.setGroups?.length ? { groups: p.setGroups.map((g) => ({ count: g.count, repMin: g.repMin, repMax: g.repMax, rirMin: g.rirMin, rirMax: g.rirMax, restSec: g.restSec, ...(g.label ? { label: g.label } : {}) })) } : {}),
 })
 
@@ -126,6 +130,12 @@ function readExercise(e0: unknown): SharedExercise {
   if (e.method !== undefined) { const t = obj(e.method, DOSE); out.method = { method: oneOf(t.method, ['drop', 'rest_pause'] as const, DOSE), mode: oneOf(t.mode, ['reorganize', 'extend'] as const, DOSE), extra: int(t.extra, 1, 2, DOSE) as 1 | 2 } }
   if (e.unit !== undefined) out.unit = oneOf(e.unit, ['reps', 'time', 'distance'] as const, DOSE)
   if (e.timeMinSec !== undefined || e.timeMaxSec !== undefined) { out.timeMinSec = int(e.timeMinSec, 1, LIMITS.sec, DOSE); out.timeMaxSec = int(e.timeMaxSec, out.timeMinSec, LIMITS.sec, DOSE) }
+  if (e.cardio !== undefined) {
+    const c = obj(e.cardio, DOSE)
+    const kind = oneOf(c.kind, ['recovery', 'easy', 'long', 'steady', 'intervals', 'run_walk'] as const, DOSE)
+    if (c.intervals === undefined) out.cardio = { kind }
+    else { const p = obj(c.intervals, DOSE); out.cardio = { kind, intervals: { warmupSec: int(p.warmupSec, 0, 3600, DOSE), workSec: int(p.workSec, 5, 3600, DOSE), recoverSec: int(p.recoverSec, 0, 3600, DOSE), reps: int(p.reps, 1, 40, DOSE), blocks: int(p.blocks, 1, 5, DOSE), blockRestSec: int(p.blockRestSec, 0, 1800, DOSE), cooldownSec: int(p.cooldownSec, 0, 3600, DOSE) } } }
+  }
   if (e.groups !== undefined) {
     if (!Array.isArray(e.groups) || !e.groups.length || e.groups.length > 6) bad(DOSE)
     out.groups = (e.groups as unknown[]).map((g0) => { const g = obj(g0, DOSE); return { count: int(g.count, 1, LIMITS.sets, DOSE), ...range(g), ...(g.label !== undefined ? { label: oneOf(g.label, ['principal', 'complementaria'] as const, DOSE) } : {}) } })
@@ -179,7 +189,7 @@ export function buildImport(r: SharedRoutine, lines: ImportLine[], choice: Recor
       const x = l.dose
       return [{
         uid: newId('re'), exerciseId,
-        prescription: {
+        prescription: x.cardio ? { ...cardioPrescription(x.cardio.kind, [(x.timeMinSec ?? 1200) / 60, (x.timeMaxSec ?? 1200) / 60], x.cardio.intervals), sets: x.sets } : {
           sets: x.sets, repMin: x.repMin, repMax: x.repMax, rirMin: x.rirMin, rirMax: x.rirMax, restSec: x.restSec, warmupSets: x.warmupSets,
           ...(x.timeMinSec !== undefined ? { timeMinSec: x.timeMinSec, timeMaxSec: x.timeMaxSec } : {}), ...(x.unit ? { unit: x.unit } : {}),
           ...(x.groups ? { setGroups: x.groups.map((g) => ({ id: newId('g'), ...g })) } : {}),

@@ -1,12 +1,12 @@
 import { countText } from '../../domain/util'
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, Info, Layers, ListChecks, MapPin, Minus, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, HeartPulse, Info, Layers, ListChecks, MapPin, Minus, PersonStanding, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { currentGym, listGyms, setCurrentGym } from '../../data/places'
-import { buildSessionFromDay, familiarizationStatus, getMeta, getRoutineBundle, localDateTime, nextRoutineDay, openSession, plannedForWeek, resumeSession, setMeta, setPartialAction, startFreeSession, startSessionFromDay } from '../../data/repo'
+import { buildSessionFromDay, familiarizationStatus, getMeta, getRoutineBundle, localDateTime, nextRoutineDay, openSession, plannedForWeek, resumeSession, setMeta, setPartialAction, startFreeSession, startSessionFromDay, startWith } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
 import { EQUIPMENT_LABEL } from '../../domain/catalog/exercises'
 import { dayDuration, durationText } from '../../domain/engine/analysis'
@@ -23,6 +23,9 @@ import { Brand, Discs, RowLink, Sec } from '../components/brasa'
 import { DecimalInput } from '../components/inputs'
 import { OfflineLine } from '../components/OfflineStatus'
 import { Sheet, useToast } from '../components/overlay'
+import { SportSheet } from '../components/QuickSport'
+import { dayKind } from '../../domain/hybrid'
+import { isHard } from '../../domain/cardio'
 import { Thumb } from '../components/RoutineParts'
 import { useNow } from '../hooks'
 import { usePrefs } from '../prefs'
@@ -37,7 +40,7 @@ import { useAdoptionPending } from './Adoption'
 import { TodayProgramCards } from './Phase'
 import { TodayTip } from './TodayTip'
 
-const doseText = (p: Prescription, time: boolean): string => `${p.sets} × ${time ? timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30) : p.repMin === p.repMax ? p.repMin : `${p.repMin}–${p.repMax}`}`
+const doseText = (p: Prescription, time: boolean): string => p.cardio ? timeRangeLabel(p.timeMinSec ?? 0, p.timeMaxSec ?? 0) : `${p.sets} × ${time ? timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30) : p.repMin === p.repMax ? p.repMin : `${p.repMin}–${p.repMax}`}`
 
 const NO_SESSIONS: Session[] = []
 
@@ -50,6 +53,7 @@ export function TodayScreen() {
   const backupInfo = useLiveQuery(async () => ({ last: await getMeta<number | null>('lastBackupAt', null), since: await getMeta<number>('sessionsSinceBackup', 0), snooze: await getMeta<number>('backupSnoozeUntil', 0) }), [])
   const [busy, setBusy] = useState(false)
   const [more, setMore] = useState(false)
+  const [sport, setSport] = useState<'cardio' | 'mobility' | null>(null)
   const [all, setAll] = useState(false)
   const [rush, setRush] = useState<Session | null>(null)
   /** '' = eligiendo cuál; con id, la vista previa. */
@@ -127,8 +131,10 @@ export function TodayScreen() {
 
   const light = !!(famShown || extended || readapt)
   const left = famShown ? famShown.total - famShown.completed : readapt ? readapt.total - readapt.index + 1 : 0
-  const fewer = next && light ? `Hoy, ${countText(countSets(lightDay(next)), 'serie', 'series')} en lugar de ${countSets(next)}` : ''
-  const adaptation = !fewer
+  const nextKind0 = next ? dayKind(next) : null
+  const fewer = next && light && nextKind0 !== 'cardio' ? `Hoy, ${countText(countSets(lightDay(next)), 'serie', 'series')} en lugar de ${countSets(next)}` : ''
+  const softer = !!next && light && next.exercises.some((e) => isHard(e.prescription.cardio))
+  const adaptation = nextKind0 === 'cardio' ? (softer ? 'Hoy, suave: los cambios de ritmo llegan cuando acabes de adaptarte.' : null) : !fewer
     ? bundle && !bundle.version.familiarization && inRamp && !inProgression ? 'Esta semana, una serie menos por ejercicio.' : null
     : extended ? `${fewer}, como pediste.`
       : `${fewer}, para ${famShown && bundle?.version.familiarization?.reason !== 'returning' ? 'aprender los movimientos' : 'volver poco a poco'}. ${left === 1 ? 'Te queda 1 día válido' : `Te quedan ${left} días válidos`}.`
@@ -148,6 +154,7 @@ export function TodayScreen() {
   const weekDone = planned.length > 0 && planned.every((p) => p.date <= today && done.some((s) => s.date === p.date && s.status === 'completed'))
   const long = (name: string) => (name.length > 24 || name.split(/[ ·/]+/).some((w) => w.length > 11) ? ' long' : '')
   const nextList = next?.exercises ?? []
+  const nextKind = next ? dayKind(next) : null
   const away = lastFinished ? daysBetween(lastFinished.date, today) : 0
   /** Primer día previsto de la semana que viene: con la de ahora ya hecha, lo de abajo es un adelanto y se dice. */
   const nextWeekDate = bundle && weekDone ? plannedForWeek(bundle.version, addDays(wk, 7), overrides)[0]?.date : undefined
@@ -217,7 +224,8 @@ export function TodayScreen() {
             <span className="kicker">{kicker}</span>
             <div className="hero-title">{next.name}</div>
             <div className="meta">
-              <span><Dumbbell aria-hidden /> {nextList.length} {nextList.length === 1 ? 'ejercicio' : 'ejercicios'}</span>
+              {nextKind === 'cardio' ? <span><HeartPulse aria-hidden /> Cardio</span> : <span><Dumbbell aria-hidden /> {nextList.length} {nextList.length === 1 ? 'ejercicio' : 'ejercicios'}</span>}
+              {nextKind === 'mixed' && <span><HeartPulse aria-hidden /> Con cardio</span>}
               <span><Clock aria-hidden /> {pace ? `sueles tardar ${pace.minutes} min` : durationText(light ? lightDay(next) : next)}</span>
             </div>
             {adaptation && <span className="small" data-testid="adaptation-line">{adaptation}</span>}
@@ -320,9 +328,12 @@ export function TodayScreen() {
         <div className="list">
           {bundle && next && nextList.length > 0 && <RowLink icon={<Zap />} title="Tengo prisa" desc="Una versión corta de lo que toca, solo hoy" onClick={() => void startShort()} />}
           {done.some((s) => !s.isDemo) && <RowLink icon={<Repeat />} title="Repetir una sesión" desc="La misma estructura, con las series por hacer" onClick={() => { setMore(false); setRepeat('') }} />}
+          <RowLink icon={<HeartPulse />} title="Solo cardio" desc="Correr, bici, remo, caminar…" onClick={() => { setMore(false); setSport('cardio') }} />
+          <RowLink icon={<PersonStanding />} title="Movilidad" desc="5, 10 o 15 minutos" onClick={() => { setMore(false); setSport('mobility') }} />
           <RowLink icon={<CalendarPlus />} title="Registrar una sesión pasada" onClick={() => { setMore(false); setPast({ date: addDays(today, -1), hhmm: '18:00', dur: 60, what: next?.id ?? 'free' }) }} />
         </div>
       </Sheet>
+      <SportSheet what={sport} onClose={() => setSport(null)} action="Empezar" busy={busy} onPick={async (p) => { if (busy) return; setBusy(true); try { const s = await startWith(p.title, p.items); setSport(null); go(`entreno/${s.id}`) } catch (e) { toast(`No se pudo empezar: ${(e as Error).message}`) } finally { setBusy(false) } }} />
       <RushSheet s={rush} factor={ratio} onClose={() => setRush(null)} title="Versión corta de hoy" onAccept={(s) => { setRush(null); void openSession({ ...s, startedAt: Date.now(), updatedAt: Date.now() }).then((x) => go(`entreno/${x.id}`)) }} />
       <RepeatSheet id={repeat} sessions={done} onClose={() => setRepeat(null)} onPick={setRepeat} />
       <Sheet open={gymPick} onClose={() => setGymPick(false)} title="Dónde entrenas">

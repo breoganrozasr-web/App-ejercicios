@@ -1,3 +1,4 @@
+import { getExercise } from './catalog'
 import { FAMILIARIZATION_MIN_COMPLETION } from './engine/params'
 import type { RoutineDay, Session, SessionExercise } from './types'
 
@@ -37,6 +38,8 @@ export function completionRatio(s: Pick<Session, 'exercises' | 'trimmed'>): numb
 export function isValidSession(s: Session): boolean {
   if (s.isDemo) return false
   if (s.status !== 'completed' && s.status !== 'partial') return false
+  // Un día de cardio planificado (1.17) no es un día de pesas: no acorta el aprendizaje ni la vuelta.
+  if (s.exercises.some((e) => e.prescription?.cardio) && s.exercises.every((e) => ['cardio', 'mobility', 'power'].includes(getExercise(e.exerciseId)?.pattern ?? ''))) return false
   return sessionWorkSummary(s).planned > 0 && completionRatio(s) >= FAMILIARIZATION_MIN_COMPLETION
 }
 
