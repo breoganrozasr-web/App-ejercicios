@@ -150,3 +150,18 @@ Meta nuevo: `currentGymId` y `prefs` (`accent`, `oled`, `celebrate`, `tips`, `ti
 - `profile.noEquipment` y `gyms[].noEquipment`: sin material a propósito.
 
 La 1.15 los ignora sin error. `lastBackupInfo` (qué llevaba la última copia) es de cada móvil y no se exporta.
+
+## App 1.17 (27/12/2026): formato 6, mismo esquema 4
+
+No hay migración ni tablas nuevas. El número sube porque una app anterior perdería datos al volver a guardar: la 1.16 rechaza una copia de formato 6 y no cambia nada. Las copias 1–5 se restauran igual que antes.
+
+- `profile.modality` (`hybrid`, `calisthenics`, `endurance`, `custom`) y `profile.sport`: `focus`, `secondary`, `cardioLevel`, `calisthenicsLevel`, `cardioSince`, `gymDays`, `cardioDays`, `twoADay`, `activities`, `power` y `hr` (pulso máximo medido y zonas propias). Sin `modality`, todo funciona como en la 1.16.
+- `routineVersions[].plan.hybrid`: versión de las reglas (`h1.0`), prioridad y avisos con los que se hizo el plan.
+- Prescripción: `cardio` = `{ kind, intensity, rpe, intervals? }`.
+- Serie: `effort` (1–10), `cardio` (inclinación, desnivel, vatios, pulso, notas e `intervals` hechos, con `meters` por tramo si se escriben) y `power` (altura, distancia, tiempo, carga y calidad).
+- `sessions[].intervalRun`: cronómetro de intervalos en marcha, solo con marcas de tiempo. Se quita al terminar.
+- `goals[].kind`: también `distance`, `race`, `relative` y `jump`, con `meters`, `ratio` y `cm`.
+- `measurements[].site`: también `test_ankle` y `test_reach` (pruebas de movilidad).
+- Preparación del día: `sleepHours`, `fatigue` y `discomfort`, opcionales.
+
+El CSV añade al final las columnas de cardio y potencia. Lo que no se escribió va vacío, no con un 0.

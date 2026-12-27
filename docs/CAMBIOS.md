@@ -1,5 +1,27 @@
 # Registro de cambios
 
+## 1.17.0 · Modalidades opcionales y atleta híbrido · motor 2.6.1 · planes combinados h1.0 · copia formato 6 · esquema 4 (27/12/2026)
+
+Forja sigue siendo de todo: músculo, fuerza, fuerza y músculo y condición general quedan como estaban. El atleta híbrido es **una opción más**, no se activa sola. Investigación y límites en [EVIDENCIA-HIBRIDO.md](EVIDENCIA-HIBRIDO.md).
+
+**Lo que no cambia**: el motor 2.6.1 propone exactamente lo mismo a quien no toca nada nuevo. Se comprueba comparando 648 propuestas y las 38 plantillas con las de la 1.16.0 (`regresion117.test.ts`).
+
+**Modalidades** (Ajustes › Modalidad y deportes, o en el alta): atleta híbrido con cinco prioridades, calistenia, resistencia y objetivo personalizado. Nivel aparte para cada disciplina. Cambiar de modalidad no toca la rutina ni el historial, y se puede volver a «mi objetivo de siempre».
+
+**Plan combinado**: reparte pesas y cardio en los días que haya, evita cardio exigente antes de pierna pesada y dos días seguidos (domingo y lunes incluidos), y no recorta series de pesas para meter cardio: si no cabe, lo dice. Se puede mover cada día y los avisos se recalculan antes de aceptar. Nada se guarda hasta «Usar este plan».
+
+**12 plantillas nuevas (H01–H12)**: 50 en total. Las ve todo el mundo; solo se recomiendan primero a quien elige una modalidad.
+
+**Cardio**: carrera, cinta, caminata, en cuesta, bici, bici estática, remo, elíptica, escaleras, natación, comba y otra actividad. Tiempo, distancia, desnivel o inclinación, vatios, pulso, esfuerzo de 1 a 10 y notas; el ritmo y la velocidad salen solos. Cronómetro de intervalos con pausa, saltar, sumar tiempo y guardar a medias. «Sumar cardio» y «Movilidad» en cualquier rutina, y «Solo cardio» desde Hoy.
+
+**Calistenia, potencia y movilidad**: cinco caminos paso a paso (dominada, fondo, flexión, piernas a la barra y agarre), saltos, lanzamientos, trineo y transportes con sus datos, y rutinas de movilidad de 5, 10 y 15 minutos.
+
+**Progreso › Rendimiento**: seis capacidades, cada una con lo apuntado o «Sin registros». Sin nota global. Objetivos nuevos: distancia, tiempo en una distancia, fuerza relativa y salto.
+
+**Arreglado de paso**: los iconos se encogían junto a un texto largo (flechas del editor y de las listas), y algunos botones no cabían con la letra al 200 %.
+
+**Datos**: sin migración. Campos opcionales nuevos. La copia pasa al **formato 6**: las anteriores se restauran igual; una copia de la 1.17 no se abre en la 1.16, que lo avisa sin cambiar nada.
+
 ## 1.16.0 · Pulido integral · motor 2.6.1 · copia formato 5 · esquema 4 (27/12/2026)
 
 Auditoría pedida sobre la 1.15.1. Los tres fallos señalados se reprodujeron con una prueba antes de arreglarlos. Problema a problema, en [PULIDO-ESTADO.md](PULIDO-ESTADO.md). El motor, las 38 plantillas y sus dosis **no cambian**.

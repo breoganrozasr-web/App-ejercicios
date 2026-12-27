@@ -1,6 +1,6 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **27 de diciembre de 2026** (versión 1.16.0). Rama: `claude/pulido-116`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
+Última actualización: **27 de diciembre de 2026** (versión 1.17.0). Rama: `claude/hibrido-117`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
 ## Versiones 1.6 a 1.13.1 (15 a 17/12/2026)
 
@@ -19,6 +19,7 @@
 
 13. **Brasa Plus**, rediseño completo y 22 mejoras — hecho (1.14 la primera parte, 1.15 el resto). Punto por punto en [BRASA-ESTADO.md](BRASA-ESTADO.md).
 14. **Pulido integral** — hecho (1.16). Problema a problema en [PULIDO-ESTADO.md](PULIDO-ESTADO.md).
+15. **Modalidades opcionales y atleta híbrido** — hecho (1.17). Reglas y fuentes en [EVIDENCIA-HIBRIDO.md](EVIDENCIA-HIBRIDO.md).
 
 ### Para tocar las pantallas sin romper nada
 
@@ -37,6 +38,11 @@
 | Vídeo propio de 69 ejercicios (bandas, abdomen, peso corporal, cardio y tres muy habituales: extensión de cuádriceps, contractor y crunch en polea) | No se encontró uno de licencia libre y clara de esa variante. Llevan imagen de inicio y de final, y se puede poner uno propio |
 | Leer enteras varias fuentes | De S8 y S9 solo se pudo leer una parte. D04, D09, D20, D27, V01 (S12), V02 y V03 no son de acceso abierto: solo el resumen. Ninguna regla depende solo de ellas. Detalle en [EVIDENCIA.md](EVIDENCIA.md) |
 | Revisión por un profesional | No la ha habido: las rutinas, los umbrales y las fichas son decisiones editoriales |
+| Dibujo de natación, «otra actividad», salto horizontal, aceleraciones y arrastre de trineo | No hay uno de licencia clara de esa variante. La ficha lo dice y ningún plan los pone solos |
+| GPS y pulso desde un reloj | Una web en iPhone no puede seguir la posición con la pantalla bloqueada ni leer Salud. Se apunta a mano |
+| Sonido de los intervalos con el móvil bloqueado | iOS puede parar el sonido de una web. El cronómetro va por la hora y al volver está en su sitio |
+| Gráfica radial de capacidades | Era opcional. Sin objetivos propios en las seis, dibujaría una nota que no existe |
+
 
 ## Versión 1.5 (15/11/2026): experiencia, mapa muscular y comodidad en el gimnasio
 

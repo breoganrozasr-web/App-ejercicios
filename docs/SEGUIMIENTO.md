@@ -21,7 +21,9 @@ Encargos que se están cumpliendo a la vez:
 | 11. Encargo científico del 16/12/2026, partes 1 y 2: progresión, textos, fuentes y «Por qué» | Hecho (1.11.0) |
 | 12. Encargo científico, parte 3: preferencia de repeticiones, e informe | Hecho (1.12.0) |
 | 13. Última revisión científica y funcional: ocho decisiones, matices, revisión por músculo y reglas vigentes | Hecho (1.13.0); repasado punto por punto y completado (1.13.1) |
-| 14. Rediseño visual «Brasa Plus» | Sin empezar: es el siguiente encargo |
+| 14. Rediseño visual «Brasa Plus» | Hecho (1.14.0 y 1.15.0) |
+| 15. Pulido integral | Hecho (1.16.0) |
+| 16. Modalidades opcionales y atleta híbrido | Hecho (1.17.0) |
 
 ## Qué versión se queda en cada cosa repetida
 

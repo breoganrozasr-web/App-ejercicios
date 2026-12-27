@@ -23,6 +23,12 @@ Manifiesto: [`media-manifest-video.json`](../src/domain/catalog/media-manifest-v
 
 **YouTube**: quedan cinco (cuatro de NASM y uno de la Universidad de Wyoming), solo donde no hay vídeo propio. Se ven dentro de la app, en modo de privacidad mejorada y después de pulsar. Ya no se enlazan MuscleWiki, ACE, PureGym ni búsquedas.
 
+## Versión 1.17 (27/12/2026): 159 fichas
+
+31 fichas nuevas de cardio, calistenia, potencia y movilidad. 26 llevan dibujo de RepDB con la misma licencia y el mismo enlace visible (61 en total de los suyos; no se publica el conjunto completo). **Cinco no tienen dibujo**: natación, «otra actividad», salto horizontal, aceleraciones y arrastre de trineo. La ficha lo dice, y ningún plan ni plantilla las pone solas. Descartados por no enseñar justo eso: remo con trineo, puente torácico y estiramiento en puerta.
+
+Ninguna de las 31 tiene vídeo propio: con las 69 de antes, son 100. Cada cual puede poner el suyo.
+
 ## Versión 1.7 (15/12/2026): 128 fichas, dibujos de RepDB y vídeos
 
 **Fichas.** 99 anteriores + 29 nuevas. 126 tienen dibujo en la app (84 de Everkinetic, 7 de Wikimedia Commons, 35 de RepDB). Sin dibujo exacto: `press_inclinado_maquina` y `prensa_sentada` (el «horizontal leg press» de RepDB enseña una prensa inclinada con discos y se descartó). La ficha lo dice.

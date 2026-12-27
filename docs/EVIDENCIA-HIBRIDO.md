@@ -76,7 +76,7 @@ No ha revisado esto ningún entrenador ni ningún médico.
 
 1. Nunca carrera exigente el día anterior ni el mismo día antes de pierna pesada, si hay otro sitio.
 2. Nunca dos días seguidos de cardio exigente. La semana es un círculo: domingo y lunes también cuentan.
-3. Principiante en cardio: ninguna sesión exigente las cuatro primeras semanas y, después, una como mucho. Intermedio, una. Avanzado, dos.
+3. Una sesión exigente por semana como mucho, y solo si se hace cardio con base ahora o hace semanas. Quien empieza, vuelve de una pausa, no lo dice o tiene un aviso de salud lleva todo suave. Pasadas unas cuatro semanas puede crear otro plan; la app no lo cambia sola.
 4. Al menos un día entero de descanso.
 5. Una sesión no pasa del tiempo que se ha dicho.
 
@@ -100,7 +100,7 @@ No ha revisado esto ningún entrenador ni ningún médico.
 
 **Evidencia.** En 5205 corredores, una sesión más de un 10 % más larga que la más larga de los 30 días anteriores se asoció a más lesiones por sobreuso (riesgo 1,64 con +10–30 %; 1,52 con +30–100 %; 2,28 con más del doble). El cambio de una semana a otra no se asoció (H11). Es observacional: no prueba la causa.
 
-**Regla prudente.** Al apuntar o proponer una carrera más de un 10 % más larga que la más larga del último mes, se avisa. No se bloquea. Entre semanas se cambia una sola cosa: o el tiempo o la intensidad.
+**Regla prudente.** Al apuntar o proponer una carrera más de un 10 % más larga que la más larga del último mes, se avisa. No se bloquea. La app no sube sola el cardio de una semana a otra: quien quiera subir, que cambie una sola cosa, el tiempo o la intensidad.
 
 ## Intensidad
 
@@ -116,7 +116,7 @@ No ha revisado esto ningún entrenador ni ningún médico.
 | Exigente | Pocas palabras | 7–8 |
 | Muy exigente | No puedes hablar | 9–10 |
 
-La relación entre la escala de 1 a 10 y la de 6 a 20 es aproximada. El pulso es opcional. Si se usa la edad, se enseña un margen y se dice que es una estimación. Nunca se pide una prueba máxima.
+La relación entre la escala de 1 a 10 y la de 6 a 20 es aproximada. El pulso es opcional. Forja **no calcula** el pulso máximo por la edad: con ese margen de error no serviría para fijar una zona. Quien lo tenga medido puede escribir su máximo o sus propias zonas, y entonces la app le dice en cuál cae su pulso medio. Nunca se pide una prueba máxima.
 
 ## Potencia
 
@@ -154,7 +154,7 @@ La relación entre la escala de 1 a 10 y la de 6 a 20 es aproximada. El pulso es
 
 **Evidencia.** Entrenar fuerza con recorrido amplio mejora el recorrido de forma parecida a estirar (H23). No está demostrado que el estiramiento dinámico por sí solo prevenga lesiones (H24).
 
-**Decisión práctica.** Rutinas cortas de 5, 10 y 15 minutos para quien quiera moverse mejor. No se presentan como prevención ni como tratamiento.
+**Decisión práctica.** Rutinas cortas de 5, 10 y 15 minutos para quien quiera moverse mejor, y dos pruebas caseras (rodilla a la pared y alcance sentado) para compararse con uno mismo. No tienen una cifra objetivo. No se presentan como prevención ni como tratamiento.
 
 ## Lo que no se ha podido responder
 
@@ -164,3 +164,17 @@ La relación entre la escala de 1 a 10 y la de 6 a 20 es aproximada. El pulso es
 - Cuánto tarda alguien en su primera dominada o en bajar de 25 minutos en 5 km.
 
 Por eso la app no lo dice.
+
+## Dónde está cada regla en el código
+
+| Regla | Sitio | Prueba |
+|---|---|---|
+| Conflictos de la semana, en círculo (domingo y lunes) | `hybrid.ts` · `weekConflicts` | `hibrido117.test.ts` |
+| Días de pesas y de cardio por prioridad | `hybrid.ts` · `TARGETS` | 1500 perfiles inventados |
+| Cuándo puede haber cardio exigente | `hybrid.ts` · `resolve` (`cardioAdapting`) | 1500 perfiles inventados |
+| No se recortan series; si no cabe, se dice | `hybrid.ts` · `generateHybrid` (avisos y `conflict`) | 1500 perfiles inventados |
+| Saltos solo con experiencia, sin pausa ni avisos de salud | `hybrid.ts` · `addJumps` | `hibrido117.test.ts` |
+| Aviso de más del 10 % sobre la carrera más larga de 30 días | `cardio.ts` · `longJump` | `deportes117.test.ts` |
+| Categorías de intensidad | `cardio.ts` · `INTENSITY` | `deportes117.test.ts` |
+| Pulso solo con datos propios | `cardio.ts` · `hrText` | `deportes117.test.ts` |
+| Quien no elige modalidad recibe lo mismo que en la 1.16 | — | `regresion117.test.ts` |
