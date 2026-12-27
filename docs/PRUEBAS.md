@@ -14,6 +14,40 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.15.0 (27/12/2026): Brasa Plus
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 528/528 (42 nuevas: `brasa_sesion.test.ts` y `brasa_progreso.test.ts`) |
+| `npx tsc -b` y `npm run build` | ✅ |
+| E2E Chromium | ✅ 164/164 (nuevos: `brasaplus.spec.ts`, 13; `contraste.spec.ts`, 2; y `pantallas19` también a 320 × 568) |
+| E2E WebKit para Linux (iPhone 13), en dos mitades | ✅ 54 y 100 pasan, 3 se omiten (las de siempre). Una más, M07, se cortó porque se cerró el navegador durante el alta; repetida seis veces, pasa. No se sabe por qué se cerró |
+| Actualización real con un entrenamiento abierto | ✅ 1.5, 1.10, 1.11, 1.12, 1.13 y 1.14 → 1.15.0, en los dos motores |
+| Una copia de la 1.15 en la 1.14 | ✅ La rechaza y no cambia nada |
+| 1000 sesiones inventadas (5,7 MB), procesador cuatro veces más lento | Abrir 0,9 s (1.14: 0,95), Progreso 0,46 s (0,45), marcar una serie 0,19 s (0,23–0,30) |
+
+**Los dos fallos intermitentes de la 1.14, con su causa. No era la carga de la máquina, aunque hacía que se vieran más.**
+
+- **`motor2 · A15`**: la prueba buscaba `.hero-day`, que desde la 1.14 ya no estaba en la tarjeta de Hoy tras elegir «Repetirla otro día». Pasaba solo si llegaba a ver un instante la tarjeta anterior. Contra la 1.14 con WebKit frenado falla las 24 veces de 24. Ahora mira el título que se queda (`.hero-title`).
+- **`pantallas19` a 390 px**: era de la app. Al entrar en la sesión recolocaba la página hasta cuatro veces en un segundo, y pisaba un desplazamiento hecho sin tocar la pantalla. Ahora, si la página no está donde ella la dejó, no la mueve. Con tres procesos ocupando la máquina, pasa.
+- Al mirarlo apareció otro: `BR03` fallaba con la máquina frenada porque el aviso con «Deshacer» duraba 6 segundos. Ahora dura 8.
+
+**Pruebas anteriores que han cambiado, y por qué**
+
+| Prueba | Cambio |
+|---|---|
+| Nueve archivos | «Otro día de la rutina» se llama «Cambiar día» |
+| `flows`, `encargo4`, `plantillas18`, `repeticiones112`, `tecnicas` | A la rutina se entra por «Ver rutina», no por la tarjeta entera |
+| `encargo4` (formato) y su E2E | La copia es formato 5. Los apartados de Ajustes tienen otros nombres. D16 espera a que la sesión esté guardada |
+| `entreno16` | La explicación de «primera vez» va detrás de «Por qué»: se comprueba la frase corta y que se abre |
+| `entreno16`, `pantallas19` | Una pausa de 0,4 s antes de tocar la primera alternativa: sale donde se acaba de tocar y la app lo toma por un doble toque |
+| `motor2` | «+60» está en la hoja del descanso, y ahora se comprueba que suma 60. A15, lo de arriba |
+| `mejoras` | «Registrar una sesión pasada» está en «Más formas de entrenar» |
+| `catalogo17` | El botón se llama «Deshacer» |
+| `flows` | «Parcial» se llama «A medias». Se comprueba que hay una sola rutina de otra forma |
+| `arreglos16`, `plantillas` | El filtro de músculo se abre con su botón. «Ver las 38» |
+| `pantallas19` | Más pantallas, 320 px y la franja de abajo nueva. La lista de casillas se relee, porque los calentamientos se pliegan |
+
 ## Versión 1.13.1 (17/12/2026): repaso del encargo de la 1.13
 
 **Primero se reprodujo**, con la 1.13.0 y con datos inventados:
