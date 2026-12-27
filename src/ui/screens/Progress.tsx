@@ -1,3 +1,4 @@
+import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, CalendarRange, ChartLine, Columns2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -27,13 +28,15 @@ import { BodyweightCard, MeasurementsCard, MuscleRecencyCard, PhotosCard } from 
 
 const muscleLink = (r: Region) => href(`progreso/musculo/${r}`)
 
+const NO_SESSIONS: Session[] = []
+
 export function ProgressScreen() {
   const { profile, currentRoutineId } = useApp()
   const today = toLocalDate()
   const route = useRoute()
   const view = (route.query.get('vista') as 'entreno' | 'ejercicios' | 'cuerpo' | null) ?? 'entreno'
   const setView = (v: string) => go(`progreso?vista=${v}`, true)
-  const sessions = useLiveQuery(() => db().sessions.toArray(), [], [] as Session[])
+  const sessions = useAllSessions() ?? NO_SESSIONS
   const versions = useLiveQuery(() => db().routineVersions.toArray(), [], [] as RoutineVersion[])
   const goals = useLiveQuery(() => listGoals(), [], [] as PersonalGoal[])
   const bundle = useLiveQuery(async () => (currentRoutineId ? await getRoutineBundle(currentRoutineId) : null), [currentRoutineId])

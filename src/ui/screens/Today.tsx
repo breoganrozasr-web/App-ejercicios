@@ -1,3 +1,4 @@
+import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, Info, Layers, ListChecks, MapPin, Minus, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -24,6 +25,7 @@ import { Sheet, useToast } from '../components/overlay'
 import { Thumb } from '../components/RoutineParts'
 import { useNow } from '../hooks'
 import { usePrefs } from '../prefs'
+import { spaceLeft } from '../../data/storage'
 import { requestPersistence } from '../pwa'
 import { go, href } from '../router'
 import { useProgram } from '../useProgram'
@@ -36,11 +38,13 @@ import { TodayTip } from './TodayTip'
 
 const doseText = (p: Prescription, time: boolean): string => `${p.sets} × ${time ? timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30) : p.repMin === p.repMax ? p.repMin : `${p.repMin}–${p.repMax}`}`
 
+const NO_SESSIONS: Session[] = []
+
 export function TodayScreen() {
   const { currentRoutineId, activeSession } = useApp()
   const today = toLocalDate()
   const bundle = useLiveQuery(async () => (currentRoutineId ? await getRoutineBundle(currentRoutineId) : null), [currentRoutineId])
-  const sessions = useLiveQuery(() => db().sessions.toArray(), [], [] as Session[])
+  const sessions = useAllSessions() ?? NO_SESSIONS
   const overrides = useLiveQuery(async () => (currentRoutineId ? await db().overrides.where('routineId').equals(currentRoutineId).toArray() : []), [currentRoutineId], [] as ScheduleOverride[])
   const backupInfo = useLiveQuery(async () => ({ last: await getMeta<number | null>('lastBackupAt', null), since: await getMeta<number>('sessionsSinceBackup', 0), snooze: await getMeta<number>('backupSnoozeUntil', 0) }), [])
   const [busy, setBusy] = useState(false)
@@ -58,14 +62,18 @@ export function TodayScreen() {
   const toast = useToast()
   const now = useNow(30000)
 
+  const kept = sessions.some((x) => !x.isDemo && (x.status === 'completed' || x.status === 'partial'))
+  const [lowSpace, setLowSpace] = useState(false)
   useEffect(() => {
-    // Pedir almacenamiento persistente una vez (no garantiza que nunca se borre).
+    // El almacenamiento persistente se pide una vez y cuando ya hay algo que perder. No garantiza que nunca se borre.
+    if (!kept) return
     void (async () => {
+      setLowSpace(!!(await spaceLeft())?.low)
       if (await getMeta('persistRequested', false)) return
       await setMeta('persistRequested', true)
       await requestPersistence()
     })()
-  }, [])
+  }, [kept])
 
   const done = sessions.filter((s) => s.status === 'completed' || s.status === 'partial')
   const next = bundle ? nextRoutineDay(bundle.version, done, bundle.routine.id, today) : null
@@ -284,10 +292,17 @@ export function TodayScreen() {
           </div>
         )}
 
-        {showBackup && (
+        {lowSpace && (
+          <section className="note warn" role="alert" aria-label="Poco espacio">
+            <HardDriveDownload aria-hidden />
+            <span className="small grow">Queda poco sitio en el móvil para guardar tus entrenamientos. Haz una copia y libera espacio.</span>
+            <a className="btn soft small" href={href('ajustes/copias')}>Hacerla</a>
+          </section>
+        )}
+        {showBackup && !lowSpace && (
           <section className="card tight row" aria-label="Recordatorio de copia">
             <HardDriveDownload className="faint" aria-hidden />
-            <span className="grow small">Llevas {backupInfo?.since} entrenamientos sin copia.</span>
+            <span className="grow small">{backupInfo?.last ? <>Última copia: {formatDateShort(toLocalDate(new Date(backupInfo.last)))}. Desde entonces, {backupInfo.since} {backupInfo.since === 1 ? 'entrenamiento' : 'entrenamientos'}.</> : <>Llevas {backupInfo?.since} entrenamientos sin copia.</>}</span>
             <button className="btn ghost small" onClick={() => void setMeta('backupSnoozeUntil', Date.now() + 14 * 86400000)}>Ahora no</button>
             <a className="btn soft small" href={href('ajustes/copias')}>Hacerla</a>
           </section>

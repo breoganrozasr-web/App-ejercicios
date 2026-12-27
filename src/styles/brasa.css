@@ -283,7 +283,7 @@ button.h::before { content: ''; position: absolute; inset: -5px; }
 .heat-key { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .heat-key span { display: inline-flex; align-items: center; gap: 5px; }
 .heat-key .h { width: 11px; }
-.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px 2px; }
 .md { display: grid; place-items: center; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: min(0.95rem, 5.4vw); padding: 0; min-width: 0; }
 button.md { cursor: pointer; font-weight: 700; }
 .md.done { background: var(--accent-soft); color: var(--accent-strong); }
@@ -373,8 +373,8 @@ main.wk-page { gap: 10px; padding-top: 6px; }
 .ficha > section.card > h3 { font-size: 1.55rem; text-transform: uppercase; min-height: 40px; display: flex; align-items: center; }
 .ficha-fold > summary { font-weight: 700; color: var(--text); min-height: 52px; border-bottom: 1px solid var(--border); }
 /* Los dibujos de línea se funden con su tarjeta, sin un recuadro de otro tono alrededor. */
-:root[data-theme='dark'] .frames-static img:not([data-colored]), :root[data-theme='dark'] .demo-thumb img:not([data-colored]) { mix-blend-mode: lighten; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .frames-static img:not([data-colored]), :root:not([data-theme='light']) .demo-thumb img:not([data-colored]) { mix-blend-mode: lighten; } }
+:root[data-theme='dark'] .frames-static img:not([data-colored]), :root[data-theme='dark'] .demo-thumb img[data-line] { mix-blend-mode: lighten; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .frames-static img:not([data-colored]), :root:not([data-theme='light']) .demo-thumb img[data-line] { mix-blend-mode: lighten; } }
 .profile-head > svg { flex: none; }
 
 /* ───────────── Bienvenida ───────────── */
@@ -484,9 +484,9 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--accent); ma
 .set-tag { font-size: 1.05rem; }
 .set-grid .hdr small { display: block; font-size: 0.92em; font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1; }
 .kg-steps { gap: 6px; }
-.kg-steps .btn { padding-inline: 14px; white-space: nowrap; }
+.kg-steps .btn { padding-inline: 9px; min-width: 50px; white-space: nowrap; }
 .kg-steps .btn.ghost { padding-inline: 6px; border-color: transparent; background: none; color: var(--accent-strong); margin-left: auto; }
-.kg-steps .tiny { flex: 1 1 0; min-width: 0; line-height: 1.15; }
+.kg-steps .tiny { flex: 1 1 0; min-width: 0; line-height: 1.15; overflow-wrap: normal; }
 /* Ajuste del peso: el número manda y debajo se dice qué son esos kilos. */
 .big-adjust label { flex-direction: column; align-items: center; gap: 4px; }
 .big-kg { width: 5.2ch; max-width: 100%; text-align: center; font-size: min(3.2rem, 15vw); }
@@ -529,3 +529,13 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--accent); ma
 .ba strong { font-size: 1.02rem; line-height: 1.2; }
 .ba .gain strong { color: var(--ok); }
 .ba svg { vertical-align: -2px; }
+/* Miniaturas: el dibujo entero y centrado. Antes la altura se calculaba con la del dibujo y los verticales salían cortados. */
+.demo-thumb { position: relative; width: 64px; height: 62px; }
+.demo-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 3px; object-fit: contain; object-position: center; }
+/* En pequeño, las líneas finas se perdían: en oscuro se aclaran; en claro, el blanco del dibujo se funde con su recuadro. */
+.demo-thumb img[data-line] { mix-blend-mode: multiply; }
+:root[data-theme='dark'] .demo-thumb img[data-line] { filter: invert(0.96) brightness(2.1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .demo-thumb img[data-line] { filter: invert(0.96) brightness(2.1); } }
+.wk-photo .play { right: -7px; bottom: -7px; border-radius: 50%; box-shadow: 0 0 0 3px var(--surface); }
+.wk-photo { margin: 0 7px 7px 0; }
+.wk-top { gap: 8px; }

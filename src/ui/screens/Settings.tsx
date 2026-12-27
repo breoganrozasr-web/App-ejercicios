@@ -18,6 +18,7 @@ import { Segmented, Toggle } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
 import { useRoutineOffline } from '../components/OfflineStatus'
 import { useOnline } from '../hooks'
+import { LAST_BACKUP_INFO, guessBackup, spaceLeft, type LastBackup, type Space } from '../../data/storage'
 import { isStandalone, persistenceStatus, requestPersistence } from '../pwa'
 import { back, href } from '../router'
 import { download, shareOrDownload } from '../files'
@@ -50,6 +51,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 /** Enlaces antiguos a secciones que ahora comparten fila. */
 const ROW_OF: Record<string, string> = { sonido: 'entreno', almacenamiento: 'copias', material: 'incrementos', perfil: '', aprender: '', ayuda: '' }
 
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
 export function SettingsScreen({ section }: { section?: string }) {
   const { profile, currentRoutineId } = useApp()
   const toast = useToast()
@@ -78,6 +81,10 @@ export function SettingsScreen({ section }: { section?: string }) {
   const routineExIds = bundle ? [...new Set(bundle.version.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))] : []
   const { st } = useRoutineOffline(routineExIds)
   const target = section ? ROW_OF[section] ?? section : undefined
+  const guess = useLiveQuery(() => (target === 'copias' ? guessBackup() : Promise.resolve(null)), [target, lastBackup], null)
+  const lastInfo = useLiveQuery(() => getMeta<LastBackup | null>(LAST_BACKUP_INFO, null), [], null)
+  const [space, setSpace] = useState<Space | null>(null)
+  useEffect(() => { if (target === 'copias') void spaceLeft().then(setSpace) }, [target])
 
   useEffect(() => {
     void demoCacheInfo().then(setCache)
@@ -102,10 +109,17 @@ export function SettingsScreen({ section }: { section?: string }) {
   }
 
   const exportJson = async () => {
-    const data = await exportBackup({ includePhotos: withPhotos })
+    let text: string
     try {
-      const how = await shareOrDownload(backupFileName(), JSON.stringify(data), 'application/json')
+      const data = await exportBackup({ includePhotos: withPhotos })
+      text = JSON.stringify(data)
+      // Se vuelve a leer antes de entregarla: una copia que no se pueda restaurar no sirve de nada.
+      parseBackupText(text)
+    } catch { return void toast('No se pudo preparar la copia. Tus datos siguen intactos; prueba sin las fotos.') }
+    try {
+      const how = await shareOrDownload(backupFileName(), text, 'application/json')
       await markBackupDone()
+      await setMeta(LAST_BACKUP_INFO, { at: Date.now(), sessions: guess?.sessions ?? 0, photos: withPhotos ? photoCount : 0, photosLeftOut: withPhotos ? 0 : photoCount, bytes: new Blob([text]).size } satisfies LastBackup)
       toast(how === 'shared' ? 'Copia lista: comprueba que se ha guardado donde querías' : 'Copia descargada')
     } catch {
       toast('Exportación cancelada')
@@ -187,6 +201,15 @@ export function SettingsScreen({ section }: { section?: string }) {
           <Row id="copias" icon={<HardDrive />} title="Copia de seguridad" value={lastBackup ? formatDateShort(toLocalDate(lastBackup)) : 'nunca'} open={is('copias')}>
             <p className="small">Todo está solo en este teléfono. Si borras los datos de Safari o cambias de móvil sin una copia, se pierde.</p>
             <p className="small">Última copia: <strong>{lastBackup ? formatDateShort(toLocalDate(lastBackup)) : 'nunca'}</strong>{sinceBackup > 0 ? ` · ${sinceBackup} ${sinceBackup === 1 ? 'entrenamiento' : 'entrenamientos'} sin guardar en ella` : ''}</p>
+            {lastInfo && lastBackup && <p className="small muted" data-testid="last-backup">Llevaba {count(lastInfo.sessions, 'entrenamiento', 'entrenamientos')}, {lastInfo.photos ? count(lastInfo.photos, 'foto', 'fotos') : lastInfo.photosLeftOut ? 'sin tus fotos' : 'sin fotos'}. {formatBytes(lastInfo.bytes)}.</p>}
+            {guess && (
+              <div className="card tight stack-sm" data-testid="backup-guess">
+                <strong className="small">La de ahora llevaría</strong>
+                <span className="small">{[count(guess.sessions, 'entrenamiento', 'entrenamientos'), count(guess.routines, 'rutina', 'rutinas'), guess.measures ? count(guess.measures, 'medida', 'medidas') : '', 'marcas, objetivos, gimnasios, notas y ajustes', guess.machinePhotos ? count(guess.machinePhotos, 'foto de máquina', 'fotos de máquinas') : '', withPhotos && photoCount ? count(photoCount, 'foto tuya', 'fotos tuyas') : ''].filter(Boolean).join(' · ')}</span>
+                <span className="small muted">Unos {formatBytes(guess.bytes + (withPhotos ? guess.photoBytes : 0))}.{photoCount > 0 && !withPhotos ? ' Tus fotos no van.' : ''} Los vídeos de los ejercicios no hacen falta: se vuelven a descargar.</span>
+              </div>
+            )}
+            {space && <p className={space.low ? 'note warn small' : 'small muted'} role={space.low ? 'alert' : undefined}>{space.low ? `Queda poco sitio para la app (${formatBytes(space.free)}). Haz una copia y libera espacio en el móvil.` : `La app ocupa ${formatBytes(space.used)}. Sitio de sobra, según el navegador.`}</p>}
             {photoCount > 0 && <Toggle checked={withPhotos} onChange={setWithPhotos} label={`Incluir mis fotos (${photoCount})`} />}
             <button className="btn primary" onClick={() => void exportJson()}><FileDown size={18} /> Exportar copia completa</button>
             <label className="btn soft">

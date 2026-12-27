@@ -1,6 +1,6 @@
+import { useAllSessions } from './sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useApp } from '../App'
-import { db } from '../data/db'
 import { getProgramState, getRoutineBundle } from '../data/repo'
 import { computeProgram, type ProgramView } from '../domain/program'
 import type { ProgramState, Session } from '../domain/types'
@@ -24,7 +24,7 @@ export function useProgram(): ProgramData {
   const today = toLocalDate()
   const saved = useLiveQuery(() => getProgramState(), [])
   const bundle = useLiveQuery(async () => (currentRoutineId ? await getRoutineBundle(currentRoutineId) : null), [currentRoutineId])
-  const all = useLiveQuery(() => db().sessions.toArray(), [])
+  const all = useAllSessions()
   const state = saved ?? NO_STATE
   const sessions = all ?? NO_SESSIONS
   const view = profile && bundle !== undefined ? computeProgram({ profile, routine: bundle?.routine ?? null, version: bundle?.version ?? null, sessions, state, today }) : null

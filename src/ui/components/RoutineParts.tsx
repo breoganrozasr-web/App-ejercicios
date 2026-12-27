@@ -30,7 +30,7 @@ export function Thumb({ exerciseId }: { exerciseId: string }) {
   const src = last ? assetUrl(last) : own
   return (
     <div className="demo-thumb" aria-hidden>
-      {src && !broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} style={m?.colored || own ? { filter: 'none' } : undefined} /> : <Dumbbell size={20} strokeWidth={1.6} />}
+      {src && !broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} data-line={m?.colored || own ? undefined : ''} style={m?.colored || own ? { filter: 'none', padding: 0 } : undefined} /> : <Dumbbell size={20} strokeWidth={1.6} />}
     </div>
   )
 }

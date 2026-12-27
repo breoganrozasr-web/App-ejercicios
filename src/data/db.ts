@@ -42,7 +42,8 @@ export class ForjaDB extends Dexie {
   goals!: Table<PersonalGoal, string>
 
   constructor(name = 'forja') {
-    super(name)
+    // Dexie 4 guarda cada consulta y la copia entera cada vez que se lee: con años de sesiones, eso tardaba más que leerlas.
+    super(name, { cache: 'disabled' })
     this.version(1).stores({
       meta: 'key',
       profile: 'id',

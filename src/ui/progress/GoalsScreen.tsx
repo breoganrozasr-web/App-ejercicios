@@ -1,3 +1,4 @@
+import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Archive, ArrowLeft, Check, ChevronRight, Pause, Pencil, Play, Plus, Target, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -37,7 +38,7 @@ export function GoalLine({ g, sessions, onOpen }: { g: PersonalGoal; sessions: S
 export function GoalsScreen() {
   const route = useRoute()
   const goals = useLiveQuery(() => listGoals(), [], null)
-  const sessions = useLiveQuery(() => db().sessions.toArray(), [], null)
+  const sessions = useAllSessions() ?? null
   const [edit, setEdit] = useState<PersonalGoal | 'new' | null>(route.query.get('ejercicio') ? 'new' : null)
   const [open, setOpen] = useState<string | null>(null)
   const toast = useToast()

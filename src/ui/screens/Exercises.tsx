@@ -1,3 +1,4 @@
+import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ChevronDown, Image as ImageIcon, Plus, SlidersHorizontal, Star, Target, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -56,6 +57,8 @@ function ExerciseRow({ e, fav, onFav }: { e: Exercise; fav: boolean; onFav: () =
     </div>
   )
 }
+
+const NO_SESSIONS: Session[] = []
 
 export function ExercisesScreen() {
   const { profile, activeSession } = useApp()
@@ -123,7 +126,7 @@ export function ExercisesScreen() {
 export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
   const { profile } = useApp()
   const ex = getExercise(exerciseId)
-  const sessions = useLiveQuery(() => db().sessions.toArray(), [], [] as Session[])
+  const sessions = useAllSessions() ?? NO_SESSIONS
   const [tab, setTab] = useState<'como' | 'historial'>(() => (new URLSearchParams(location.hash.split('?')[1] ?? '').get('vista') === 'historial' ? 'historial' : 'como'))
   const [pickCtx, setPickCtx] = useState<string | null | undefined>(undefined)
   const [fitOpen, setFitOpen] = useState(false)

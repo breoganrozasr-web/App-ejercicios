@@ -1,3 +1,4 @@
+import { entriesOf } from './sessionIndex'
 import { getExercise } from './catalog'
 import { INDIRECT_WEIGHT } from './engine/analysis'
 import { PANEL_REGIONS, contributionOf, muscleMapFor } from './engine/contribution'
@@ -32,12 +33,9 @@ export interface ExerciseSetPoint {
 
 export function completedWorkSets(sessions: Session[], exerciseId: string, context?: string | null): ExerciseSetPoint[] {
   const out: ExerciseSetPoint[] = []
-  for (const s of sessions) {
-    if (s.status !== 'completed' && s.status !== 'partial') continue
-    for (const ex of s.exercises) {
-      if (ex.exerciseId !== exerciseId || !sameMaterial(ex, context)) continue
-      for (const set of conventionalWork(ex.sets)) if (set.completed) out.push({ date: s.date, sessionId: s.id, set })
-    }
+  for (const { session: s, ex } of entriesOf(sessions, exerciseId)) {
+    if ((s.status !== 'completed' && s.status !== 'partial') || !sameMaterial(ex, context)) continue
+    for (const set of conventionalWork(ex.sets)) if (set.completed) out.push({ date: s.date, sessionId: s.id, set })
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 }
@@ -314,9 +312,9 @@ const sameMaterial = (e: Pick<SessionExercise, 'equipmentContext'>, context: str
  */
 export function priorSets(sessions: Session[], exerciseId: string, before: { id: string; startedAt: number }, context?: string | null): SetEntry[] {
   const out: SetEntry[] = []
-  for (const s of sessions) {
-    if (s.id === before.id || (s.status !== 'completed' && s.status !== 'partial') || s.startedAt >= before.startedAt) continue
-    for (const ex of s.exercises) if (ex.exerciseId === exerciseId && sameMaterial(ex, context)) for (const set of conventionalWork(ex.sets)) if (set.completed) out.push(set)
+  for (const { session: s, ex } of entriesOf(sessions, exerciseId)) {
+    if (s.id === before.id || (s.status !== 'completed' && s.status !== 'partial') || s.startedAt >= before.startedAt || !sameMaterial(ex, context)) continue
+    for (const set of conventionalWork(ex.sets)) if (set.completed) out.push(set)
   }
   return out
 }

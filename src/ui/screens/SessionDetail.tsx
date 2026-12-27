@@ -1,3 +1,4 @@
+import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Flame, Pencil, Repeat, Share2, Trash2, TrendingUp, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -25,10 +26,12 @@ import { back, go, href, useRoute } from '../router'
 import { oddDuration, timeParts, undoDuration, withDuration } from '../../domain/stale'
 import { Sheet } from '../components/overlay'
 
+const NO_SESSIONS: Session[] = []
+
 export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   const s = useLiveQuery(() => db().sessions.get(sessionId), [sessionId], null)
   const logs = useLiveQuery(() => db().changelog.where('entityId').equals(sessionId).toArray(), [sessionId], [])
-  const all = useLiveQuery(() => db().sessions.toArray(), [], [] as Session[])
+  const all = useAllSessions() ?? NO_SESSIONS
   const bw = useLiveQuery(() => db().bodyweight.toArray(), [], [])
   const [edit, setEdit] = useState<Session | null>(null)
   const [share, setShare] = useState(false)

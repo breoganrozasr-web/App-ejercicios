@@ -180,3 +180,132 @@ test('P03 · cambiar de sitio en el perfil no borra el material que ya habías a
   await page.getByRole('button', { name: 'Exterior / parque' }).click()
   await expect(page.getByRole('button', { name: 'Multipower', exact: true })).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('P11 · volver atrás conserva búsqueda y filtros, y el editor no pierde lo que no se guardó', async ({ page }) => {
+  await base(page)
+  await page.goto('/#/ejercicios')
+  await page.getByRole('searchbox').fill('press')
+  await page.getByRole('button', { name: /^Músculo/ }).click()
+  await page.getByRole('group', { name: 'Filtrar por músculo' }).getByRole('button', { name: 'Hombros' }).click()
+  const n = await page.locator('.ex-row').count()
+  await page.locator('.ex-row a').first().click()
+  await expect(page).toHaveURL(/ejercicios\/.+/)
+  await page.goBack()
+  await expect(page.getByRole('searchbox')).toHaveValue('press')
+  await expect(page.locator('.ex-row')).toHaveCount(n)
+  await page.getByRole('button', { name: 'Ver todos' }).click()
+  await expect(page.getByRole('searchbox')).toHaveValue('')
+  // Editor: el gesto de volver no pregunta; al entrar otra vez, sigue el borrador. Descartarlo deja la rutina como estaba.
+  await page.goto('/#/rutinas/seed-rt')
+  await page.goto('/#/rutinas/seed-rt/editar')
+  await page.getByLabel('Nombre', { exact: true }).fill('Con cambios')
+  await page.goBack()
+  await page.goto('/#/rutinas/seed-rt/editar')
+  await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Con cambios')
+  await page.getByRole('button', { name: 'Descartarlos' }).click()
+  await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Rutina de prueba')
+  expect((await readAll<Row>(page, 'routines')).find((r) => r.id === 'seed-rt')?.name).toBe('Rutina de prueba')
+})
+
+test('P05 · teclado: el valor sale seleccionado, coma y punto valen, vacío no es cero e Intro pasa a repeticiones', async ({ page }) => {
+  await base(page, [{ ago: 5, day: 0, done: { 2: { sets: same(60, [8, 8, 8, 8]) } } }])
+  await begin(page)
+  const e = ex(page, PRESS.name)
+  const kg = e.getByRole('textbox', { name: /^kg.*, serie 1$/ })
+  const reps = e.getByRole('textbox', { name: 'Repeticiones, serie 1' })
+  expect(await kg.getAttribute('inputmode')).toBe('decimal')
+  expect(await reps.getAttribute('inputmode')).toBe('numeric')
+  const saved = async () => (await active(page)).exercises.find((x: Row) => x.exerciseId === PRESS.id).sets.filter((x: Row) => x.kind === 'work')[0].weightKg
+  for (const [typed, want] of [['2,5', 2.5], ['7.5', 7.5], ['12,5', 12.5], ['62,5', 62.5], ['102,5', 102.5], ['0', 0]] as const) {
+    await kg.click()
+    await page.waitForTimeout(80)
+    await page.keyboard.type(typed) // sustituye lo que había, sin borrar antes
+    await expect.poll(saved).toBe(want)
+    await page.keyboard.press('Enter')
+    await expect(reps).toBeFocused()
+  }
+  await kg.click()
+  await page.waitForTimeout(80)
+  await page.keyboard.type('62,') // a medias no se guarda otra cosa
+  await expect(kg).toHaveValue('62,')
+  await kg.fill('')
+  await reps.focus()
+  await expect.poll(saved).toBeNull()
+  // Safari amplía la página si la letra de la casilla baja de 16 px; el zoom de accesibilidad sigue permitido.
+  for (const size of await page.locator('input:visible, textarea:visible, select:visible').evaluateAll((l) => l.filter((x) => (x as HTMLInputElement).type !== 'checkbox').map((x) => parseFloat(getComputedStyle(x).fontSize)))) expect(size).toBeGreaterThanOrEqual(16)
+  expect(await page.locator('meta[name=viewport]').getAttribute('content')).not.toMatch(/user-scalable=no|maximum-scale/)
+})
+
+test('P05 · deshacer una serie marcada sin querer devuelve el descanso que corría', async ({ page }) => {
+  await base(page, [{ ago: 5, day: 0, done: { 0: { sets: same(20, [10, 10, 10, 10]) } } }])
+  await begin(page)
+  const e = ex(page, RDL.name)
+  await e.getByRole('button', { name: 'Marcar serie 1 como hecha' }).click()
+  await expect.poll(async () => (await active(page)).rest?.setId).toBeTruthy()
+  const first = (await active(page)).rest
+  await page.waitForTimeout(900)
+  await e.getByRole('button', { name: 'Marcar serie 2 como hecha' }).click()
+  await expect.poll(async () => (await active(page)).rest?.setId).not.toBe(first.setId)
+  await page.locator('.wk-status').getByRole('button', { name: 'Deshacer' }).click()
+  await expect.poll(async () => { const r = (await active(page)).rest; return r && [r.setId, r.startedAt] }).toEqual([first.setId, first.startedAt])
+  await expect(page.getByRole('timer')).toHaveCount(1)
+})
+
+test('P05 · si el ejercicio que toca no se ve, hay vuelta; la pantalla no se mueve sola', async ({ page }) => {
+  await base(page)
+  await begin(page)
+  await page.waitForTimeout(1200)
+  await page.evaluate(() => window.scrollTo(0, 2200))
+  await page.waitForTimeout(1500)
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(1500)
+  await page.getByRole('button', { name: /^Volver a lo que toca/ }).click()
+  await expect(ex(page, RDL.name).locator('h3')).toBeInViewport()
+  await expect(page.locator('.go-back')).toHaveCount(0)
+})
+
+test('P07 · 26 semanas: se amplía el periodo tocado, los días miden 44 px y los descansos no salen como fallos', async ({ page }) => {
+  await base(page, [{ ago: 70, day: 0, done: { 0: { sets: same(20, [10, 10]) } } }, { ago: 2, day: 0, status: 'partial', done: { 0: { sets: same(20, [10]) } } }])
+  await page.goto('/#/progreso/calendario')
+  await page.getByRole('button', { name: '26 semanas' }).click()
+  const box = (await page.locator('.heat').boundingBox())!
+  const title = page.getByRole('heading', { name: /^Del / })
+  const before = await title.textContent()
+  await page.mouse.click(box.x + box.width * 0.62, box.y + box.height / 2)
+  await expect(title).not.toHaveText(before ?? '')
+  const day = page.getByRole('button', { name: /entrenamiento, 2 series/ })
+  await expect(day).toBeVisible()
+  const d = (await day.boundingBox())!
+  expect(Math.min(d.width, d.height)).toBeGreaterThanOrEqual(43.5)
+  await day.click()
+  await page.getByRole('region', { name: 'Calendario de sesiones' }).getByRole('link').click()
+  await expect(page).toHaveURL(/progreso\/sesion\/hecha-0/)
+  await page.goBack()
+  await page.getByRole('button', { name: '26 semanas' }).click()
+  await expect(page.getByRole('button', { name: /a medias, 1 serie$/ })).toBeVisible()
+})
+
+test('P15 · la copia dice qué lleva, y restaurarla deja lo mismo que había', async ({ page }) => {
+  await base(page, [{ ago: 3, day: 0, done: { 0: { sets: same(20, [10, 10]) } } }])
+  await page.goto('/#/ajustes/copias')
+  await expect(page.getByTestId('backup-guess')).toContainText('1 entrenamiento')
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Exportar copia completa/ }).click()])
+  await expect(page.getByTestId('last-backup')).toContainText('Llevaba 1 entrenamiento, sin fotos')
+  const tables = ['sessions', 'routines', 'routineVersions', 'profile', 'gyms', 'machines', 'goals', 'bodyweight', 'measurements', 'exerciseSettings']
+  const all = async () => JSON.stringify(await Promise.all(tables.map((t) => readAll(page, t))))
+  const before = await all()
+  await page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('forja'); r.onsuccess = () => { const tx = r.result.transaction('sessions', 'readwrite'); tx.objectStore('sessions').clear(); tx.oncomplete = () => { r.result.close(); ok() } } }))
+  await page.locator('input[type=file][accept*=json]').setInputFiles((await dl.path())!)
+  await page.getByRole('button', { name: 'Reemplazar mis datos' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Reemplazar' }).click()
+  await expect(page.getByText('Datos reemplazados por la copia')).toBeVisible()
+  expect(await all()).toBe(before)
+})
+
+test('P15 · si queda poco sitio, se avisa en Hoy con acceso a la copia', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'storage', { configurable: true, value: { estimate: async () => ({ usage: 95e6, quota: 100e6 }), persisted: async () => false, persist: async () => false } }) })
+  await base(page, [{ ago: 3, day: 0, done: { 0: { sets: same(20, [10, 10]) } } }])
+  await page.goto('/#/hoy')
+  await expect(page.getByRole('alert', { name: 'Poco espacio' })).toBeVisible()
+  await page.getByRole('alert', { name: 'Poco espacio' }).getByRole('link', { name: 'Hacerla' }).click()
+  await expect(page.getByText(/Queda poco sitio para la app/)).toBeVisible()
+})

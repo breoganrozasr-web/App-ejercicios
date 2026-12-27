@@ -1,3 +1,4 @@
+import { entriesOf } from '../sessionIndex'
 import { getExercise } from '../catalog'
 import { groupPrescription } from '../setGroups'
 import type { SetGroup } from '../types'
@@ -98,15 +99,12 @@ export interface HistoryItem {
 /** Ejercicios comparables previos: MISMO id de ejercicio (las variantes y máquinas distintas no se mezclan). */
 export function historyFor(exerciseId: string, sessions: Session[], beforeDate?: string, excludeSessionId?: string): HistoryItem[] {
   const out: HistoryItem[] = []
-  for (const s of sessions) {
+  for (const { session: s, ex } of entriesOf(sessions, exerciseId)) {
     if (s.status !== 'completed' && s.status !== 'partial') continue
     if (excludeSessionId && s.id === excludeSessionId) continue
     if (beforeDate && s.date > beforeDate) continue
-    for (const ex of s.exercises) {
-      if (ex.exerciseId !== exerciseId) continue
-      if (!ex.sets.some((x) => x.kind === 'work' && x.completed)) continue
-      out.push({ date: s.date, session: s, ex })
-    }
+    if (!ex.sets.some((x) => x.kind === 'work' && x.completed)) continue
+    out.push({ date: s.date, session: s, ex })
   }
   return out.sort((a, b) => (a.date === b.date ? b.session.startedAt - a.session.startedAt : a.date < b.date ? 1 : -1))
 }
@@ -240,7 +238,7 @@ export function sameScheme(a: Prescription | null, b: Prescription, time: boolea
  * enseñando todo el historial). Mismo ejercicio, forma de anotar, lado, material, bloques o superserie, rango, margen
  * pedido y número de series, con todas hechas. Una por día: dos filas del mismo ejercicio no son dos días.
  */
-export function comparableExposures(history: HistoryItem[], p: Prescription, time: boolean, context?: string): HistoryItem[] {
+export function comparableExposures(history: HistoryItem[], p: Prescription, time: boolean, context?: string, max = Infinity): HistoryItem[] {
   const out: HistoryItem[] = []
   const days = new Set<string>()
   const sides = (h: HistoryItem) => workDone(h.ex).map((s) => s.side).sort().join()
@@ -253,6 +251,7 @@ export function comparableExposures(history: HistoryItem[], p: Prescription, tim
     if (days.has(h.date)) continue
     days.add(h.date)
     out.push(h)
+    if (out.length >= max) break
   }
   return out
 }
@@ -285,7 +284,7 @@ const pauseBetween = (now: HistoryItem, before: HistoryItem) => daysBetween(befo
  * revisar: no es un diagnóstico. Si en medio hubo un día malo y luego se recupera, no cuenta como estancado.
  */
 export function isStalled(history: HistoryItem[], p: Prescription, _lt: LoadType, time: boolean, context?: string): boolean {
-  const last = comparableExposures(history, p, time, context).slice(0, STALL_EXPOSURES)
+  const last = comparableExposures(history, p, time, context, STALL_EXPOSURES)
   if (last.length < STALL_EXPOSURES) return false
   const [c, b, a] = last
   return !pauseBetween(c, b) && !pauseBetween(b, a) && sameLoads(a, b) && sameLoads(b, c) && !improved(b, a, p, time) && !improved(c, b, p, time) && !improved(c, a, p, time)
@@ -293,7 +292,7 @@ export function isStalled(history: HistoryItem[], p: Prescription, _lt: LoadType
 
 /** Qué cambió respecto a la vez comparable anterior, en una frase. Sin comparación clara, nada. */
 export function progressNote(history: HistoryItem[], p: Prescription, time: boolean, context?: string): string {
-  const [now, before] = comparableExposures(history, p, time, context)
+  const [now, before] = comparableExposures(history, p, time, context, 2)
   if (!now || !before || !sameLoads(now, before)) return ''
   const d = totalOf(now, time) - totalOf(before, time)
   if (d <= 0) return improved(now, before, p, time) ? 'Igual que la vez anterior, pero con más margen: también es mejorar.' : ''

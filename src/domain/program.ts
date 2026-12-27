@@ -1,3 +1,4 @@
+import { entriesOf } from './sessionIndex'
 import { getExercise } from './catalog'
 import { dayDuration, exercisePractice, scheduledDays, weeklyRegionVolume } from './engine/analysis'
 import { REGION_LABEL, contributionOf } from './engine/contribution'
@@ -46,13 +47,10 @@ export const PHASE_LABEL: Record<ProgramPhase, string> = { learning: 'Aprendizaj
  */
 export function ordinaryExposures(exerciseId: string, sessions: Session[]): string[] {
   const dates = new Set<string>()
-  for (const s of sessions) {
-    if (s.isDemo || (s.status !== 'completed' && s.status !== 'partial')) continue
-    for (const e of s.exercises) {
-      if (e.exerciseId !== exerciseId || blocksOf(e.sets).length) continue
-      const work = conventionalWork(e.sets)
-      if (work.length && work.every((x) => x.completed)) dates.add(s.date)
-    }
+  for (const { session: s, ex: e } of entriesOf(sessions, exerciseId)) {
+    if (s.isDemo || (s.status !== 'completed' && s.status !== 'partial') || blocksOf(e.sets).length) continue
+    const work = conventionalWork(e.sets)
+    if (work.length && work.every((x) => x.completed)) dates.add(s.date)
   }
   return [...dates].sort()
 }

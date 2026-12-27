@@ -46,7 +46,7 @@ const KEY_OF: Record<TableName, string> = {
 }
 
 /** Claves de meta que NO se exportan (son del dispositivo). */
-const LOCAL_META = new Set(['persistRequested', 'lastBackupAt', 'sessionsSinceBackup', 'backupSnoozeUntil', 'installHintDismissed'])
+const LOCAL_META = new Set(['persistRequested', 'lastBackupAt', 'sessionsSinceBackup', 'backupSnoozeUntil', 'installHintDismissed', 'lastBackupInfo'])
 
 export async function exportBackup(opts: { includeDemo?: boolean; includePhotos?: boolean } = {}): Promise<BackupFile> {
   const tables: BackupFile['tables'] = {}

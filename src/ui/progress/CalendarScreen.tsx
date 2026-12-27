@@ -1,3 +1,4 @@
+import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
@@ -29,7 +30,7 @@ export function SessionRows({ list }: { list: Session[] }) {
 
 export function CalendarScreen() {
   const today = toLocalDate()
-  const sessions = useLiveQuery(() => db().sessions.toArray(), [], null)
+  const sessions = useAllSessions() ?? null
   const [view, setView] = useState<'month' | 'weeks'>('month')
   const [pick, setPick] = useState<HeatDay | null>(null)
   const [lines, setLines] = useState(40)

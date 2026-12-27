@@ -37,6 +37,7 @@ import { Discs, RowLink, Sec } from '../components/brasa'
 import { ImportRoutineSheet, ShareRoutineSheet } from './RoutineFile'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
+import { useKept } from '../kept'
 import { back, go, href } from '../router'
 
 function Header({ title, onBack = () => back('rutinas') }: { title: string; onBack?: () => void }) {
@@ -409,6 +410,8 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
 /** Ruta del editor para una rutina que aún no existe: se guarda al pulsar «Guardar», no al abrir la pantalla. */
 const NEW_ROUTINE = 'nueva'
 
+interface EditDraft { vid: string; name: string | null; days: RoutineDay[] | null; schedule: RoutineVersion['schedule'] | null }
+
 export function RoutineEditScreen({ routineId }: { routineId: string }) {
   const { profile, currentRoutineId } = useApp()
   const isNew = routineId === NEW_ROUTINE
@@ -416,9 +419,18 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
   const saved = useLiveQuery(() => (isNew ? null : getRoutineBundle(routineId)), [routineId, isNew])
   const current = useLiveQuery(() => (currentRoutineId ? db().routines.get(currentRoutineId) : undefined), [currentRoutineId])
   const bundle = blank ? { routine: { name: blank.name }, version: blank } : saved
-  const [name, setName] = useState<string | null>(null)
-  const [days, setDays] = useState<RoutineDay[] | null>(null)
-  const [schedule, setSchedule] = useState<RoutineVersion['schedule'] | null>(null)
+  // Lo que se está editando sigue ahí si se sale sin querer (el gesto de volver no pregunta). Solo vale para la versión que se editaba.
+  const [draft, setDraft] = useKept<EditDraft | null>(`editor.${routineId}`, null)
+  const vid = isNew ? NEW_ROUTINE : saved?.version.id
+  const mine = draft && draft.vid === vid ? draft : null
+  const [resumed] = useState(!!draft)
+  const put = (patch: Partial<EditDraft>) => setDraft((x) => ({ name: null, days: blank?.days ?? null, schedule: blank?.schedule ?? null, ...(x && x.vid === vid ? x : {}), ...patch, vid: vid ?? '' }))
+  const name = mine?.name ?? null
+  const days = mine?.days ?? null
+  const schedule = mine?.schedule ?? null
+  const setName = (v: string) => put({ name: v })
+  const setDays = (v: RoutineDay[]) => put({ days: v })
+  const setSchedule = (v: RoutineVersion['schedule']) => put({ schedule: v })
   const [picker, setPicker] = useState<{ dayId: string; replaceUid?: string } | null>(null)
   /** Solo un ejercicio abierto a la vez: los demás se leen en una línea. */
   const [openEx, setOpenEx] = useState<string | null>(null)
@@ -443,6 +455,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
       makeCurrent = r === 'use'
     }
     const r = await createRoutine({ ...blank, name: nm.trim() || 'Mi rutina', days: d, schedule: sched.filter((s) => d.some((x) => x.id === s.dayId)) }, { makeCurrent, changeNote: 'Creada a mano' })
+    setDraft(null)
     toast(makeCurrent ? 'Rutina guardada como actual' : 'Rutina guardada')
     go(`rutinas/${r.id}`, true)
   }
@@ -459,6 +472,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
     ) : 'Lo que ya has entrenado no cambia.'
     if (!(await confirm({ title: 'Guardar cambios', body, confirm: 'Guardar' }))) return
     await saveRoutineVersion(routineId, { days: noteDoseEdits(bundle.version.days, d, Date.now()), schedule: sched.filter((s) => d.some((x) => x.id === s.dayId)) }, 'Edición manual', nm !== bundle.routine.name ? nm : undefined)
+    setDraft(null)
     toast('Cambios guardados')
     go(`rutinas/${routineId}`, true)
   }
@@ -476,8 +490,9 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
   }
   return (
     <>
-      <Header title={isNew ? 'Nueva rutina' : 'Editar rutina'} onBack={async () => { if (!dirty || (await confirm({ title: 'Descartar cambios', body: 'Hay cambios sin guardar.', confirm: 'Descartar', danger: true }))) back('rutinas') }} />
+      <Header title={isNew ? 'Nueva rutina' : 'Editar rutina'} onBack={async () => { if (!dirty || (await confirm({ title: 'Descartar cambios', body: 'Hay cambios sin guardar.', confirm: 'Descartar', danger: true }))) { setDraft(null); back('rutinas') } }} />
       <main className="page full">
+        {resumed && dirty && <div className="note info" role="status"><span className="small grow">Sigues con los cambios que dejaste sin guardar.</span><button className="btn small ghost" onClick={() => setDraft(null)}>Descartarlos</button></div>}
         <div className="field">
           <label htmlFor="rname">Nombre</label>
           <input id="rname" className="input" value={nm} maxLength={80} onChange={(e) => setName(e.target.value)} />

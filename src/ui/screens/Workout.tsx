@@ -5,7 +5,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
-import { backToVersion, closeOpenBlocks, deleteSession, finishSession, getRoutineBundle, makeSessionExercise, newSet, plannedSlot, replaceInSession, restoreSession, saveSession, sessionWorkSummary, swapAlways } from '../../data/repo'
+import { justRead, backToVersion, closeOpenBlocks, deleteSession, finishSession, getRoutineBundle, makeSessionExercise, newSet, plannedSlot, replaceInSession, restoreSession, saveSession, sessionWorkSummary, swapAlways } from '../../data/repo'
 import { afterPain, dropOnePending, painSince, pendingAgain, togglePain, undoEdit, unmarkSet } from '../../domain/sessionEdits'
 import { getExercise, hasEquipment, isCardio } from '../../domain/catalog'
 import { LOAD_LABEL } from '../../domain/catalog/exercises'
@@ -77,7 +77,8 @@ export function WorkoutScreen({ sessionId }: { sessionId?: string }) {
   const loaded = useLiveQuery(async () => (sessionId ? ((await db().sessions.get(sessionId)) ?? undefined) : undefined), [sessionId], null as Session | undefined | null)
   // El historial y los saltos de cada ejercicio se leen antes de pintar: si no, durante un instante saldría «Primera vez» y
   // las casillas vacías, y después cambiarían bajo el dedo.
-  const finished = useLiveQuery(() => db().sessions.where('status').anyOf('completed', 'partial').toArray(), [])
+  const [early] = useState(justRead)
+  const finished = useLiveQuery(() => db().sessions.where('status').anyOf('completed', 'partial').toArray(), []) ?? early
   const settings = useLiveQuery(() => db().exerciseSettings.toArray(), [])
   const gyms = useLiveQuery(() => listGyms(true), [])
   const machines = useLiveQuery(() => db().machines.toArray(), [])
@@ -228,7 +229,8 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   const allowProg = profile ? progressionAllowed(profile) : true
   /** Las sugerencias miran el día de ESTA sesión: no cambian si se pasa la medianoche, y un entreno pasado solo ve lo anterior. */
   const today = s.date
-  const historyOf = (exerciseId: string) => historyFor(exerciseId, finished, today, s.id)
+  const histories = useMemo(() => new Map<string, HistoryItem[]>(), [finished, today, s.id])
+  const historyOf = (exerciseId: string) => { let h = histories.get(exerciseId); if (!h) histories.set(exerciseId, h = historyFor(exerciseId, finished, today, s.id)); return h }
   const pace = useMemo(() => ownPace(finished, s, workSets(s)), [finished, s.id, s.exercises.length])
   /** La serie que toca: se señala en su fila, sin mover la pantalla. */
   const up = backdated ? null : nextUp(s.exercises)

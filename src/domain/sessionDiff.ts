@@ -28,7 +28,7 @@ export function sessionDiff(s: Session, finished: Session[]): SessionDiff | null
     const now = setsDone(e)
     if (!now.done || now.done < now.planned) continue
     const time = isTimePrescription(p, getExercise(e.exerciseId))
-    const ref = comparableExposures(historyFor(e.exerciseId, earlier, s.date, s.id), p, time, contextKey(e, s.exercises))[0]
+    const ref = comparableExposures(historyFor(e.exerciseId, earlier, s.date, s.id), p, time, contextKey(e, s.exercises), 1)[0]
     if (!ref || ref.ex.painFlag || done(ref.ex).length !== done(e).length || setsDone(ref.ex).done < setsDone(ref.ex).planned) continue
     const { way } = compareTimes({ date: s.date, session: s, ex: e }, ref, p, time)
     if (way !== 'up' && way !== 'same') continue

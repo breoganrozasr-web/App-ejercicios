@@ -384,6 +384,17 @@ export interface BackdateOpts {
 }
 
 /** La sesión que saldría hoy, sin guardarla: sirve para enseñar «Tengo prisa» antes de aceptar nada. */
+let handoff: { at: number; list: Session[] } | null = null
+/**
+ * El historial que se acaba de leer para crear la sesión, para pintar ya con él. La pantalla lo vuelve a leer por su cuenta: esto
+ * solo evita esperar dos veces lo mismo, y caduca enseguida.
+ */
+export function justRead(): Session[] | undefined {
+  const h = handoff
+  handoff = null
+  return h && Date.now() - h.at < 5000 ? h.list : undefined
+}
+
 export async function buildSessionFromDay(routineId: string, dayId: string, date = toLocalDate(), backdate?: BackdateOpts): Promise<Session> {
   return db().transaction('r', [db().sessions, db().routines, db().routineVersions, db().meta, db().profile, db().gyms, db().machines], async () => {
     const routine = await db().routines.get(routineId)
@@ -395,6 +406,7 @@ export async function buildSessionFromDay(routineId: string, dayId: string, date
     const state = await getProgramState()
     const profile = await db().profile.get('me')
     const all = await db().sessions.toArray()
+    handoff = { at: Date.now(), list: all.filter((s) => s.status === 'completed' || s.status === 'partial') }
     const sessions = all.filter((s) => s.routineId === routineId)
     // En Progresión ya no se aplica la familiarización de una rutina (la fase no retrocede al cambiar de rutina).
     const inProgression = !!state.progressionSince

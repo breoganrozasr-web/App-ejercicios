@@ -1,7 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useAllSessions } from '../sessionsStore'
 import { ArrowLeft, CalendarRange } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { db } from '../../data/db'
 import { knownMinutes, yearSummary, yearsWithData } from '../../domain/periods'
 import { formatDateLong, formatDateShort, monthName, toLocalDate } from '../../domain/util'
 import { Discs } from '../components/brasa'
@@ -12,7 +11,7 @@ import { hoursText } from './PeriodCard'
 
 /** Tu año (M21): el año natural con lo apuntado de verdad. Sin calorías, sin equivalencias y sin rellenar lo que falta. */
 export function YearScreen() {
-  const sessions = useLiveQuery(() => db().sessions.toArray(), [], null)
+  const sessions = useAllSessions() ?? null
   const years = useMemo(() => (sessions ? yearsWithData(sessions) : []), [sessions])
   const [pick, setPick] = useState<number | null>(null)
   const year = pick ?? years[0]
