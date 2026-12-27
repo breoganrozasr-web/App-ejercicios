@@ -1,8 +1,10 @@
 import { Check } from 'lucide-react'
 import { useState } from 'react'
-import type { MoveLine } from '../../domain/places'
-import type { Gym } from '../../domain/types'
-import { Sheet } from '../components/overlay'
+import { saveMaterial } from '../../data/places'
+import { profileAt, type MoveLine } from '../../domain/places'
+import type { Gym, Profile } from '../../domain/types'
+import { MaterialPicker } from '../components/MaterialPicker'
+import { Sheet, useToast } from '../components/overlay'
 
 /** Cambiar de lugar con la sesión abierta: primero, qué pasaría; lo ya hecho se queda donde se hizo. */
 export function GymMoveSheet({ open, onClose, gyms, currentId, preview, onMove }: { open: boolean; onClose: () => void; gyms: Gym[]; currentId: string; preview: (g: Gym) => MoveLine[]; onMove: (g: Gym) => void }) {
@@ -31,5 +33,23 @@ export function GymMoveSheet({ open, onClose, gyms, currentId, preview, onMove }
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** Elegir el material sin salir del entrenamiento. No toca la sesión: solo lo que se sabe de este sitio. */
+export function MaterialSheet({ open, onClose, gym, profile }: { open: boolean; onClose: () => void; gym: Gym; profile?: Profile }) {
+  return <Sheet open={open && !!profile} onClose={onClose} title={`Material de ${gym.name}`}>{profile && <MaterialBody gym={gym} profile={profile} onClose={onClose} />}</Sheet>
+}
+function MaterialBody({ gym, profile, onClose }: { gym: Gym; profile: Profile; onClose: () => void }) {
+  const here = profileAt(profile, gym)
+  const [eq, setEq] = useState(here.equipment)
+  const [none, setNone] = useState(!!here.noEquipment)
+  const toast = useToast()
+  const save = async () => { try { await saveMaterial(gym, profile, eq, none); toast('Material guardado'); onClose() } catch { toast('No se pudo guardar. Prueba otra vez.') } }
+  return (
+    <div className="stack">
+      <MaterialPicker value={eq} none={none} before={here.equipment} onChange={(e, n) => { setEq(e); setNone(n) }} />
+      <div className="sticky-low"><button className="btn primary big block" disabled={!eq.length && !none} onClick={() => void save()}>Guardar</button></div>
+    </div>
   )
 }

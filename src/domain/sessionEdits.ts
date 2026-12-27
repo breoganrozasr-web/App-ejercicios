@@ -28,6 +28,10 @@ export function undoEdit(prev: Session, next: Session, cur: Session): Session | 
   return out
 }
 
+const previousRest = (s: Session, setId: string): Session['rest'] => {
+  const p = s.rest?.prev
+  return p && p.setId !== setId && s.exercises.some((e) => e.sets.some((x) => x.id === p.setId && x.completed)) ? p : null
+}
 /**
  * Quita la marca de UNA serie, que conserva lo escrito (salvo los kilos que molestaron: `pendingAgain`). Solo se para el
  * descanso si lo había empezado esa misma serie.
@@ -36,7 +40,8 @@ export function unmarkSet(s: Session, exUid: string, setId: string): Session {
   return {
     ...s,
     exercises: s.exercises.map((e) => (e.uid === exUid ? { ...e, sets: e.sets.map((x) => (x.id === setId ? pendingAgain(x, painSince(s.exercises, e.exerciseId)) : x)) } : e)),
-    rest: s.rest?.setId === setId ? null : s.rest,
+    // El descanso que ponía en marcha se va; si había otro corriendo de una serie que sigue hecha, vuelve con su hora de inicio.
+    rest: s.rest?.setId === setId ? previousRest(s, setId) : s.rest,
   }
 }
 

@@ -83,7 +83,7 @@ export function GoalsScreen() {
                 {sel.kind === 'sessions' && <><dt>Hasta</dt><dd>{formatDateShort(goalPeriod(sel).end)}</dd></>}
                 {sel.exerciseId && <><dt>Material</dt><dd>{sel.context ?? 'El de siempre'}</dd></>}
               </dl>
-              {sel.doneSessionId && <a className="btn soft block" href={href(`progreso/sesion/${sel.doneSessionId}`)}>Ver la sesión en la que lo hiciste</a>}
+              {sel.doneSessionId && <a className="btn soft block" href={href(`progreso/sesion/${sel.doneSessionId}${sel.exerciseId ? `?ej=${sel.exerciseId}` : ''}`)}>Ver la sesión en la que lo hiciste</a>}
               <div className="list">
                 {sel.status !== 'done' && <button className="list-item" onClick={() => { setEdit(sel); setOpen(null) }}><Pencil size={20} aria-hidden /> Editar</button>}
                 {sel.status === 'active' && <button className="list-item" onClick={() => void put({ status: 'paused' }, 'En pausa')}><Pause size={20} aria-hidden /> Pausar</button>}

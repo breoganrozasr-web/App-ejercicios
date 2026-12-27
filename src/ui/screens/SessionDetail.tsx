@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Flame, Pencil, Repeat, Share2, Trash2, TrendingUp, Trophy } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { db } from '../../data/db'
 import { deleteSession, restoreSession, resumeSession, retimeSession, sessionWorkSummary, setPartialAction, updateFinishedSession } from '../../data/repo'
 import { getExercise, isCardio } from '../../domain/catalog'
@@ -13,7 +13,7 @@ import { METHOD_LABEL, blockText, countSides, isBlock, sideName, sideText } from
 import type { BlockSegment, Session, SessionTolerance, SetEntry } from '../../domain/types'
 import { describeChanges, diffCorrection, lastOpenCorrection, undoLastCorrection, withStatus } from '../../domain/corrections'
 import { newId } from '../../domain/util'
-import { formatDateLong, formatDateShort, formatNumber, formatTime, timeLabel, toLocalDate } from '../../domain/util'
+import { formatDateLong, formatDateShort, formatNumber, formatTime, minutesText, timeLabel, toLocalDate } from '../../domain/util'
 import { DecimalInput } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
 import { Discs } from '../components/brasa'
@@ -22,6 +22,8 @@ import { ShareSheet } from '../workout/ShareSheet'
 import { sessionDiff } from '../../domain/sessionDiff'
 import { trimmedWork } from '../../domain/sessions'
 import { back, go, href, useRoute } from '../router'
+import { oddDuration, timeParts, undoDuration, withDuration } from '../../domain/stale'
+import { Sheet } from '../components/overlay'
 
 export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   const s = useLiveQuery(() => db().sessions.get(sessionId), [sessionId], null)
@@ -31,7 +33,20 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   const [edit, setEdit] = useState<Session | null>(null)
   const [share, setShare] = useState(false)
   const [repeat, setRepeat] = useState<string | null>(null)
-  const fresh = useRoute().query.get('fin') === '1'
+  const { query } = useRoute()
+  const fresh = query.get('fin') === '1'
+  /** Una marca o un ejercicio tocado en otra pantalla: se abre en su sitio, señalado. */
+  const wantSet = query.get('serie')
+  const wantEx = query.get('ej')
+  const ready = !!s
+  useEffect(() => {
+    if (!ready || (!wantSet && !wantEx)) return
+    const t = window.setTimeout(() => {
+      const el = (wantSet && document.querySelector(`[data-row="${CSS.escape(wantSet)}"]`)) || (wantEx && document.querySelector(`[data-exid="${CSS.escape(wantEx)}"]`))
+      if (el) el.scrollIntoView({ block: wantSet ? 'center' : 'start', behavior: 'auto' })
+    }, 80)
+    return () => window.clearTimeout(t)
+  }, [ready, wantSet, wantEx])
   const [when, setWhen] = useState<{ date: string; hhmm: string; dur: number | null } | null>(null)
   const confirm = useConfirm()
   const toast = useToast()
@@ -101,6 +116,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
             </div>
           </section>
         )}
+        {!edit && <DurationNote s={s} />}
         {!edit && s.status === 'partial' && !s.partialAction && !s.isDemo && <PartialChoices s={s} />}
         {!edit && !s.isDemo && (
           <div className="row wrap">
@@ -112,7 +128,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
         {view.exercises.map((e, ei) => {
           let n = 0
           return (
-            <section key={e.uid} className="card stack-sm">
+            <section key={e.uid} data-exid={e.exerciseId} className={`card stack-sm row-anchor${wantEx === e.exerciseId && !wantSet ? ' row-mark' : ''}`}>
               <div className="row between">
                 <a className="tap" href={href(`ejercicios/${e.exerciseId}`)} style={{ fontWeight: 700, color: 'inherit' }}>{e.nameSnapshot}</a>
                 {e.painFlag && <span className="badge danger">Molestia</span>}
@@ -142,7 +158,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                   }
                   if (isBlock(x) && x.method) {
                     return (
-                      <div key={x.id} className="row small" style={{ alignItems: 'flex-start' }}>
+                      <div key={x.id} data-row={x.id} className={`row small${wantSet === x.id ? ' row-mark' : ''}`} style={{ alignItems: 'flex-start' }}>
                         <span style={{ width: 110 }}>Bloque {n}<br /><span className="tiny muted">{METHOD_LABEL[x.method]}</span></span>
                         <span className="grow num">{blockText(x, e.loadTypeSnapshot, formatNumber)}</span>
                       </div>
@@ -174,7 +190,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
                     )
                   }
                   return (
-                    <div key={x.id} className="row small">
+                    <div key={x.id} data-row={x.id} className={`row small${wantSet === x.id ? ' row-mark' : ''}`}>
                       <span style={{ width: 110 }} className={x.kind === 'warmup' ? 'muted' : ''}>{tag}</span>
                       <span className="grow num">{setText(x, e.loadTypeSnapshot)}{x.rir !== null ? ` · RIR ${x.rir}` : ''}</span>
                     </div>
@@ -220,6 +236,47 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   )
 }
 
+/** Duración que no cuadra (se quedó abierta) o que ya se corrigió, con vuelta atrás. No cambia nada sin un toque. */
+function DurationNote({ s }: { s: Session }) {
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const [min, setMin] = useState<number | null>(null)
+  const odd = oddDuration(s)
+  const f = s.durationFix
+  const save = async (next: Session, text: string, log: string) => {
+    try { await updateFinishedSession(next, log); setOpen(false); toast(text) } catch { toast('No se pudo guardar. Prueba otra vez.') }
+  }
+  if (f && f.how !== 'ok' && f.fromMs !== null) {
+    const was = Math.round((f.fromMs - f.fromPaused) / 60000)
+    return (
+      <div className="card tight row" aria-label="Duración corregida">
+        <span className="small grow">Duración corregida{f.how === 'last_set' ? ', hasta la última serie' : ' a mano'}. Antes: {minutesText(was)}.</span>
+        <button className="btn soft small" onClick={() => void save(undoDuration(s), 'Duración de antes, recuperada', `Duración: vuelta a ${minutesText(was)}`)}>Deshacer</button>
+      </div>
+    )
+  }
+  if (!odd) return null
+  return (
+    <div className="note warn" role="note">
+      <div className="stack-sm grow">
+        <span className="small"><strong>{minutesText(odd.minutes)}: parece que se quedó abierta.</strong> Hasta que lo revises, no cuenta para calcular lo que sueles tardar.</span>
+        <div className="row wrap">
+          <button className="btn small primary" onClick={() => { setMin(odd.proposedMin); setOpen(true) }}>Corregir la duración</button>
+          <button className="btn small ghost" onClick={() => void save({ ...s, durationFix: { at: Date.now(), how: 'ok', fromMs: s.endedAt ? s.endedAt - s.startedAt : null, fromPaused: s.pausedTotalMs } }, 'Duración dada por buena', 'Duración revisada')}>Está bien así</button>
+        </div>
+      </div>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Corregir la duración">
+        <div className="stack">
+          {odd.proposedMin !== null && <button className="btn primary big block" onClick={() => void save(withDuration(s, odd.proposedMin as number, 'last_set', Date.now()), 'Duración corregida', `Duración: de ${minutesText(odd.minutes)} a ${minutesText(odd.proposedMin as number)}, hasta la última serie`)}>Usar {minutesText(odd.proposedMin)}, hasta la última serie</button>}
+          <label className="row between"><span>Otra duración</span><span className="row" style={{ gap: 6 }}><DecimalInput className="input short num" integer label="Duración en minutos" value={min} onChange={setMin} max={600} /> min</span></label>
+          <button className="btn soft block" disabled={!min} onClick={() => min && void save(withDuration(s, min, 'typed', Date.now()), 'Duración corregida', `Duración: de ${minutesText(odd.minutes)} a ${minutesText(min)}`)}>Guardar {min ? minutesText(min) : ''}</button>
+          <p className="small muted">Las series y sus horas se quedan como están.</p>
+        </div>
+      </Sheet>
+    </div>
+  )
+}
+
 /** Lo primero al terminar (E04): qué se ha hecho de verdad. Sin interpretar el tonelaje. */
 function SummaryHero({ s, minutes, fresh }: { s: Session; minutes: number; fresh: boolean }) {
   const t = sessionTotals(s)
@@ -232,7 +289,7 @@ function SummaryHero({ s, minutes, fresh }: { s: Session; minutes: number; fresh
       <h1 className="hero-title">{s.title}</h1>
       <span className="small muted">{formatDateLong(s.date)}, {formatTime(s.startedAt)}{s.gymName && s.gymId && s.gymId !== 'base' ? ` · ${s.gymName}` : ''}</span>
       <div className="summary-grid">
-        <div><span className="tiny muted">Duración</span><strong className="num">{minutes} min</strong></div>
+        <div><span className="tiny muted">Duración</span><strong className="num">{minutesText(minutes)}</strong></div>
         <div><span className="tiny muted">Ejercicios</span><strong className="num">{t.exercises}</strong></div>
         <div><span className="tiny muted">Series</span><strong className="num">{t.sets}</strong></div>
         {t.blocks > 0 && <div><span className="tiny muted">Bloques</span><strong className="num">{t.blocks}</strong></div>}
@@ -254,7 +311,9 @@ function SummaryHero({ s, minutes, fresh }: { s: Session; minutes: number; fresh
 function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[]; bodyKg: number | null; minutes: number }) {
   const t = sessionTotals(s)
   const showKcal = (() => { try { return localStorage.getItem('forja-show-kcal') !== 'off' } catch { return true } })()
-  const kcal = bodyKg && minutes >= 5 ? kcalRange(minutes, bodyKg) : null
+  const odd = oddDuration(s)
+  const parts = odd ? null : timeParts(s)
+  const kcal = bodyKg && minutes >= 5 && !odd ? kcalRange(minutes, bodyKg) : null
   const recs = sessionRecords(s, all, formatNumber)
   const prev = previousComparable(s, all)
   const pt = prev ? sessionTotals(prev) : null
@@ -295,7 +354,10 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
       {pace?.differs && pace.minutes > pace.planned ? (
         <p className="small">Este día te suele llevar unos {pace.minutes} min, no {pace.planned}. <a href={href(`rutinas/${s.routineId}/editar`)}>Acortarlo</a></p>
       ) : planned !== null && Math.abs(minutes - planned) >= 5 && (
-        <p className="small muted">Duró {minutes} min; calculaba unos {Math.max(5, Math.round(planned / 5) * 5)}.</p>
+        <p className="small muted">Duró {minutesText(minutes)}; calculaba unos {minutesText(Math.max(5, Math.round(planned / 5) * 5))}.</p>
+      )}
+      {parts && (parts.paused > 0 || parts.between) && (
+        <p className="small muted" data-testid="time-parts">{parts.paused > 0 ? `En total, ${minutesText(parts.total)}: ${minutesText(parts.active)} entrenando y ${minutesText(parts.paused)} en pausa. ` : ''}{parts.between ? `Entre serie y serie, ${parts.between >= 60 ? `${Math.floor(parts.between / 60)} min${parts.between % 60 ? ` ${parts.between % 60} s` : ''}` : `${parts.between} s`} (lo más habitual, contando hacerla).` : ''}</p>
       )}
       {showKcal && (
         <div className="row tiny muted" style={{ alignItems: 'flex-start' }}>
@@ -303,7 +365,7 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
           {kcal ? (
             <span className="grow">Entre {formatNumber(kcal.lo)} y {formatNumber(kcal.hi)} kcal, muy aproximado.</span>
           ) : (
-            <span className="grow">{bodyKg ? 'Muy corto para estimar las calorías.' : <>Para ver las calorías, anota tu peso en <a href={href('progreso?vista=cuerpo')}>Cuerpo</a>.</>}</span>
+            <span className="grow">{odd ? 'Sin estimar las calorías hasta que revises la duración.' : bodyKg ? 'Muy corto para estimar las calorías.' : <>Para ver las calorías, anota tu peso en <a href={href('progreso?vista=cuerpo')}>Cuerpo</a>.</>}</span>
           )}
         </div>
       )}
@@ -335,7 +397,7 @@ function setText(x: SetEntry, lt: Session['exercises'][number]['loadTypeSnapshot
     : lt === 'assisted' ? `${reps} rep · asistencia ${formatNumber(x.assistKg ?? x.weightKg)} kg`
     : lt === 'bodyweight' ? `${reps} rep${x.addedKg ? ` · +${formatNumber(x.addedKg)} kg lastre` : ''}${x.assistKg ? ` · asistencia ${formatNumber(x.assistKg)} kg` : ''}`
     : lt === 'band' ? `${reps} rep${x.bandLabel ? ` · banda ${x.bandLabel}` : ''}`
-    : `${x.weightKg === null ? '—' : formatNumber(x.weightKg)}${lt === 'dumbbell_each' ? ' kg c/u' : ' kg'} × ${reps}`
+    : `${x.weightKg === null ? '—' : formatNumber(x.weightKg)}${lt === 'dumbbell_each' ? '\u00a0kg\u00a0c/u' : ' kg'} × ${reps}`
   return `${what}${sideName(x)}${lt === 'time' && x.effort !== null && x.effort !== undefined ? ` · esfuerzo ${x.effort}/10` : ''}`
 }
 

@@ -36,6 +36,7 @@ import { getProgramState, updateProgramState } from '../../data/repo'
 import { PHASE_RULES, exerciseFamiliarity } from '../../domain/program'
 import { METHOD_LABEL, blockText, blocksOf, conventionalWork, sideMark } from '../../domain/techniques'
 import type { ProgramState, SetMethod } from '../../domain/types'
+import { useKept } from '../kept'
 import { back, go, href } from '../router'
 
 
@@ -58,10 +59,10 @@ function ExerciseRow({ e, fav, onFav }: { e: Exercise; fav: boolean; onFav: () =
 
 export function ExercisesScreen() {
   const { profile, activeSession } = useApp()
-  const [q, setQ] = useState('')
-  const [muscle, setMuscle] = useState<MuscleId | null>(null)
-  const [equip, setEquip] = useState<EquipmentId | 'mine' | null>(null)
-  const [onlyFav, setOnlyFav] = useState(false)
+  const [q, setQ] = useKept('ej.q', '')
+  const [muscle, setMuscle] = useKept<MuscleId | null>('ej.musculo', null)
+  const [equip, setEquip] = useKept<EquipmentId | 'mine' | null>('ej.material', null)
+  const [onlyFav, setOnlyFav] = useKept('ej.fav', false)
   const [open, setOpen] = useState<'muscle' | 'equip' | null>(null)
   const [fav, toggleFav] = useFavoriteExercises()
   const recent = useRecentExercises()
@@ -76,6 +77,7 @@ export function ExercisesScreen() {
   const next = bundle ? nextRoutineDay(bundle.version, sessions, bundle.routine.id) : null
   const today = (activeSession ? activeSession.exercises.map((e) => e.exerciseId) : next?.exercises.map((e) => e.exerciseId) ?? []).map((id) => getExercise(id)).filter((e): e is Exercise => !!e)
   const createUrl = (name: string) => `ejercicios/nuevo?nombre=${encodeURIComponent(name)}`
+  const reset = () => { setQ(''); setMuscle(null); setEquip(null); setOnlyFav(false); setOpen(null); window.scrollTo(0, 0) }
   const plain = !query && !onlyFav && !muscle && !equip
   const row = (e: Exercise) => <ExerciseRow key={e.id} e={e} fav={fav.includes(e.id)} onFav={() => toggleFav(e.id)} />
   return (
@@ -108,7 +110,7 @@ export function ExercisesScreen() {
         {!list.length && <NoResults query={query} hidden={hidden} onClearFilters={() => { setMuscle(null); setEquip(null); setOnlyFav(false) }} onPick={(e) => go(`ejercicios/${e.id}`)} onCreate={(name) => go(createUrl(name))} />}
         {list.length > 0 && (
           <section aria-label="Lista de ejercicios">
-            {plain ? <Sec title="Todos" link={`${list.length} ejercicios`} /> : <span className="small muted">{list.length} {list.length === 1 ? 'ejercicio' : 'ejercicios'}</span>}
+            {plain ? <Sec title="Todos" link={`${list.length} ejercicios`} /> : <div className="row between"><span className="small muted">{list.length} {list.length === 1 ? 'ejercicio' : 'ejercicios'}</span><button className="btn ghost small" onClick={reset}>Ver todos</button></div>}
             <div className="list">{list.map(row)}</div>
           </section>
         )}
@@ -325,7 +327,7 @@ function ExerciseHistory({ exerciseId, sessions, context }: { exerciseId: string
             ...blocksOf(h.ex.sets).filter((x) => x.block?.segments.length).map((x) => `${METHOD_LABEL[x.method as SetMethod].toLowerCase()}: ${blockText(x, lt, formatNumber)}`),
           ].join(' · ')
           return (
-            <a key={h.session.id} className="list-item small" href={href(`progreso/sesion/${h.session.id}`)}>
+            <a key={h.session.id} className="list-item small" href={href(`progreso/sesion/${h.session.id}?ej=${exerciseId}`)}>
               <span style={{ width: 64 }} className="muted">{formatDateShort(h.date)}</span>
               <span className="grow num">{txt}{h.ex.painFlag ? ' · molestia' : ''}</span>
             </a>

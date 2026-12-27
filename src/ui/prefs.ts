@@ -67,10 +67,17 @@ function put(next: Prefs): void {
 export const getPrefs = (): Prefs => current
 export function setPrefs(patch: Partial<Prefs>): void {
   put({ ...current, ...patch })
-  void setMeta(PREFS_META, current).catch(() => undefined)
+  // Mientras la base no confirme, consta que lo último está solo aquí: si se cierra la app justo entonces, no se pierde.
+  mark(true)
+  const mine = current
+  void setMeta(PREFS_META, mine).then(() => { if (current === mine) mark(false) }, () => undefined)
 }
+const PENDING = 'forja-prefs-pendiente'
+const mark = (on: boolean) => { try { if (on) localStorage.setItem(PENDING, '1'); else localStorage.removeItem(PENDING) } catch { /* sin almacenamiento */ } }
+const isPending = () => { try { return localStorage.getItem(PENDING) === '1' } catch { return false } }
 /** Lo guardado en la base manda (al abrir y después de restaurar una copia). */
 export async function syncPrefs(): Promise<void> {
+  if (isPending()) return setPrefs({})
   const saved = await getMeta<unknown>(PREFS_META, null).catch(() => null)
   if (saved) put(clean(saved))
 }

@@ -4,13 +4,14 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { saveProfile } from '../../data/repo'
-import { GYM_EQUIPMENT, HOME_BASIC_EQUIPMENT, HOME_NONE_EQUIPMENT, OUTDOOR_EQUIPMENT, allExercises } from '../../domain/catalog'
-import { EQUIPMENT_LABEL } from '../../domain/catalog/exercises'
+import { moveLocations } from '../../domain/material'
+import { MaterialPicker } from '../components/MaterialPicker'
+import { allExercises } from '../../domain/catalog'
 import { REGION_LABEL } from '../../domain/engine/contribution'
 import { priorityRegionsOf, referenceCandidates, targetRegionsFor } from '../../domain/engine/generator'
 import { checkScope } from '../../domain/engine/scope'
 import { CONTINUITY_LABEL, EXPERIENCE_HELP, EXPERIENCE_LABEL, continuityOf, defaultProfile, effectiveLevel, experienceOf } from '../../domain/profile'
-import type { AgeBand, Continuity, EquipmentId, Experience, FrequencyPref, Goal, Location, Profile, Region } from '../../domain/types'
+import type { AgeBand, Continuity, Experience, FrequencyPref, Goal, Location, Profile, Region } from '../../domain/types'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, newId, toLocalDate } from '../../domain/util'
 import { Chip, Choice, DecimalInput, Segmented, Toggle } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
@@ -37,18 +38,8 @@ const AGES: { v: AgeBand; t: string }[] = [
 const LOCS: { v: Location; t: string }[] = [
   { v: 'gym', t: 'Gimnasio' }, { v: 'home', t: 'Casa' }, { v: 'outdoor', t: 'Exterior / parque' },
 ]
-const EQ_ORDER: EquipmentId[] = ['machine', 'cable', 'smith', 'barbell', 'ez_bar', 'rack', 'dumbbell', 'bench', 'pullup_bar', 'low_bar', 'bands', 'band_anchor', 'hyper_bench', 'dip_bars', 'ab_wheel', 'chair', 'step', 'wall']
 const PRIORITY_REGIONS: Region[] = ['chest', 'back', 'delt_front', 'delt_side', 'delt_rear', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core']
 const EXTRA_FREQ_REGIONS: Region[] = ['delt_front', 'delt_side', 'delt_rear', 'biceps', 'triceps', 'calves']
-
-function equipmentFor(locs: Location[], homeBasic: boolean): EquipmentId[] {
-  const s = new Set<EquipmentId>()
-  for (const l of locs) {
-    const list = l === 'gym' ? GYM_EQUIPMENT : l === 'home' ? (homeBasic ? HOME_BASIC_EQUIPMENT : HOME_NONE_EQUIPMENT) : OUTDOOR_EQUIPMENT
-    list.forEach((e) => s.add(e))
-  }
-  return EQ_ORDER.filter((e) => s.has(e))
-}
 
 export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
   const { profile: existing } = useApp()
@@ -108,7 +99,7 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
     },
     {
       title: 'Dónde y con qué',
-      valid: p.locations.length > 0,
+      valid: p.locations.length > 0 && (p.equipment.length > 0 || !!p.noEquipment),
       body: (
         <div className="stack">
           <span className="label">¿Dónde vas a entrenar?</span>
@@ -119,7 +110,7 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
                 on={p.locations.includes(l.v)}
                 onClick={() => {
                   const locs = p.locations.includes(l.v) ? p.locations.filter((x) => x !== l.v) : [...p.locations, l.v]
-                  setP((x) => ({ ...x, locations: locs, equipment: equipmentFor(locs, false) }))
+                  setP((x) => ({ ...x, locations: locs, equipment: moveLocations(x.equipment, x.locations, locs), noEquipment: false }))
                 }}
               >
                 {l.t}
@@ -127,15 +118,8 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
             ))}
           </div>
           <span className="label">Qué tienes allí</span>
-          <p className="small muted">Quita lo que no haya: la rutina solo usa lo marcado.</p>
-          <div className="row wrap">
-            {EQ_ORDER.map((e) => (
-              <Chip key={e} on={p.equipment.includes(e)} onClick={() => set('equipment', p.equipment.includes(e) ? p.equipment.filter((x) => x !== e) : [...p.equipment, e])}>
-                {EQUIPMENT_LABEL[e]}
-              </Chip>
-            ))}
-          </div>
-          {p.equipment.length === 0 && <p className="small muted">Sin nada marcado, solo habrá ejercicios en el suelo.</p>}
+          <p className="small muted">La rutina y los avisos del entrenamiento solo cuentan con lo marcado.</p>
+          <MaterialPicker value={p.equipment} none={!!p.noEquipment} before={editing ? existing?.equipment : undefined} onChange={(equipment, noEquipment) => setP((x) => ({ ...x, equipment, noEquipment }))} />
         </div>
       ),
     },

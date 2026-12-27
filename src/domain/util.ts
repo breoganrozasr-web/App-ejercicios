@@ -115,6 +115,19 @@ export function formatDuration(totalSec: number): string {
   return `${m}:${String(r).padStart(2, '0')}`
 }
 
+/** Reloj de la sesión: «43:05» y, desde una hora, «1:12:05». */
+export function formatClock(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec))
+  const two = (n: number) => String(n).padStart(2, '0')
+  return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`
+}
+/** «45 min», «1 h», «1 h 15 min». */
+export function minutesText(min: number): string {
+  const m = Math.max(0, Math.round(min))
+  if (m < 60) return `${m} min`
+  return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`
+}
+
 /** Segundos dichos como se dirían: «45 s» en una plancha, «20 min» en la cinta. */
 export function timeLabel(sec: number | null | undefined): string {
   if (sec === null || sec === undefined) return '?'

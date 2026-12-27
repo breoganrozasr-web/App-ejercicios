@@ -1,3 +1,4 @@
+import { lastActivity, withDuration } from '../domain/stale'
 import { getExercise, setCustomExercises } from '../domain/catalog'
 import { ENGINE_VERSION } from '../domain/engine/params'
 import { prescriptionFor, type RoutineDraft } from '../domain/engine/generator'
@@ -597,17 +598,22 @@ export function closeOpenBlocks(s: Session, now = Date.now()): Session {
   return { ...s, exercises: s.exercises.map((e) => ({ ...e, sets: e.sets.map((x) => (isBlock(x) && !x.completed && (x.block?.segments.length ?? 0) > 0 ? endBlock(x, now) : x)) })) }
 }
 
-export async function finishSession(s0: Session, status: 'completed' | 'partial'): Promise<Session> {
+/** `fix`: cierra con la duración que ha aceptado la persona en vez de con la hora de ahora. `after`: qué hacer si queda a medias. */
+export async function finishSession(s0: Session, status: 'completed' | 'partial', o: { fix?: { minutes: number; how: 'last_set' | 'typed' }; after?: 'next' } = {}): Promise<Session> {
   await flushWrites()
   journalDrop(s0.id)
   const now = Date.now()
-  const s = closeOpenBlocks(s0, now)
+  const s = closeOpenBlocks(s0, o.fix ? lastActivity(s0) : now)
   const pausedExtra = s.pausedAt ? now - s.pausedAt : 0
   // Al terminar (también tras retomar una parcial) se vuelve a ofrecer la elección si queda parcial.
   const base: Session = { ...s }
   delete base.partialAction
   delete base.effort // un cronómetro sin usar no se guarda con la sesión
-  const done: Session = s.backdated
+  delete base.touchedAt
+  delete base.reviewedAt
+  const done: Session = o.fix && !s.backdated
+    ? { ...withDuration({ ...base, endedAt: now }, o.fix.minutes, o.fix.how, now), status, pausedAt: null, rest: null, updatedAt: now, ...(o.after && status === 'partial' ? { partialAction: o.after } : {}) }
+    : s.backdated
     ? { ...base, status, endedAt: s.startedAt + (s.manualDurationMin ?? 60) * 60000, pausedAt: null, pausedTotalMs: 0, rest: null, updatedAt: now }
     : { ...base, status, endedAt: now, pausedAt: null, pausedTotalMs: s.pausedTotalMs + pausedExtra, rest: null, updatedAt: now }
   await db().transaction('rw', [db().sessions, db().meta], async () => {
@@ -636,7 +642,8 @@ export async function resumeSession(id: string): Promise<Session> {
     if (s.status === 'active') return s
     const now = Date.now()
     const gap = s.endedAt ? now - s.endedAt : 0
-    const next: Session = { ...s, status: 'active', endedAt: null, pausedAt: null, pausedTotalMs: s.backdated ? s.pausedTotalMs : s.pausedTotalMs + gap, rest: null, partialAction: 'resume', updatedAt: now }
+    const next: Session = { ...s, status: 'active', endedAt: null, pausedAt: null, pausedTotalMs: s.backdated ? s.pausedTotalMs : s.pausedTotalMs + gap, rest: null, partialAction: 'resume', touchedAt: now, updatedAt: now }
+    delete next.durationFix
     await db().sessions.put(next)
     await log('session', id, 'Sesión parcial retomada')
     return next
@@ -681,7 +688,7 @@ export function retimeSession(s: Session, date: string, opts: { hhmm?: string; d
   const hhmm = opts.hhmm ?? `${String(cur.getHours()).padStart(2, '0')}:${String(cur.getMinutes()).padStart(2, '0')}`
   const startedAt = localDateTime(date, hhmm)
   const durMs = opts.durationMin !== undefined ? opts.durationMin * 60000 + s.pausedTotalMs : (s.endedAt ?? s.startedAt) - s.startedAt
-  return { ...s, date, startedAt, endedAt: startedAt + durMs, ...(s.backdated && opts.durationMin !== undefined ? { manualDurationMin: opts.durationMin } : {}) }
+  return { ...s, date, startedAt, endedAt: startedAt + durMs, ...(opts.durationMin !== undefined && !s.backdated ? { durationFix: { at: Date.now(), how: 'typed' as const, fromMs: s.endedAt === null ? null : s.endedAt - s.startedAt, fromPaused: s.pausedTotalMs } } : {}), ...(s.backdated && opts.durationMin !== undefined ? { manualDurationMin: opts.durationMin } : {}) }
 }
 
 export async function allSessions(): Promise<Session[]> {

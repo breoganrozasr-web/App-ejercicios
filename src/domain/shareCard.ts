@@ -1,4 +1,5 @@
 import { sessionMinutes } from './energy'
+import { oddDuration } from './stale'
 import { sessionRecords, sessionTotals } from './records'
 import type { Session } from './types'
 import { formatDateLong, formatNumber } from './util'
@@ -12,7 +13,8 @@ export interface ShareContent { title: string; date: string | null; stats: { val
 /** Todo el texto de la imagen sale de aquí. Nunca notas, fotos, lugar, máquina, molestias, sensaciones ni identificadores. */
 export function shareContent(s: Session, all: Session[], o: ShareOpts): ShareContent {
   const t = sessionTotals(s)
-  const minutes = Math.round(sessionMinutes(s))
+  // Una duración que no cuadra no se enseña a nadie: antes hay que revisarla.
+  const minutes = oddDuration(s) ? 0 : Math.round(sessionMinutes(s))
   const names = [...new Set(s.exercises.filter((e) => e.sets.some((x) => x.kind === 'work' && x.completed)).map((e) => e.nameSnapshot))]
   const recs = o.records ? sessionRecords(s, all, formatNumber).map((r) => ({ name: r.name, value: r.rec.value })) : []
   return {

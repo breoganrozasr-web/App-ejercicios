@@ -376,7 +376,7 @@ function loadText(seg: BlockSegment, lt: LoadType, fmt: (n: number) => string): 
   if (lt === 'assisted') return `asist. ${fmt(seg.assistKg ?? seg.weightKg ?? 0)} kg × ${seg.reps ?? '—'}`
   if (lt === 'bodyweight') return `${seg.reps ?? '—'}${seg.addedKg ? ` (+${fmt(seg.addedKg)} kg)` : ''}`
   if (lt === 'band') return `${seg.reps ?? '—'}`
-  return `${seg.weightKg === null ? '—' : fmt(seg.weightKg)} kg${lt === 'dumbbell_each' ? ' c/u' : ''} × ${seg.reps ?? '—'}`
+  return `${seg.weightKg === null ? '—' : fmt(seg.weightKg)} kg${lt === 'dumbbell_each' ? '\u00a0c/u' : ''} × ${seg.reps ?? '—'}`
 }
 
 /** «40 kg × 10 → 30 kg × 8» (descendente) o «20 kg × 12 · pausa 20 s · 20 kg × 4» (rest-pause). */

@@ -34,7 +34,7 @@ export const counted = (s: Session): boolean => (s.status === 'completed' || s.s
  */
 export function knownMinutes(s: Session): number | null {
   if (s.manualDurationMin) return s.manualDurationMin
-  if (s.backdated) return sessionMinutes(s) || null
+  if (s.backdated || s.durationFix) return sessionMinutes(s) || null
   return realMinutes({ ...s, status: 'completed' })
 }
 

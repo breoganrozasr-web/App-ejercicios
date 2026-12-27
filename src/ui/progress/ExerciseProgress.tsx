@@ -1,5 +1,6 @@
 import { ChevronRight, TrendingUp } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { beforeAfter } from '../../domain/beforeAfter'
 import { getExercise } from '../../domain/catalog'
 import { EQUIPMENT_LABEL } from '../../domain/catalog/exercises'
 import { isTimePrescription } from '../../domain/engine/prescription'
@@ -15,6 +16,8 @@ import { Thumb } from '../components/RoutineParts'
 import { href } from '../router'
 import { RepTable } from './RepTable'
 
+type RangeId = '4' | '8' | '13' | '26' | '52' | 'all'
+const RANGES: { id: RangeId; label: string }[] = [{ id: '4', label: '4 semanas' }, { id: '8', label: '8 semanas' }, { id: '13', label: '3 meses' }, { id: '26', label: '6 meses' }, { id: '52', label: '1 año' }, { id: 'all', label: 'Todo' }]
 const UNIT = (lt?: LoadType) => (lt === 'time' ? 's' : lt === 'bodyweight' || lt === 'band' ? 'rep.' : 'kg')
 
 function bestSet(sets: SetEntry[], lt: LoadType): string {
@@ -31,12 +34,13 @@ export function ExerciseProgress({ sessions, ids, sel, onSel, allowE1rm }: { ses
   const ex = getExercise(sel)
   const lt = ex?.loadType ?? 'machine'
   const today = toLocalDate()
-  const [range, setRange] = useState<'8' | '26' | 'all'>('8')
+  const [range, setRange] = useState<RangeId>('8')
   const mats = useMemo(() => materialsOf(sessions, sel), [sessions, sel])
   const [ctx, setCtx] = useState<{ id: string; c: string | null } | null>(null)
   const context = ctx?.id === sel ? ctx.c : mats[0]?.context ?? null
   const every = useMemo(() => exerciseTrend(sessions, sel, allowE1rm, context), [sessions, sel, allowE1rm, context])
   const from = range === 'all' ? '' : addDays(today, -7 * Number(range))
+  const cmp = useMemo(() => beforeAfter(historyFor(sel, sessions).filter((h) => (h.ex.equipmentContext ?? null) === context), from, lt === 'time'), [sessions, sel, context, from, lt])
   const trend = every.filter((t) => t.date >= from)
   const val = (t: (typeof every)[number]) => (lt === 'time' ? t.sec : lt === 'bodyweight' || lt === 'band' ? t.reps : t.topKg)
   const nums = trend.map(val).filter((v): v is number => v !== null)
@@ -56,12 +60,19 @@ export function ExerciseProgress({ sessions, ids, sel, onSel, allowE1rm }: { ses
       <section className="card stack" aria-label={`Evolución de ${ex?.name ?? ''}`}>
         <div className="row between">
           <h3 className="plain-h">{lt === 'time' ? 'Mejor tiempo' : lt === 'assisted' ? 'Ayuda' : lt === 'bodyweight' || lt === 'band' ? 'Más repeticiones' : 'Peso más alto'}</h3>
-          <select className="mini-select" aria-label="Periodo de la gráfica" value={range} onChange={(e) => setRange(e.target.value as typeof range)}><option value="8">8 semanas</option><option value="26">6 meses</option><option value="all">Todo</option></select>
+<select className="mini-select" aria-label="Periodo de la gráfica" value={range} onChange={(e) => setRange(e.target.value as RangeId)}>{RANGES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
         </div>
         {nums.length > 0 && (
           <div className="row between">
             <span className="big-stat"><strong className="num">{formatNumber(lastV)}</strong> {UNIT(lt)}</span>
-            {diff !== 0 && <span className={`trend-chip num${good ? '' : ' flat'}`}>{good && <TrendingUp size={17} aria-hidden />}{diff > 0 ? '+' : '−'}{formatNumber(Math.abs(diff))} {UNIT(lt)}</span>}
+            {diff !== 0 && !cmp && <span className={`trend-chip num${good ? '' : ' flat'}`}>{good && <TrendingUp size={17} aria-hidden />}{diff > 0 ? '+' : '−'}{formatNumber(Math.abs(diff))} {UNIT(lt)}</span>}
+          </div>
+        )}
+        {cmp && (
+          <div className="ba" data-testid="before-after">
+            <div><span className="tiny muted">Antes · {formatDateShort(cmp.beforeDate)}</span><strong className="num">{cmp.before}</strong></div>
+            <div><span className="tiny muted">Ahora · {formatDateShort(cmp.nowDate)}</span><strong className="num">{cmp.now}</strong></div>
+            <div className={cmp.better ? 'gain' : ''}><span className="tiny muted">Diferencia</span><strong className="num">{cmp.better && <TrendingUp size={16} aria-hidden />} {cmp.diff ?? 'cambian peso y repeticiones'}</strong></div>
           </div>
         )}
         {nums.length >= 2 ? (
@@ -69,8 +80,9 @@ export function ExerciseProgress({ sessions, ids, sel, onSel, allowE1rm }: { ses
             points={trend.map((t) => ({ x: t.date, y: val(t) }))}
             second={allowE1rm && trend.some((t) => t.e1rm) ? trend.map((t) => ({ x: t.date, y: t.e1rm })) : undefined}
             yLabel={UNIT(lt)} label={`Evolución de ${ex?.name ?? ''}`}
+            read={(x) => { const t = trend.find((y) => y.date === x); return t && lt !== 'time' && lt !== 'bodyweight' && lt !== 'band' && t.topReps ? `× ${t.topReps}` : '' }}
           />
-        ) : <p className="small muted">{every.length >= 2 ? 'En este periodo hay menos de dos días.' : 'Con dos días de este ejercicio verás aquí la gráfica.'}</p>}
+        ) : <p className="small muted">{every.length >= 2 ? 'En este periodo hay menos de dos días. Prueba con uno más largo.' : 'Con dos días de este ejercicio verás aquí la gráfica.'}</p>}
       </section>
       <StallNote exerciseId={sel} sessions={sessions} />
       {items.length > 0 && (
@@ -78,7 +90,7 @@ export function ExerciseProgress({ sessions, ids, sel, onSel, allowE1rm }: { ses
           <Sec title="Últimas sesiones" to={href(`ejercicios/${sel}?vista=historial`)} link="Ver todas" />
           <div className="card flat list" style={{ padding: '0 14px' }}>
             {items.slice(0, 5).map((h) => (
-              <a key={`${h.session.id}${h.ex.uid}`} className="list-item" href={href(`progreso/sesion/${h.session.id}`)}>
+              <a key={`${h.session.id}${h.ex.uid}`} className="list-item" href={href(`progreso/sesion/${h.session.id}?ej=${sel}`)}>
                 <span className="grow muted">{formatDateShort(h.date)}</span>
                 <strong className="num">{bestSet(conventionalWork(h.ex.sets).filter((x) => x.completed), lt)}</strong>
                 <ChevronRight size={18} className="faint" aria-hidden />

@@ -447,3 +447,85 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--accent); ma
   .sec { flex-wrap: wrap; gap: 0 12px; }
   .chip, .use-bar .btn, .wk-foot .btn { white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* ───── 1.16 ───── */
+.facts { margin: 0; display: grid; }
+.facts > div { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--border); }
+.facts > div:first-child { border-top: 0; padding-top: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; text-align: right; font-weight: 600; display: grid; }
+.facts dd .small { font-weight: 400; }
+.facts .key dd { font-size: 1.15rem; color: var(--accent-strong); }
+.center-text { text-align: center; }
+.input.short { width: 88px; text-align: center; }
+.note.as-btn { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.row-anchor { scroll-margin-top: calc(var(--safe-top) + 72px); }
+.row-mark { position: relative; border-radius: 10px; outline: 2px solid var(--accent); outline-offset: 4px; }
+.card.row-mark { outline-offset: 0; border-radius: var(--radius); }
+.presets { padding: 0 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.presets .list-item[aria-pressed='true'] strong, .presets .list-item[aria-current] strong { color: var(--accent-strong); }
+.sticky-low { position: sticky; bottom: calc(-1 * var(--safe-bottom)); padding: 8px 0; background: var(--surface); z-index: 1; }
+
+/* Cabecera: el nombre entero siempre que quepa y el reloj, lo más legible. */
+.wk-title .sub { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.92rem; white-space: nowrap; }
+.wk-title .sub strong { color: var(--text); font-size: 1.08rem; }
+.wk-title .sub svg { flex: none; }
+/* Tabla de series: las que faltan se leen y se nota que se pueden tocar; lo escrito pesa más que lo propuesto. */
+.set-line .num-input, .set-line .rir-btn, .set-line .set-done { border-color: var(--border); }
+.num-input { font-size: min(1.38rem, 6.2vw); }
+.set-line .num-input::placeholder { font-weight: 500; color: var(--muted); }
+.set-line.next .num-input::placeholder { font-weight: 600; color: var(--text); }
+.set-line .num-input:not(:placeholder-shown) { color: var(--text); }
+.set-line.next .num-input, .set-line.next .rir-btn { background: var(--surface); }
+.set-line.done .num-input:not(:placeholder-shown) { color: var(--ok); }
+.rir-btn { color: var(--muted); }
+.rir-btn.set { color: var(--text); font-weight: 700; font-size: 1.15rem; }
+.set-line.done .rir-btn { font-size: 1.05rem; }
+.set-tag { font-size: 1.05rem; }
+.set-grid .hdr small { display: block; font-size: 0.92em; font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1; }
+.kg-steps { gap: 6px; }
+.kg-steps .btn { padding-inline: 14px; white-space: nowrap; }
+.kg-steps .btn.ghost { padding-inline: 6px; border-color: transparent; background: none; color: var(--accent-strong); margin-left: auto; }
+.kg-steps .tiny { flex: 1 1 0; min-width: 0; line-height: 1.15; }
+/* Ajuste del peso: el número manda y debajo se dice qué son esos kilos. */
+.big-adjust label { flex-direction: column; align-items: center; gap: 4px; }
+.big-kg { width: 5.2ch; max-width: 100%; text-align: center; font-size: min(3.2rem, 15vw); }
+.big-adjust .unit { font-size: 1rem; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.2; }
+.restbar .time { font-size: 2.15rem; }
+.restbar .btn { min-width: 52px; }
+.restbar.over .rest-main .tiny { color: var(--ok); font-weight: 700; }
+.wk-leftline { position: relative; min-height: 22px; }
+.go-back { position: absolute; right: 0; top: -11px; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 0 0 14px; border: 0; background: linear-gradient(90deg, transparent, var(--bg) 12px); color: var(--accent-strong); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+@media (max-width: 350px) { .num-input { font-size: min(1.18rem, 5.2vw); } .restbar .time { font-size: 1.8rem; } .restbar .btn { min-width: 46px; } }
+@media (max-width: 350px) {
+  .set-grid { grid-template-columns: 41px 1fr 1fr 43px 48px; gap: 4px; }
+  .set-grid.three { grid-template-columns: 41px 1fr 43px 48px; }
+  .set-tag, .set-tag .prev { width: 41px; max-width: 41px; }
+  .set-done { width: 48px; }
+  .wk-title .name { font-size: 0.92rem; line-height: 1.1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .wk-title .sub { gap: 5px; font-size: 0.85rem; }
+  .wk-title .sub strong { font-size: 1rem; }
+  .wk-title .sub svg { display: none; }
+  .wk-head .btn.end { padding-inline: 13px; }
+  .wk-status { font-size: 0.88rem; }
+  .kg-steps .btn { padding-inline: 10px; }
+}
+/* Constancia: el mapa de 26 semanas se mira y se toca entero; los días se eligen en la ampliación. */
+.heat.pick { cursor: pointer; padding-block: 2px 6px; touch-action: manipulation; }
+.heat .h.off { opacity: 0.45; }
+.heat .mon.in { box-shadow: 0 3px 0 -1px var(--accent); }
+.h.plan { background: transparent; box-shadow: none; border: 2px dashed var(--control-line); }
+.h.bare { background: transparent; box-shadow: inset 0 0 0 1px var(--border); }
+.md { position: relative; align-content: center; line-height: 1.05; }
+.md small { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+.md.done small, .md.partial small { color: inherit; }
+.md.plan { border: 1.5px dashed var(--control-line); }
+.md.future, .md.before, .md.none { color: var(--muted); }
+/* Gráficas: el valor elegido se lee debajo, con flechas; y antes, ahora y diferencia. */
+.chart-read { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: center; }
+.chart-read strong { font-size: 1.2rem; }
+.ba { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.4rem), 1fr)); gap: 8px 12px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.ba > div { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.ba strong { font-size: 1.02rem; line-height: 1.2; }
+.ba .gain strong { color: var(--ok); }
+.ba svg { vertical-align: -2px; }

@@ -57,7 +57,7 @@ export function YearScreen() {
             {y.marks.length > 0 && (
               <section className="stack-sm" aria-label="Tus marcas">
                 <h2 className="section-title">Tus marcas</h2>
-                <ul className="plain-list">{y.marks.slice(0, 8).map((m) => <li key={`${m.exerciseId}${m.context}`}><span><a href={href(`progreso/sesion/${m.sessionId}`)}>{m.name}</a><br /><span className="small muted">{formatDateShort(m.date)} · {m.rec.detail}</span></span><strong className="num">{m.rec.value}</strong></li>)}</ul>
+                <ul className="plain-list">{y.marks.slice(0, 8).map((m) => <li key={`${m.exerciseId}${m.context}`}><span><a href={href(`progreso/sesion/${m.sessionId}${m.setId ? `?serie=${m.setId}` : ''}`)}>{m.name}</a><br /><span className="small muted">{formatDateShort(m.date)} · {m.rec.detail}</span></span><strong className="num">{m.rec.value}</strong></li>)}</ul>
                 <p className="tiny muted">La última marca de cada ejercicio, comparada solo con tu historial en el mismo material.</p>
               </section>
             )}

@@ -30,7 +30,7 @@ function bringIntoView(box: HTMLElement): void {
  * y notifica el número (o null) al confirmar. Nunca genera NaN. 0 es válido.
  */
 export function DecimalInput({
-  value, onChange, placeholder, label, integer, className = 'num-input', id, min = 0, max = 1000, onEditing,
+  value, onChange, placeholder, label, integer, className = 'num-input', id, min = 0, max = 1000, onEditing, onNext,
 }: {
   value: number | null
   onChange: (v: number | null) => void
@@ -43,6 +43,8 @@ export function DecimalInput({
   max?: number
   /** Avisa al entrar y al salir del campo (para enseñar controles solo mientras se edita). */
   onEditing?: (on: boolean) => void
+  /** Intro pasa a la casilla siguiente en vez de cerrar el teclado. */
+  onNext?: () => void
 }) {
   const [text, setText] = useState(value === null ? '' : formatNumber(value))
   const focused = useRef(false)
@@ -69,7 +71,7 @@ export function DecimalInput({
       inputMode={integer ? 'numeric' : 'decimal'}
       pattern={integer ? '[0-9]*' : undefined}
       autoComplete="off"
-      enterKeyHint="done"
+      enterKeyHint={onNext ? 'next' : 'done'}
       aria-label={label}
       placeholder={placeholder}
       value={text}
@@ -77,6 +79,9 @@ export function DecimalInput({
         focused.current = true
         onEditing?.(true)
         bringIntoView(e.target)
+        // Se entra con el valor seleccionado: escribir lo cambia y, si no se escribe nada, se queda igual. Otro toque pone el cursor.
+        const box = e.target
+        if (box.value) window.setTimeout(() => { if (document.activeElement === box && box.selectionStart === box.selectionEnd) box.setSelectionRange(0, box.value.length) }, 0)
       }}
       onChange={(e) => {
         const t = e.target.value.replace(/[^0-9.,]/g, '')
@@ -93,7 +98,9 @@ export function DecimalInput({
         setText(n === null ? '' : formatNumber(Math.min(max, Math.max(min, integer ? Math.round(n) : n))))
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+        if (e.key !== 'Enter') return
+        if (onNext) onNext()
+        else (e.target as HTMLInputElement).blur()
       }}
     />
   )

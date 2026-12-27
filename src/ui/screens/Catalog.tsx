@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, CalendarDays, Clock, Info, Search, Star, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useKept } from '../kept'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { createRoutine, saveProfile, setCurrentRoutine, setMeta } from '../../data/repo'
@@ -77,16 +78,16 @@ export function TemplatesScreen() {
   const { profile } = useApp()
   const fits = useFits()
   const [fav, toggleFav] = useFavorites()
-  const [q, setQ] = useState('')
-  const [days, setDays] = useState<number | null>(null)
-  const [goal, setGoal] = useState<Goal | null>(null)
-  const [place, setPlace] = useState<RecipePlace | null>(null)
-  const [split, setSplit] = useState<RecipeSplit | null>(null)
-  const [maxMin, setMaxMin] = useState<number | null>(null)
-  const [onlyFav, setOnlyFav] = useState(false)
-  const [showAll, setShowAll] = useState(false)
-  const [compare, setCompare] = useState<string[]>([])
-  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [q, setQ] = useKept('pl.q', '')
+  const [days, setDays] = useKept<number | null>('pl.dias', null)
+  const [goal, setGoal] = useKept<Goal | null>('pl.objetivo', null)
+  const [place, setPlace] = useKept<RecipePlace | null>('pl.sitio', null)
+  const [split, setSplit] = useKept<RecipeSplit | null>('pl.reparto', null)
+  const [maxMin, setMaxMin] = useKept<number | null>('pl.min', null)
+  const [onlyFav, setOnlyFav] = useKept('pl.fav', false)
+  const [showAll, setShowAll] = useKept('pl.todas', false)
+  const [compare, setCompare] = useKept<string[]>('pl.comparar', [])
+  const [filtersOpen, setFiltersOpen] = useKept('pl.filtros', false)
   if (!profile || !fits) return null
   const filtering = !!q.trim() || days !== null || goal !== null || place !== null || split !== null || maxMin !== null || onlyFav
   const pass = (f: RecipeFit) =>

@@ -1,9 +1,9 @@
 import { BASE_GYM, contextAt, uniqueContext } from '../domain/places'
 import { DEFAULT_PLATES } from '../domain/plates'
-import type { Gym, Machine, MachinePhoto, Session, SessionExercise } from '../domain/types'
+import type { EquipmentId, Gym, Machine, MachinePhoto, Profile, Session, SessionExercise } from '../domain/types'
 import { newId } from '../domain/util'
 import { db } from './db'
-import { getMeta, setMeta } from './repo'
+import { getMeta, saveProfile, setMeta } from './repo'
 
 export const CURRENT_GYM = 'currentGymId'
 
@@ -25,6 +25,12 @@ export async function saveGym(g: Omit<Gym, 'createdAt' | 'updatedAt'> & { create
   const row: Gym = { ...g, name: g.name.trim() || 'Sin nombre', createdAt: g.createdAt || Date.now(), updatedAt: Date.now() }
   await db().gyms.put(row)
   return row
+}
+/** Solo el material de un sitio. El de siempre lo guarda en el perfil, que es de donde salen las rutinas propuestas. */
+export async function saveMaterial(gym: Gym, profile: Profile, equipment: EquipmentId[], none: boolean): Promise<void> {
+  const noEquipment = !equipment.length && none
+  if (gym.id === BASE_GYM) await saveProfile({ ...profile, equipment, noEquipment }, 'Material actualizado')
+  else await saveGym({ ...gym, equipment, noEquipment })
 }
 /** Archivar no borra nada: sus máquinas y lo entrenado allí se conservan. Siempre queda al menos un lugar. */
 export async function archiveGym(id: string, on: boolean): Promise<boolean> {

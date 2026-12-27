@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  ArrowDown, ArrowUp, Check, ChevronDown, Circle, CircleHelp, Copy, CornerDownRight, Disc3, Ellipsis, HeartPulse, Link2, Pause, Pin, Play, Plus, Repeat, SlidersHorizontal, StickyNote, Target, Trash2, TriangleAlert, Undo2, Users,
+  ArrowDown, ArrowUp, Check, ChevronDown, Circle, CircleHelp, Copy, CornerDownRight, Disc3, Ellipsis, HeartPulse, Link2, Pause, Pin, Play, Plus, Repeat, SlidersHorizontal, StickyNote, Target, Trash2, TriangleAlert, Undo2, Users, Hourglass, ArrowRight,
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../App'
@@ -30,7 +30,7 @@ import {
   isBlock, nextSide, pairKind, pendingConventional, registerSegment, reorganizePending, revertBlock, segmentLoad, setDraft, sideMark, startNextSegment, supersetStep, undoSegment,
 } from '../../domain/techniques'
 import type { ExerciseSetting, Increments, LoadType, Prescription, SetGroup, Readiness, Session, SessionExercise, SetEntry, SetMethod } from '../../domain/types'
-import { formatDateShort, formatNumber, newId, timeLabel, timeRangeLabel } from '../../domain/util'
+import { formatDateShort, formatNumber, minutesText, newId, timeLabel, timeRangeLabel } from '../../domain/util'
 import { DemoPlayer } from '../components/DemoPlayer'
 import { DecimalInput } from '../components/inputs'
 import { Sheet, useConfirm, useToast } from '../components/overlay'
@@ -46,6 +46,7 @@ import { fitId, listGyms, placeExercise, platesAt } from '../../data/places'
 import { alternativesFor, favoritesFirst } from '../../domain/engine/substitution'
 import { toggleSessionPause } from '../../domain/effort'
 import { BASE_GYM, changeMaterial, contextAt, fitText, moveSession, profileAt, stepFor, type MoveLine } from '../../domain/places'
+import { materialState } from '../../domain/material'
 import { restoreTrimmed } from '../../domain/rush'
 import { ownPace } from '../../domain/timeLeft'
 import { workSets } from '../../domain/pace'
@@ -58,12 +59,14 @@ import { AdjustSheet, type AdjustTarget } from '../workout/AdjustSheet'
 import { BusySheet } from '../workout/BusySheet'
 import { HeadTitle, TimeLeftLine } from '../workout/Clock'
 import { EffortPanel } from '../workout/Effort'
-import { GymMoveSheet } from '../workout/GymSheets'
+import { GymMoveSheet, MaterialSheet } from '../workout/GymSheets'
 import { MachineSheet } from '../workout/MachineSheet'
 import { RestZone, type NextStep } from '../workout/Rest'
 import { RushSheet } from '../workout/RushSheet'
 import { SessionSheet, exerciseDone } from '../workout/SessionSheet'
 import type { Upd } from '../workout/shared'
+import { ReviewSheet, type FinishFix } from '../workout/ReviewSheet'
+import { keepGoing, staleReview } from '../../domain/stale'
 
 /** Explicaciones que se abren encima de la serie y se cierran sin perder el sitio. */
 type Help = 'drop' | 'rest_pause' | 'superset' | 'rir'
@@ -119,6 +122,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   const [overview, setOverview] = useState(false)
   const [rush, setRush] = useState(false)
   const [gymSheet, setGymSheet] = useState(false)
+  const [gear, setGear] = useState(false)
   const [adjust, setAdjust] = useState<AdjustTarget & { exUid: string } | null>(null)
   /** Ejercicio al que ya se ha ido con «Ir a…»: la franja no lo vuelve a ofrecer. */
   const [gone, setGone] = useState<string | null>(null)
@@ -126,7 +130,10 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   const [favorites] = useFavoriteExercises()
   const [effortFor, setEffortFor] = useState<{ exUid: string; setId: string } | null>(null)
   const [view, setView] = useState<'list' | 'focus'>(() => { try { return localStorage.getItem('forja-workout-view') === 'focus' ? 'focus' : 'list' } catch { return 'list' } })
-  const [focusUid, setFocusUid] = useState<string | null>(null)
+  /** «?ej=…»: el ejercicio que se ha tocado fuera. Manda sobre el ajuste automático a la serie que toca, una sola vez. */
+  const [askedUid] = useState<string | null>(() => { const id = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('ej'); return id && initial.exercises.some((e) => e.uid === id) ? id : null })
+  const asked = useRef(askedUid)
+  const [focusUid, setFocusUid] = useState<string | null>(askedUid)
   const setViewPref = (v: 'list' | 'focus') => { setView(v); try { localStorage.setItem('forja-workout-view', v) } catch { /* nada */ } }
   const [platesFor_, setPlatesFor] = useState<{ exUid: string; kg: number | null } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -142,6 +149,22 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   /** Asiento, respaldo… de su máquina o, si no la hay, de ese ejercicio en este lugar. */
   const fitOf = (e: SessionExercise) => machineOf(e) ?? machines.find((m) => m.id === fitId(e.gymId ?? BASE_GYM, e.exerciseId))
   const backdated = !!s.backdated
+  // ¿Se quedó abierta? Se mira cada medio minuto y al volver a la app; preguntar no cambia nada.
+  const [stale, setStale] = useState(() => staleReview(initial, Date.now()))
+  const isStale = !!stale
+  useEffect(() => {
+    if (backdated) return
+    const look = () => setStale((p) => { const r = staleReview(sRef.current, Date.now()); return !r && !p ? p : r })
+    const t = window.setInterval(look, 30_000)
+    document.addEventListener('visibilitychange', look)
+    window.addEventListener('focus', look)
+    return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', look); window.removeEventListener('focus', look) }
+  }, [backdated])
+  /** Minutos sin actividad que se acaban de contar como pausa: se dice y se puede cambiar. */
+  const [asPause, setAsPause] = useState(0)
+  const [review, setReview] = useState(false)
+  const wasStale = useRef(isStale)
+  useEffect(() => { if (isStale) setReview(true) }, [isStale])
   useWakeLock(getKeepAwake() && !backdated && !s.pausedAt)
 
   /** Toda modificación pasa por aquí: estado local + guardado inmediato en IndexedDB (serializado). */
@@ -162,7 +185,11 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   const hush = useCallback(() => { setStatus(null); setQuiet(true); window.clearTimeout(quietT.current); quietT.current = window.setTimeout(() => setQuiet(false), 8200) }, [])
   const update = useCallback<Upd>((f, undoLabel) => {
     const prev = sRef.current
-    const next = f(structuredClone(prev))
+    // Si se sigue entrenando tras un hueco largo, ese hueco pasa a pausa: si no, la sesión duraría horas de más.
+    const was = staleReview(prev, Date.now())
+    const from = was ? keepGoing(prev, Date.now()) : prev
+    if (was) { setStale(null); setReview(false); setAsPause(from.pausedTotalMs - prev.pausedTotalMs) }
+    const next = { ...f(structuredClone(from)), touchedAt: Date.now() }
     put(next)
     if (undoLabel) {
       hush()
@@ -229,6 +256,8 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   // Se cancela si la persona toca, escribe o desplaza antes. No abre el teclado ni da foco.
   useEffect(() => {
     if (backdated || view !== 'list') return
+    if (asked.current) { const to = asked.current; asked.current = null; window.setTimeout(() => jumpTo(to, true), 60); return }
+    if (wasStale.current) return
     const target = nextUp(sRef.current.exercises)
     if (!target) return
     let stop = false
@@ -329,6 +358,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
       : step?.kind === 'transition' ? { startedAt: nowT2, durationSec: step.durationSec, setId: set.id, kind: 'transition', label: `Ahora: ${list[step.partner].nameSnapshot}` }
       : step?.kind === 'round' ? { startedAt: nowT2, durationSec: step.durationSec, setId: set.id, kind: 'round', label: 'Descanso de la ronda' }
       : restSec > 0 ? { startedAt: nowT2, durationSec: restSec, setId: set.id } : null
+    if (nextRest && sRef.current.rest) { const { prev: _p, ...cur } = sRef.current.rest; void _p; nextRest.prev = cur }
     // Récord en directo: se compara con las sesiones anteriores (y con lo ya hecho hoy, para no repetir el aviso).
     const merged: SetEntry = { ...next, completed: true }
     const prior = priorSets(finished, e.exerciseId, sRef.current, e.equipmentContext ?? null)
@@ -454,6 +484,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
 
   const finish = async () => {
     if (busy) return
+    if (staleReview(sRef.current, Date.now())) { setReview(true); return }
     // Un bloque empezado y sin cerrar cuenta con lo hecho (se cierra «antes de tiempo»; no se inventa nada).
     const closed = closeOpenBlocks(sRef.current)
     const { planned, done } = sessionWorkSummary(closed)
@@ -485,6 +516,20 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
     } finally {
       setBusy(false)
     }
+  }
+
+  /** Cierre con la duración aceptada en «¿Sigues entrenando?». */
+  const finishAt = async (fix: FinishFix, later: boolean) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      const closed = closeOpenBlocks(sRef.current)
+      const { planned, done } = sessionWorkSummary(closed)
+      const saved = await finishSession(sRef.current, done < planned ? 'partial' : 'completed', { fix, ...(later ? {} : { after: 'next' as const }) })
+      await syncGoals().catch(() => [])
+      toast(later ? 'Guardado a medias' : 'Entrenamiento guardado')
+      go(`progreso/sesion/${saved.id}?fin=1`, true)
+    } finally { setBusy(false) }
   }
 
   const discard = async (skipConfirm = false) => {
@@ -555,16 +600,20 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
     if (profile) update((x) => replaceInSession(x, uid, newExId, here ?? profile, false, place), `Cambiado por ${getExercise(newExId)?.name ?? newExId}`)
   }
 
+  /** Material que falta. Si es cosa de la configuración (sin elegir, o falla en casi todo), un solo aviso y no uno por ejercicio. */
+  const pendingEx = here && !backdated ? s.exercises.filter((e) => !exerciseDone(e) && getExercise(e.exerciseId)) : []
+  const noGear = new Set(pendingEx.filter((e) => !hasEquipment(here!.equipment, getExercise(e.exerciseId)!)).map((e) => e.uid))
+  const gearIssue = !here || !noGear.size ? null : materialState(here) === 'unset' ? 'unset' : noGear.size >= 3 || (noGear.size === 2 && pendingEx.length <= 3) ? 'many' : null
   const curIdx = Math.max(0, s.exercises.findIndex((x) => x.uid === currentUid))
   /** Lleva la pantalla a un ejercicio, debajo de la cabecera. Ni da foco ni cambia el orden. */
-  const jumpTo = (uid: string) => {
+  const jumpTo = (uid: string, now = false) => {
     setOverview(false)
     setGone(uid)
     if (view === 'focus') { setFocusUid(uid); window.scrollTo(0, 0); return }
     window.setTimeout(() => {
       const el = document.querySelector(`[data-ex="${CSS.escape(uid)}"]`)
       const head = document.querySelector('.wk-head')?.getBoundingClientRect().bottom ?? 0
-      if (el) window.scrollBy({ top: el.getBoundingClientRect().top - head - 8, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      if (el) window.scrollBy({ top: el.getBoundingClientRect().top - head - 8, behavior: now || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     }, 30)
   }
   const findSet = (setId: string | null | undefined) => { for (const e of s.exercises) { const x = e.sets.find((y) => y.id === setId); if (x) return { e, x } } return null }
@@ -612,9 +661,16 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
           <button className="btn end small" disabled={busy} onClick={() => void finish()}>Terminar</button>
         </div>
         {!backdated && s.exercises.length > 1 && <div className="wk-progress" aria-hidden>{s.exercises.map((x, i) => <span key={x.uid} className={exerciseDone(x) ? 'done' : i === curIdx ? 'cur' : ''} />)}</div>}
-        {!backdated && prefs.timeLeft && s.exercises.length > 0 && <div className="wk-leftline"><TimeLeftLine s={s} pace={pace} /></div>}
+        {!backdated && s.exercises.length > 0 && (prefs.timeLeft || s.exercises.length > 1) && (
+          <div className="wk-leftline">
+            {prefs.timeLeft && <TimeLeftLine s={s} pace={pace} />}
+            {view === 'list' && up && nextEx && upSet && s.exercises.length > 1 && <GoBack uid={nextEx.uid} text={upSet.kind === 'warmup' ? 'Calentamiento' : `Serie ${nextEx.sets.filter((x) => x.kind === 'work').findIndex((x) => x.id === upSet.id) + 1}`} label={`Volver a lo que toca: ${nextEx.nameSnapshot}, ${after}`} onGo={() => jumpTo(nextEx.uid)} />}
+          </div>
+        )}
       </header>
       <main className="page full wk-page">
+        {stale && !review && <button className="note warn as-btn" onClick={() => setReview(true)}><Hourglass aria-hidden /><span className="small grow"><strong>¿Sigues entrenando?</strong> Lleva {minutesText(stale.totalMin)} abierta.</span><span className="btn small soft">Revisar la duración</span></button>}
+        {asPause > 60000 && <div className="note info" role="status"><Pause aria-hidden /><span className="small grow">{minutesText(asPause / 60000)} sin actividad, contados como pausa.</span><button className="btn small ghost" onClick={() => { update((x) => ({ ...x, pausedTotalMs: Math.max(0, x.pausedTotalMs - asPause) })); setAsPause(0) }}>Eran entreno</button><button className="btn small soft" onClick={() => setAsPause(0)}>Vale</button></div>}
         {saveFailed && <div className="note danger" role="alert"><TriangleAlert aria-hidden /><span className="small"><strong>No se ha guardado el último cambio.</strong> No cierres la app: lo sigo intentando. Si el móvil está lleno, libera espacio.</span></div>}
         {s.pausedAt && (
           <div className="note info"><Pause aria-hidden /><span className="small">En pausa. Puedes cerrar la app y volver.</span></div>
@@ -630,6 +686,15 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
           <div className="note warn stack-sm" role="status">
             <span className="small"><strong>Hoy vas con menos margen</strong> ({readinessReasons(s.readiness).join(', ')}). Deja una repetición más sin hacer y no busques récords.</span>
             {canRemovePending && <button className="btn soft small" style={{ alignSelf: 'flex-start' }} onClick={removeOnePending}>Quitar una serie pendiente de cada ejercicio</button>}
+          </div>
+        )}
+        {gearIssue && (
+          <div className="note warn" data-testid="material-note" role="note">
+            <TriangleAlert aria-hidden />
+            <div className="stack-sm grow">
+              <span className="small">{gearIssue === 'unset' ? <><strong>Falta decir qué material hay en {gym.name}.</strong> Sin eso no sé qué ejercicios puedes hacer.</> : <><strong>{noGear.size} ejercicios de hoy no tienen aquí su material</strong>, según lo que marcaste en {gym.name}.</>}</span>
+              <button className="btn small soft" style={{ alignSelf: 'flex-start' }} onClick={() => setGear(true)}>{gearIssue === 'unset' ? 'Elegir material' : 'Revisar el material'}</button>
+            </div>
           </div>
         )}
         {s.exercises.length === 0 && (
@@ -664,7 +729,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
             fit={fitText(fitOf(e))}
             fitNote={fitOf(e)?.note}
             onFit={() => setCtxFor(e.uid)}
-            missing={!!here && !backdated && !exerciseDone(e) && !!getExercise(e.exerciseId) && !hasEquipment(here.equipment, getExercise(e.exerciseId)!)}
+            missing={noGear.has(e.uid) ? (gearIssue ? 'badge' : 'note') : null}
             onReplace={() => setPicker({ replaceUid: e.uid })}
             onLater={canLater(e) ? () => later(e.uid) : undefined}
             onAdjust={(a) => setAdjust({ ...a, exUid: e.uid })}
@@ -767,8 +832,10 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
           if (list.length > 1) setCtxFor(list[1].uid)
         }}
       />
+      <ReviewSheet open={review} r={stale} s={s} onClose={() => setReview(false)} onKeep={() => update((x) => x)} onFinish={(f, later) => void finishAt(f, later)} onDiscard={() => void discard()} />
       <SessionSheet open={overview} onClose={() => setOverview(false)} s={s} currentUid={currentUid} view={view} onView={(v) => { setViewPref(v); setOverview(false); if (v === 'focus') window.scrollTo(0, 0) }} onJump={jumpTo} update={update} pace={pace} onRush={() => { setOverview(false); setRush(true) }} onRestore={() => { setOverview(false); update(restoreTrimmed, 'Recuperado lo de hoy') }} gymName={several ? gym.name : null} onGym={() => { setOverview(false); setGymSheet(true) }} />
       <RushSheet s={rush ? s : null} factor={pace ? pace.minutes / pace.planned : 1} onClose={() => setRush(false)} onAccept={(next) => { setRush(false); update(() => next, 'Versión corta de hoy') }} />
+      <MaterialSheet open={gear} onClose={() => setGear(false)} gym={gym} profile={profile} />
       <GymMoveSheet open={gymSheet} onClose={() => setGymSheet(false)} gyms={gyms.filter((g) => !g.archivedAt)} currentId={gym.id} preview={(g): MoveLine[] => moveSession(s, g, profile ? profileAt(profile, g).equipment : []).lines} onMove={(g) => { setGymSheet(false); update((x) => moveSession(x, g, profile ? profileAt(profile, g).equipment : []).session, `Ahora en ${g.name}`) }} />
       <BusySheet
         e={busyEx} next={busyEx && (() => { const l = doLater(s.exercises, busyEx.uid); return l.find((e) => e.uid !== busyEx.uid && !exerciseDone(e)) })()} canLater={!!busyEx && canLater(busyEx)}
@@ -836,6 +903,20 @@ function DemoSheetBody({ exerciseId }: { exerciseId: string }) {
       <WhatItWorks ex={ex} />
     </div>
   )
+}
+
+/** Si el ejercicio que toca no se ve, un acceso para volver a él. La pantalla no se mueve sola. */
+function GoBack({ uid, text, label, onGo }: { uid: string; text: string; label: string; onGo: () => void }) {
+  const [side, setSide] = useState<'up' | 'down' | null>(null)
+  useEffect(() => {
+    const el = document.querySelector(`[data-ex="${CSS.escape(uid)}"]`)
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const o = new IntersectionObserver(([x]) => setSide(x.isIntersecting ? null : x.boundingClientRect.top < 0 ? 'up' : 'down'), { rootMargin: '-90px 0px -60px 0px' })
+    o.observe(el)
+    return () => o.disconnect()
+  }, [uid])
+  if (!side) return null
+  return <button className="go-back" onClick={onGo} aria-label={label}>{side === 'up' ? <ArrowUp size={15} aria-hidden /> : <ArrowDown size={15} aria-hidden />} {text}</button>
 }
 
 /** Campo de una serie: el mismo id en la fila y al pedir el dato que falta. */
@@ -906,7 +987,8 @@ function ExerciseBlock(props: {
   fit: string
   fitNote?: string
   onFit: () => void
-  missing: boolean
+  /** Aquí falta su material: con aviso propio o, si es un problema general, solo una etiqueta. */
+  missing: 'note' | 'badge' | null
   onReplace: () => void
   onLater?: () => void
   onAdjust: (a: AdjustTarget) => void
@@ -1096,7 +1178,7 @@ function ExerciseBlock(props: {
     const text = lt === 'time' ? timeLabel(sec)
       : f === 'assistKg' && kg ? `${formatNumber(kg)} kg de ayuda × ${reps}`
         : f === 'addedKg' ? (kg ? `+${formatNumber(kg)} kg × ${reps}` : `${reps} rep`)
-          : lt === 'band' || kg === null ? `${reps} rep` : `${formatNumber(kg)} kg${lt === 'dumbbell_each' ? ' c/u' : ''} × ${reps}`
+          : lt === 'band' || kg === null ? `${reps} rep` : `${formatNumber(kg)}\u00a0kg${lt === 'dumbbell_each' ? '\u00a0c/u' : ''} × ${reps}`
     // Si hoy se ha hecho una serie con otro peso, las siguientes lo siguen: la sugerencia de antes ya no describe lo que se anotará.
     const target = f === 'weightKg' ? from?.targetWeightKg : f === 'assistKg' ? from?.targetAssistKg : f === 'addedKg' ? from?.targetAddedKg : undefined
     const opt = from ? optionFor(from, groupId) : null
@@ -1111,6 +1193,7 @@ function ExerciseBlock(props: {
     ),
     hasBlocks && <span key="bl" className="badge">Normal + {[...new Set(blocksOf(e.sets).map((x) => METHOD_LABEL[x.method as SetMethod]))].join(' + ')}</span>,
     e.unilateralSnapshot && <span key="un" className="badge">Por lado</span>,
+    props.missing === 'badge' && <span key="ma" className="badge">Sin material aquí</span>,
     e.painFlag && <span key="pa" className="badge danger"><HeartPulse size={12} aria-hidden /> Molestia</span>,
     e.replacedFrom && <span key="su" className="badge">Sustituto</span>,
     props.roleLabel && <span key="ro" className="badge accent">{props.roleLabel}</span>,
@@ -1139,7 +1222,7 @@ function ExerciseBlock(props: {
       {(props.machine || props.fit || props.fitNote) && (
         <button className="wk-fit" onClick={props.onFit} aria-label={`Máquina y ajustes: ${[props.machine, props.fit, props.fitNote].filter(Boolean).join(', ')}`}><SlidersHorizontal size={14} aria-hidden /><span className="cut">{[props.machine, props.fit || props.fitNote].filter(Boolean).join(' · ')}</span></button>
       )}
-      {props.missing && <div className="note warn" style={{ marginTop: 8 }}><span className="small grow">Aquí no tienes el material de este ejercicio.</span><button className="btn small soft" onClick={props.onReplace}>Cambiar</button></div>}
+      {props.missing === 'note' && <div className="note warn" style={{ marginTop: 8 }}><span className="small grow">Aquí no tienes el material de este ejercicio.</span><button className="btn small soft" onClick={props.onReplace}>Cambiar</button></div>}
 
       <div className="stack-sm" style={{ marginTop: 8, gap: 2 }}>
         {lastH && (past.same.length + past.other.length > 1 ? (
@@ -1168,7 +1251,7 @@ function ExerciseBlock(props: {
       )}
       <div className={`set-grid ${cols}`} ref={grid}>
         <span className="hdr">Serie</span>
-        {lt !== 'time' && <span className="hdr" title={LOAD_LABEL[lt].help}>{kgLabel}</span>}
+        {lt !== 'time' && <span className="hdr" title={LOAD_LABEL[lt].help}>{kgLabel}{lt === 'dumbbell_each' && <small>cada una</small>}</span>}
         <span className="hdr">{cardio ? 'Min.' : lt === 'time' ? 'Seg.' : e.unilateralSnapshot ? 'Rep./lado' : 'Rep.'}</span>
         {lt !== 'time' ? <span className="hdr">RIR</span> : <span className="hdr" title="Esfuerzo percibido 0–10 (opcional)">Esf.</span>}
         <span className="hdr">Hecha</span>
@@ -1235,7 +1318,7 @@ function ExerciseBlock(props: {
         const canKg = step !== null && kgShown !== null
         if (!canKg && repShown === null) return null
         const openAdjust = () => step !== null && props.onAdjust({
-          name: e.nameSnapshot, setName: sn, setId: aset.id, field: f, kg: kgShown, step, lt, barKg: bar,
+          name: e.nameSnapshot, setName: sn, setId: aset.id, smith: !!ex?.equipment.includes('smith'), side: e.unilateralSnapshot, field: f, kg: kgShown, step, lt, barKg: bar,
           // Solo las que hoy llevan lo propuesto: ni las escritas a mano ni las que ya iban con otro peso.
           others: aset.kind === 'warmup' ? [] : pendingRows.filter((x) => x.id !== aset.id && x[f] === null && x.side === aset.side && rows.get(x.id)?.groupId === rows.get(aset.id)?.groupId && (rows.get(x.id)?.ph[f] ?? null) === (aph[f] ?? null)).map((x) => ({ id: x.id, n: e.sets.filter((y) => y.kind === 'work').findIndex((y) => y.id === x.id) + 1 })),
         })
@@ -1322,7 +1405,7 @@ function BlockRow({ set, next, n, lt, exName, advice, startLoad, painAt, increme
   const segText = (i: number) => {
     const sg = segs[i]
     const load = segmentLoad(sg, lt)
-    const loadTxt = lt === 'band' ? '' : lt === 'bodyweight' ? (load ? `+${formatNumber(load)} kg · ` : '') : lt === 'assisted' ? `asist. ${formatNumber(load)} kg · ` : `${formatNumber(load)} kg${lt === 'dumbbell_each' ? ' c/u' : ''} × `
+    const loadTxt = lt === 'band' ? '' : lt === 'bodyweight' ? (load ? `+${formatNumber(load)} kg · ` : '') : lt === 'assisted' ? `asist. ${formatNumber(load)} kg · ` : `${formatNumber(load)} kg${lt === 'dumbbell_each' ? '\u00a0c/u' : ''} × `
     return `${loadTxt}${sg.reps ?? '—'}${lt === 'band' || lt === 'bodyweight' || lt === 'assisted' ? ' rep' : ''}${sg.rir !== null ? ` · RIR ${sg.rir}` : ''}${sg.pauseSec !== null ? ` · ${method === 'drop' ? 'cambio' : 'pausa'} ${sg.pauseSec} s` : ''}`
   }
   return (
@@ -1493,6 +1576,7 @@ function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, next, before, pr
   }
   const shown = set[field] ?? ph[field] ?? (field === 'addedKg' ? 0 : null)
   const reps = set.reps ?? ph.reps ?? null
+  const toReps = () => document.getElementById(fieldId(set.id, 'reps'))?.focus()
   const bump = (dir: 1 | -1) => { if (step && shown !== null) onSet({ [field]: bumpWeight(shown, dir, step, lt, barKg) }) }
   return (
     <div className={`set-line${next ? ' next' : ''}${set.completed ? ' done' : ''}${set.kind === 'warmup' ? ' warm' : ''}`} data-set={set.id}>
@@ -1509,11 +1593,11 @@ function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, next, before, pr
           {lt === 'band' ? (
             <input className="num-input" style={{ fontSize: '0.95rem' }} aria-label={`Banda (color o nivel), ${setName}`} maxLength={20} value={set.bandLabel ?? ''} onChange={(e) => onSet({ bandLabel: e.target.value || null })} placeholder="color" />
           ) : lt === 'assisted' || (lt === 'bodyweight' && useAssist) ? (
-            <DecimalInput className={cls} id={fieldId(set.id, 'assistKg')} label={`Asistencia en kg, ${setName}`} value={set.assistKg} onChange={(v) => onSet({ assistKg: v })} placeholder={fmt(ph.assistKg)} max={KG_MAX} onEditing={onEditing('load')} />
+            <DecimalInput className={cls} id={fieldId(set.id, 'assistKg')} label={`Asistencia en kg, ${setName}`} value={set.assistKg} onChange={(v) => onSet({ assistKg: v })} placeholder={fmt(ph.assistKg)} max={KG_MAX} onEditing={onEditing('load')} onNext={toReps} />
           ) : lt === 'bodyweight' ? (
-            <DecimalInput className={cls} label={`Lastre en kg (opcional), ${setName}`} value={set.addedKg} onChange={(v) => onSet({ addedKg: v })} placeholder={ph.addedKg ? fmt(ph.addedKg) : '0'} max={KG_MAX} onEditing={onEditing('load')} />
+            <DecimalInput className={cls} label={`Lastre en kg (opcional), ${setName}`} value={set.addedKg} onChange={(v) => onSet({ addedKg: v })} placeholder={ph.addedKg ? fmt(ph.addedKg) : '0'} max={KG_MAX} onEditing={onEditing('load')} onNext={toReps} />
           ) : (
-            <DecimalInput className={cls} id={fieldId(set.id, 'weightKg')} label={`${LOAD_LABEL[lt].field}, ${setName}`} value={set.weightKg} onChange={(v) => onSet({ weightKg: v })} placeholder={fmt(ph.weightKg)} max={KG_MAX} onEditing={onEditing('load')} />
+            <DecimalInput className={cls} id={fieldId(set.id, 'weightKg')} label={`${LOAD_LABEL[lt].field}, ${setName}`} value={set.weightKg} onChange={(v) => onSet({ weightKg: v })} placeholder={fmt(ph.weightKg)} max={KG_MAX} onEditing={onEditing('load')} onNext={toReps} />
           )}
           <DecimalInput className={cls} id={fieldId(set.id, 'reps')} label={`Repeticiones, ${setName}`} integer value={set.reps} onChange={(v) => onSet({ reps: v })} placeholder={fmt(ph.reps)} max={500} onEditing={onEditing('reps')} />
           <button className={`rir-btn ${set.rir !== null ? 'set' : ''}`} onClick={onRir} aria-label={`RIR ${setName}: ${set.rir ?? 'sin anotar'}`}>{set.rir === null ? '—' : set.rir >= 5 ? '5+' : set.rir}</button>
@@ -1534,7 +1618,8 @@ function SetRow({ set, setName, lt, cardio, tag, ph, useAssist, next, before, pr
         <div className="kg-steps" onMouseDown={(ev) => ev.preventDefault()}>
           <button className="btn soft small" disabled={bumpWeight(shown, -1, step, lt, barKg) === shown} onClick={() => bump(-1)} aria-label={`Bajar ${formatNumber(step)} kg, ${setName}`}>− {formatNumber(step)}</button>
           <button className="btn soft small" onClick={() => bump(1)} aria-label={`Subir ${formatNumber(step)} kg, ${setName}`}>+ {formatNumber(step)}</button>
-          <span className="tiny muted">{stepNote(lt, step, assist)}</span>
+          <span className="tiny muted grow">{stepNote(lt, step, assist)}</span>
+          <button className="btn ghost small" onClick={toReps} aria-label={`Pasar a las repeticiones, ${setName}`}>Rep. <ArrowRight size={16} aria-hidden /></button>
         </div>
       )}
     </div>

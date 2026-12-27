@@ -16,7 +16,7 @@ export const dependsOnMachine = (ex: Pick<Exercise, 'equipment' | 'loadType'> | 
 /** El perfil tal como vale en ese lugar: su material y sus saltos de carga. */
 export function profileAt(p: Profile, gym: Gym | null | undefined): Profile {
   if (!gym || gym.id === BASE_GYM) return p
-  return { ...p, equipment: gym.equipment ?? p.equipment, increments: gym.increments ?? p.increments ?? DEFAULT_INCREMENTS }
+  return { ...p, equipment: gym.equipment ?? p.equipment, noEquipment: gym.equipment ? gym.noEquipment : p.noEquipment, increments: gym.increments ?? p.increments ?? DEFAULT_INCREMENTS }
 }
 
 /** Nombre estable y distinto de los que ya hay: «Polea 1», y si existe en otro sitio, «Polea 1 · Casa». */

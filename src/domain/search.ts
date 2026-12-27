@@ -22,7 +22,7 @@ const ALIASES: Record<string, string[]> = {
   gemelos_maquina_pie: ['gemelos de pie'],
   jalon_pecho: ['polea al pecho', 'dorsalera', 'lat pulldown'],
   remo_polea_baja: ['remo gironda', 'remo sentado', 'remo en polea', 'seated row'],
-  remo_barra_prono: ['remo con barra', 'barbell row', 'remo inclinado'],
+  remo_barra_prono: ['remo con barra', 'barbell row', 'bb row', 'remo inclinado'],
   remo_barra_supino: ['remo yates', 'remo supino'],
   remo_mancuerna: ['remo a una mano', 'remo serrucho', 'dumbbell row'],
   elevaciones_laterales: ['laterales', 'vuelos laterales', 'lateral raise'],
@@ -44,7 +44,17 @@ const ALIASES: Record<string, string[]> = {
   hip_thrust_multipower: ['smith'],
   press_pecho_maquina: ['press en máquina', 'chest press'],
   press_hombro_maquina: ['press en máquina', 'shoulder press'],
-  press_militar_barra_sentado: ['press militar', 'military press', 'overhead press'],
+  press_militar_barra_sentado: ['press militar', 'military press', 'overhead press', 'ohp'],
+  press_banca_barra: ['bench press', 'press plano', 'pecho plano', 'banca plana'],
+  press_banca_mancuernas: ['dumbbell press', 'db press', 'press plano con mancuernas'],
+  press_inclinado_barra: ['incline bench press', 'banca inclinada'],
+  press_inclinado_mancuernas: ['incline dumbbell press', 'incline bench', 'press superior'],
+  peso_muerto_convencional: ['peso muerto', 'deadlift'],
+  dominadas: ['pull up', 'pullups'],
+  flexiones: ['push up', 'pushups', 'lagartijas'],
+  press_frances: ['skull crusher', 'rompecráneos'],
+  curl_martillo: ['hammer curl'],
+  cinta: ['correr', 'andar', 'caminar', 'treadmill'],
   curl_barra_z: ['barra ez', 'barra zeta'],
   patada_gluteo_polea: ['glúteo en polea', 'kickback'],
   encogimientos_mancuernas: ['trapecio', 'shrugs'],
@@ -134,7 +144,19 @@ interface Indexed {
   fields: { words: string[]; weight: number }[]
 }
 
+const cache = new WeakMap<Exercise, Indexed>()
 function index(e: Exercise): Indexed {
+  const hit = cache.get(e)
+  if (hit) return hit
+  const x = build(e)
+  cache.set(e, x)
+  return x
+}
+/** Palabras que nombran un músculo o una zona, con los músculos a los que se refieren. */
+const MUSCLE_WORDS = new Map<string, Set<MuscleId>>()
+for (const m of Object.keys(MUSCLE_LABEL) as MuscleId[]) for (const w of [MUSCLE_LABEL[m], ...(ZONES[m] ?? [])].flatMap((x) => plain(x).split(' '))) MUSCLE_WORDS.set(stem(w), (MUSCLE_WORDS.get(stem(w)) ?? new Set()).add(m))
+
+function build(e: Exercise): Indexed {
   const alt = [...e.synonyms, ...(ALIASES[e.id] ?? [])]
   return {
     e,
@@ -174,6 +196,8 @@ function rank(list: Indexed[], q: string, typos: boolean): Exercise[] {
     if (x.name.startsWith(phrase)) score += 12
     else if (x.name.includes(phrase)) score += 8
     if (x.phrases.includes(phrase)) score += 12
+    // «mancuernas pecho» busca ejercicios de pecho: un remo «con el pecho apoyado» lo nombra, pero no lo trabaja.
+    for (const w of words) { const ms = MUSCLE_WORDS.get(stem(w)); if (ms) score += x.e.primary.some((m) => ms.has(m)) ? 3 : -14 }
     if (COMMON.has(x.e.id)) score += 1.5
     scored.push({ e: x.e, score, len: x.name.length })
   }

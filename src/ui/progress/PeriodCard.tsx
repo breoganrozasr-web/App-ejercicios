@@ -40,9 +40,9 @@ export function PeriodCard({ sessions, versions, routineId, today }: { sessions:
             <div className="stack-sm">
               <span className="label"><Trophy size={17} className="accent-ic" aria-hidden /> {s.marks.length === 1 ? 'Una marca' : `${s.marks.length} marcas`}</span>
               <ul className="plain-list">
-                {s.marks.slice(0, 3).map((m) => <li key={`${m.exerciseId}${m.context}`}><a href={href(`progreso/sesion/${m.sessionId}`)}>{m.name}</a><strong className="num">{m.rec.value}</strong></li>)}
+                {s.marks.slice(0, 3).map((m) => <li key={`${m.exerciseId}${m.context}`}><a href={href(`progreso/sesion/${m.sessionId}${m.setId ? `?serie=${m.setId}` : ''}`)}>{m.name}</a><strong className="num">{m.rec.value}</strong></li>)}
               </ul>
-              {s.marks.length > 3 && <details className="more"><summary>Ver las demás</summary><ul className="plain-list">{s.marks.slice(3).map((m) => <li key={`${m.exerciseId}${m.context}`}><a href={href(`progreso/sesion/${m.sessionId}`)}>{m.name}</a><strong className="num">{m.rec.value}</strong></li>)}</ul></details>}
+              {s.marks.length > 3 && <details className="more"><summary>Ver las demás</summary><ul className="plain-list">{s.marks.slice(3).map((m) => <li key={`${m.exerciseId}${m.context}`}><a href={href(`progreso/sesion/${m.sessionId}${m.setId ? `?serie=${m.setId}` : ''}`)}>{m.name}</a><strong className="num">{m.rec.value}</strong></li>)}</ul></details>}
             </div>
           )}
           {rows.length > 0 && (

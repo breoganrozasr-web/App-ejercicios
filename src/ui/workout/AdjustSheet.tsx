@@ -18,8 +18,22 @@ export interface AdjustTarget {
   step: number
   lt: LoadType
   barKg: number
+  smith?: boolean
+  /** Se hace un lado cada vez. */
+  side?: boolean
   /** Las otras series normales por hacer que hoy llevan ese mismo peso y nadie ha escrito a mano. */
   others: { id: string; n: number }[]
+}
+
+/** Qué son exactamente esos kilos: por mancuerna, en total con la barra, lo que marca la máquina… */
+export function unitText(t: Pick<AdjustTarget, 'field' | 'lt' | 'smith'>): string {
+  if (t.field === 'assistKg') return 'kg de ayuda'
+  if (t.field === 'addedKg') return 'kg de lastre'
+  if (t.lt === 'dumbbell_each') return 'kg por mancuerna'
+  if (t.lt === 'barbell_total') return 'kg en total, con la barra'
+  if (t.smith) return 'kg en la multipower'
+  if (t.lt === 'cable') return 'kg en la polea'
+  return 'kg que marca la máquina'
 }
 
 /** Ajuste detallado del peso: cerrar no cambia nada; aplicarlo a otras series se pide con su propio botón. */
@@ -38,12 +52,13 @@ function Body({ t, plates, onClose, onUse }: { t: AdjustTarget; plates: number[]
   const n = Number(t.setName.replace(/\D+/g, ''))
   return (
     <div className="stack">
-      <p className="small muted" style={{ marginTop: -8 }}>{t.name} · {t.setName}</p>
+      <p className="small muted" style={{ marginTop: -8 }}>{t.name}</p>
       <div className="big-adjust">
         <button className="btn soft" disabled={kg === null || bumpWeight(kg, -1, t.step, t.lt, t.barKg) === kg} onClick={() => bump(-1)} aria-label={`Bajar ${formatNumber(t.step)} kg`}>−</button>
-        <label><DecimalInput className="big-kg num" label={t.field === 'assistKg' ? 'Kilos de ayuda' : 'Kilos'} value={kg} onChange={setKg} max={KG_MAX} placeholder="—" /><span className="muted">kg{t.lt === 'dumbbell_each' ? ' c/u' : ''}</span></label>
+        <label><DecimalInput className="big-kg num" label={t.field === 'assistKg' ? 'Kilos de ayuda' : 'Kilos'} value={kg} onChange={setKg} max={KG_MAX} placeholder="—" /><span className="unit">{unitText(t)}</span></label>
         <button className="btn soft" disabled={kg === null} onClick={() => bump(1)} aria-label={`Subir ${formatNumber(t.step)} kg`}>+</button>
       </div>
+      <p className="small muted center-text">{t.setName.charAt(0).toUpperCase() + t.setName.slice(1)} · cada toque, {formatNumber(t.step)} kg{t.side ? ' · el mismo peso en cada lado' : ''}{t.smith ? '. Cuenta la barra guiada o no la cuentes, pero siempre igual' : ''}</p>
       {r && (
         <div className="card tight row" data-testid="plates-line">
           <Disc3 className="accent-ic" aria-hidden />

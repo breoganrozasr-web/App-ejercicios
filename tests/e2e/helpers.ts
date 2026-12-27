@@ -11,8 +11,8 @@ export async function onboard(page: Page, opts: { days?: string[]; freq?: string
   }
   await page.getByRole('button', { name: 'Continuar' }).click()
   if (opts.home) {
-    await page.getByRole('button', { name: 'Gimnasio' }).click()
-    await page.getByRole('button', { name: 'Casa' }).click()
+    await page.getByRole('button', { name: 'Gimnasio', exact: true }).click()
+    await page.getByRole('button', { name: 'Casa', exact: true }).click()
   }
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Continuar' }).click()

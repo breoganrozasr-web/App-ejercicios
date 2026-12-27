@@ -11,12 +11,12 @@ import { dayDuration, durationText } from '../../domain/engine/analysis'
 import { applyFamiliarization, isTimePrescription } from '../../domain/engine/prescription'
 import { sessionMinutes } from '../../domain/energy'
 import { toughStreak } from '../../domain/explain'
-import { usualPace } from '../../domain/pace'
+import { usualPace, workSets } from '../../domain/pace'
 import { BASE_GYM } from '../../domain/places'
 import { setsText } from '../../domain/records'
 import { endClock, ownPace } from '../../domain/timeLeft'
 import type { Gym, Prescription, RoutineDay, ScheduleOverride, Session } from '../../domain/types'
-import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, daysBetween, formatDateLong, formatDateShort, timeRangeLabel, toLocalDate, weekStart, weekdayMon0 } from '../../domain/util'
+import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, daysBetween, formatDateLong, formatDateShort, minutesText, timeRangeLabel, toLocalDate, weekStart, weekdayMon0 } from '../../domain/util'
 import { Brand, Discs, RowLink, Sec } from '../components/brasa'
 import { DecimalInput } from '../components/inputs'
 import { OfflineLine } from '../components/OfflineStatus'
@@ -128,6 +128,7 @@ export function TodayScreen() {
   // Con años de historial, repasarlo en cada repintado se nota al abrir: solo cuando cambia algo.
   const pace = useMemo(() => (bundle && next ? usualPace(sessions.filter((s) => s.status === 'completed'), bundle.routine.id, next.id, nextSets) : null), [sessions, bundle?.routine.id, next?.id, nextSets])
 
+  const activePace = useMemo(() => (activeSession && !activeSession.backdated ? ownPace(done, activeSession, workSets(activeSession)) : null), [sessions, activeSession?.id, activeSession?.exercises.length])
   const own = rush && bundle && next ? ownPace(done, { id: '', routineId: bundle.routine.id, dayId: next.id }, nextSets) : null
   const ratio = own ? own.minutes / own.planned : 1
 
@@ -139,9 +140,11 @@ export function TodayScreen() {
   const long = (name: string) => (name.length > 24 || name.split(/[ ·/]+/).some((w) => w.length > 11) ? ' long' : '')
   const nextList = next?.exercises ?? []
   const away = lastFinished ? daysBetween(lastFinished.date, today) : 0
+  /** Primer día previsto de la semana que viene: con la de ahora ya hecha, lo de abajo es un adelanto y se dice. */
+  const nextWeekDate = bundle && weekDone ? plannedForWeek(bundle.version, addDays(wk, 7), overrides)[0]?.date : undefined
   const kicker = isFirst ? 'Primer día de la rutina'
     : away > 21 ? 'De vuelta'
-      : weekDone ? 'Semana completa · siguiente'
+      : weekDone ? `Semana completa${nextWeekDate ? ` · toca el ${WEEKDAY_NAME[weekdayMon0(nextWeekDate)]}` : ''}`
         : todayPlanned ? 'Hoy toca'
           : nextPlannedDate ? `Hoy descansas · toca el ${WEEKDAY_NAME[weekdayMon0(nextPlannedDate)]}` : 'Siguiente'
   const minutes = pace?.minutes ?? (next ? dayDuration(light ? lightDay(next) : next).rounded : 0)
@@ -179,7 +182,7 @@ export function TodayScreen() {
         )}
         {gyms.length > 1 && !activeSession && <button className="btn soft small gym-pick" onClick={() => setGymPick(true)}><MapPin size={16} aria-hidden /> {gyms.find((g) => g.id === gymId)?.name ?? gyms[0].name}<ChevronDown size={16} aria-hidden /></button>}
 
-        {activeSession ? <ActiveHero s={activeSession} /> : openPartial ? (
+        {activeSession ? <ActiveHero s={activeSession} pace={prefs.timeLeft ? activePace : undefined} /> : openPartial ? (
           <section className={`brasa-hero on-dark${long(openPartial.title)}`} aria-label="Entrenamiento a medias">
             <Discs />
             <span className="kicker">A medias · {formatDateShort(openPartial.date)}</span>
@@ -196,7 +199,7 @@ export function TodayScreen() {
             <Discs />
             <span className="kicker">{weekDone ? 'Semana completa' : 'Hecho hoy'}</span>
             <div className="hero-title">{doneToday.title}</div>
-            <div className="meta"><span><Clock aria-hidden /> {Math.max(1, Math.round(sessionMinutes(doneToday)))} min</span><span><ListChecks aria-hidden /> {setsText(doneToday)}</span></div>
+            <div className="meta"><span><Clock aria-hidden /> {minutesText(Math.max(1, sessionMinutes(doneToday)))}</span><span><ListChecks aria-hidden /> {setsText(doneToday)}</span></div>
             <a className="btn go big block" href={href(`progreso/sesion/${doneToday.id}`)}>Ver el resumen</a>
           </section>
         ) : bundle && next ? (
@@ -209,6 +212,7 @@ export function TodayScreen() {
               <span><Clock aria-hidden /> {pace ? `sueles tardar ${pace.minutes} min` : durationText(light ? lightDay(next) : next)}</span>
             </div>
             {adaptation && <span className="small" data-testid="adaptation-line">{adaptation}</span>}
+            {weekDone && !isFirst && <span className="small" data-testid="ahead-line">Ya has hecho {planned.length === 1 ? 'el día' : `los ${planned.length} días`} de esta semana. Si entrenas hoy, adelantas el siguiente.</span>}
             <button className="btn go big block" disabled={busy || nextList.length === 0} onClick={() => void start(next.id)}><Play size={20} aria-hidden /> Empezar</button>
             {nextList.length === 0 ? <span className="small muted">Este día no tiene ejercicios. Edita la rutina para añadirlos.</span>
               : prefs.timeLeft && <span className="small muted">Si empiezas ahora, acabas sobre las {endClock(now + minutes * 60000)}.</span>}
@@ -231,7 +235,7 @@ export function TodayScreen() {
           <>
             {(openPartial || doneToday) && (
               <div className="card tight row">
-                <span className="grow stack-sm" style={{ gap: 2 }}><span className="small muted">{openPartial ? 'O empieza el siguiente' : nextPlannedDate ? `El ${WEEKDAY_NAME[weekdayMon0(nextPlannedDate)]}` : 'Siguiente'}</span><strong>{next.name}</strong>{adaptation && <span className="small muted" data-testid="adaptation-line">{adaptation}</span>}</span>
+                <span className="grow stack-sm" style={{ gap: 2 }}><span className="small muted">{openPartial ? 'O empieza el siguiente' : nextPlannedDate ?? nextWeekDate ? `Siguiente, el ${WEEKDAY_NAME[weekdayMon0((nextPlannedDate ?? nextWeekDate) as string)]}` : 'Siguiente'}</span><strong>{next.name}</strong>{adaptation && <span className="small muted" data-testid="adaptation-line">{adaptation}</span>}</span>
                 <button className="btn soft small" disabled={busy || nextList.length === 0} onClick={() => void start(next.id)}>Empezar</button>
               </div>
             )}

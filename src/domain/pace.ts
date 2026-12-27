@@ -1,5 +1,6 @@
 import { dayDuration } from './engine/analysis'
 import { sessionMinutes } from './energy'
+import { oddDuration } from './stale'
 import { conventionalWork, countSides, isBlock } from './techniques'
 import type { RoutineDay, Session, SessionExercise } from './types'
 
@@ -23,6 +24,8 @@ export function plannedMinutes(s: Session): number | null {
 /** Minutos reales, solo si se pueden creer: sesión terminada, anotada en el momento, sin huecos largos sin explicar. */
 export function realMinutes(s: Session): number | null {
   if (s.status !== 'completed' || s.backdated || s.isDemo || !s.endedAt) return null
+  // Una duración escrita a mano no está medida, y una que parece olvidada espera a que se revise.
+  if (s.durationFix?.how === 'typed' || oddDuration(s)) return null
   const marks = [s.startedAt, ...s.exercises.flatMap((e) => e.sets).map((x) => x.completedAt ?? 0).filter((t) => t >= s.startedAt && t <= (s.endedAt as number)), s.endedAt].sort((a, b) => a - b)
   const gap = marks.reduce((m, t, i) => (i ? Math.max(m, t - marks[i - 1]) : m), 0)
   if ((gap - s.pausedTotalMs) / 60000 > MAX_GAP_MIN) return null

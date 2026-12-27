@@ -3,7 +3,7 @@ import { conventionalWork } from './techniques'
 import type { LoadType, Session, SetEntry } from './types'
 import { formatNumber } from './util'
 
-export interface Mark { sessionId: string; date: string; exerciseId: string; name: string; context: string | null; rec: SetRecord }
+export interface Mark { sessionId: string; date: string; exerciseId: string; name: string; context: string | null; rec: SetRecord; /** La serie que la hizo. */ setId?: string }
 
 /** Una serie que otra iguala o mejora en todo ya no puede cambiar ningún récord: guardarlas todas haría lenta una vida entera de historial. */
 function dominated(a: SetEntry, b: SetEntry, lt: LoadType): boolean {
@@ -39,8 +39,9 @@ export function allMarks(sessions: Session[]): Mark[] {
     for (const [key, g] of today) {
       const prior = best.get(key)
       let rec: SetRecord | null = null
-      if (prior) for (const x of g.sets) { const r = setRecord(x, g.lt, prior.sets, formatNumber); if (r && (!rec || r.gain > rec.gain)) rec = r }
-      if (rec) out.push({ sessionId: s.id, date: s.date, exerciseId: g.exerciseId, name: g.name, context: g.context, rec })
+      let setId: string | undefined
+      if (prior) for (const x of g.sets) { const r = setRecord(x, g.lt, prior.sets, formatNumber); if (r && (!rec || r.gain > rec.gain)) { rec = r; setId = x.id } }
+      if (rec) out.push({ sessionId: s.id, date: s.date, exerciseId: g.exerciseId, name: g.name, context: g.context, rec, setId })
       let front = prior?.sets ?? []
       for (const x of g.sets) if (!front.some((y) => dominated(x, y, g.lt))) front = [...front.filter((y) => !dominated(y, x, g.lt)), x]
       // Aunque nada tenga cifra, consta que ya se había hecho.

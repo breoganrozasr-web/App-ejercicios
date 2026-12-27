@@ -254,6 +254,8 @@ export interface Profile {
    */
   experience?: Experience
   continuity?: Continuity
+  /** 1.16: sin material a propósito. Con la lista vacía y sin esto, es que falta por configurar. */
+  noEquipment?: boolean
 }
 
 /** Experiencia declarada. «unconfirmed» solo procede de migrar el antiguo «vuelvo tras una pausa». */
@@ -646,6 +648,11 @@ export interface Session {
   trimmed?: TrimmedWork | null
   /** 1.15: sesión de la que se copió la estructura («Repetir»). */
   repeatedFrom?: string
+  /** 1.16: último toque de la persona en la sesión (no los guardados de seguridad) y última vez que dijo que seguía. */
+  touchedAt?: number
+  reviewedAt?: number
+  /** 1.16: duración corregida, con lo que había antes para poder deshacerla. `ok` = revisada y dada por buena. */
+  durationFix?: { at: number; how: 'last_set' | 'typed' | 'ok'; fromMs: number | null; fromPaused: number }
 }
 
 export interface SessionTolerance {
@@ -748,6 +755,8 @@ export interface RestTimerState {
    * descanso de la ronda de superserie, o pausa breve de rest-pause.
    */
   kind?: 'rest' | 'transition' | 'round' | 'short'
+  /** 1.16: el descanso que ya corría al marcar la serie. Si se deshace, vuelve tal como estaba. */
+  prev?: RestTimerState | null
   /** Texto corto para la barra (p. ej. «Ahora: extensión de tríceps»). */
   label?: string
 }
@@ -785,6 +794,7 @@ export interface Gym {
   name: string
   /** Sin valor en «base»: valen los del perfil. */
   equipment?: EquipmentId[]
+  noEquipment?: boolean
   increments?: Increments
   plates?: number[]
   archivedAt?: number | null
