@@ -279,6 +279,7 @@ test('P07 · 26 semanas: se amplía el periodo tocado, los días miden 44 px y l
   await day.click()
   await page.getByRole('region', { name: 'Calendario de sesiones' }).getByRole('link').click()
   await expect(page).toHaveURL(/progreso\/sesion\/hecha-0/)
+  await expect(page.locator('.brasa-hero.summary')).toBeVisible()
   await page.goBack()
   await page.getByRole('button', { name: '26 semanas' }).click()
   await expect(page.getByRole('button', { name: /a medias, 1 serie$/ })).toBeVisible()
@@ -308,4 +309,29 @@ test('P15 · si queda poco sitio, se avisa en Hoy con acceso a la copia', async 
   await expect(page.getByRole('alert', { name: 'Poco espacio' })).toBeVisible()
   await page.getByRole('alert', { name: 'Poco espacio' }).getByRole('link', { name: 'Hacerla' }).click()
   await expect(page.getByText(/Queda poco sitio para la app/)).toBeVisible()
+})
+
+test('P16 · textos: singular y plural, decimales con coma y nada interno a la vista', async ({ page }) => {
+  test.setTimeout(120_000)
+  // Un historial mínimo, que es donde fallan los singulares.
+  await base(page, [{ ago: 3, day: 0, done: { 0: { sets: [{ kg: 22.5, reps: 1, rir: 1 }] } } }], [{ name: 'Día suelto', weekday: today0, exercises: [{ ...RDL, sets: 1 }] }])
+  await page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('forja'); r.onsuccess = () => { const tx = r.result.transaction(['bodyweight', 'measurements'], 'readwrite'); tx.objectStore('bodyweight').put({ id: 'b1', date: '2026-12-01', kg: 71.5 }); tx.objectStore('measurements').put({ id: 'm1', date: '2026-12-01', site: 'waist', cm: 80.5 }); tx.oncomplete = () => { r.result.close(); ok() } } }))
+  const routes = ['hoy', 'rutinas', 'rutinas/seed-rt', 'rutinas/seed-rt/editar', 'rutinas/plantillas', 'rutinas/plantillas/sh4', 'rutinas/generar', 'ejercicios', `ejercicios/${RDL.id}`, `ejercicios/${RDL.id}?vista=historial`, 'progreso', 'progreso?vista=ejercicios', 'progreso?vista=cuerpo', 'progreso/calendario', 'progreso/objetivos', 'progreso/anual', 'progreso/comparar', 'progreso/fase', 'progreso/musculo/hamstrings', 'progreso/sesion/hecha-0', 'ajustes', 'ajustes/copias', 'ajustes/entreno', 'ajustes/gimnasios', 'perfil']
+  const wrong: string[] = []
+  const look = async (where: string) => {
+    await page.waitForTimeout(200)
+    const text = (await page.locator('body').innerText()).replace(/\u00a0/g, ' ')
+    const aria = (await page.locator('[aria-label]').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')).join(' \n '))).replace(/\u00a0/g, ' ')
+    for (const [what, re] of [
+      ['plural con 1', /(?<![\d.,–-])1 (series|ejercicios|repeticiones|entrenamientos|sesiones|días|semanas|minutos|kilos|rutinas|marcas|fotos|medidas|bloques|veces|músculos)\b/g],
+      ['singular con varios', /\b([2-9]|\d{2,}) (serie|ejercicio|repetición|entrenamiento|sesión|día|semana|minuto|rutina|marca|foto|bloque|vez)\b/g],
+      ['decimal con punto', /\d\.\d{1,2} ?(kg|cm|min|MB)\b/g], ['valor interno', /\b(undefined|NaN|null|\[object)\b/g], ['espacio antes de signo', /[a-záéíóú] [,;:](?!\))/g], ['palabra repetida', /\b(de|la|el|en|con|que|por) \1\b/g],
+    ] as const) for (const m of `${text}\n${aria}`.matchAll(re)) wrong.push(`${where} · ${what}: «${`${text}\n${aria}`.slice(Math.max(0, m.index - 20), m.index + 30).replace(/\n/g, '⏎')}»`)
+  }
+  for (const r of routes) { await page.goto(`/#/${r}`); await look(r) }
+  await begin(page)
+  await look('entreno')
+  await page.locator('.wk-title').click()
+  await look('lista de la sesión')
+  expect([...new Set(wrong)]).toEqual([])
 })

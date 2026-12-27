@@ -1,3 +1,4 @@
+import { countText } from '../../domain/util'
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Flame, Pencil, Repeat, Share2, Trash2, TrendingUp, Trophy } from 'lucide-react'
@@ -344,7 +345,7 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
           <span className="small muted">Frente al {formatDateShort(diff.date)}, con las mismas series.</span>
         </div>
       )}
-      <p className="small muted">{t.reps} repeticiones{t.tonnage > 0 ? ` · ${formatNumber(t.tonnage)} kg movidos (peso × repeticiones; con mancuernas cuenta una). No mide el músculo que ganas.` : '.'}</p>
+      <p className="small muted">{countText(t.reps, 'repetición', 'repeticiones')}{t.tonnage > 0 ? ` · ${formatNumber(t.tonnage)} kg movidos (peso × repeticiones; con mancuernas cuenta una). No mide el músculo que ganas.` : '.'}</p>
       {t.oneSide > 0 && <p className="small muted">Y {t.oneSide} {t.oneSide === 1 ? 'serie' : 'series'} de un solo lado, sin pareja.</p>}
       {t.blocks > 0 && (
         <p className="small muted">Y {t.blocks} {t.blocks === 1 ? 'bloque especial' : 'bloques especiales'}: {t.segments} tramos, {t.segmentReps} repeticiones.</p>

@@ -1,3 +1,4 @@
+import { countText } from '../../domain/util'
 import { syncPrefs } from '../prefs'
 import { Upload } from 'lucide-react'
 import { useState } from 'react'
@@ -53,7 +54,7 @@ export function RestoreOnWelcome() {
       {pv && (
         <section className="card flat stack-sm" aria-label="Copia elegida">
           <strong>Copia{pv.file.exportedAt ? ` del ${formatDateShort(toLocalDate(new Date(pv.file.exportedAt)))}` : ''}</strong>
-          <span className="small">{pv.counts.sessions ?? 0} entrenamientos · {pv.counts.routines ?? 0} rutinas · {pv.counts.customExercises ?? 0} ejercicios propios</span>
+          <span className="small">{countText(pv.counts.sessions ?? 0, 'entrenamiento', 'entrenamientos')} · {countText(pv.counts.routines ?? 0, 'rutina', 'rutinas')} · {countText(pv.counts.customExercises ?? 0, 'ejercicio propio', 'ejercicios propios')}</span>
           <button className="btn primary block" disabled={busy} onClick={() => void restore()}>Recuperar mis datos</button>
         </section>
       )}

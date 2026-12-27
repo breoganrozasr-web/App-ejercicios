@@ -1,3 +1,4 @@
+import { countText } from '../../domain/util'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, BookOpen, ChartLine, Check, Compass, Download, Dumbbell, FileDown, HardDrive, Info, Lightbulb, MapPin, Palette, Pencil, ShieldCheck, Smartphone, Trash2, Upload, User, Volume2, Zap } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -50,8 +51,6 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 /** Enlaces antiguos a secciones que ahora comparten fila. */
 const ROW_OF: Record<string, string> = { sonido: 'entreno', almacenamiento: 'copias', material: 'incrementos', perfil: '', aprender: '', ayuda: '' }
-
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function SettingsScreen({ section }: { section?: string }) {
   const { profile, currentRoutineId } = useApp()
@@ -201,11 +200,11 @@ export function SettingsScreen({ section }: { section?: string }) {
           <Row id="copias" icon={<HardDrive />} title="Copia de seguridad" value={lastBackup ? formatDateShort(toLocalDate(lastBackup)) : 'nunca'} open={is('copias')}>
             <p className="small">Todo está solo en este teléfono. Si borras los datos de Safari o cambias de móvil sin una copia, se pierde.</p>
             <p className="small">Última copia: <strong>{lastBackup ? formatDateShort(toLocalDate(lastBackup)) : 'nunca'}</strong>{sinceBackup > 0 ? ` · ${sinceBackup} ${sinceBackup === 1 ? 'entrenamiento' : 'entrenamientos'} sin guardar en ella` : ''}</p>
-            {lastInfo && lastBackup && <p className="small muted" data-testid="last-backup">Llevaba {count(lastInfo.sessions, 'entrenamiento', 'entrenamientos')}, {lastInfo.photos ? count(lastInfo.photos, 'foto', 'fotos') : lastInfo.photosLeftOut ? 'sin tus fotos' : 'sin fotos'}. {formatBytes(lastInfo.bytes)}.</p>}
+            {lastInfo && lastBackup && <p className="small muted" data-testid="last-backup">Llevaba {countText(lastInfo.sessions, 'entrenamiento', 'entrenamientos')}, {lastInfo.photos ? countText(lastInfo.photos, 'foto', 'fotos') : lastInfo.photosLeftOut ? 'sin tus fotos' : 'sin fotos'}. {formatBytes(lastInfo.bytes)}.</p>}
             {guess && (
               <div className="card tight stack-sm" data-testid="backup-guess">
                 <strong className="small">La de ahora llevaría</strong>
-                <span className="small">{[count(guess.sessions, 'entrenamiento', 'entrenamientos'), count(guess.routines, 'rutina', 'rutinas'), guess.measures ? count(guess.measures, 'medida', 'medidas') : '', 'marcas, objetivos, gimnasios, notas y ajustes', guess.machinePhotos ? count(guess.machinePhotos, 'foto de máquina', 'fotos de máquinas') : '', withPhotos && photoCount ? count(photoCount, 'foto tuya', 'fotos tuyas') : ''].filter(Boolean).join(' · ')}</span>
+                <span className="small">{[countText(guess.sessions, 'entrenamiento', 'entrenamientos'), countText(guess.routines, 'rutina', 'rutinas'), guess.measures ? countText(guess.measures, 'medida', 'medidas') : '', 'marcas, objetivos, gimnasios, notas y ajustes', guess.machinePhotos ? countText(guess.machinePhotos, 'foto de máquina', 'fotos de máquinas') : '', withPhotos && photoCount ? countText(photoCount, 'foto tuya', 'fotos tuyas') : ''].filter(Boolean).join(' · ')}</span>
                 <span className="small muted">Unos {formatBytes(guess.bytes + (withPhotos ? guess.photoBytes : 0))}.{photoCount > 0 && !withPhotos ? ' Tus fotos no van.' : ''} Los vídeos de los ejercicios no hacen falta: se vuelven a descargar.</span>
               </div>
             )}
@@ -238,7 +237,7 @@ export function SettingsScreen({ section }: { section?: string }) {
               <div className="card flat stack-sm" style={{ background: 'var(--surface-2)' }}>
                 <strong>Vista previa de la copia</strong>
                 <span className="small">{preview.file.exportedAt ? new Date(preview.file.exportedAt).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'Fecha desconocida'} · app {preview.file.appVersion || '?'}</span>
-                <span className="small">{preview.counts.sessions ?? 0} sesiones{preview.sessionRange ? ` (${formatDateShort(preview.sessionRange.from)} – ${formatDateShort(preview.sessionRange.to)})` : ''} · {preview.counts.routines ?? 0} rutinas · {preview.counts.customExercises ?? 0} ejercicios propios · {preview.counts.bodyweight ?? 0} pesos · {preview.counts.measurements ?? 0} medidas{preview.file.tables.photos ? ` · ${preview.counts.photos ?? 0} fotos` : ''}</span>
+                <span className="small">{countText(preview.counts.sessions ?? 0, 'sesión', 'sesiones')}{preview.sessionRange ? ` (${formatDateShort(preview.sessionRange.from)} – ${formatDateShort(preview.sessionRange.to)})` : ''} · {countText(preview.counts.routines ?? 0, 'rutina', 'rutinas')} · {countText(preview.counts.customExercises ?? 0, 'ejercicio propio', 'ejercicios propios')} · {countText(preview.counts.bodyweight ?? 0, 'peso', 'pesos')} · {countText(preview.counts.measurements ?? 0, 'medida', 'medidas')}{preview.file.tables.photos ? ` · ${preview.counts.photos ?? 0} fotos` : ''}</span>
                 {preview.existingIds > 0 && <span className="small">{preview.existingIds} ya los tienes aquí.</span>}
                 {preview.warnings.map((w) => <span key={w} className="small muted">{w}</span>)}
                 <button className="btn primary" onClick={async () => { if (!(await confirm({ title: 'Fusionar', body: 'Se añade lo que no tienes. Si algo está en los dos sitios, se queda lo más reciente.', confirm: 'Fusionar' }))) return; const r = await restoreBackup(preview.file, 'merge'); await syncPrefs(); setPreview(null); toast(`Fusionado: ${r.added} nuevos, ${r.updated} actualizados`) }}>Fusionar con mis datos</button>

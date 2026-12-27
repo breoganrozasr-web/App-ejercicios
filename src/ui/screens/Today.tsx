@@ -1,3 +1,4 @@
+import { countText } from '../../domain/util'
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, Info, Layers, ListChecks, MapPin, Minus, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
@@ -126,7 +127,7 @@ export function TodayScreen() {
 
   const light = !!(famShown || extended || readapt)
   const left = famShown ? famShown.total - famShown.completed : readapt ? readapt.total - readapt.index + 1 : 0
-  const fewer = next && light ? `Hoy, ${countSets(lightDay(next))} series en lugar de ${countSets(next)}` : ''
+  const fewer = next && light ? `Hoy, ${countText(countSets(lightDay(next)), 'serie', 'series')} en lugar de ${countSets(next)}` : ''
   const adaptation = !fewer
     ? bundle && !bundle.version.familiarization && inRamp && !inProgression ? 'Esta semana, una serie menos por ejercicio.' : null
     : extended ? `${fewer}, como pediste.`
@@ -351,7 +352,7 @@ export function TodayScreen() {
         <div className="list">
           {bundle?.version.days.map((d) => (
             <button key={d.id} className="list-item" onClick={() => { setPickDay(false); void start(d.id) }}>
-              <span className="grow"><strong>{d.name}</strong><br /><span className="small muted">{d.exercises.length} ejercicios · {durationText(d)}</span></span>
+              <span className="grow"><strong>{d.name}</strong><br /><span className="small muted">{countText(d.exercises.length, 'ejercicio', 'ejercicios')} · {durationText(d)}</span></span>
               <Play size={18} aria-hidden />
             </button>
           ))}

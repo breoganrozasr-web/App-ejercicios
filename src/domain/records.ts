@@ -1,3 +1,4 @@
+import { countText } from './util'
 import { entriesOf } from './sessionIndex'
 import { getExercise } from './catalog'
 import { INDIRECT_WEIGHT } from './engine/analysis'
@@ -364,7 +365,7 @@ export function setsText(s: Pick<Session, 'exercises' | 'status'>): string {
     planned += all.full + all.extra
   }
   const one = oneSide ? `${oneSide} de un solo lado` : ''
-  if (s.status !== 'completed') return `${done} de ${planned} series${one ? `, y ${one}` : ''}`
+  if (s.status !== 'completed') return `${done} de ${countText(planned, 'serie', 'series')}${one ? `, y ${one}` : ''}`
   return `${done} ${done === 1 ? 'serie' : 'series'}${one ? ` y ${one}` : ''}`
 }
 

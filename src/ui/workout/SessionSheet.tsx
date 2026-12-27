@@ -1,3 +1,4 @@
+import { countText } from '../../domain/util'
 import { Check, CornerUpLeft, MapPin, Undo2, Zap } from 'lucide-react'
 import type { OwnPace } from '../../domain/timeLeft'
 import { doNow } from '../../domain/sessions'
@@ -31,7 +32,7 @@ export function SessionSheet({ open, onClose, s, currentUid, view, onView, onJum
                   <Thumb exerciseId={e.exerciseId} />
                   <span className="grow stack-sm" style={{ gap: 2 }}>
                     <strong>{i + 1}. {e.nameSnapshot}</strong>
-                    <span className="small muted">{n} de {work(e).length} series · {state}</span>
+                    <span className="small muted">{n} de {countText(work(e).length, 'serie', 'series')} · {state}</span>
                   </span>
                   {done ? <Check className="ok-ic" aria-hidden /> : e.uid === currentUid ? <span className="now-dot" aria-hidden /> : null}
                 </button>

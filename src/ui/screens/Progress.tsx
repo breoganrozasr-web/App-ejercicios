@@ -1,3 +1,4 @@
+import { countText } from '../../domain/util'
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, CalendarRange, ChartLine, Columns2 } from 'lucide-react'
@@ -125,7 +126,7 @@ export function ProgressScreen() {
                       <div key={r} className="vol-row">
                         <span>{REGION_LABEL[r]}</span>
                         {r === 'core_iso' ? <span className="small muted">{d} {d === 1 ? 'serie' : 'series'} por tiempo</span> : (
-                          <div className="vol-track" role="img" aria-label={`${REGION_LABEL[r]}: ${formatNumber(d)} series directas y ${formatNumber(ind)} de ayuda esta semana${b ? `; la app propone sola de ${b.min} a ${b.max}` : ''}`}>
+                          <div className="vol-track" role="img" aria-label={`${REGION_LABEL[r]}: ${countText(d, 'serie directa', 'series directas')} y ${formatNumber(ind)} de ayuda esta semana${b ? `; la app propone sola de ${b.min} a ${b.max}` : ''}`}>
                             <div className="vol-fill ind" style={{ width: `${((d + ind) / scale) * 100}%` }} />
                             <div className="vol-fill" style={{ width: `${(d / scale) * 100}%` }} />
                           </div>

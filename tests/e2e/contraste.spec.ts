@@ -137,3 +137,45 @@ test('Contraste en Hoy: a medias, propuesta más nueva y lista sin conexión, en
   await expect(page.locator('main .btn.primary, main .btn.go')).toHaveCount(1)
   for (const theme of ['light', 'dark']) { await look(page, theme, {}); await page.reload(); await expect(page.getByRole('button', { name: /^Empezar$/ })).toBeVisible(); expect(await low(page)).toEqual([]) }
 })
+
+test('Contraste en lo nuevo de la 1.16: sesión olvidada, material, peso y calendario ampliado', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await onboard(page, { level: 'Intermedio' })
+  await acceptProposal(page)
+  await page.getByRole('button', { name: /^Empezar$/ }).click()
+  await markDone(page.locator('section.wk-ex').first(), 1, '50')
+  const workout = page.url().split('#/')[1]
+  for (const [name, theme, prefs] of [LOOKS[0], LOOKS[1], LOOKS[2], LOOKS[6], LOOKS[7]]) {
+    await look(page, theme, prefs)
+    const wrong: string[] = []
+    const see = async (what: string) => { await page.waitForTimeout(250); for (const b of await low(page)) wrong.push(`${name} · ${what}: ${b}`) }
+    // Olvidada desde hace horas y con el material sin elegir.
+    await page.goto('/#/ajustes')
+    await page.evaluate(() => new Promise<void>((ok) => {
+      Object.keys(localStorage).filter((k) => k.startsWith('forja-wal:')).forEach((k) => localStorage.removeItem(k))
+      const r = indexedDB.open('forja')
+      r.onsuccess = () => { const tx = r.result.transaction(['sessions', 'profile'], 'readwrite'); const s = tx.objectStore('sessions'); const q = s.getAll(); q.onsuccess = () => { const x = q.result.find((y) => y.status === 'active'); const d = 5 * 3_600_000; x.startedAt = Date.now() - d; x.touchedAt = x.startedAt; x.reviewedAt = undefined; x.pausedTotalMs = 0; x.rest = null; x.exercises.forEach((e: { sets: { completedAt: number | null }[] }) => e.sets.forEach((z) => { if (z.completedAt) z.completedAt = x.startedAt + 600_000 })); s.put(x) }; const p = tx.objectStore('profile'); const g = p.get('me'); g.onsuccess = () => p.put({ ...g.result, equipment: [] }); tx.oncomplete = () => { r.result.close(); ok() } }
+    }))
+    await page.goto('/#/hoy')
+    await page.reload()
+    await expect(page.getByText('¿Sigues entrenando?')).toBeVisible()
+    await see('Hoy olvidada')
+    await page.goto(`/#/${workout}`)
+    await expect(page.getByRole('dialog', { name: '¿Sigues entrenando?' })).toBeVisible()
+    await see('hoja de la sesión olvidada')
+    await page.getByRole('button', { name: /Corregir la duración/ }).click()
+    await see('duración a mano')
+    await page.keyboard.press('Escape')
+    await see('entreno con avisos')
+    await page.getByRole('button', { name: 'Elegir material' }).click()
+    await see('material')
+    await page.keyboard.press('Escape')
+    await page.locator('.wk-adjust button.mid').first().click()
+    await see('peso')
+    await page.keyboard.press('Escape')
+    await page.goto('/#/progreso/calendario')
+    await page.getByRole('button', { name: '26 semanas' }).click()
+    await see('26 semanas')
+    expect(wrong).toEqual([])
+  }
+})

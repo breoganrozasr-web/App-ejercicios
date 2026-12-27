@@ -121,6 +121,9 @@ export function formatClock(totalSec: number): string {
   const two = (n: number) => String(n).padStart(2, '0')
   return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`
 }
+/** «1 serie», «3 series». */
+export const countText = (n: number, one: string, many: string): string => `${formatNumber(n)} ${n === 1 ? one : many}`
+
 /** «45 min», «1 h», «1 h 15 min». */
 export function minutesText(min: number): string {
   const m = Math.max(0, Math.round(min))

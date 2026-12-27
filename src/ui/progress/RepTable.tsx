@@ -1,3 +1,4 @@
+import { countText } from '../../domain/util'
 import { ChevronRight } from 'lucide-react'
 import { getExercise } from '../../domain/catalog'
 import { REP_ROWS, loadLabel, repRecords, type RepRecord } from '../../domain/repRecords'
@@ -15,7 +16,7 @@ export function RepTable({ exerciseId, sessions, context }: { exerciseId: string
   const row = (n: number, r?: RepRecord) => (
     <li key={n}>
       <span>{n} {n === 1 ? 'repetición' : 'repeticiones'}</span>
-      {r ? <a className="num" href={href(`progreso/sesion/${r.sessionId}?serie=${r.setId}`)} aria-label={`${n} repeticiones: ${loadLabel(r.kg, ex.loadType)}, ${formatDateShort(r.date)}. Ver la serie`}><strong>{loadLabel(r.kg, ex.loadType)}</strong> <span className="small muted">{formatDateShort(r.date)}</span><ChevronRight size={16} className="faint" aria-hidden /></a> : <span className="faint" aria-label="Sin dato">—</span>}
+      {r ? <a className="num" href={href(`progreso/sesion/${r.sessionId}?serie=${r.setId}`)} aria-label={`${countText(n, 'repetición', 'repeticiones')}: ${loadLabel(r.kg, ex.loadType)}, ${formatDateShort(r.date)}. Ver la serie`}><strong>{loadLabel(r.kg, ex.loadType)}</strong> <span className="small muted">{formatDateShort(r.date)}</span><ChevronRight size={16} className="faint" aria-hidden /></a> : <span className="faint" aria-label="Sin dato">—</span>}
     </li>
   )
   return (

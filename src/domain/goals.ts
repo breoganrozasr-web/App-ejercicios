@@ -1,3 +1,4 @@
+import { countText } from './util'
 import { getExercise } from './catalog'
 import { loadLabel, loadOfSet } from './repRecords'
 import { completedWorkSets } from './records'
@@ -33,7 +34,7 @@ export function goalTitle(g: PersonalGoal): string {
   const name = g.exerciseId ? getExercise(g.exerciseId)?.name ?? 'Ejercicio' : 'Ejercicio'
   const lt = ltOf(g)
   if (g.kind === 'time') return `${name} · ${timeLabel(g.sec ?? 0)}`
-  if (g.kind === 'reps' && !g.kg) return `${name} · ${g.reps} repeticiones`
+  if (g.kind === 'reps' && !g.kg) return `${name} · ${countText(g.reps ?? 0, 'repetición', 'repeticiones')}`
   return `${name} · ${loadLabel(g.kg ?? 0, lt ?? 'barbell_total')} × ${g.reps}`
 }
 
@@ -49,7 +50,7 @@ export function goalBest(g: Pick<PersonalGoal, 'kind' | 'exerciseId' | 'reps' | 
       const kg = loadOfSet(set, ex.loadType) ?? 0
       if ((set.assistKg ?? 0) > 0 || kg < (g.kg ?? 0)) continue
       score = set.reps
-      value = `${set.reps} repeticiones`
+      value = countText(set.reps ?? 0, 'repetición', 'repeticiones')
     } else {
       const kg = loadOfSet(set, ex.loadType)
       if (kg === null || (set.reps ?? 0) < (g.reps ?? 1)) continue

@@ -1,3 +1,4 @@
+import { countText } from './util'
 import { entriesOf } from './sessionIndex'
 import { getExercise } from './catalog'
 import { dayDuration, exercisePractice, scheduledDays, weeklyRegionVolume } from './engine/analysis'
@@ -208,8 +209,8 @@ export function nextReviewText(v: ProgramView): string {
   if (v.snooze?.active && v.reviewReady) return `Te lo volveré a preguntar a partir del ${v.snooze.untilDate.split('-').reverse().join('/')}, cuando llegues a ${v.snooze.untilValidDays} días válidos.`
   if (v.reviewReady) return 'Ya puedes revisarlo.'
   const missing: string[] = []
-  if (!v.milestones.validDays) missing.push(`${PHASE_RULES.reviewValidDays - v.validDays} días válidos`)
-  if (!v.milestones.span) missing.push(v.firstValid ? `${PHASE_RULES.reviewSpanDays - v.spanDays} días desde el primero` : 'empezar a entrenar')
+  if (!v.milestones.validDays) missing.push(countText(PHASE_RULES.reviewValidDays - v.validDays, 'día válido', 'días válidos'))
+  if (!v.milestones.span) missing.push(v.firstValid ? `${countText(PHASE_RULES.reviewSpanDays - v.spanDays, 'día', 'días')} desde el primero` : 'empezar a entrenar')
   if (!v.milestones.refs) missing.push(`repetir más tus ejercicios principales`)
   if (!v.milestones.health) missing.push('que no haya avisos de salud en tu perfil')
   return `Para revisarlo falta: ${missing.join(', ')}.`
