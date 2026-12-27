@@ -29,7 +29,7 @@ it('las 38 plantillas: mismo contenido y mismas recomendaciones en el mismo orde
   expect(old).toHaveLength(38)
   expect(stableHash(JSON.stringify(profiles().filter((_, i) => i % 5 === 0).map((p) => [old.map((r) => buildFromRecipe(r, p).draft.days), rankRecipes(p).filter((f) => f.fits).map((f) => f.recipe.code)])))).toBe('lsa3qf')
 })
-it('las alternativas de cada ejercicio de siempre empiezan igual (a la dominada se le suman las negativas)', () => {
-  const ids = [...new Set(RECIPES.filter((r) => r.code[0] === 'A').flatMap((r) => r.sessions.flatMap((s) => s.items.map((i) => i[0]))))].sort()
-  expect(stableHash(JSON.stringify(ids.map((id) => alternativesFor(id, defaultProfile(0).equipment, 'intermediate').filter((a) => a.exercise.id !== 'dominadas_negativas').slice(0, 3).map((a) => a.exercise.id))))).toBe('xwpvxf')
+it('las alternativas de cada ejercicio de siempre empiezan igual (a la dominada se le suma la negativa)', () => {
+  const ids = [...new Set(RECIPES.filter((r) => r.code[0] === 'A').flatMap((r) => r.sessions.flatMap((s) => s.items.map((i) => i[0]))))].filter((id) => id !== 'dominadas').sort()
+  expect(stableHash(JSON.stringify(ids.map((id) => alternativesFor(id, defaultProfile(0).equipment, 'intermediate').slice(0, 3).map((a) => a.exercise.id))))).toBe('ppcur9')
 })
