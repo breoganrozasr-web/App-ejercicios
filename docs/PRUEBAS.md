@@ -14,6 +14,35 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.17.0 (27/12/2026): modalidades opcionales y atleta híbrido
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 610/610 (39 nuevas: `regresion117`, `hibrido117` y `deportes117`) |
+| `npx tsc -b` y `npm run build` | ✅ |
+| Quien no elige modalidad recibe lo mismo que en la 1.16.0 | ✅ 648 propuestas del generador y las 38 plantillas, idénticas |
+| 1500 perfiles inventados (nivel en pesas, cardio y calistenia, prioridad, días, minutos, material) | ✅ 1313 planes, 10 de ellos con aviso en la semana, y 187 respuestas que explican por qué no sale un plan. Ninguna sesión pasa del tiempo sin decirlo |
+| E2E Chromium, entero y con la versión final | ✅ 193/193 (nuevas: `hibrido117.spec.ts`, 7; `pantallas19` y `contraste` miran además seis pantallas nuevas) |
+| E2E WebKit para Linux (iPhone 13), en dos mitades, con la versión final | ✅ 79 y 105 pasan, 3 se omiten (las de siempre), ninguna falla |
+| Actualización real con un entrenamiento abierto, y copia de la versión vieja en un móvil limpio | ✅ 1.5, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15.1 y 1.16.0 → 1.17.0, en los dos motores |
+| Una copia de la 1.17 (formato 6) en la 1.16.0 | ✅ La rechaza, lo explica y no cambia nada |
+| iPhone físico | No se ha probado. WebKit para Linux no es Safari de iOS |
+
+**Rendimiento.** Mismo método que en la 1.16. Milisegundos, dos rondas, 1.16.0 → 1.17.0. No hay mejora: abrir tarda en torno a un 5 % más y lo demás queda dentro de lo que varía la medida.
+
+| Sesiones | Abrir | Progreso | Ficha con historial | Empezar | Marcar una serie |
+|---|---|---|---|---|---|
+| 100 | 461 / 514 → 539 / 509 | 185 / 201 → 208 / 200 | 54 / 52 → 42 / 49 | 461 / 471 → 443 / 484 | 94 / 92 → 119 / 129 |
+| 1000 | 1137 / 1148 → 1209 / 1196 | 317 / 363 → 371 / 356 | 42 / 46 → 49 / 47 | 1098 / 1138 → 1092 / 1170 | 121 / 107 → 120 / 124 |
+| 3000 | 1631 / 1613 → 1683 / 1682 | 645 / 794 → 584 / 676 | 75 / 46 → 59 / 47 | 2038 / 2065 → 2031 / 2199 | 170 / 193 → 194 / 196 |
+
+**Incidencias**
+
+- **Con la letra al 200 %** se salían «Movilidad», la semana del plan combinado y dos títulos de fuentes. Lo vio `pantallas19`; arreglado.
+- **Los iconos se encogían** junto a un texto largo. Visto en capturas a 320 px; arreglado para toda la app.
+- **Una actualización 1.16 → 1.17 «falló» una vez** en Chromium: las dos carpetas de prueba tenían la misma fecha al segundo y el servidor de ensayo contestaba «sin cambios». Con fechas distintas pasa dos de dos, y la web publicada no funciona así.
+- **Pruebas anteriores que cambian**: 38 → 50 plantillas en `flows` y `plantillas`; `encargo4` deja sitio a los tipos de ejercicio nuevos; `arreglos16` abría una dirección fija en vez de la de la prueba.
+
 ## Versión 1.16.0 (27/12/2026): pulido integral
 
 | Comprobación | Resultado |
