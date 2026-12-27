@@ -30,6 +30,9 @@ export interface Alternative {
   available: boolean
 }
 
+/** Pasos para aprender la dominada: valen para cambiar una dominada, no un jalón o un remo con peso. */
+const STEPS = new Set(['dominadas_escapulares', 'dominadas_negativas'])
+
 /**
  * Alternativas para sustituir un ejercicio conservando patrón, músculo principal, material y nivel en lo posible.
  * Nunca se trasladan los kg: la sustitución empieza sin carga sugerida (historial separado por ejercicio).
@@ -59,6 +62,8 @@ export function alternativesFor(exerciseId: string, equipment: EquipmentId[] | n
     else if (trait) score += 5
     if (ex.demoStatus === 'verificada') score += 4
     if (COMMON.has(ex.id)) score += 2
+    if (STEPS.has(ex.id) && base.loadType !== 'bodyweight') score -= 30
+    if (ex.id === 'dominadas_escapulares') score -= 15
     const short = [swapReason(base, ex), available ? '' : 'no está en tu material', harder ? 'más técnico' : tough ? 'bastante más difícil' : ''].filter(Boolean).join(' · ')
     out.push({ exercise: ex, score, short, available })
   }

@@ -62,6 +62,8 @@ const BY_PATTERN: Record<Pattern, R> = {
   core_stab: { abs: P, obliques: C },
   forearms: { forearms: P },
   cardio: { quads: C, glutes: C, hamstrings: C, calves: C },
+  power: { quads: C, glutes: C, hamstrings: C, calves: C },
+  mobility: {},
 }
 
 /** Variantes con una diferencia documentada en su ficha. */

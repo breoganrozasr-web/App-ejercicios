@@ -37,6 +37,9 @@ export const LOCATION_DEFAULT_EQUIPMENT: Record<Location, EquipmentId[]> = {
 
 /** Cardio: se anota en minutos, sin series por músculo ni descansos. */
 export const isCardio = (id: string): boolean => merged[id]?.pattern === 'cardio'
+/** Potencia y movilidad (1.17): tampoco cuentan como series de músculo ni proponen subir kilos. */
+export const isPower = (id: string): boolean => merged[id]?.pattern === 'power'
+export const isMobility = (id: string): boolean => merged[id]?.pattern === 'mobility'
 
 /** ¿Está disponible todo el material que necesita el ejercicio? Un banco sirve como "silla o banco estable". */
 export function hasEquipment(available: EquipmentId[], ex: Exercise): boolean {

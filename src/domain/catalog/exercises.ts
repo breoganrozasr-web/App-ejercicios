@@ -1,6 +1,7 @@
 import type { EquipmentId, Exercise, Level, LoadType, MuscleId } from '../types'
 import { ex } from './def'
 import { EXERCISES_16 } from './exercises16'
+import { EXERCISES_17 } from './exercises17'
 
 /**
  * Catálogo inicial. Textos redactados para esta app (no copiados).
@@ -781,7 +782,7 @@ const BASE_EXERCISES: Exercise[] = [
   }),
 ]
 
-export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...EXERCISES_16]
+export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...EXERCISES_16, ...EXERCISES_17]
 
 /**
  * Tres claves de los ejercicios usados por las 26 plantillas (encargo del 15/11/2026, anexo D). Guías iniciales de Forja,
@@ -872,6 +873,10 @@ export const EQUIPMENT_LABEL: Record<EquipmentId, string> = {
   band_anchor: 'Anclaje para bandas (diseñado para ello)',
   dip_bars: 'Barras paralelas',
   ab_wheel: 'Rueda abdominal',
+  jump_rope: 'Comba',
+  plyo_box: 'Cajón de saltos',
+  med_ball: 'Balón medicinal',
+  sled: 'Trineo',
 }
 
 export const PATTERN_LABEL: Record<Exercise['pattern'], string> = {
@@ -900,6 +905,8 @@ export const PATTERN_LABEL: Record<Exercise['pattern'], string> = {
   back_ext: 'Extensión de espalda',
   forearms: 'Antebrazo',
   cardio: 'Cardio',
+  power: 'Potencia',
+  mobility: 'Movilidad',
 }
 
 export const LOAD_LABEL: Record<LoadType, { field: string; help: string }> = {

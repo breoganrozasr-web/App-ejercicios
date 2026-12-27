@@ -82,7 +82,9 @@ export function suggestionLine(s: Suggestion, lt: LoadType): string {
     case 'scheme_changed': return s.fresh ? 'Rango nuevo: elige el peso' : 'Cambia el tiempo de cada serie'
     case 'context_changed': return s.fresh ? 'Otra máquina: elige el peso' : kg ? `Hoy ${kg}, de otra forma` : 'Hoy lo haces de otra forma'
     case 'paused_pain': return !s.painNow ? 'No subas: te molestó' : lt === 'assisted' ? 'Te molesta: elige tú la ayuda' : needsWeight(lt) ? 'Te molesta: elige tú el peso' : 'Te molesta: haz menos o cambia'
-    case 'cardio': return 'Que puedas hablar a frases cortas'
+    case 'cardio': return s.title === 'Cardio' ? 'Que puedas hablar a frases cortas' : s.title
+    case 'power': return 'Rápido, bien hecho y descansado'
+    case 'mobility': return 'Tensión, nunca dolor'
     case 'paused_scope': return 'Sin subidas de peso por ahora'
   }
 }

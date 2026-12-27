@@ -1,7 +1,8 @@
 import { getExercise, hasEquipment, isCardio } from '../catalog'
 import { EQUIPMENT_LABEL } from '../catalog/exercises'
+import { cardioPrescription } from '../cardio'
 import type {
-  EquipmentId, Exercise, Goal, Level, Location, Prescription, Profile, Region, RoutineDay, RoutineExercise, RoutineExerciseOrigin, RoutinePlanInfo, SplitPref,
+  EquipmentId, Exercise, Goal, HybridFocus, Level, Location, Prescription, Profile, Region, RoutineDay, RoutineExercise, RoutineExerciseOrigin, RoutinePlanInfo, SplitPref,
 } from '../types'
 import { listText, stableHash } from '../util'
 import { dayDuration, exercisePractice, weeklyRegionVolume, type RegionVolume } from './analysis'
@@ -22,7 +23,11 @@ import { alternativesFor } from './substitution'
  */
 
 /** Versión de los contenidos editoriales de las plantillas (fecha de la última revisión de la fuente). */
-export const TEMPLATE_CONTENT_VERSION = '2026-12-15'
+export const TEMPLATE_CONTENT_VERSION = '2026-12-27'
+
+/** Planes que mezclan disciplinas (1.17). Solo se recomiendan a quien ha elegido una modalidad; se ven siempre. */
+export type RecipeMix = 'hybrid' | 'endurance' | 'calisthenics'
+export const MIX_LABEL: Record<RecipeMix, string> = { hybrid: 'Pesas y cardio', endurance: 'Prioridad cardio', calisthenics: 'Calistenia y pesas' }
 
 export type RecipeSplit = 'full' | 'upper_lower' | 'ppl' | 'ant_post' | 'strength' | 'groups' | 'paired'
 export type RecipePlace = 'gym' | 'machines' | 'home_db' | 'home_mixed' | 'home_none' | 'park'
@@ -45,6 +50,8 @@ interface RecipeMeta {
   limits?: string[]
   /** Solo por elección explícita (no se recomienda automáticamente). */
   explicitOnly?: boolean
+  /** Pensada para volver tras una pausa: es lo primero en ese caso y no se recomienda en los demás. */
+  comeback?: boolean
   /** Solo se recomienda si se ha elegido ese reparto (en la pantalla sigue a la vista). */
   bySplit?: boolean
   /** Mucho volumen o seis días: no se recomienda mientras dura el aprendizaje o la vuelta tras una pausa. */
@@ -58,6 +65,9 @@ interface RecipeMeta {
   standardOf?: string
   /** Practica sentadilla/banca/peso muerto como levantamientos específicos. */
   sbd?: boolean
+  mix?: RecipeMix[]
+  /** Prioridad dentro de los planes combinados, para ordenarlos. */
+  focus?: HybridFocus[]
   aliases: string[]
 }
 
@@ -74,6 +84,8 @@ const GROUPS = ['por grupos', 'grupos musculares', 'bro split', 'brosplit', 'div
 const SHOULDER_ARM = ['hombros brazos', 'hombro brazo', 'hombros y brazos']
 const MACHINES = ['maquinas', 'poleas', 'guiada', 'guiadas', 'sin pesos libres']
 const VOLUME = ['mas volumen', 'alto volumen', 'muchas series', 'volumen']
+
+const HYB = ['hibrida', 'hibrido', 'atleta hibrido', 'pesas y cardio', 'concurrente', 'correr y pesas', 'hyrox', 'cardio']
 
 const META: Record<string, RecipeMeta> = {
   A01: { id: 'fb2_gym', version: 2, name: 'Cuerpo completo · 2 días', goals: ['hypertrophy', 'mixed'], splits: ['full'], place: 'gym', levels: ALL, forWhom: 'Cualquier nivel', summary: 'Todo el cuerpo dos días, con tres series en lo principal.', briefVariant: 'A03', aliases: [...FULL, 'gimnasio'] },
@@ -114,6 +126,18 @@ const META: Record<string, RecipeMeta> = {
   A36: { id: 'volume5', version: 1, name: 'Más volumen · 5 días', goals: ['hypertrophy'], splits: ['upper_lower', 'ppl'], place: 'gym', levels: ['intermediate'], forWhom: 'Quien ya aguanta bien muchas series', summary: 'Las mismas series que la de cuatro días, con sesiones más cortas.', explicitOnly: true, settled: true, aliases: [...PPL, ...UL, ...VOLUME] },
   A37: { id: 'guided2', version: 1, name: 'Máquinas y poleas · 2 días', goals: ['hypertrophy'], splits: ['full'], place: 'machines', levels: ALL, forWhom: 'Cualquiera que prefiera máquinas', summary: 'Dos sesiones de cuerpo completo sin barra, banco ni mancuernas.', aliases: [...FULL, ...MACHINES] },
   A38: { id: 'guided4', version: 1, name: 'Máquinas y poleas · 4 días', goals: ['hypertrophy'], splits: ['upper_lower'], place: 'machines', levels: ALL, forWhom: 'Cualquiera que prefiera máquinas', summary: 'Torso y pierna con ejercicios guiados, fáciles de repetir igual cada semana.', aliases: [...UL, ...MACHINES] },
+  H01: { id: 'hy_start3', version: 1, name: 'Híbrida para empezar · 3 días', goals: ['general', 'mixed'], splits: ['full'], place: 'gym', levels: ['beginner'], forWhom: 'Quien empieza', summary: 'Dos días de pesas completos con algo de bici suave al final, y un día de correr y andar a ratos.', mix: ['hybrid'], focus: ['balanced'], aliases: HYB },
+  H02: { id: 'hy_return3', version: 1, name: 'Regreso al entreno híbrido · 3 días', goals: ['general', 'mixed'], splits: ['full'], place: 'gym', levels: ['returning', 'beginner', 'intermediate'], forWhom: 'Quien vuelve tras una pausa', summary: 'Pocas series, cardio suave sin impacto y algo de movilidad. Para recuperar el hábito antes de apretar.', mix: ['hybrid'], focus: ['balanced'], comeback: true, aliases: [...HYB, 'vuelta', 'volver', 'readaptacion'] },
+  H03: { id: 'hy_bal4', version: 1, name: 'Híbrida equilibrada · 4 días', goals: ['mixed', 'general'], splits: ['full'], place: 'gym', levels: ['returning', 'intermediate'], forWhom: 'Con algo de experiencia en pesas y corriendo', summary: 'Dos días de pesas completos, una carrera suave y otra con cambios de ritmo.', settled: true, mix: ['hybrid'], focus: ['balanced'], aliases: HYB },
+  H04: { id: 'hy_bal5', version: 1, name: 'Híbrida equilibrada · 5 días', goals: ['mixed', 'hypertrophy'], splits: ['upper_lower', 'full'], place: 'gym', levels: ['intermediate'], forWhom: 'Con experiencia', summary: 'Tres días de pesas y dos de carrera, con la pierna pesada después del descanso.', settled: true, mix: ['hybrid'], focus: ['balanced'], aliases: HYB },
+  H05: { id: 'hy_bal6', version: 1, name: 'Híbrida equilibrada · 6 días', goals: ['mixed', 'general'], splits: ['upper_lower', 'full'], place: 'gym', levels: ['intermediate'], forWhom: 'Con experiencia y seis días', summary: 'Tres días de pesas y tres de cardio: uno con cambios de ritmo, uno de bici suave y uno largo.', settled: true, mix: ['hybrid'], focus: ['balanced'], aliases: HYB },
+  H06: { id: 'hy_pb4', version: 1, name: 'Powerbuilding híbrido · 4 días', goals: ['mixed', 'strength'], splits: ['strength', 'upper_lower'], place: 'gym', levels: ['returning', 'intermediate'], forWhom: 'Quien ya conoce sentadilla, banca y peso muerto', summary: 'Básicos pesados y accesorios tres días, y una carrera suave aparte.', settled: true, sbd: true, mix: ['hybrid'], focus: ['strength'], aliases: [...HYB, ...PB] },
+  H07: { id: 'hy_pb5', version: 1, name: 'Powerbuilding híbrido · 5 días', goals: ['mixed', 'strength'], splits: ['strength', 'upper_lower'], place: 'gym', levels: ['intermediate'], forWhom: 'Con experiencia en los tres básicos', summary: 'Cuatro días de pesas con los tres básicos, una carrera suave y cambios de ritmo en bici.', settled: true, sbd: true, mix: ['hybrid'], focus: ['strength'], aliases: [...HYB, ...PB] },
+  H08: { id: 'hy_all6', version: 1, name: 'Fuerza, hipertrofia y carrera · 6 días', goals: ['mixed', 'hypertrophy'], splits: ['upper_lower', 'strength'], place: 'gym', levels: ['intermediate'], forWhom: 'Con experiencia y seis días', summary: 'Un día de fuerza y otro de músculo para torso y para pierna, y dos carreras.', settled: true, sbd: true, mix: ['hybrid'], focus: ['strength', 'hypertrophy'], aliases: [...HYB, ...PB] },
+  H09: { id: 'hy_look5', version: 1, name: 'Híbrida con prioridad estética · 5 días', goals: ['hypertrophy', 'mixed'], splits: ['upper_lower'], place: 'gym', levels: ['returning', 'intermediate'], forWhom: 'Con experiencia y ganas de músculo', summary: 'Cuatro días de torso y pierna para ganar músculo, con cardio suave que no compite.', settled: true, mix: ['hybrid'], focus: ['hypertrophy'], aliases: [...HYB, 'estetica', 'estetico'] },
+  H10: { id: 'hy_run5', version: 1, name: 'Prioridad carrera, 5 km · 5 días', goals: ['general', 'mixed'], splits: ['full'], place: 'gym', levels: ['intermediate'], forWhom: 'Quien ya corre media hora seguida', summary: 'Tres carreras —suave, con cambios de ritmo y larga— y dos días de fuerza.', settled: true, mix: ['hybrid', 'endurance'], focus: ['endurance'], aliases: [...HYB, '5k', '5 km', '10 km', 'correr', 'carrera', 'running'] },
+  H11: { id: 'hy_cali4', version: 1, name: 'Calistenia y gimnasio · 4 días', goals: ['mixed', 'hypertrophy'], splits: ['upper_lower'], place: 'gym', levels: ['returning', 'intermediate'], forWhom: 'Quien hace alguna dominada o usa ayuda', summary: 'El torso con tu peso —dominadas, fondos, flexiones— y la pierna con barra y máquinas.', settled: true, mix: ['calisthenics', 'hybrid'], focus: ['calisthenics'], aliases: ['calistenia', 'street workout', 'dominadas', 'fondos', 'peso corporal'] },
+  H12: { id: 'hy_short4', version: 1, name: 'Híbrida de sesiones cortas · 4 días', goals: ['general', 'mixed'], splits: ['full'], place: 'gym', levels: ALL, forWhom: 'Cualquier nivel con poco tiempo', summary: 'Dos días de pesas y dos de cardio suave, de 30 a 45 minutos cada uno.', mix: ['hybrid'], focus: ['balanced'], aliases: [...HYB, ...BRIEF] },
 }
 
 export const PLACE_LABEL: Record<RecipePlace, string> = { gym: 'Gimnasio completo', machines: 'Máquinas y poleas', home_db: 'Casa: mancuernas y banco', home_mixed: 'Casa: material mixto', home_none: 'Casa sin material', park: 'Parque / calistenia' }
@@ -159,7 +183,9 @@ export function isStrengthReference(recipe: Pick<Recipe, 'sbd'>, item: RecipeIte
  * iniciales prácticos del apartado 3.3 (editables; +30/+60 s en la sesión). No se multiplica nada por el perfil.
  */
 export function recipePrescription(ex: Exercise, item: RecipeItem, opts: { reference: boolean; firstCompound: boolean; level: Level }): Prescription {
-  const [, sets, min, max, unit] = item
+  const [, sets, min, max, unit, run] = item
+  if (run) return cardioPrescription(run.kind, [min / 60, max / 60], run.intervals)
+  if (ex.pattern === 'mobility') return { sets, repMin: 0, repMax: 0, rirMin: 0, rirMax: 0, restSec: 15, warmupSets: 0, timeMinSec: min, timeMaxSec: max, unit: 'time' }
   if (unit === 's') return { sets, repMin: 0, repMax: 0, rirMin: 0, rirMax: 0, restSec: 60, warmupSets: 0, timeMinSec: min, timeMaxSec: max, unit: 'time' }
   const compound = ex.category === 'compound'
   let rir: [number, number]
@@ -393,7 +419,7 @@ export function normalize(s: string): string {
 export function recipeMatches(r: Recipe, q: string): boolean {
   const nq = normalize(q).replace(/[/·]/g, ' ').replace(/\s+/g, ' ')
   if (!nq) return true
-  const hay = normalize([r.name, r.code, ...r.aliases, ...r.splits.map((s) => SPLIT_LABEL[s]), PLACE_LABEL[r.place], ...r.sessions.flatMap((s) => s.items.map((i) => getExercise(i[0])?.name ?? ''))].join(' | ')).replace(/[/·]/g, ' ')
+  const hay = normalize([r.name, r.code, ...r.aliases, ...r.splits.map((s) => SPLIT_LABEL[s]), ...(r.mix ?? []).map((m) => MIX_LABEL[m]), PLACE_LABEL[r.place], ...r.sessions.flatMap((s) => s.items.map((i) => getExercise(i[0])?.name ?? ''))].join(' | ')).replace(/[/·]/g, ' ')
   return nq.split(' ').every((w) => hay.includes(w))
 }
 
@@ -428,11 +454,22 @@ const LOWER: Region[] = ['quads', 'hamstrings', 'glutes']
 const TIE_ORDER = [
   'A01', 'A02', 'A06', 'A15', 'A14', 'A17', 'A18', 'A16', 'A11', 'A08', 'A13', 'A12', 'A27', 'A09', 'A05', 'A37', 'A38', 'A21', 'A22', 'A20', 'A23', 'A26', 'A25', 'A24', 'A03', 'A04', 'A07', 'A28',
   'A32', 'A33', 'A34', 'A30', 'A29', 'A19', 'A10', 'A31', 'A35', 'A36',
+  'H02', 'H12', 'H01', 'H03', 'H04', 'H05', 'H06', 'H07', 'H08', 'H09', 'H11', 'H10',
 ]
 
 export function sessionTarget(profile: Profile): number {
   const available = new Set(profile.days).size
   return Math.min(available, AUTO_SESSION_CAP[profile.level])
+}
+
+/** ¿La modalidad elegida pide un plan así? Sin modalidad, nunca: los objetivos de siempre siguen con sus recomendaciones. */
+export function wantsMix(p: Pick<Profile, 'modality' | 'sport'>, r: Pick<Recipe, 'mix'>): boolean {
+  if (!p.modality || !r.mix) return false
+  const second = p.sport?.secondary ?? []
+  if (p.modality === 'hybrid') return true
+  if (p.modality === 'endurance') return r.mix.includes('endurance') || r.mix.includes('hybrid')
+  if (p.modality === 'calisthenics') return r.mix.includes('calisthenics') || (second.includes('endurance') && r.mix.includes('hybrid'))
+  return (second.includes('endurance') && (r.mix.includes('hybrid') || r.mix.includes('endurance'))) || (second.includes('calisthenics') && r.mix.includes('calisthenics'))
 }
 
 /** Evalúa todas las recetas para un perfil y las ordena. Determinista: sin azar y con desempate fijo. */
@@ -443,11 +480,14 @@ export function rankRecipes(profile: Profile, opts: { split?: SplitPref; learnin
   const priorities = new Set(profile.priorityRegions ?? [])
   const wantsLower = LOWER.some((r) => priorities.has(r))
   const adapting = profile.level !== 'intermediate' ? !opts.learningDone : wantsReturnAdaptation(profile)
+  const mixed = !!profile.modality
   const out: RecipeFit[] = RECIPES.map((r) => {
     const build = buildFromRecipe(r, profile, { learningDone: opts.learningDone, changes: opts.changes?.id === r.id ? opts.changes.map : undefined })
     const k = r.sessions.length
     const conflicts: RecipeConflict[] = []
     const reasons: string[] = []
+    if (r.mix && !wantsMix(profile, r)) conflicts.push({ kind: 'goal', text: r.mix[0] === 'calisthenics' ? 'Se recomienda si eliges la modalidad Calistenia o Atleta híbrido.' : 'Mezcla pesas y cardio: se recomienda si eliges una modalidad que los combine.', hard: true })
+    if (r.comeback && !wantsReturnAdaptation(profile)) conflicts.push({ kind: 'explicit', text: 'Pensada para volver tras una pausa.', hard: true })
     if (build.blocked) conflicts.push({ kind: 'blocked', text: build.blocked, hard: true })
     if (build.missing.length) conflicts.push({ kind: 'material', text: `Te falta material: ${listText(build.missing.map((e) => lower(EQUIPMENT_LABEL[e])))}.`, hard: true })
     if (k > available) conflicts.push({ kind: 'days', text: `Necesita ${k} días y tienes ${available}.`, hard: true })
@@ -484,7 +524,10 @@ export function rankRecipes(profile: Profile, opts: { split?: SplitPref; learnin
     const wanted = (r.lowerPriority && wantsLower) || (r.priority ?? []).some((x) => priorities.has(x))
     if (wanted) reasons.push('Da prioridad a lo que has marcado')
     const tie = TIE_ORDER.indexOf(r.code)
-    const rank = [fits ? 0 : 1, splitRank, dayRank, placeRank, goalIdx, freqRank, overTime ? 1 : 0, wanted ? 0 : 1, tie < 0 ? TIE_ORDER.length : tie]
+    if (r.mix && mixed && fits) reasons.unshift(MIX_LABEL[r.mix[0]])
+    // Con una modalidad elegida, primero lo que la mezcla y tiene su prioridad. Sin ella, el orden de siempre.
+    const mixRank = mixed ? [r.mix ? 0 : 1, r.comeback && fits ? 0 : 1, profile.sport?.focus && r.focus?.includes(profile.sport.focus) ? 0 : 1] : []
+    const rank = [fits ? 0 : 1, ...mixRank, splitRank, dayRank, placeRank, goalIdx, freqRank, overTime ? 1 : 0, wanted ? 0 : 1, tie < 0 ? TIE_ORDER.length : tie]
     return { recipe: r, build, fits, conflicts, reasons, rank }
   })
   return out.sort((a, b) => cmp(a.rank, b.rank))

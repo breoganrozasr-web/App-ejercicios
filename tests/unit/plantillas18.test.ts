@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getExercise, hasEquipment } from '../../src/domain/catalog'
-import { RECIPE_DATA } from '../../src/domain/engine/recipes-data'
+import { RECIPE_DATA, type RecipeItem } from '../../src/domain/engine/recipes-data'
 import { RECIPES, RECIPE_BY_CODE, buildFromRecipe, changeKey, rankRecipes, recipeMatches } from '../../src/domain/engine/recipes'
 import { NO_LIMITATIONS, defaultProfile } from '../../src/domain/profile'
 import type { EquipmentId, Profile } from '../../src/domain/types'
@@ -16,6 +16,12 @@ const fit = (p: Profile, code: string) => rankRecipes(p).find((f) => f.recipe.co
 const order = (p: Profile) => rankRecipes(p).filter((f) => f.fits).map((f) => f.recipe.code)
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
 
+const KIND: Record<string, string> = { recovery: 'recupera', easy: 'suave', long: 'larga', steady: 'moderado', intervals: 'intervalos', run_walk: 'corre_anda' }
+const cardioSource = (it: RecipeItem) => {
+  const c = it[5]!, p = c.intervals
+  return `${it[0]} @${KIND[c.kind]} ${p ? `${p.reps}x${p.workSec}/${p.recoverSec}+${p.warmupSec}+${p.cooldownSec}` : `${it[2] / 60}–${it[3] / 60}`}`
+}
+
 describe('Fuente y datos', () => {
   it('lo generado coincide, fila a fila, con scripts/plantillas.txt', () => {
     const text = readFileSync('scripts/plantillas.txt', 'utf8').split('\n').filter((l) => !l.startsWith('#')).join('\n').trim()
@@ -25,7 +31,7 @@ describe('Fuente y datos', () => {
     blocks.forEach((b, i) => {
       const lines = b.split('\n'), d = RECIPE_DATA[i]
       expect(lines[0]).toBe(`${d.code} | ${d.title}`)
-      expect(lines.filter((l) => /^[LMXJVSD] \| /.test(l))).toEqual(d.sessions.map((s) => `${week[s.weekday]} | ${s.name} | ${s.items.map((it) => `${it[0]} ${it[1]}×${it[2]}–${it[3]}${it[4] === 's' ? ' s' : ''}`).join(', ')}`))
+      expect(lines.filter((l) => /^[LMXJVSD] \| /.test(l))).toEqual(d.sessions.map((s) => `${week[s.weekday]} | ${s.name} | ${s.items.map((it) => (it[5] ? cardioSource(it) : `${it[0]} ${it[1]}×${it[2]}–${it[3]}${it[4] === 's' ? ' s' : ''}`)).join(', ')}`))
       expect(lines.find((l) => l.startsWith('control: '))).toBe(`control: ${Object.entries(d.controls).map(([g, [n, days]]) => `${g} ${n}/${days}`).join(' · ')}`)
     })
   })

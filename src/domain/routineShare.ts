@@ -29,7 +29,7 @@ export interface SharedRoutine { app: 'forja'; type: 'routine'; formatVersion: n
 export class RoutineFileError extends Error {}
 
 const LOADS: LoadType[] = ['barbell_total', 'dumbbell_each', 'machine', 'cable', 'bodyweight', 'assisted', 'band', 'time']
-const PATTERNS: Pattern[] = ['squat', 'lunge', 'hinge', 'glute', 'push_h', 'push_v', 'pull_h', 'pull_v', 'lats_iso', 'chest_iso', 'shoulder_lat', 'shoulder_rear', 'traps', 'biceps', 'triceps', 'knee_ext', 'knee_flex', 'hip_abd', 'hip_add', 'calves', 'core_flex', 'core_stab', 'back_ext', 'forearms', 'cardio']
+const PATTERNS: Pattern[] = ['squat', 'lunge', 'hinge', 'glute', 'push_h', 'push_v', 'pull_h', 'pull_v', 'lats_iso', 'chest_iso', 'shoulder_lat', 'shoulder_rear', 'traps', 'biceps', 'triceps', 'knee_ext', 'knee_flex', 'hip_abd', 'hip_add', 'calves', 'core_flex', 'core_stab', 'back_ext', 'forearms', 'cardio', 'power', 'mobility']
 const MUSCLES = Object.keys(MUSCLE_LABEL) as MuscleId[]
 const EQUIPMENT = Object.keys(EQUIPMENT_LABEL) as EquipmentId[]
 const doseOf = (p: Prescription) => ({

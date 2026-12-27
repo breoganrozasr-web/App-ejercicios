@@ -2,7 +2,7 @@ import { GYM_EQUIPMENT, HOME_NONE_EQUIPMENT, OUTDOOR_EQUIPMENT } from './catalog
 import type { EquipmentId, Location } from './types'
 
 /** Material de cada sitio (1.16): preselecciones que se editan antes de guardar, y qué quiere decir una lista vacía. */
-export const EQ_ORDER: EquipmentId[] = ['machine', 'cable', 'smith', 'barbell', 'ez_bar', 'rack', 'dumbbell', 'bench', 'pullup_bar', 'low_bar', 'bands', 'band_anchor', 'hyper_bench', 'dip_bars', 'ab_wheel', 'chair', 'step', 'wall']
+export const EQ_ORDER: EquipmentId[] = ['machine', 'cable', 'smith', 'barbell', 'ez_bar', 'rack', 'dumbbell', 'bench', 'pullup_bar', 'low_bar', 'bands', 'band_anchor', 'hyper_bench', 'dip_bars', 'ab_wheel', 'chair', 'step', 'wall', 'jump_rope', 'plyo_box', 'med_ball', 'sled']
 
 export interface MaterialPreset { id: string; name: string; items: EquipmentId[] }
 export const PRESETS: MaterialPreset[] = [

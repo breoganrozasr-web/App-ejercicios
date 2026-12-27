@@ -1,12 +1,14 @@
 /**
- * Plantillas de Forja: 38 recetas con su dosis base adulta.
+ * Plantillas de Forja: 50 recetas con su dosis base adulta.
  * ARCHIVO GENERADO desde scripts/plantillas.txt (scripts/recipes_from_annex.py): no editar a mano.
- * Cada fila: [id del ejercicio, series, mínimo, máximo, unidad ('rep' | 's')]. Unilaterales: series POR LADO.
+ * Cada fila: [id del ejercicio, series, mínimo, máximo, unidad ('rep' | 's')]. El cardio lleva detrás su tipo y sus intervalos. Unilaterales: series POR LADO.
  * Días: 0 = lunes … 6 = domingo. «controls»: control editorial de referencia (directas/semana y días), que las pruebas
  * comparan con el cálculo real; no sustituye al cálculo. «minutes»: intervalo por sesión previsto al diseñarla.
  */
 
-export type RecipeItem = [exerciseId: string, sets: number, min: number, max: number, unit: 'rep' | 's']
+import type { CardioKind, IntervalPlan } from '../types'
+
+export type RecipeItem = [exerciseId: string, sets: number, min: number, max: number, unit: 'rep' | 's', cardio?: { kind: CardioKind; intervals?: IntervalPlan }]
 
 export interface RecipeData {
   code: string
@@ -523,5 +525,179 @@ export const RECIPE_DATA: RecipeData[] = [
     controls: { pecho: [10, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [8, 2], glúteos: [8, 2], lateral: [2, 1], bíceps: [2, 1], tríceps: [2, 1] },
     perSession: [14, 14, 14, 14],
     minutes: [[45, 55], [35, 40], [40, 50], [40, 45]],
+  },
+  {
+    code: "H01", title: "Híbrida para empezar · 3 días",
+    context: "inicio", goalText: "general/fuerza y resistencia", material: "gimnasio completo",
+    editorialNotes: ["Dos días de pesas completos y uno de correr y andar. El cardio que acompaña a las pesas es suave y corto."],
+    sessions: [
+      { weekday: 0, name: "Cuerpo completo A + bici suave", items: [["prensa", 3, 8, 12, 'rep'], ["press_pecho_maquina", 3, 8, 12, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["plancha_frontal", 2, 20, 40, 's'], ["bici", 1, 600, 900, 's', {"kind": "easy"}]] },
+      { weekday: 2, name: "Correr y andar", items: [["carrera_exterior", 1, 1740, 1740, 's', {"kind": "run_walk", "intervals": {"warmupSec": 300, "workSec": 60, "recoverSec": 120, "reps": 7, "blocks": 1, "blockRestSec": 0, "cooldownSec": 300}}]] },
+      { weekday: 4, name: "Cuerpo completo B + bici suave", items: [["sentadilla_mancuernas", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["press_banca_mancuernas", 2, 8, 12, 'rep'], ["peso_muerto_rumano_mancuernas", 2, 8, 12, 'rep'], ["bici", 1, 600, 900, 's', {"kind": "easy"}]] },
+    ],
+    controls: { pecho: [5, 2], espalda: [6, 2], cuádriceps: [6, 2], isquios: [4, 2], glúteos: [8, 2], lateral: [0, 0], bíceps: [0, 0], tríceps: [0, 0] },
+    perSession: [13, 0, 10],
+    minutes: [[50, 65], [30, 35], [50, 60]],
+  },
+  {
+    code: "H02", title: "Regreso al entreno híbrido · 3 días",
+    context: "retorno", goalText: "general/recuperar la forma", material: "gimnasio completo",
+    editorialNotes: ["Pocas series, sin cardio exigente y sin saltos. El primer cardio es sin impacto."],
+    sessions: [
+      { weekday: 0, name: "Cuerpo completo A + bici suave", items: [["prensa", 2, 8, 12, 'rep'], ["press_banca_mancuernas", 2, 8, 12, 'rep'], ["remo_polea_baja", 2, 8, 12, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep'], ["bici", 1, 600, 900, 's', {"kind": "easy"}]] },
+      { weekday: 2, name: "Cardio suave y movilidad", items: [["eliptica", 1, 1200, 1800, 's', {"kind": "easy"}], ["mov_zancada_giro", 2, 30, 45, 's'], ["mov_cadera_90", 2, 30, 45, 's']] },
+      { weekday: 4, name: "Cuerpo completo B + caminata", items: [["sentadilla_mancuernas", 2, 8, 12, 'rep'], ["jalon_pecho", 2, 8, 12, 'rep'], ["press_inclinado_mancuernas", 2, 8, 12, 'rep'], ["peso_muerto_rumano_mancuernas", 2, 8, 12, 'rep'], ["plancha_frontal", 2, 20, 40, 's'], ["caminata_inclinada", 1, 600, 900, 's', {"kind": "easy"}]] },
+    ],
+    controls: { pecho: [4, 2], espalda: [4, 2], cuádriceps: [4, 2], isquios: [4, 2], glúteos: [6, 2], lateral: [2, 1], bíceps: [0, 0], tríceps: [0, 0] },
+    perSession: [10, 4, 10],
+    minutes: [[45, 55], [30, 40], [45, 60]],
+  },
+  {
+    code: "H03", title: "Híbrida equilibrada · 4 días",
+    context: "retorno/intermedio", goalText: "mixto/fuerza y resistencia", material: "gimnasio completo",
+    editorialNotes: ["Dos días de pesas completos, una carrera suave y otra con cambios de ritmo. Tras la exigente hay un día de descanso."],
+    sessions: [
+      { weekday: 0, name: "Cuerpo completo A", items: [["sentadilla_barra", 3, 6, 10, 'rep'], ["press_banca_barra", 3, 6, 10, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
+      { weekday: 1, name: "Carrera suave", items: [["carrera_exterior", 1, 1500, 2100, 's', {"kind": "easy"}]] },
+      { weekday: 3, name: "Cuerpo completo B", items: [["peso_muerto_rumano", 3, 6, 10, 'rep'], ["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["prensa", 3, 10, 15, 'rep'], ["elevaciones_laterales", 2, 12, 20, 'rep']] },
+      { weekday: 5, name: "Cambios de ritmo", items: [["carrera_exterior", 1, 1860, 1860, 's', {"kind": "intervals", "intervals": {"warmupSec": 600, "workSec": 60, "recoverSec": 120, "reps": 6, "blocks": 1, "blockRestSec": 0, "cooldownSec": 300}}]] },
+    ],
+    controls: { pecho: [6, 2], espalda: [6, 2], cuádriceps: [6, 2], isquios: [6, 2], glúteos: [9, 2], lateral: [2, 1], bíceps: [0, 0], tríceps: [0, 0] },
+    perSession: [14, 0, 14, 0],
+    minutes: [[50, 60], [30, 35], [50, 65], [30, 40]],
+  },
+  {
+    code: "H04", title: "Híbrida equilibrada · 5 días",
+    context: "intermedio", goalText: "mixto/fuerza y resistencia", material: "gimnasio completo",
+    editorialNotes: ["Tres días de pesas y dos de carrera. La pierna pesada cae después del descanso."],
+    sessions: [
+      { weekday: 0, name: "Pierna y tronco", items: [["sentadilla_barra", 4, 6, 10, 'rep'], ["peso_muerto_rumano", 3, 6, 10, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 10, 15, 'rep'], ["crunch_polea", 3, 10, 15, 'rep']] },
+      { weekday: 1, name: "Torso", items: [["press_banca_barra", 4, 6, 10, 'rep'], ["remo_polea_baja", 4, 8, 12, 'rep'], ["press_hombro_mancuernas", 2, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep']] },
+      { weekday: 2, name: "Carrera suave", items: [["carrera_exterior", 1, 1800, 2400, 's', {"kind": "easy"}]] },
+      { weekday: 4, name: "Cuerpo completo", items: [["prensa", 3, 8, 12, 'rep'], ["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["elevaciones_laterales", 3, 12, 20, 'rep']] },
+      { weekday: 5, name: "Cambios de ritmo", items: [["carrera_exterior", 1, 2040, 2040, 's', {"kind": "intervals", "intervals": {"warmupSec": 600, "workSec": 60, "recoverSec": 120, "reps": 7, "blocks": 1, "blockRestSec": 0, "cooldownSec": 300}}]] },
+    ],
+    controls: { pecho: [7, 2], espalda: [10, 2], cuádriceps: [9, 2], isquios: [6, 2], glúteos: [10, 2], lateral: [3, 1], bíceps: [2, 1], tríceps: [2, 1] },
+    perSession: [15, 17, 0, 15, 0],
+    minutes: [[45, 55], [55, 70], [35, 45], [45, 55], [35, 40]],
+  },
+  {
+    code: "H05", title: "Híbrida equilibrada · 6 días",
+    context: "intermedio", goalText: "mixto/fuerza y resistencia", material: "gimnasio completo",
+    editorialNotes: ["Tres días de pesas, tres de cardio y uno entero libre. Solo una sesión de cardio es exigente."],
+    sessions: [
+      { weekday: 0, name: "Pierna y tronco", items: [["sentadilla_barra", 4, 6, 10, 'rep'], ["peso_muerto_rumano", 3, 6, 10, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 10, 15, 'rep'], ["crunch_polea", 3, 10, 15, 'rep']] },
+      { weekday: 1, name: "Torso", items: [["press_banca_barra", 4, 6, 10, 'rep'], ["remo_polea_baja", 4, 8, 12, 'rep'], ["press_hombro_mancuernas", 2, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["elevaciones_laterales", 3, 12, 20, 'rep']] },
+      { weekday: 2, name: "Cambios de ritmo", items: [["carrera_exterior", 1, 2040, 2040, 's', {"kind": "intervals", "intervals": {"warmupSec": 600, "workSec": 60, "recoverSec": 120, "reps": 7, "blocks": 1, "blockRestSec": 0, "cooldownSec": 300}}]] },
+      { weekday: 3, name: "Bici suave", items: [["bici", 1, 1800, 2400, 's', {"kind": "easy"}]] },
+      { weekday: 4, name: "Cuerpo completo", items: [["prensa", 3, 8, 12, 'rep'], ["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["remo_maquina", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["curl_mancuernas", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 2, 10, 15, 'rep']] },
+      { weekday: 5, name: "Carrera larga y suave", items: [["carrera_exterior", 1, 2700, 3300, 's', {"kind": "long"}]] },
+    ],
+    controls: { pecho: [7, 2], espalda: [10, 2], cuádriceps: [9, 2], isquios: [6, 2], glúteos: [10, 2], lateral: [3, 1], bíceps: [2, 1], tríceps: [2, 1] },
+    perSession: [15, 16, 0, 0, 16, 0],
+    minutes: [[45, 55], [55, 70], [35, 40], [35, 45], [45, 55], [50, 60]],
+  },
+  {
+    code: "H06", title: "Powerbuilding híbrido · 4 días",
+    context: "retorno/intermedio", goalText: "mixto/básicos, músculo y base de cardio", material: "gimnasio completo",
+    editorialNotes: ["Tres días con básicos pesados y accesorios, y una carrera suave. El cardio que acompaña a las pesas es corto y sin impacto."],
+    sessions: [
+      { weekday: 0, name: "Sentadilla y banca", items: [["sentadilla_barra", 4, 4, 6, 'rep'], ["press_banca_barra", 4, 4, 6, 'rep'], ["remo_pecho_apoyado", 3, 8, 12, 'rep'], ["extension_cuadriceps", 2, 10, 15, 'rep'], ["crunch_polea", 2, 10, 15, 'rep']] },
+      { weekday: 1, name: "Carrera suave", items: [["carrera_exterior", 1, 1500, 2100, 's', {"kind": "easy"}]] },
+      { weekday: 3, name: "Peso muerto y press", items: [["peso_muerto_convencional", 3, 4, 6, 'rep'], ["press_hombro_mancuernas", 3, 8, 10, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["elevaciones_laterales", 3, 12, 20, 'rep']] },
+      { weekday: 5, name: "Banca y brazos + bici suave", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["extension_triceps_cuerda", 3, 10, 15, 'rep'], ["curl_mancuernas", 3, 10, 15, 'rep'], ["bici", 1, 900, 1200, 's', {"kind": "easy"}]] },
+    ],
+    controls: { pecho: [7, 2], espalda: [9, 3], cuádriceps: [6, 1], isquios: [3, 1], glúteos: [7, 2], lateral: [3, 1], bíceps: [3, 1], tríceps: [3, 1] },
+    perSession: [15, 0, 15, 12],
+    minutes: [[55, 65], [30, 35], [50, 60], [55, 70]],
+  },
+  {
+    code: "H07", title: "Powerbuilding híbrido · 5 días",
+    context: "intermedio", goalText: "mixto/básicos, músculo y cardio", material: "gimnasio completo",
+    editorialNotes: ["Cuatro días de pesas con los tres básicos y uno de carrera. La bici exigente va al final del día de torso, con el domingo libre después."],
+    sessions: [
+      { weekday: 0, name: "Sentadilla y tronco", items: [["sentadilla_barra", 4, 4, 6, 'rep'], ["prensa", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 10, 15, 'rep'], ["crunch_polea", 3, 10, 15, 'rep']] },
+      { weekday: 1, name: "Banca y torso", items: [["press_banca_barra", 4, 4, 6, 'rep'], ["remo_pecho_apoyado", 4, 8, 12, 'rep'], ["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["elevaciones_laterales", 3, 12, 20, 'rep'], ["extension_triceps_cuerda", 3, 10, 15, 'rep']] },
+      { weekday: 2, name: "Carrera suave", items: [["carrera_exterior", 1, 1800, 2400, 's', {"kind": "easy"}]] },
+      { weekday: 3, name: "Peso muerto y espalda", items: [["peso_muerto_convencional", 3, 4, 6, 'rep'], ["jalon_pecho", 4, 8, 12, 'rep'], ["extension_cuadriceps", 3, 10, 15, 'rep'], ["curl_mancuernas", 3, 10, 15, 'rep']] },
+      { weekday: 5, name: "Torso + bici con cambios de ritmo", items: [["press_banca_barra", 3, 6, 8, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["press_hombro_mancuernas", 3, 8, 12, 'rep'], ["bici", 1, 1440, 1440, 's', {"kind": "intervals", "intervals": {"warmupSec": 300, "workSec": 60, "recoverSec": 120, "reps": 6, "blocks": 1, "blockRestSec": 0, "cooldownSec": 180}}]] },
+    ],
+    controls: { pecho: [10, 2], espalda: [11, 3], cuádriceps: [10, 2], isquios: [3, 1], glúteos: [10, 2], lateral: [3, 1], bíceps: [3, 1], tríceps: [3, 1] },
+    perSession: [16, 17, 0, 13, 9],
+    minutes: [[45, 60], [55, 70], [35, 45], [40, 50], [60, 75]],
+  },
+  {
+    code: "H08", title: "Fuerza, hipertrofia y carrera · 6 días",
+    context: "intermedio", goalText: "mixto/fuerza, músculo y carrera", material: "gimnasio completo",
+    editorialNotes: ["Cuatro días de pesas y dos de carrera. Los cambios de ritmo van entre dos días de torso, lejos de la pierna pesada."],
+    sessions: [
+      { weekday: 0, name: "Pierna, fuerza", items: [["sentadilla_barra", 4, 4, 6, 'rep'], ["peso_muerto_rumano", 3, 6, 10, 'rep'], ["gemelos_maquina_pie", 3, 10, 15, 'rep'], ["crunch_polea", 3, 10, 15, 'rep']] },
+      { weekday: 1, name: "Torso, fuerza", items: [["press_banca_barra", 4, 4, 6, 'rep'], ["remo_pecho_apoyado", 4, 6, 10, 'rep'], ["press_hombro_mancuernas", 3, 8, 10, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep']] },
+      { weekday: 2, name: "Cambios de ritmo", items: [["carrera_exterior", 1, 2040, 2040, 's', {"kind": "intervals", "intervals": {"warmupSec": 600, "workSec": 60, "recoverSec": 120, "reps": 7, "blocks": 1, "blockRestSec": 0, "cooldownSec": 300}}]] },
+      { weekday: 3, name: "Torso, músculo", items: [["press_inclinado_mancuernas", 3, 8, 12, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["elevaciones_laterales", 3, 12, 20, 'rep'], ["curl_mancuernas", 3, 10, 15, 'rep'], ["extension_triceps_cuerda", 3, 10, 15, 'rep']] },
+      { weekday: 4, name: "Pierna, músculo", items: [["prensa", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["extension_cuadriceps", 3, 10, 15, 'rep'], ["gemelos_sentado_maquina", 3, 12, 20, 'rep']] },
+      { weekday: 5, name: "Carrera larga y suave", items: [["carrera_exterior", 1, 2700, 3600, 's', {"kind": "long"}]] },
+    ],
+    controls: { pecho: [9, 2], espalda: [10, 2], cuádriceps: [10, 2], isquios: [6, 2], glúteos: [10, 2], lateral: [3, 1], bíceps: [3, 1], tríceps: [3, 1] },
+    perSession: [13, 14, 0, 17, 12, 0],
+    minutes: [[45, 55], [50, 65], [35, 40], [45, 55], [30, 40], [50, 60]],
+  },
+  {
+    code: "H09", title: "Híbrida con prioridad estética · 5 días",
+    context: "retorno/intermedio", goalText: "músculo/base de cardio", material: "gimnasio completo",
+    editorialNotes: ["Manda el músculo: cuatro días de torso y pierna, y cardio suave que no compite con ellos."],
+    sessions: [
+      { weekday: 0, name: "Torso A + caminata inclinada", items: [["press_banca_mancuernas", 4, 8, 12, 'rep'], ["remo_polea_baja", 4, 8, 12, 'rep'], ["elevaciones_laterales", 3, 12, 20, 'rep'], ["curl_mancuernas", 3, 10, 15, 'rep'], ["caminata_inclinada", 1, 600, 900, 's', {"kind": "easy"}]] },
+      { weekday: 1, name: "Pierna A", items: [["prensa", 4, 8, 12, 'rep'], ["curl_femoral_sentado", 4, 10, 15, 'rep'], ["extension_cuadriceps", 3, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 10, 15, 'rep']] },
+      { weekday: 2, name: "Bici suave", items: [["bici", 1, 1800, 2400, 's', {"kind": "easy"}]] },
+      { weekday: 3, name: "Torso B", items: [["press_inclinado_mancuernas", 4, 8, 12, 'rep'], ["jalon_pecho", 4, 8, 12, 'rep'], ["elevaciones_laterales", 3, 12, 20, 'rep'], ["contractor_pecho", 2, 10, 15, 'rep'], ["extension_triceps_cuerda", 3, 10, 15, 'rep']] },
+      { weekday: 4, name: "Pierna B", items: [["sentadilla_barra", 3, 8, 12, 'rep'], ["peso_muerto_rumano", 3, 8, 12, 'rep'], ["curl_femoral_tumbado", 2, 10, 15, 'rep'], ["gemelos_sentado_maquina", 3, 12, 20, 'rep'], ["crunch_polea", 3, 10, 15, 'rep']] },
+    ],
+    controls: { pecho: [10, 2], espalda: [8, 2], cuádriceps: [10, 2], isquios: [9, 2], glúteos: [10, 2], lateral: [6, 2], bíceps: [3, 1], tríceps: [3, 1] },
+    perSession: [14, 14, 0, 16, 14],
+    minutes: [[55, 65], [35, 45], [35, 45], [45, 55], [45, 55]],
+  },
+  {
+    code: "H10", title: "Prioridad carrera, 5 km · 5 días",
+    context: "intermedio", goalText: "general/correr mejor 5 km", material: "gimnasio completo",
+    editorialNotes: ["Tres carreras y dos días de fuerza con cargas altas en pierna, que ayudan a correr. No promete una marca."],
+    sessions: [
+      { weekday: 0, name: "Carrera suave", items: [["carrera_exterior", 1, 1800, 2400, 's', {"kind": "easy"}]] },
+      { weekday: 1, name: "Fuerza A", items: [["sentadilla_barra", 3, 4, 8, 'rep'], ["peso_muerto_rumano", 3, 6, 10, 'rep'], ["press_banca_barra", 3, 6, 10, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["gemelos_maquina_pie", 3, 8, 12, 'rep']] },
+      { weekday: 3, name: "Cambios de ritmo", items: [["carrera_exterior", 1, 2040, 2040, 's', {"kind": "intervals", "intervals": {"warmupSec": 600, "workSec": 60, "recoverSec": 120, "reps": 7, "blocks": 1, "blockRestSec": 0, "cooldownSec": 300}}]] },
+      { weekday: 5, name: "Fuerza B", items: [["zancadas_mancuernas", 2, 8, 12, 'rep'], ["curl_femoral_sentado", 3, 8, 12, 'rep'], ["press_hombro_mancuernas", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["plancha_frontal", 3, 30, 60, 's']] },
+      { weekday: 6, name: "Carrera larga y suave", items: [["carrera_exterior", 1, 2700, 3600, 's', {"kind": "long"}]] },
+    ],
+    controls: { pecho: [3, 1], espalda: [6, 2], cuádriceps: [5, 2], isquios: [6, 2], glúteos: [8, 2], lateral: [0, 0], bíceps: [0, 0], tríceps: [0, 0] },
+    perSession: [0, 15, 0, 14, 0],
+    minutes: [[35, 45], [55, 65], [35, 40], [40, 50], [50, 60]],
+  },
+  {
+    code: "H11", title: "Calistenia y gimnasio · 4 días",
+    context: "retorno/intermedio", goalText: "mixto/fuerza relativa y pierna", material: "gimnasio completo",
+    editorialNotes: ["Torso con tu peso y pierna con máquinas y barra. Si aún no sale una dominada, usa ayuda o hazlas negativas."],
+    sessions: [
+      { weekday: 0, name: "Calistenia A", items: [["dominadas", 4, 4, 8, 'rep'], ["fondos_paralelas", 3, 5, 10, 'rep'], ["remo_invertido", 3, 8, 12, 'rep'], ["flexiones", 2, 8, 15, 'rep'], ["elevacion_rodillas_colgado", 3, 8, 12, 'rep']] },
+      { weekday: 1, name: "Pierna A", items: [["sentadilla_barra", 4, 6, 10, 'rep'], ["curl_femoral_sentado", 3, 10, 15, 'rep'], ["extension_cuadriceps", 3, 10, 15, 'rep'], ["gemelos_maquina_pie", 3, 10, 15, 'rep']] },
+      { weekday: 3, name: "Calistenia B", items: [["dominadas_supinas", 4, 5, 8, 'rep'], ["flexiones_pies_elevados", 3, 8, 15, 'rep'], ["remo_invertido", 3, 8, 12, 'rep'], ["flexiones_pica", 3, 6, 10, 'rep'], ["plancha_frontal", 2, 30, 60, 's']] },
+      { weekday: 4, name: "Pierna B + bici suave", items: [["peso_muerto_rumano", 3, 6, 10, 'rep'], ["prensa", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep'], ["bici", 1, 900, 1200, 's', {"kind": "easy"}]] },
+    ],
+    controls: { pecho: [8, 2], espalda: [14, 2], cuádriceps: [10, 2], isquios: [8, 2], glúteos: [10, 2], lateral: [0, 0], bíceps: [0, 0], tríceps: [3, 1] },
+    perSession: [15, 13, 15, 8],
+    minutes: [[35, 40], [35, 45], [35, 40], [50, 60]],
+  },
+  {
+    code: "H12", title: "Híbrida de sesiones cortas · 4 días",
+    context: "inicio/retorno/intermedio", goalText: "general/fuerza y resistencia con poco tiempo", material: "gimnasio completo",
+    editorialNotes: ["Cuatro sesiones de 30 a 45 minutos. Cuando tengas más tiempo, alarga primero el cardio suave."],
+    sessions: [
+      { weekday: 0, name: "Cuerpo completo A", items: [["prensa", 3, 8, 12, 'rep'], ["press_banca_mancuernas", 3, 8, 12, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep']] },
+      { weekday: 1, name: "Carrera suave", items: [["cinta", 1, 1500, 1800, 's', {"kind": "easy"}]] },
+      { weekday: 3, name: "Cuerpo completo B", items: [["peso_muerto_rumano_mancuernas", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["press_inclinado_mancuernas", 2, 8, 12, 'rep'], ["sentadilla_mancuernas", 3, 8, 12, 'rep']] },
+      { weekday: 5, name: "Bici o remo suave", items: [["bici", 1, 1500, 2100, 's', {"kind": "easy"}]] },
+    ],
+    controls: { pecho: [5, 2], espalda: [6, 2], cuádriceps: [6, 2], isquios: [5, 2], glúteos: [9, 2], lateral: [0, 0], bíceps: [0, 0], tríceps: [0, 0] },
+    perSession: [11, 0, 11, 0],
+    minutes: [[35, 45], [30, 35], [40, 50], [30, 35]],
   },
 ]

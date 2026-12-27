@@ -30,6 +30,10 @@ export type FamilyId =
   | 'press_pecho'
   | 'antebrazo'
   | 'cardio'
+  | 'potencia'
+  | 'movilidad'
+  | 'agarre'
+  | 'escapular'
   | 'press_vertical'
   | 'remo'
   | 'jalon_dominada'
@@ -79,7 +83,7 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
   },
   press_vertical: {
     label: 'Press vertical',
-    ids: ['press_militar_barra_sentado', 'press_hombro_mancuernas', 'press_hombro_maquina', 'press_arnold', 'press_hombro_unilateral'],
+    ids: ['press_militar_barra_sentado', 'press_hombro_mancuernas', 'press_hombro_maquina', 'press_arnold', 'press_hombro_unilateral', 'flexiones_pica'],
     items: () => [P('delt_front'), S('delt_side'), S('triceps')],
     note: 'No se convierte en serie directa de deltoides lateral (mapa 2: secundario estimado).',
   },
@@ -91,7 +95,7 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
   },
   jalon_dominada: {
     label: 'Jalón / dominada',
-    ids: ['jalon_pecho', 'jalon_supino', 'jalon_estrecho', 'dominadas', 'dominadas_supinas'],
+    ids: ['jalon_pecho', 'jalon_supino', 'jalon_estrecho', 'dominadas', 'dominadas_supinas', 'dominadas_negativas'],
     items: () => [P('back'), S('biceps')],
     note: 'No se cuenta deltoides lateral.',
   },
@@ -155,7 +159,12 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
   encogimientos: { label: 'Encogimientos de hombros', ids: ['encogimientos_mancuernas'], items: () => [P('traps')] },
   patada_gluteo: { label: 'Patada de glúteo', ids: ['patada_gluteo_polea'], items: () => [P('glutes'), S('hamstrings')] },
   antebrazo: { label: 'Antebrazo', ids: ['curl_muneca_mancuernas', 'curl_muneca'], items: () => [P('forearms')] },
-  cardio: { label: 'Cardio', ids: ['cinta', 'bici', 'eliptica', 'remo_ergometro'], items: () => [], note: 'Se anota en minutos: no cuenta como series de ningún músculo.' },
+  cardio: { label: 'Cardio', ids: ['cinta', 'bici', 'eliptica', 'remo_ergometro', 'carrera_exterior', 'caminata', 'caminata_inclinada', 'bici_exterior', 'escaleras', 'comba', 'natacion', 'otro_cardio'], items: () => [], note: 'Se anota en minutos: no cuenta como series de ningún músculo.' },
+  potencia: { label: 'Potencia', ids: ['salto_vertical', 'salto_horizontal', 'salto_cajon', 'balon_suelo', 'balon_lateral', 'aceleraciones', 'trineo_empuje', 'trineo_arrastre'], items: () => [], note: 'Son pocas repeticiones rápidas y lejos del fallo: no cuentan como series de ningún músculo.' },
+  movilidad: { label: 'Movilidad', ids: ['mov_gemelo', 'mov_tobillo', 'mov_cadera_90', 'mov_flexor', 'mov_sentadilla', 'mov_zancada_giro', 'mov_gato', 'mov_nino', 'mov_hombro', 'mov_muneca'], items: () => [], note: 'Movilidad y estiramientos: no cuentan como series de ningún músculo.' },
+  agarre: { label: 'Agarre', ids: ['suspension_barra', 'paseo_granjero'], items: () => [P('forearms')] },
+  escapular: { label: 'Dominadas escapulares', ids: ['dominadas_escapulares'], items: () => [S('back')], note: 'Recorrido muy corto, para aprender el gesto: no cuenta como serie de espalda.' },
+
   aduccion: { label: 'Aducción de cadera', ids: ['aductores_maquina'], items: () => [P('adductors')] },
 }
 

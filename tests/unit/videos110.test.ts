@@ -79,12 +79,17 @@ describe('Inicio y final', () => {
     const one: string[] = []
     for (const e of EXERCISES) {
       const p = positionsFor(e.id)
+      // Sin un dibujo que le corresponda se dice y ninguna propuesta lo elige sola (1.17).
+      if (e.demoStatus === 'pendiente') { expect(p, e.id).toEqual([]); continue }
       expect(p.length, e.id).toBeGreaterThan(0)
       expect(new Set(p).size, e.id).toBe(p.length)
       for (const f of p) expect(existsSync(file(f)), f).toBe(true)
       if (p.length === 1) one.push(e.id)
     }
-    expect(one.sort()).toEqual(['bici', 'cinta', 'eliptica', 'plancha_frontal', 'plancha_lateral'])
+    expect(one.sort()).toEqual([
+      'bici', 'bici_exterior', 'caminata', 'caminata_inclinada', 'carrera_exterior', 'cinta', 'comba', 'eliptica', 'escaleras', 'mov_gato', 'mov_gemelo', 'mov_hombro', 'mov_muneca', 'mov_nino', 'mov_sentadilla', 'mov_tobillo',
+      'paseo_granjero', 'plancha_frontal', 'plancha_lateral', 'suspension_barra', 'trineo_empuje',
+    ])
   })
   it('el orden es el de la repetición: se empieza donde dicen los pasos de la ficha', () => {
     const first = (id: string) => positionsFor(id)[0]

@@ -28,10 +28,19 @@ MAP = {
     # Ejercicios que ya estaban y no tenían dibujo.
     'zancada_atras_peso_corporal': 'bodyweight-reverse-lunge', 'flexiones_inclinadas': 'incline-push-ups', 'flexiones_rodillas': 'knee-push-ups',
     'peso_muerto_convencional': 'deadlift', 'hip_thrust_barra': 'hip-thrust', 'remo_pecho_apoyado': 'chest-supported-db-row', 'remo_banda_anclaje': 'banded-standing-row',
+    # 1.17: cardio, calistenia, potencia y movilidad.
+    'carrera_exterior': 'running', 'caminata': 'walking', 'caminata_inclinada': 'incline-treadmill-walk', 'bici_exterior': 'cycling', 'escaleras': 'stair-climber', 'comba': 'jump-rope',
+    'suspension_barra': 'dead-hang', 'dominadas_escapulares': 'scapular-pull-ups', 'dominadas_negativas': 'negative-pull-ups', 'flexiones_pica': 'pike-push-ups', 'paseo_granjero': 'dumbbell-farmers-walk',
+    'salto_vertical': 'jump-squat', 'salto_cajon': 'box-jump', 'balon_suelo': 'medicine-ball-slam', 'balon_lateral': 'medicine-ball-side-throw', 'trineo_empuje': 'sled-push',
+    'mov_gemelo': 'standing-calf-stretch', 'mov_tobillo': 'bench-ankle-stretch', 'mov_cadera_90': '90-90-switch', 'mov_flexor': 'half-kneeling-hip-flexor-rock', 'mov_sentadilla': 'deep-squat-hold',
+    'mov_zancada_giro': 'worlds-greatest-stretch', 'mov_gato': 'cat-cow', 'mov_nino': 'childs-pose', 'mov_hombro': 'cross-body-shoulder-stretch', 'mov_muneca': 'kneeling-wrist-stretch',
 }
 
 # Revisados y descartados (no confundir con «no existe»).
 EXCLUDED = {
+    'sled-row': 'Es un remo con trineo, no un arrastre andando.',
+    'thoracic-bridge': 'Es un puente completo: demasiado para una rutina de movilidad general.',
+    'doorway-chest-stretch': 'No se ve la puerta ni el apoyo.',
     'horizontal-leg-press': 'Enseña una prensa inclinada con discos, no la prensa sentada de placas.',
 }
 

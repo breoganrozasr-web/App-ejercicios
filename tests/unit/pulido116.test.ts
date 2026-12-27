@@ -116,7 +116,7 @@ describe('buscador', () => {
     ['Cuadriceps', 'extension_cuadriceps'], ['Femoral', 'curl_femoral_sentado'], ['bench press', 'press_banca_barra'], ['ohp', 'press_militar_barra_sentado'], ['incline bench', 'press_inclinado_mancuernas'], ['domindas', 'dominadas'], ['pierna', 'prensa'],
   ])('«%s» enseña primero %s', (q, id) => expect(first(q)).toBe(id))
   it('gemelos y abdominales enseñan solo lo suyo', () => {
-    for (const e of searchExercises(EXERCISES, 'Gemelos')) expect(e.primary).toContain('calves')
+    for (const e of searchExercises(EXERCISES, 'Gemelos').filter((x) => x.pattern !== 'mobility')) expect(e.primary).toContain('calves')
     for (const e of searchExercises(EXERCISES, 'Abdominales').slice(0, 5)) expect(e.primary).toContain('abs')
   })
   it('una palabra de músculo busca lo que lo trabaja, no lo que lo nombra de pasada', () => {

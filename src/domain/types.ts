@@ -44,6 +44,10 @@ export type EquipmentId =
   | 'band_anchor' // punto de anclaje diseñado para bandas (nunca pomos ni muebles improvisados)
   | 'dip_bars' // barras paralelas para fondos
   | 'ab_wheel' // rueda abdominal
+  | 'jump_rope'
+  | 'plyo_box' // cajón de saltos
+  | 'med_ball' // balón medicinal
+  | 'sled' // trineo
 
 export type Pattern =
   | 'squat' // dominante de rodilla bilateral
@@ -71,6 +75,8 @@ export type Pattern =
   | 'back_ext'
   | 'forearms'
   | 'cardio' // se anota en minutos y no cuenta como series de ningún músculo
+  | 'power' // saltos, lanzamientos, aceleraciones y trineo (1.17): tampoco cuenta como series
+  | 'mobility' // movilidad y estiramientos (1.17): ídem
 
 /**
  * Qué representa el número de "peso" en un ejercicio. Es CLAVE para no sumar ni duplicar pesos ambiguos.
@@ -167,6 +173,99 @@ export interface MediaItem {
 
 export type Goal = 'hypertrophy' | 'strength' | 'mixed' | 'general'
 export type Location = 'gym' | 'home' | 'outdoor'
+
+// ───────────────────────── Modalidades y cardio (1.17) ─────────────────────────
+
+/** Modalidad opcional. Sin valor = los cuatro objetivos de siempre (`goal`), con su generador y sus plantillas. */
+export type Modality = 'hybrid' | 'calisthenics' | 'endurance' | 'custom'
+export type HybridFocus = 'balanced' | 'strength' | 'hypertrophy' | 'endurance' | 'calisthenics'
+/** Objetivo secundario que se puede sumar a cualquier objetivo principal. */
+export type SecondaryAim = 'endurance' | 'calisthenics' | 'strength' | 'mobility' | 'aesthetic'
+/** Tiempo desde la última temporada entrenando resistencia de forma regular. */
+export type SinceTraining = 'now' | 'weeks' | 'months' | 'year' | 'never'
+
+/** Preferencias deportivas. Todas opcionales y solo se usan en los planes combinados: no cambian la rutina ni el generador de siempre. */
+export interface SportPrefs {
+  focus?: HybridFocus
+  secondary?: SecondaryAim[]
+  /** Nivel por disciplina: se puede tener años de pesas y empezar a correr. */
+  cardioLevel?: Level
+  calisthenicsLevel?: Level
+  cardioSince?: SinceTraining
+  /** Días en los que se puede ir al gimnasio y días en los que se puede hacer cardio (0 = lunes). Sin valor = los del perfil. */
+  gymDays?: number[]
+  cardioDays?: number[]
+  /** Puede entrenar dos veces algún día. */
+  twoADay?: boolean
+  /** Actividades de cardio preferidas, en orden. */
+  activities?: string[]
+  /** Quiere trabajo de potencia (nunca se añade solo). */
+  power?: boolean
+  /** Zonas de pulso propias (latidos por minuto), si las conoce. No se calculan ni se exigen. */
+  hr?: { max?: number | null; rest?: number | null; zones?: { easy: number; moderate: number; hard: number } | null }
+}
+
+/** Intensidad de una sesión de cardio, de menos a más. Se guía por el esfuerzo percibido y por si se puede hablar. */
+export type Intensity = 'recovery' | 'easy' | 'moderate' | 'hard' | 'very_hard'
+/** Tipo de sesión de cardio. */
+export type CardioKind = 'recovery' | 'easy' | 'long' | 'steady' | 'intervals' | 'run_walk'
+
+export interface IntervalPlan {
+  warmupSec: number
+  workSec: number
+  recoverSec: number
+  reps: number
+  blocks: number
+  blockRestSec: number
+  cooldownSec: number
+}
+
+/** Lo previsto en un ejercicio de cardio. El tiempo total va en timeMinSec/timeMaxSec de la prescripción. */
+export interface CardioDose {
+  kind: CardioKind
+  intensity: Intensity
+  /** Esfuerzo percibido 1–10. */
+  rpe: [number, number]
+  intervals?: IntervalPlan
+}
+
+/** Lo que se apunta de una sesión de cardio, además del tiempo (durationSec), la distancia (distanceM) y el esfuerzo (effort). */
+export interface CardioLog {
+  inclinePct?: number | null
+  elevationM?: number | null
+  watts?: number | null
+  hrAvg?: number | null
+  hrMax?: number | null
+  /** Intervalos hechos de los previstos, con sus tiempos. Los metros de cada uno solo si se escriben. */
+  intervals?: { plan: IntervalPlan; done: number; partial: boolean; workSec: number; meters?: (number | null)[] } | null
+  notes?: string
+}
+
+/** Lo que se apunta de un salto, un lanzamiento, una aceleración o un transporte. */
+export interface PowerLog {
+  heightCm?: number | null
+  distanceM?: number | null
+  timeSec?: number | null
+  loadKg?: number | null
+  /** Calidad percibida: 1 = floja, 2 = normal, 3 = buena. */
+  quality?: 1 | 2 | 3 | null
+}
+
+/** Cronómetro de intervalos en marcha. Solo marcas de tiempo: sobrevive a recargar y a bloquear el móvil. */
+export interface IntervalRun {
+  exUid: string
+  setId: string
+  plan: IntervalPlan
+  startedAt: number
+  pausedAt: number | null
+  pausedMs: number
+  /** Milisegundos adelantados al saltar tramos. */
+  skippedMs: number
+  /** Segundos añadidos a un tramo, por su posición. */
+  extra: Record<number, number>
+  /** Tramos saltados: no cuentan como hechos. */
+  skipped: number[]
+}
 export type AgeBand = 'under14' | '14to17' | '18to39' | '40to64' | '65plus'
 export type FrequencyPref = 'auto' | 1 | 2 | 3
 
@@ -256,6 +355,9 @@ export interface Profile {
   continuity?: Continuity
   /** 1.16: sin material a propósito. Con la lista vacía y sin esto, es que falta por configurar. */
   noEquipment?: boolean
+  /** 1.17: modalidad opcional y preferencias deportivas. Sin valor = como siempre. Nunca se activan solas. */
+  modality?: Modality
+  sport?: SportPrefs
 }
 
 /** Experiencia declarada. «unconfirmed» solo procede de migrar el antiguo «vuelvo tras una pausa». */
@@ -291,6 +393,8 @@ export interface Prescription {
    * Si existe, `sets` es la suma de `count` y repMin/repMax/rir/restSec reflejan el primer grupo (compatibilidad).
    */
   setGroups?: SetGroup[]
+  /** 1.17: tipo e intensidad de una sesión de cardio. */
+  cardio?: CardioDose
 }
 
 /** Grupo de prescripción con identificador ESTABLE (reordenar no cambia su identidad ni une referencias distintas). */
@@ -427,6 +531,8 @@ export interface RoutinePlanInfo {
   template?: { id: string; code: string; version: number; contentVersion: string }
   /** Versión del mapa muscular usado para la propuesta (1.4). Sin valor: se deduce de engineVersion. */
   muscleMap?: MuscleMapVersion
+  /** 1.17: plan combinado (generador aparte, con su propia versión). */
+  hybrid?: { version: string; modality: Modality; focus: HybridFocus; secondary: SecondaryAim[]; strengthDays: number; cardioDays: number }
 }
 
 /** Versión del mapa de contabilidad muscular: v1 hasta el motor 2.1; v2 desde el 2.2 (anexo B del 15/11/2026). */
@@ -494,6 +600,9 @@ export interface SetEntry {
   groupId?: string
   /** 1.11: datos que la persona borró a propósito y siguen vacíos: no se vuelve a proponer el de otro día. */
   blank?: ('weightKg' | 'reps' | 'assistKg' | 'addedKg' | 'durationSec')[]
+  /** 1.17: datos de cardio y de potencia. Todo opcional: lo que no se escribe no se inventa. */
+  cardio?: CardioLog
+  power?: PowerLog
 }
 
 /** Tramo REAL de un bloque: su propia carga y repeticiones (40 kg × 10 → 30 kg × 8 son dos tramos, no 40 × 18). */
@@ -645,6 +754,8 @@ export interface Session {
   gymId?: string
   gymName?: string
   effort?: EffortTimer | null
+  /** 1.17: cronómetro de intervalos. */
+  intervalRun?: IntervalRun | null
   trimmed?: TrimmedWork | null
   /** 1.15: sesión de la que se copió la estructura («Repetir»). */
   repeatedFrom?: string
@@ -718,6 +829,10 @@ export interface Readiness {
   energy: number
   soreness: number
   at: number
+  /** 1.17, opcionales: horas de sueño, cansancio general (1 = nada, 5 = mucho) y si algo molesta. */
+  sleepHours?: number | null
+  fatigue?: number | null
+  discomfort?: boolean | null
 }
 
 export type MeasureSite = 'waist' | 'hips' | 'chest' | 'arm' | 'thigh' | 'calf' | 'neck'
@@ -838,7 +953,14 @@ export interface MachinePhoto {
 export type GoalStatus = 'active' | 'paused' | 'done' | 'archived'
 export interface PersonalGoal {
   id: string
-  kind: 'load' | 'reps' | 'time' | 'sessions'
+  /**
+   * 1.17: «distance» (metros seguidos), «race» (metros en un tiempo), «relative» (kilos por cada kilo de peso corporal) y «jump»
+   * (centímetros).
+   */
+  kind: 'load' | 'reps' | 'time' | 'sessions' | 'distance' | 'race' | 'relative' | 'jump'
+  meters?: number
+  ratio?: number
+  cm?: number
   exerciseId?: string
   /** Carga con la que se mide («load»): kilos totales, por mancuerna o de lastre, según el ejercicio. */
   kg?: number

@@ -1,3 +1,4 @@
+import { EXERCISES_17 } from '../catalog/exercises17'
 import { allExercises, getExercise, hasEquipment } from '../catalog'
 import { LEVEL_RANK } from '../catalog/exercises'
 import type {
@@ -118,10 +119,12 @@ export const PATTERN_PREFS: Record<Pattern, string[]> = {
   core_stab: ['plancha_frontal', 'plancha_lateral', 'rueda_abdominal_barra'],
   forearms: ['curl_muneca_mancuernas', 'curl_muneca'],
   cardio: [],
+  power: [],
+  mobility: [],
 }
 
 /** Piden mucha fuerza, práctica o un anclaje: la propuesta automática no los elige sola. Se añaden a mano o vienen en una plantilla. */
-const BY_HAND = new Set(['curl_nordico', 'buenos_dias', 'peso_muerto_convencional', 'peso_muerto_sumo', 'fondos_paralelas', 'fondos_entre_bancos', 'elevacion_piernas_colgado', 'rueda_abdominal', 'rueda_abdominal_barra'])
+const BY_HAND = new Set(['curl_nordico', 'buenos_dias', 'peso_muerto_convencional', 'peso_muerto_sumo', 'fondos_paralelas', 'fondos_entre_bancos', 'elevacion_piernas_colgado', 'rueda_abdominal', 'rueda_abdominal_barra', ...EXERCISES_17.map((e) => e.id)])
 /** Variantes para aprender el gesto. */
 const EASIER = new Set(['sentadilla_banco_mancuernas', 'sentadilla_banco_barra', 'sentadilla_silla', 'zancada_apoyo', 'subida_escalon', 'flexiones_rodillas', 'flexiones_inclinadas'])
 

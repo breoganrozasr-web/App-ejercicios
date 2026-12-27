@@ -19,6 +19,7 @@ const ROWS: Record<string, Row> = {
   press_pecho_maquina: ['El pecho empuja las asas hacia delante y el tríceps estira los codos.', 'En el pecho.', 'El asiento cambia la altura del empuje: busca las asas a mitad del pecho.'],
   press_banca_multipower: ['Pecho y tríceps, con la barra guiada.', 'En el pecho.', 'La barra sube recta: coloca el banco para que baje a mitad del pecho.'],
   flexiones: ['Pecho y tríceps empujan tu peso, y el abdomen mantiene el cuerpo recto.', 'En el pecho y los tríceps.', 'Manos más juntas, más tríceps. Pies en alto, más difícil.'],
+  flexiones_pies_elevados: ['El pecho empuja y el tríceps estira los codos, con más peso en los brazos.', 'En la parte alta del pecho y el tríceps.', 'Cuanto más altos los pies, más cuesta y más hombro entra.'],
   flexiones_inclinadas: ['Pecho y tríceps empujan el cuerpo lejos del apoyo.', 'En el pecho.', 'Cuanto más altas las manos, más fácil.'],
   flexiones_rodillas: ['Pecho y tríceps, con menos peso porque apoyas las rodillas.', 'En el pecho.', 'Cuando hagas 12 cómodas, prueba con las manos en un banco y las piernas estiradas.'],
   contractor_pecho: ['El pecho junta los brazos por delante; el codo no se mueve, así que el tríceps apenas trabaja.', 'En el centro del pecho.', 'Con el asiento muy bajo se suben los hombros.'],
@@ -124,6 +125,35 @@ const ROWS: Record<string, Row> = {
   rueda_abdominal: ['El abdomen evita que la espalda se arquee mientras te estiras.', 'En todo el abdomen.', 'Cuanto más lejos llegas, más difícil.'],
   plancha_frontal: ['El abdomen evita que la espalda se arquee.', 'En el abdomen.', 'Codos más adelantados, más difícil.'],
   plancha_lateral: ['El lado de la cintura evita que la cadera caiga.', 'En el lado de la cintura.', 'Con las rodillas apoyadas es más fácil.'],
+
+  // ───── Agarre, dominada y hombro (1.17) ─────
+  suspension_barra: ['Las manos y el antebrazo sostienen el cuerpo; la espalda se mantiene firme.', 'En las manos y el antebrazo.', 'Con una mano más separada cuesta más.'],
+  dominadas_escapulares: ['La espalda baja los hombros con los codos estirados.', 'Entre las paletillas y a los lados de la espalda.', 'Sirve para aprender a empezar una dominada: no es una serie dura de espalda.'],
+  dominadas_negativas: ['La espalda y el bíceps frenan el cuerpo al bajar.', 'A los lados de la espalda y en el brazo.', 'Cuanto más despacio bajas, más cuesta.'],
+  flexiones_pica: ['El hombro y el tríceps empujan el cuerpo hacia arriba con la cadera alta.', 'En la parte de delante del hombro.', 'Con los pies en alto cuesta más.'],
+  paseo_granjero: ['El antebrazo sostiene el peso; el trapecio, el abdomen y las piernas te mantienen recto al andar.', 'En las manos y el antebrazo.', 'Más peso y menos metros, más fuerza de agarre.'],
+
+  // ───── Potencia (1.17) ─────
+  salto_vertical: ['Las piernas empujan el suelo lo más rápido que pueden.', 'Un impulso corto, sin quemazón.', 'Si el salto baja, descansa más o para.'],
+  salto_horizontal: ['Cadera y piernas empujan hacia delante.', 'Un impulso corto, sin quemazón.', 'Medir siempre igual importa más que el número.'],
+  salto_cajon: ['Las piernas empujan rápido y el cajón suaviza la caída.', 'Un impulso corto, sin quemazón.', 'Un cajón más alto no es saltar más: suele ser doblar más las rodillas.'],
+  balon_suelo: ['La espalda, el abdomen y los brazos lanzan el balón.', 'En todo el cuerpo, muy corto.', 'Un balón más ligero sale más rápido.'],
+  balon_lateral: ['La cadera gira y el tronco pasa la fuerza a los brazos.', 'En la cadera y los lados de la cintura.', 'Más lejos de la pared, más impulso hace falta.'],
+  aceleraciones: ['Las piernas aceleran el cuerpo en pocos metros.', 'En los muslos y los gemelos.', 'En cuesta suave el impacto es menor.'],
+  trineo_empuje: ['Cuádriceps, glúteos y gemelos empujan el trineo paso a paso.', 'En los muslos y la respiración.', 'Con mucho peso es fuerza; con poco y rápido, potencia.'],
+  trineo_arrastre: ['Las piernas tiran del trineo mientras andas.', 'En los muslos.', 'Hacia atrás trabaja más la parte de delante del muslo.'],
+
+  // ───── Movilidad (1.17) ─────
+  mov_gemelo: ['Estira el gemelo de la pierna de atrás.', 'En la pantorrilla.', 'Con la rodilla algo doblada se nota más abajo.'],
+  mov_tobillo: ['La rodilla pasa por delante del pie y el tobillo se dobla.', 'Delante del tobillo o en la pantorrilla.', 'Un banco más bajo es más fácil.'],
+  mov_cadera_90: ['La cadera gira hacia dentro y hacia fuera.', 'En la cadera y el glúteo.', 'Sin manos, más difícil.'],
+  mov_flexor: ['Estira la parte de delante de la cadera que está atrás.', 'Delante de la cadera.', 'Aprieta el glúteo antes de moverte: se nota más.'],
+  mov_sentadilla: ['Cadera, rodillas y tobillos se doblan a la vez.', 'En la ingle y los tobillos.', 'Con los talones sobre un disco es más fácil.'],
+  mov_zancada_giro: ['Estira la cadera de atrás y gira la espalda alta.', 'En la cadera y entre las paletillas.', 'Con la rodilla de atrás apoyada es más fácil.'],
+  mov_gato: ['La espalda se dobla y se estira despacio.', 'A lo largo de la espalda.'],
+  mov_nino: ['Estira la espalda y la parte de atrás del hombro.', 'En la espalda y las axilas.', 'Lleva las manos a un lado para notar más el otro.'],
+  mov_hombro: ['Estira la parte de atrás del hombro.', 'Detrás del hombro.'],
+  mov_muneca: ['Estira el antebrazo con la muñeca doblada hacia atrás.', 'En la cara interior del antebrazo.', 'Con los dedos hacia las rodillas estira más.'],
 }
 
 /** Para ejercicios sin texto propio: lo que hace ese tipo de movimiento. */
@@ -152,6 +182,8 @@ const BY_PATTERN: Partial<Record<Pattern, Row>> = {
   calves: ['El gemelo sube el talón.', 'En la pantorrilla.'],
   core_flex: ['El abdomen dobla el tronco.', 'En el abdomen.'],
   core_stab: ['El abdomen evita que el cuerpo se mueva.', 'En el abdomen.'],
+  power: ['Todo el cuerpo se mueve lo más rápido que puede.', 'Un impulso corto, sin quemazón.'],
+  mobility: ['Lleva la articulación a un recorrido amplio, sin prisa.', 'Tensión suave, nunca dolor.'],
   cardio: ['Corazón y pulmones, con trabajo suave de las piernas.', 'En la respiración: deberías poder hablar a frases cortas.', 'Se anota en minutos y no cuenta como series de ningún músculo.'],
 }
 

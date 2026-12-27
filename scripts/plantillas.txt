@@ -4,7 +4,9 @@
 # Día: letra (L M X J V S D) | nombre | ejercicio series×mínimo–máximo («s» = segundos; en unilaterales, series por lado).
 # control: series directas por semana / días con trabajo directo (mapa muscular 3). Es una referencia: las pruebas la
 # comparan con el cálculo real. minutos: intervalo previsto por sesión cuando se diseñó (A19 y A27–A38).
-# A01–A18 y A20–A26: anexo A del encargo del 15/11/2026. A19 (versión 2) y A27–A38: encargo del 15/12/2026, apartado 07.
+# A01–A18 y A20–A26: anexo A del encargo del 15/11/2026. A19 (versión 2) y A27–A38: encargo del 15/12/2026, apartado 07. H01–H12:
+# planes combinados de la 1.17, escritos para Forja; reglas en docs/EVIDENCIA-HIBRIDO.md.
+# Cardio: actividad @tipo minutos, o @intervalos repeticiones×trabajo/suave+calentamiento+vuelta a la calma, en segundos.
 
 A01 | Cuerpo completo · 2 días
 contexto: inicio/retorno/intermedio
@@ -462,3 +464,165 @@ V | Pierna B | prensa 3×8–12, extension_cuadriceps 2×10–15, curl_femoral_t
 control: pecho 10/2 · espalda 10/2 · cuádriceps 10/2 · isquios 8/2 · glúteos 8/2 · lateral 2/1 · bíceps 2/1 · tríceps 2/1
 series: 14, 14, 14, 14
 minutos: 45–55, 35–40, 40–50, 40–45
+
+H01 | Híbrida para empezar · 3 días
+contexto: inicio
+objetivo: general/fuerza y resistencia
+material: gimnasio completo
+nota: Dos días de pesas completos y uno de correr y andar. El cardio que acompaña a las pesas es suave y corto.
+L | Cuerpo completo A + bici suave | prensa 3×8–12, press_pecho_maquina 3×8–12, remo_polea_baja 3×8–12, curl_femoral_sentado 2×10–15, plancha_frontal 2×20–40 s, bici @suave 10–15
+X | Correr y andar | carrera_exterior @corre_anda 7x60/120+300+300
+V | Cuerpo completo B + bici suave | sentadilla_mancuernas 3×8–12, jalon_pecho 3×8–12, press_banca_mancuernas 2×8–12, peso_muerto_rumano_mancuernas 2×8–12, bici @suave 10–15
+control: pecho 5/2 · espalda 6/2 · cuádriceps 6/2 · isquios 4/2 · glúteos 8/2 · lateral 0/0 · bíceps 0/0 · tríceps 0/0
+series: 13, 0, 10
+minutos: 50–65, 30–35, 50–60
+
+H02 | Regreso al entreno híbrido · 3 días
+contexto: retorno
+objetivo: general/recuperar la forma
+material: gimnasio completo
+nota: Pocas series, sin cardio exigente y sin saltos. El primer cardio es sin impacto.
+L | Cuerpo completo A + bici suave | prensa 2×8–12, press_banca_mancuernas 2×8–12, remo_polea_baja 2×8–12, curl_femoral_sentado 2×10–15, elevaciones_laterales 2×12–20, bici @suave 10–15
+X | Cardio suave y movilidad | eliptica @suave 20–30, mov_zancada_giro 2×30–45 s, mov_cadera_90 2×30–45 s
+V | Cuerpo completo B + caminata | sentadilla_mancuernas 2×8–12, jalon_pecho 2×8–12, press_inclinado_mancuernas 2×8–12, peso_muerto_rumano_mancuernas 2×8–12, plancha_frontal 2×20–40 s, caminata_inclinada @suave 10–15
+control: pecho 4/2 · espalda 4/2 · cuádriceps 4/2 · isquios 4/2 · glúteos 6/2 · lateral 2/1 · bíceps 0/0 · tríceps 0/0
+series: 10, 4, 10
+minutos: 45–55, 30–40, 45–60
+
+H03 | Híbrida equilibrada · 4 días
+contexto: retorno/intermedio
+objetivo: mixto/fuerza y resistencia
+material: gimnasio completo
+nota: Dos días de pesas completos, una carrera suave y otra con cambios de ritmo. Tras la exigente hay un día de descanso.
+L | Cuerpo completo A | sentadilla_barra 3×6–10, press_banca_barra 3×6–10, remo_polea_baja 3×8–12, curl_femoral_sentado 3×10–15, crunch_polea 2×10–15
+M | Carrera suave | carrera_exterior @suave 25–35
+J | Cuerpo completo B | peso_muerto_rumano 3×6–10, press_inclinado_mancuernas 3×8–12, jalon_pecho 3×8–12, prensa 3×10–15, elevaciones_laterales 2×12–20
+S | Cambios de ritmo | carrera_exterior @intervalos 6x60/120+600+300
+control: pecho 6/2 · espalda 6/2 · cuádriceps 6/2 · isquios 6/2 · glúteos 9/2 · lateral 2/1 · bíceps 0/0 · tríceps 0/0
+series: 14, 0, 14, 0
+minutos: 50–60, 30–35, 50–65, 30–40
+
+H04 | Híbrida equilibrada · 5 días
+contexto: intermedio
+objetivo: mixto/fuerza y resistencia
+material: gimnasio completo
+nota: Tres días de pesas y dos de carrera. La pierna pesada cae después del descanso.
+L | Pierna y tronco | sentadilla_barra 4×6–10, peso_muerto_rumano 3×6–10, extension_cuadriceps 2×10–15, gemelos_maquina_pie 3×10–15, crunch_polea 3×10–15
+M | Torso | press_banca_barra 4×6–10, remo_polea_baja 4×8–12, press_hombro_mancuernas 2×8–12, jalon_pecho 3×8–12, extension_triceps_cuerda 2×10–15, curl_mancuernas 2×10–15
+X | Carrera suave | carrera_exterior @suave 30–40
+V | Cuerpo completo | prensa 3×8–12, press_inclinado_mancuernas 3×8–12, remo_maquina 3×8–12, curl_femoral_sentado 3×10–15, elevaciones_laterales 3×12–20
+S | Cambios de ritmo | carrera_exterior @intervalos 7x60/120+600+300
+control: pecho 7/2 · espalda 10/2 · cuádriceps 9/2 · isquios 6/2 · glúteos 10/2 · lateral 3/1 · bíceps 2/1 · tríceps 2/1
+series: 15, 17, 0, 15, 0
+minutos: 45–55, 55–70, 35–45, 45–55, 35–40
+
+H05 | Híbrida equilibrada · 6 días
+contexto: intermedio
+objetivo: mixto/fuerza y resistencia
+material: gimnasio completo
+nota: Tres días de pesas, tres de cardio y uno entero libre. Solo una sesión de cardio es exigente.
+L | Pierna y tronco | sentadilla_barra 4×6–10, peso_muerto_rumano 3×6–10, extension_cuadriceps 2×10–15, gemelos_maquina_pie 3×10–15, crunch_polea 3×10–15
+M | Torso | press_banca_barra 4×6–10, remo_polea_baja 4×8–12, press_hombro_mancuernas 2×8–12, jalon_pecho 3×8–12, elevaciones_laterales 3×12–20
+X | Cambios de ritmo | carrera_exterior @intervalos 7x60/120+600+300
+J | Bici suave | bici @suave 30–40
+V | Cuerpo completo | prensa 3×8–12, press_inclinado_mancuernas 3×8–12, remo_maquina 3×8–12, curl_femoral_sentado 3×10–15, curl_mancuernas 2×10–15, extension_triceps_cuerda 2×10–15
+S | Carrera larga y suave | carrera_exterior @larga 45–55
+control: pecho 7/2 · espalda 10/2 · cuádriceps 9/2 · isquios 6/2 · glúteos 10/2 · lateral 3/1 · bíceps 2/1 · tríceps 2/1
+series: 15, 16, 0, 0, 16, 0
+minutos: 45–55, 55–70, 35–40, 35–45, 45–55, 50–60
+
+H06 | Powerbuilding híbrido · 4 días
+contexto: retorno/intermedio
+objetivo: mixto/básicos, músculo y base de cardio
+material: gimnasio completo
+nota: Tres días con básicos pesados y accesorios, y una carrera suave. El cardio que acompaña a las pesas es corto y sin impacto.
+L | Sentadilla y banca | sentadilla_barra 4×4–6, press_banca_barra 4×4–6, remo_pecho_apoyado 3×8–12, extension_cuadriceps 2×10–15, crunch_polea 2×10–15
+M | Carrera suave | carrera_exterior @suave 25–35
+J | Peso muerto y press | peso_muerto_convencional 3×4–6, press_hombro_mancuernas 3×8–10, jalon_pecho 3×8–12, curl_femoral_sentado 3×10–15, elevaciones_laterales 3×12–20
+S | Banca y brazos + bici suave | press_banca_barra 3×6–8, remo_polea_baja 3×8–12, extension_triceps_cuerda 3×10–15, curl_mancuernas 3×10–15, bici @suave 15–20
+control: pecho 7/2 · espalda 9/3 · cuádriceps 6/1 · isquios 3/1 · glúteos 7/2 · lateral 3/1 · bíceps 3/1 · tríceps 3/1
+series: 15, 0, 15, 12
+minutos: 55–65, 30–35, 50–60, 55–70
+
+H07 | Powerbuilding híbrido · 5 días
+contexto: intermedio
+objetivo: mixto/básicos, músculo y cardio
+material: gimnasio completo
+nota: Cuatro días de pesas con los tres básicos y uno de carrera. La bici exigente va al final del día de torso, con el domingo libre después.
+L | Sentadilla y tronco | sentadilla_barra 4×4–6, prensa 3×8–12, curl_femoral_sentado 3×10–15, gemelos_maquina_pie 3×10–15, crunch_polea 3×10–15
+M | Banca y torso | press_banca_barra 4×4–6, remo_pecho_apoyado 4×8–12, press_inclinado_mancuernas 3×8–12, elevaciones_laterales 3×12–20, extension_triceps_cuerda 3×10–15
+X | Carrera suave | carrera_exterior @suave 30–40
+J | Peso muerto y espalda | peso_muerto_convencional 3×4–6, jalon_pecho 4×8–12, extension_cuadriceps 3×10–15, curl_mancuernas 3×10–15
+S | Torso + bici con cambios de ritmo | press_banca_barra 3×6–8, remo_polea_baja 3×8–12, press_hombro_mancuernas 3×8–12, bici @intervalos 6x60/120+300+180
+control: pecho 10/2 · espalda 11/3 · cuádriceps 10/2 · isquios 3/1 · glúteos 10/2 · lateral 3/1 · bíceps 3/1 · tríceps 3/1
+series: 16, 17, 0, 13, 9
+minutos: 45–60, 55–70, 35–45, 40–50, 60–75
+
+H08 | Fuerza, hipertrofia y carrera · 6 días
+contexto: intermedio
+objetivo: mixto/fuerza, músculo y carrera
+material: gimnasio completo
+nota: Cuatro días de pesas y dos de carrera. Los cambios de ritmo van entre dos días de torso, lejos de la pierna pesada.
+L | Pierna, fuerza | sentadilla_barra 4×4–6, peso_muerto_rumano 3×6–10, gemelos_maquina_pie 3×10–15, crunch_polea 3×10–15
+M | Torso, fuerza | press_banca_barra 4×4–6, remo_pecho_apoyado 4×6–10, press_hombro_mancuernas 3×8–10, jalon_pecho 3×8–12
+X | Cambios de ritmo | carrera_exterior @intervalos 7x60/120+600+300
+J | Torso, músculo | press_inclinado_mancuernas 3×8–12, remo_polea_baja 3×8–12, contractor_pecho 2×10–15, elevaciones_laterales 3×12–20, curl_mancuernas 3×10–15, extension_triceps_cuerda 3×10–15
+V | Pierna, músculo | prensa 3×8–12, curl_femoral_sentado 3×10–15, extension_cuadriceps 3×10–15, gemelos_sentado_maquina 3×12–20
+S | Carrera larga y suave | carrera_exterior @larga 45–60
+control: pecho 9/2 · espalda 10/2 · cuádriceps 10/2 · isquios 6/2 · glúteos 10/2 · lateral 3/1 · bíceps 3/1 · tríceps 3/1
+series: 13, 14, 0, 17, 12, 0
+minutos: 45–55, 50–65, 35–40, 45–55, 30–40, 50–60
+
+H09 | Híbrida con prioridad estética · 5 días
+contexto: retorno/intermedio
+objetivo: músculo/base de cardio
+material: gimnasio completo
+nota: Manda el músculo: cuatro días de torso y pierna, y cardio suave que no compite con ellos.
+L | Torso A + caminata inclinada | press_banca_mancuernas 4×8–12, remo_polea_baja 4×8–12, elevaciones_laterales 3×12–20, curl_mancuernas 3×10–15, caminata_inclinada @suave 10–15
+M | Pierna A | prensa 4×8–12, curl_femoral_sentado 4×10–15, extension_cuadriceps 3×10–15, gemelos_maquina_pie 3×10–15
+X | Bici suave | bici @suave 30–40
+J | Torso B | press_inclinado_mancuernas 4×8–12, jalon_pecho 4×8–12, elevaciones_laterales 3×12–20, contractor_pecho 2×10–15, extension_triceps_cuerda 3×10–15
+V | Pierna B | sentadilla_barra 3×8–12, peso_muerto_rumano 3×8–12, curl_femoral_tumbado 2×10–15, gemelos_sentado_maquina 3×12–20, crunch_polea 3×10–15
+control: pecho 10/2 · espalda 8/2 · cuádriceps 10/2 · isquios 9/2 · glúteos 10/2 · lateral 6/2 · bíceps 3/1 · tríceps 3/1
+series: 14, 14, 0, 16, 14
+minutos: 55–65, 35–45, 35–45, 45–55, 45–55
+
+H10 | Prioridad carrera, 5 km · 5 días
+contexto: intermedio
+objetivo: general/correr mejor 5 km
+material: gimnasio completo
+nota: Tres carreras y dos días de fuerza con cargas altas en pierna, que ayudan a correr. No promete una marca.
+L | Carrera suave | carrera_exterior @suave 30–40
+M | Fuerza A | sentadilla_barra 3×4–8, peso_muerto_rumano 3×6–10, press_banca_barra 3×6–10, remo_polea_baja 3×8–12, gemelos_maquina_pie 3×8–12
+J | Cambios de ritmo | carrera_exterior @intervalos 7x60/120+600+300
+S | Fuerza B | zancadas_mancuernas 2×8–12, curl_femoral_sentado 3×8–12, press_hombro_mancuernas 3×8–12, jalon_pecho 3×8–12, plancha_frontal 3×30–60 s
+D | Carrera larga y suave | carrera_exterior @larga 45–60
+control: pecho 3/1 · espalda 6/2 · cuádriceps 5/2 · isquios 6/2 · glúteos 8/2 · lateral 0/0 · bíceps 0/0 · tríceps 0/0
+series: 0, 15, 0, 14, 0
+minutos: 35–45, 55–65, 35–40, 40–50, 50–60
+
+H11 | Calistenia y gimnasio · 4 días
+contexto: retorno/intermedio
+objetivo: mixto/fuerza relativa y pierna
+material: gimnasio completo
+nota: Torso con tu peso y pierna con máquinas y barra. Si aún no sale una dominada, usa ayuda o hazlas negativas.
+L | Calistenia A | dominadas 4×4–8, fondos_paralelas 3×5–10, remo_invertido 3×8–12, flexiones 2×8–15, elevacion_rodillas_colgado 3×8–12
+M | Pierna A | sentadilla_barra 4×6–10, curl_femoral_sentado 3×10–15, extension_cuadriceps 3×10–15, gemelos_maquina_pie 3×10–15
+J | Calistenia B | dominadas_supinas 4×5–8, flexiones_pies_elevados 3×8–15, remo_invertido 3×8–12, flexiones_pica 3×6–10, plancha_frontal 2×30–60 s
+V | Pierna B + bici suave | peso_muerto_rumano 3×6–10, prensa 3×8–12, curl_femoral_sentado 2×10–15, bici @suave 15–20
+control: pecho 8/2 · espalda 14/2 · cuádriceps 10/2 · isquios 8/2 · glúteos 10/2 · lateral 0/0 · bíceps 0/0 · tríceps 3/1
+series: 15, 13, 15, 8
+minutos: 35–40, 35–45, 35–40, 50–60
+
+H12 | Híbrida de sesiones cortas · 4 días
+contexto: inicio/retorno/intermedio
+objetivo: general/fuerza y resistencia con poco tiempo
+material: gimnasio completo
+nota: Cuatro sesiones de 30 a 45 minutos. Cuando tengas más tiempo, alarga primero el cardio suave.
+L | Cuerpo completo A | prensa 3×8–12, press_banca_mancuernas 3×8–12, remo_polea_baja 3×8–12, curl_femoral_sentado 2×10–15
+M | Carrera suave | cinta @suave 25–30
+J | Cuerpo completo B | peso_muerto_rumano_mancuernas 3×8–12, jalon_pecho 3×8–12, press_inclinado_mancuernas 2×8–12, sentadilla_mancuernas 3×8–12
+S | Bici o remo suave | bici @suave 25–35
+control: pecho 5/2 · espalda 6/2 · cuádriceps 6/2 · isquios 5/2 · glúteos 9/2 · lateral 0/0 · bíceps 0/0 · tríceps 0/0
+series: 11, 0, 11, 0
+minutos: 35–45, 30–35, 40–50, 30–35

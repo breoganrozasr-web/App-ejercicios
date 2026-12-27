@@ -8,7 +8,7 @@ const KEEPS: Partial<Record<Pattern, string>> = {
   biceps: 'También bíceps', triceps: 'También tríceps', forearms: 'También antebrazo',
   squat: 'Mismos músculos de pierna', lunge: 'También una pierna cada vez', knee_ext: 'Misma extensión de rodilla', knee_flex: 'Misma flexión de rodilla',
   hinge: 'Misma bisagra de cadera', glute: 'Misma extensión de cadera', back_ext: 'También zona lumbar y glúteo', hip_abd: 'También abre la cadera', hip_add: 'También cierra la cadera',
-  calves: 'También gemelos', core_flex: 'También abdomen', core_stab: 'También aguantar la postura', cardio: 'También cardio',
+  calves: 'También gemelos', core_flex: 'También abdomen', core_stab: 'También aguantar la postura', cardio: 'También cardio', power: 'También potencia', mobility: 'También movilidad',
 }
 
 /** Cuando cambia el tipo de movimiento, qué cambia: compartir músculo no basta para que sea lo mismo. */
@@ -57,7 +57,7 @@ export function swapReason(from: Exercise, to: Exercise): string {
   if (DIPS.has(from.id) && to.pattern === 'push_h') return `También pecho y tríceps ${mainImplement(to)}`
   if (from.pattern !== to.pattern) return CHANGES[`${from.pattern}>${to.pattern}`] ?? 'Parecido, pero no trabaja lo mismo'
   const keeps = KEEPS[to.pattern] ?? 'Mismo movimiento'
-  if (to.pattern === 'cardio') return keeps
+  if (to.pattern === 'cardio' || to.pattern === 'power' || to.pattern === 'mobility') return keeps
   const trait = variantTrait(to.id)
   return `${keeps} ${mainImplement(to)}${trait && trait !== 'fondos' ? `, ${trait}` : ''}`
 }

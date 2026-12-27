@@ -122,7 +122,7 @@ describe('D05–D06 · esquema anatómico separado del cómputo', () => {
     for (const ex of EXERCISES) {
       const m = anatomyOf(ex)
       // El cardio (1.7) no tiene músculo principal: no cuenta como series de ninguno.
-      if (ex.pattern !== 'cardio') expect(regionsByRole(m, 'primary').length, ex.id).toBeGreaterThan(0)
+      if (!['cardio', 'power', 'mobility'].includes(ex.pattern)) expect(regionsByRole(m, 'primary').length, ex.id).toBeGreaterThan(0)
       for (const r of Object.keys(m.roles)) expect(ANAT_REGIONS, `${ex.id}:${r}`).toContain(r)
     }
     const own = { ...EXERCISES[0], id: 'propio_x', custom: true, primary: [], secondary: [] }

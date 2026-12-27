@@ -40,9 +40,10 @@ describe('Catálogo 1.7', () => {
   it('tiene los que faltaban en un gimnasio', () => {
     for (const id of ['face_pull', 'sentadilla_hack', 'sentadilla_bulgara', 'remo_maquina', 'remo_t', 'remo_barra_prono', 'curl_predicador', 'elevacion_lateral_polea', 'elevacion_lateral_maquina', 'pajaros_maquina', 'press_inclinado_maquina', 'press_inclinado_multipower', 'fondos_paralelas', 'elevacion_piernas_colgado', 'rueda_abdominal', 'hip_thrust_maquina', 'peso_muerto_sumo', 'buenos_dias', 'curl_nordico', 'curl_muneca', 'cinta', 'bici', 'eliptica', 'remo_ergometro']) expect(getExercise(id), id).toBeTruthy()
   })
-  it('cada ejercicio de fuerza cuenta para su músculo; el cardio no suma series a ninguno', () => {
+  it('cada ejercicio de fuerza cuenta para su músculo; el cardio, la potencia y la movilidad no suman series a ninguno', () => {
     for (const e of EXERCISES) {
-      if (e.pattern === 'cardio') expect(contributionOf(e.id).items, e.id).toEqual([])
+      if (['cardio', 'power', 'mobility'].includes(e.pattern)) expect(contributionOf(e.id).items, e.id).toEqual([])
+      else if (e.id === 'dominadas_escapulares') expect(directRegions(e.id)).toEqual([])
       else expect(directRegions(e.id).length, e.id).toBeGreaterThan(0)
     }
     const p = { ...defaultProfile(0), level: 'intermediate' as const }
@@ -82,7 +83,7 @@ describe('Buscador · consultas del encargo', () => {
 
 describe('«Qué trabaja»', () => {
   it('cada ejercicio de las plantillas y cada ficha nueva tiene su propio texto, corto y sin promesas', () => {
-    const used = new Set(RECIPES.flatMap((r) => r.sessions.flatMap((d) => d.items.map((i) => i[0]))))
+    const used = new Set(RECIPES.flatMap((r) => r.sessions.flatMap((d) => d.items.filter((i) => !i[5]).map((i) => i[0]))))
     const fresh = EXERCISES.filter((e) => !ORIGINAL_99.includes(e.id) && e.pattern !== 'cardio').map((e) => e.id)
     for (const id of [...used, ...fresh]) expect(WORKS_IDS, id).toContain(id)
     for (const id of WORKS_IDS) expect(getExercise(id), id).toBeTruthy()

@@ -1,3 +1,4 @@
+import { KIND_LABEL, doseGuide, planText } from '../cardio'
 import { entriesOf } from '../sessionIndex'
 import { getExercise } from '../catalog'
 import { groupPrescription } from '../setGroups'
@@ -46,6 +47,8 @@ export type SuggestionKind =
   | 'paused_pain'
   | 'paused_scope'
   | 'cardio'
+  | 'power'
+  | 'mobility'
 
 export interface Suggestion {
   kind: SuggestionKind
@@ -497,7 +500,17 @@ export function suggestNext(input: SuggestInput): Suggestion {
     if (!input.progressionAllowed) return paused
     if (anyLast?.ex.painFlag) return { kind: 'paused_pain', title: 'Sin subida: marcaste molestia', detail: `La última vez marcaste molestia. ${easeText('time', { cardio: true })} ${SEE_PRO}`, fresh: true, basedOnDate: anyLast.date }
     const prev = anyLast ? workDone(anyLast.ex)[0]?.durationSec ?? undefined : undefined
+    const dose = p.cardio
+    // Con una sesión planificada manda lo previsto: los minutos de otro día eran de otra cosa (unos intervalos, una larga).
+    if (dose) return { kind: 'cardio', title: KIND_LABEL[dose.kind], detail: `${doseGuide(dose)}. ${dose.intervals ? `${planText(dose.intervals)}. Si los últimos salen mucho más lentos, has empezado demasiado fuerte. Para progresar, suma un intervalo antes de ir más rápido.` : 'Para progresar, suma unos minutos o algo de ritmo, no las dos cosas a la vez.'}`, targetTimeSec: p.timeMinSec, basedOnDate: anyLast?.date }
     return { kind: 'cardio', title: 'Cardio', detail: 'Ve a un ritmo en el que puedas hablar a frases cortas. Para progresar, suma un par de minutos o algo de resistencia, no las dos cosas.', targetTimeSec: prev ?? p.timeMinSec, basedOnDate: anyLast?.date }
+  }
+  if (ex?.pattern === 'power' || ex?.pattern === 'mobility') {
+    if (!input.progressionAllowed) return { ...paused, detail: 'En tu perfil hay un aviso de salud, así que no te propongo subir. Consulta a un profesional antes.' }
+    if (anyLast?.ex.painFlag) return { kind: 'paused_pain', title: 'Sin subida: marcaste molestia', detail: `La última vez marcaste molestia. Hoy hazlo más suave o déjalo. ${SEE_PRO}`, fresh: true, basedOnDate: anyLast.date }
+    return ex.pattern === 'power'
+      ? { kind: 'power', fresh: true, title: 'Rápido y descansado', detail: 'Cada repetición, lo más rápida que puedas y bien hecha. Descansa hasta sentirte fresco y para cuando notes que te frenas. Aquí no se busca llegar al fallo. Si quieres comparar, apunta la altura o la distancia en «Datos».', targetTimeSec: time ? p.timeMinSec : undefined, basedOnDate: anyLast?.date }
+      : { kind: 'mobility', title: 'Sin prisa', detail: 'Llega hasta notar tensión, nunca dolor, y respira. Moverte mejor lleva semanas: vale más un rato varios días que mucho de golpe.', targetTimeSec: p.timeMinSec, basedOnDate: anyLast?.date }
   }
   if (!anyLast || !ex) return input.progressionAllowed ? firstTime(ex, p, time) : paused
   // Cada rango y cada forma de hacerlo tiene su propia referencia: la banca de 4–6 del lunes no mira la de 8–10 del jueves,

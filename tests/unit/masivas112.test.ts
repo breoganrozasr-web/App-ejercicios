@@ -217,7 +217,7 @@ describe('6.000 entrenamientos inventados, con los toques en cualquier orden', (
   })
 })
 
-describe('«Repeticiones en ejercicios principales» en las 38 plantillas y en 45 propuestas', () => {
+describe('«Repeticiones en ejercicios principales» en las 50 plantillas y en 45 propuestas', () => {
   it('solo cambia el rango de multiarticulares con peso; ni series, ni descansos, ni fuerza, ni volumen semanal', () => {
     const prof = { ...defaultProfile(), level: 'intermediate' as const, goal: 'mixed' as const, minutesPerSession: 75 }
     const plans: [string, Pick<RoutineVersion, 'days' | 'schedule' | 'plan'>][] = RECIPES.map((r) => [r.code, buildFromRecipe(r, prof, { learningDone: true }).draft])
@@ -225,7 +225,7 @@ describe('«Repeticiones en ejercicios principales» en las 38 plantillas y en 4
       const g = generateRoutine({ ...prof, level, goal, days, minutesPerSession: 60 })
       if (g.status === 'ok') plans.push([`${level} ${goal} ${days.length}`, g.draft])
     }
-    expect(plans).toHaveLength(38 + 45)
+    expect(plans).toHaveLength(50 + 45)
     const volume = (v: Pick<RoutineVersion, 'days' | 'schedule' | 'plan'>) => weeklyRegionVolume(v).map((x) => [x.region, x.direct, x.secondary, x.directDays])
     let changed = 0
     for (const [name, v] of plans) {

@@ -35,15 +35,16 @@ function st(p: Partial<SetEntry> = {}): SetEntry {
 }
 
 describe('C01 · catálogo de recetas completas y búsqueda', () => {
-  it('38 recetas con ids y códigos únicos, ejercicios existentes y sesiones no vacías', () => {
-    expect(RECIPES).toHaveLength(38)
-    expect(new Set(RECIPES.map((r) => r.id)).size).toBe(38)
-    expect(new Set(RECIPES.map((r) => r.code)).size).toBe(38)
-    expect(new Set(RECIPES.map((r) => r.name)).size).toBe(38)
+  it('50 recetas (las 38 de siempre y 12 combinadas) con ids y códigos únicos, ejercicios existentes y sesiones no vacías', () => {
+    expect(RECIPES).toHaveLength(50)
+    expect(RECIPES.filter((r) => r.code[0] === 'A')).toHaveLength(38)
+    expect(new Set(RECIPES.map((r) => r.id)).size).toBe(50)
+    expect(new Set(RECIPES.map((r) => r.code)).size).toBe(50)
+    expect(new Set(RECIPES.map((r) => r.name)).size).toBe(50)
     for (const r of RECIPES) {
       expect(r.sessions.length).toBeGreaterThan(0)
       for (const s of r.sessions) for (const it of s.items) expect(getExercise(it[0]), `${r.code} ${it[0]}`).toBeTruthy()
-      expect(r.sessions.map((s) => s.items.reduce((a, i) => a + i[1], 0))).toEqual(r.perSession)
+      expect(r.sessions.map((s) => s.items.reduce((a, i) => a + (i[5] ? 0 : i[1]), 0))).toEqual(r.perSession)
     }
     // Las retiradas no se cuentan como novedades ni duplican la cifra.
     for (const id of Object.keys(RETIRED_TEMPLATES)) expect(RECIPE_BY_ID[id]).toBeUndefined()
@@ -53,7 +54,7 @@ describe('C01 · catálogo de recetas completas y búsqueda', () => {
     // A36 es empuje, tirón y pierna más torso y pierna, como A11.
     expect(find('PPL')).toEqual(['A09', 'A10', 'A11', 'A36'])
     expect(find('push pull legs')).toEqual(['A09', 'A10', 'A11', 'A36'])
-    expect(find('powerbuilding')).toEqual(['A14', 'A15', 'A16'])
+    expect(find('powerbuilding')).toEqual(['A14', 'A15', 'A16', 'H06', 'H07', 'H08'])
     expect(find('SBD')).toEqual(['A14', 'A15', 'A16', 'A17', 'A18'])
     expect(find('anterior posterior')).toEqual(expect.arrayContaining(['A12', 'A13']))
     expect(find('upper lower')).toEqual(expect.arrayContaining(['A06', 'A07', 'A08', 'A13', 'A15', 'A19', 'A22']))
