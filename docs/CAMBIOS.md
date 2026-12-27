@@ -1,5 +1,25 @@
 # Registro de cambios
 
+## 1.16.0 · Pulido integral · motor 2.6.1 · copia formato 5 · esquema 4 (27/12/2026)
+
+Auditoría pedida sobre la 1.15.1. Los tres fallos señalados se reprodujeron con una prueba antes de arreglarlos. Problema a problema, en [PULIDO-ESTADO.md](PULIDO-ESTADO.md). El motor, las 38 plantillas y sus dosis **no cambian**.
+
+**Los tres fallos señalados**
+
+- Entrenamiento olvidado: tras 90 minutos sin tocar nada, cuatro horas activas o un cambio de día, la app pregunta «¿Sigues entrenando?». Se puede continuar, terminar en la última serie, corregir la duración, guardarlo a medias o descartarlo. Nada se cierra solo. Las sesiones ya guardadas con una duración que no cuadra se señalan y se corrigen desde el historial.
+- Tocar un ejercicio en «Después» abre la sesión en ese ejercicio. Récords, marcas, objetivos e historial llevan a su serie.
+- Material: cinco preselecciones editables, «sin elegir» deja de confundirse con «no hay», y un solo aviso con acceso para arreglarlo.
+
+**En el entrenamiento**: series pendientes más legibles, números más grandes, «por mancuerna» o «en total» bajo el peso, casillas que se escriben sin borrar antes, paso a repeticiones, vuelta al ejercicio que toca y reloj en horas. Deshacer una serie devuelve el descanso que corría.
+
+**En el resto**: semana completa más clara en Hoy, calendario de 26 semanas con ampliación, gráficas por fechas con antes, ahora y diferencia, buscador más certero, miniaturas enteras, búsquedas y borradores que no se pierden al volver, y copias que dicen qué llevan.
+
+**Otros fallos encontrados**: un color elegido justo antes de cerrar la app se perdía; «Repetir» miraba el material de otro gimnasio; textos como «1 series»; abajo del todo, la página subía sola un poco cada segundo mientras corría el descanso.
+
+**Rendimiento**: con 3000 sesiones, abrir y empezar a entrenar tardan alrededor de la mitad. Medidas en [PRUEBAS.md](PRUEBAS.md).
+
+**Datos**: sin migración. Campos opcionales nuevos en la sesión (`touchedAt`, `reviewedAt`, `durationFix`) y en perfil y gimnasio (`noEquipment`). Las copias siguen en el formato 5 y se abren en las dos direcciones con la 1.15.
+
 ## 1.15.1 (27/12/2026)
 
 - Hoy dice también «Lista sin conexión», o lo que falta por guardar, cuando hay algo a medias o ya has entrenado. En la 1.15.0 solo salía con «Empezar»; se vio al comprobar la web publicada.

@@ -36,8 +36,10 @@ export function RestZone({ s, update, last, next, after }: { s: Session; update:
     const o = new ResizeObserver(set)
     o.observe(el)
     set()
-    return () => { o.disconnect(); root.removeProperty('--wk-low') }
+    // Sin quitar la medida entre un segundo y el siguiente: la página se acortaba un instante y, abajo del todo, subía sola.
+    return () => o.disconnect()
   })
+  useEffect(() => () => { document.documentElement.style.removeProperty('--wk-low') }, [])
   const showRest = rest && left !== null && left > -600
   if (!showRest && !last && !next) return null
 

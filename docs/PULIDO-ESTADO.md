@@ -30,6 +30,7 @@ Encargo «FORJA 1.16 — Auditoría integral». Prioridad: **A** pierde datos, e
 | X9 | Una sesión a medias se comparaba con una entera («series −17») | C | No se compara | Captura | Hecho |
 | X10 | «1 series», «1 repeticiones», «1 de 1 series» | C | Corregido | P16 recorre 27 pantallas | Hecho |
 | X11 | Exportar podía fallar sin decirlo si no había memoria | B | Se avisa, y la copia se relee antes de entregarla | P15 | Hecho |
+| X12 | Con el descanso en marcha y la página abajo del todo, cada segundo subía sola y tapaba «Descartar entrenamiento» | B | La medida de la barra de abajo ya no se quita entre un segundo y el siguiente | P17, que falla con el código anterior. Se vio porque `pantallas19` fallaba a veces en WebKit | Hecho |
 
 ## Por bloques
 

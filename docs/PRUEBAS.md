@@ -14,6 +14,33 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.16.0 (27/12/2026): pulido integral
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 571/571 (43 nuevas: `pulido116.test.ts`) |
+| `npx tsc -b` y `npm run build` | ✅ |
+| E2E Chromium, entero y con la versión final | ✅ 186/186 (nuevos: `pulido116.spec.ts`, 18; `contraste`, 1; y `pantallas19` también a 402 y 440 px) |
+| E2E WebKit para Linux (iPhone 13), en dos mitades | ✅ Primera mitad: 71 pasan y 1 se omite. Segunda: 102 pasan, 2 se omiten y 3 fallaban (abajo). Con la versión final se han repetido enteros `contraste`, `pantallas19`, `pulido116`, `brasaplus` y `resistencia19`: pasan los 54, uno de ellos (P11) a la segunda porque el navegador se quedó colgado (abajo) |
+| Actualización real con un entrenamiento abierto, y copia de la versión vieja en un móvil limpio | ✅ 1.5, 1.10, 1.11, 1.12, 1.13, 1.14 y 1.15.1 → 1.16.0, en los dos motores |
+| Una copia de la 1.16 en la 1.15.1 | ✅ La lee (mismo formato 5) |
+| iPhone físico | No se ha probado. WebKit para Linux no es Safari de iOS |
+
+**Rendimiento.** Historial inventado, procesador cuatro veces más lento, versiones alternadas en la misma máquina, dos rondas. Milisegundos, 1.15.1 → 1.16.0:
+
+| Sesiones | Abrir | Progreso | Ficha con historial | Empezar | Marcar una serie |
+|---|---|---|---|---|---|
+| 100 | 426 / 389 → 424 / 375 | 244 / 200 → 182 / 176 | 48 / 39 → 43 / 45 | 587 / 430 → 427 / 350 | 124 / 109 → 73 / 82 |
+| 1000 | 971 / 1108 → 879 / 747 | 455 / 421 → 338 / 251 | 98 / 87 → 43 / 33 | 1594 / 1551 → 1051 / 1018 | 283 / 201 → 101 / 108 |
+| 3000 | 2959 / 2692 → 1262 / 1371 | 2076 / 2071 → 455 / 484 | 939 / 1090 → 39 / 47 | 4419 / 5841 → 1586 / 1888 | 517 / 649 → 256 / 179 |
+
+**Incidencias**
+
+- **WebKit daba tres fallos en la segunda mitad.** Uno era de la app: X12 en [PULIDO-ESTADO.md](PULIDO-ESTADO.md), arreglado y con prueba propia. El otro, de la prueba de contraste: medía una hoja justo al acabar su fundido, y WebKit da en ese instante una opacidad que no es la que se ve. Ahora espera a que termine.
+- **P11 dejó colgado WebKit una vez**, al volver atrás desde una ficha con vídeo recién abierta. Es el mismo cuelgue de su biblioteca de vídeo en Linux que ya se vio en la 1.13; repetido el archivo entero, 18/18. En un iPhone no se ha comprobado.
+- **Una preferencia cambiada justo antes de cerrar se perdía.** La destapó `brasaplus` M19 al fallar una vez.
+- **Pruebas anteriores que cambian**: `extras19` espera «1 h 35 min» en vez de «95 min», y el alta tiene botones nuevos de material (`helpers.ts` los distingue por su nombre exacto).
+
 ## Versión 1.15.1 (27/12/2026)
 
 Un arreglo en Hoy. `npm test` 528/528, Chromium 164/164 y, en WebKit, los seis archivos que miran Hoy, el contraste, las pantallas y el uso sin conexión: 27 pasan y 2 se omiten. El resto de WebKit es el de la 1.15.0.

@@ -1,6 +1,6 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **27 de diciembre de 2026** (versión 1.15.1). Rama: `claude/brasa`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
+Última actualización: **27 de diciembre de 2026** (versión 1.16.0). Rama: `claude/pulido-116`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
 ## Versiones 1.6 a 1.13.1 (15 a 17/12/2026)
 
@@ -18,6 +18,7 @@
 12. **Repaso de ese encargo** punto por punto: molestia marcada hoy, días flojos sin kilos, el lado de cada serie y las razones de la revisión — hecho (1.13.1).
 
 13. **Brasa Plus**, rediseño completo y 22 mejoras — hecho (1.14 la primera parte, 1.15 el resto). Punto por punto en [BRASA-ESTADO.md](BRASA-ESTADO.md).
+14. **Pulido integral** — hecho (1.16). Problema a problema en [PULIDO-ESTADO.md](PULIDO-ESTADO.md).
 
 ### Para tocar las pantallas sin romper nada
 

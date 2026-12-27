@@ -350,3 +350,23 @@ test('P12 · repetir una sesión y «Lo que tengo» miran el gimnasio de ahora, 
   await page.getByRole('searchbox').fill('polea')
   await expect(page.getByText(/No hay ningún ejercicio con «polea»/)).toBeVisible()
 })
+
+test('P17 · Abajo del todo mientras corre el descanso, la página no sube sola cada segundo', async ({ page }) => {
+  await onboard(page, { level: 'Intermedio' })
+  await acceptProposal(page)
+  await page.getByRole('button', { name: /^Empezar$/ }).click()
+  await markDone(page.locator('section.wk-ex').first(), 1, '50')
+  await expect(page.locator('.restbar')).toBeVisible()
+  await page.waitForTimeout(1500) // se pliegan los calentamientos que no se han hecho
+  const moves = await page.evaluate(async () => {
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    // Hasta que la altura no cambia: lo que aún no se había pintado se mide al llegar.
+    for (let k = 0, before = -1; k < 25 && before !== document.documentElement.scrollHeight; k++) { before = document.documentElement.scrollHeight; scrollTo(0, before); await wait(250) }
+    scrollTo(0, document.documentElement.scrollHeight)
+    const at = Math.round(scrollY)
+    const seen = new Set<number>()
+    for (let i = 0; i < 160; i++) { await wait(20); seen.add(Math.round(scrollY) - at) }
+    return [...seen]
+  })
+  expect(moves).toEqual([0])
+})

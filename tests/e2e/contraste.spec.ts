@@ -138,6 +138,12 @@ test('Contraste en Hoy: a medias, propuesta más nueva y lista sin conexión, en
   for (const theme of ['light', 'dark']) { await look(page, theme, {}); await page.reload(); await expect(page.getByRole('button', { name: /^Empezar$/ })).toBeVisible(); expect(await low(page)).toEqual([]) }
 })
 
+/**
+ * Las hojas entran con un fundido de 0,2 s: se mide cuando ha terminado. En WebKit, una animación recién acabada que sigue en la
+ * lista da una opacidad inventada (0,50 después de 0,99), así que se espera a que no quede ninguna, no solo a que ninguna corra.
+ */
+const settled = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.effect?.getComputedTiming().iterations === Infinity))
+
 test('Contraste en lo nuevo de la 1.16: sesión olvidada, material, peso y calendario ampliado', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await onboard(page, { level: 'Intermedio' })
@@ -148,7 +154,7 @@ test('Contraste en lo nuevo de la 1.16: sesión olvidada, material, peso y calen
   for (const [name, theme, prefs] of [LOOKS[0], LOOKS[1], LOOKS[2], LOOKS[6], LOOKS[7]]) {
     await look(page, theme, prefs)
     const wrong: string[] = []
-    const see = async (what: string) => { await page.waitForTimeout(250); for (const b of await low(page)) wrong.push(`${name} · ${what}: ${b}`) }
+    const see = async (what: string) => { await page.waitForTimeout(250); await settled(page); for (const b of await low(page)) wrong.push(`${name} · ${what}: ${b}`) }
     // Olvidada desde hace horas y con el material sin elegir.
     await page.goto('/#/ajustes')
     await page.evaluate(() => new Promise<void>((ok) => {

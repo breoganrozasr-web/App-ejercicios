@@ -141,3 +141,12 @@ Meta nuevo: `currentGymId` y `prefs` (`accent`, `oled`, `celebrate`, `tips`, `ti
 ## Archivo de rutina (no es una copia)
 
 `{ "app": "forja", "type": "routine", "formatVersion": 1, "name", "days": [{ "name", "weekdays", "exercises": [...] }] }`, como mucho 200 kB. Cada ejercicio lleva `id` del catálogo **o** `custom` (nombre, músculos, material, tipo de carga, por lado, categoría y patrón) y su dosis: `sets`, `repMin`, `repMax`, `rirMin`, `rirMax`, `restSec`, `warmupSets`, tiempos, `groups`, `group` (superserie) y `method`. Nada más sale ni entra: ni kilos, ni notas, ni fechas, ni ids propios, ni perfil. Se valida entero antes de escribir, entra sin activarse y en una sola transacción.
+
+## Campos opcionales de la 1.16 (el formato sigue siendo el 5)
+
+- `sessions[].touchedAt` y `reviewedAt`: último toque y última vez que la persona dijo que seguía. Solo con la sesión abierta.
+- `sessions[].durationFix`: `{ at, how: 'last_set' | 'typed' | 'ok', fromMs, fromPaused }`. Duración corregida y lo que había antes.
+- `sessions[].rest.prev`: el descanso que ya corría al marcar una serie.
+- `profile.noEquipment` y `gyms[].noEquipment`: sin material a propósito.
+
+La 1.15 los ignora sin error. `lastBackupInfo` (qué llevaba la última copia) es de cada móvil y no se exporta.
