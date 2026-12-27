@@ -1,6 +1,6 @@
 # Brasa Plus · estado punto por punto
 
-Versión **1.15.0** (27/12/2026), motor 2.6.1, copia formato 5, esquema 4. Rama `claude/brasa`. El encargo y las capturas de referencia están fuera del repositorio.
+Versión **1.15.1** (27/12/2026), motor 2.6.1, copia formato 5, esquema 4. Rama `claude/brasa`. El encargo y las capturas de referencia están fuera del repositorio.
 
 Estados: Pendiente · En desarrollo · Implementado · Verificado (con pruebas en Chromium y WebKit para Linux) · Publicado · Bloqueado. **Nada se ha comprobado en un iPhone físico.**
 
@@ -62,7 +62,7 @@ Hoy, Rutinas (lista, ficha, editor, propuesta, plantillas y comparador), Ejercic
 |---|---|---|
 | Base: esquema 3 → 4 | Verificado | Cuatro tablas nuevas y vacías. Actualización real con un entrenamiento abierto desde 1.5, 1.10, 1.11, 1.12, 1.13 y 1.14, en Chromium y WebKit: sesiones, series, rutinas y perfil idénticos |
 | Copia: formato 4 → 5 | Verificado | Las de 1.5 a 1.14 se restauran en un móvil limpio. Una de la 1.15 en la 1.14: la rechaza con un mensaje y no toca nada |
-| Publicación | Publicado | 1.15.0 en GitHub Pages, comprobada en la dirección real |
+| Publicación | Publicado | 1.15.1 en GitHub Pages, comprobada en la dirección real |
 
 ## Pendiente de verdad
 

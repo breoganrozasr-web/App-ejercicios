@@ -14,6 +14,10 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.15.1 (27/12/2026)
+
+Un arreglo en Hoy. `npm test` 528/528, Chromium 164/164 y, en WebKit, los seis archivos que miran Hoy, el contraste, las pantallas y el uso sin conexión: 27 pasan y 2 se omiten. El resto de WebKit es el de la 1.15.0.
+
 ## Versión 1.15.0 (27/12/2026): Brasa Plus
 
 | Comprobación | Resultado |
@@ -28,7 +32,7 @@ Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHu
 
 **Los dos fallos intermitentes de la 1.14, con su causa. No era la carga de la máquina, aunque hacía que se vieran más.**
 
-- **`motor2 · A15`**: la prueba buscaba `.hero-day`, que desde la 1.14 ya no estaba en la tarjeta de Hoy tras elegir «Repetirla otro día». Pasaba solo si llegaba a ver un instante la tarjeta anterior. Contra la 1.14 con WebKit frenado falla las 24 veces de 24. Ahora mira el título que se queda (`.hero-title`).
+- **`motor2 · A15`**: la prueba buscaba `.hero-day`, que desde la 1.14 ya no estaba en la tarjeta de Hoy tras elegir «Repetirla otro día». Pasaba solo si llegaba a ver un instante la tarjeta anterior. Contra la 1.14 con WebKit frenado falla 23 veces de 24. Ahora mira el título que se queda (`.hero-title`).
 - **`pantallas19` a 390 px**: era de la app. Al entrar en la sesión recolocaba la página hasta cuatro veces en un segundo, y pisaba un desplazamiento hecho sin tocar la pantalla. Ahora, si la página no está donde ella la dejó, no la mueve. Con tres procesos ocupando la máquina, pasa.
 - Al mirarlo apareció otro: `BR03` fallaba con la máquina frenada porque el aviso con «Deshacer» duraba 6 segundos. Ahora dura 8.
 

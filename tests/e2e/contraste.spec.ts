@@ -126,6 +126,8 @@ test('Contraste en Hoy: a medias, propuesta más nueva y lista sin conexión, en
     await page.reload()
     const card = page.getByRole('region', { name: 'Entrenamiento a medias' })
     await expect(card.getByRole('button', { name: 'Seguir donde lo dejé' })).toBeVisible()
+    // El estado sin conexión se dice también con algo a medias (1.15.1)
+    await expect(page.getByTestId('offline-line')).toBeVisible()
     expect(await low(page)).toEqual([])
     // Una sola acción principal: lo demás son botones suaves.
     await expect(page.locator('main .btn.primary, main .btn.go')).toHaveCount(1)

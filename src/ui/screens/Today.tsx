@@ -239,6 +239,8 @@ export function TodayScreen() {
               <button className="btn soft grow" onClick={() => setPickDay(true)}><CalendarDays size={18} aria-hidden /> Cambiar día</button>
               <button className="btn soft grow" disabled={busy} onClick={() => void free()}><Plus size={18} aria-hidden /> Sesión libre</button>
             </div>
+            {/* Con algo a medias o ya hecho, la tarjeta grande es otra: el estado sin conexión sigue a la vista. */}
+            {(openPartial || doneToday) && <OfflineLine exerciseIds={[...new Set(bundle.version.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))]} />}
             {adoptPending && (
               <a className="card tight row plain-link" href={href(`rutinas/${bundle.routine.id}`)}>
                 <Sparkles className="accent-ic" size={20} aria-hidden /><span className="grow"><strong>Hay una propuesta más nueva</strong><br /><span className="small muted">Para {bundle.routine.name}</span></span><ChevronRight size={18} className="faint" aria-hidden />

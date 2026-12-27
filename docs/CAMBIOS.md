@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 1.15.1 (27/12/2026)
+
+- Hoy dice también «Lista sin conexión», o lo que falta por guardar, cuando hay algo a medias o ya has entrenado. En la 1.15.0 solo salía con «Empezar»; se vio al comprobar la web publicada.
+
 ## 1.15.0 · Brasa Plus completa · motor 2.6.1 · copia formato 5 · esquema 4 (27/12/2026)
 
 El rediseño en toda la app y las 22 mejoras. El motor de rutinas, los pesos que propone, el reparto muscular, el volumen y los criterios de récord **no cambian**. Estado de cada punto en [BRASA-ESTADO.md](BRASA-ESTADO.md).
