@@ -1,11 +1,12 @@
 import { ChevronRight, CirclePlus, Pause, Play, SkipForward, Square, Timer, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { INTENSITY, STEP_LABEL, addTime, cardioText, cleanPlan, distanceText, intensityOf, isRun, kmh, longJump, paceText, paceUnit, pauseRun, planSec, planText, powerText, resumeRun, secPerKm, skipStep, startRun, takeRun, viewRun, workCount, type CardioDone } from '../../domain/cardio'
+import { INTENSITY, STEP_LABEL, addTime, cardioText, cleanPlan, distanceText, hrText, intensityOf, isRun, kmh, longJump, paceText, paceUnit, pauseRun, planSec, planText, powerText, resumeRun, secPerKm, skipStep, startRun, takeRun, viewRun, workCount, type CardioDone } from '../../domain/cardio'
 import { getExercise } from '../../domain/catalog'
 import type { CardioLog, IntervalPlan, Prescription, Session, SetEntry } from '../../domain/types'
 import { formatClock, formatNumber, minutesText } from '../../domain/util'
 import { DecimalInput } from '../components/inputs'
 import { Sheet } from '../components/overlay'
+import { useApp } from '../../App'
 import { useNow } from '../hooks'
 import { restDoneAlert, unlockAudio } from '../sound'
 import type { Upd } from './shared'
@@ -36,6 +37,7 @@ export function EffortScale({ value, onChange }: { value: number | null | undefi
 
 export function CardioSheet({ open, onClose, exerciseId, set, setName, onSet, done, today }: { open: boolean; onClose: () => void; exerciseId: string; set: SetEntry | null; setName: string; onSet: (p: Partial<SetEntry>) => void; done: CardioDone[]; today: string }) {
   const ex = getExercise(exerciseId)
+  const { profile } = useApp()
   if (!set) return null
   const c = set.cardio ?? {}
   const log = (p: Partial<CardioLog>) => onSet({ cardio: { ...c, ...p } })
@@ -44,6 +46,7 @@ export function CardioSheet({ open, onClose, exerciseId, set, setName, onSet, do
   const speed = kmh(set.durationSec, set.distanceM)
   const warn = isRun(exerciseId) ? longJump(done, today, set.distanceM, set.durationSec) : null
   const iv = c.intervals
+  const zone = hrText(profile?.sport?.hr, c.hrAvg)
   const inGym = exerciseId === 'cinta' || exerciseId === 'caminata_inclinada'
   const odd = secPerKm(set.durationSec, set.distanceM)
   // Más rápido que cualquier marca posible para esa actividad: casi seguro, un cero de más o de menos.
@@ -65,6 +68,22 @@ export function CardioSheet({ open, onClose, exerciseId, set, setName, onSet, do
         <span className="label">¿Cómo de duro ha sido?</span>
         <EffortScale value={set.effort} onChange={(v) => onSet({ effort: v })} />
         {iv && <p className="small">Intervalos: <strong>{iv.done} de {workCount(iv.plan)}</strong> · {planText(iv.plan)}</p>}
+        {iv && iv.done > 0 && paceUnit(exerciseId) && (
+          <details className="more" open={!!iv.meters?.some(Boolean)}>
+            <summary>Metros de cada intervalo</summary>
+            <div className="sport-grid" style={{ paddingTop: 8 }}>
+              {Array.from({ length: iv.done }, (_, i) => {
+                const m = iv.meters?.[i] ?? null
+                return (
+                  <div key={i} className="stack-sm">
+                    <Field label={`Intervalo ${i + 1}`} unit="m" value={m} onChange={(v) => log({ intervals: { ...iv, meters: Array.from({ length: iv.done }, (_, k) => (k === i ? v : iv.meters?.[k] ?? null)) } })} max={20000} integer />
+                    <span className="small muted num" role="status">{paceText(iv.plan.workSec, m, unit) ?? ''}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </details>
+        )}
         <details className="more" open={!!(c.inclinePct || c.elevationM || c.watts || c.hrAvg || c.hrMax || c.notes)}>
           <summary>Más datos (pulso, desnivel, vatios, notas)</summary>
           <div className="stack" style={{ paddingTop: 8 }}>
@@ -75,6 +94,7 @@ export function CardioSheet({ open, onClose, exerciseId, set, setName, onSet, do
               <Field label="Pulso medio" unit="ppm" value={c.hrAvg} onChange={(v) => log({ hrAvg: v })} max={240} integer />
               <Field label="Pulso máximo" unit="ppm" value={c.hrMax} onChange={(v) => log({ hrMax: v })} max={240} integer />
             </div>
+            {zone && <p className="small" role="status">Pulso medio: <strong>{zone}</strong></p>}
             <textarea className="input" aria-label="Notas del cardio" maxLength={500} value={c.notes ?? ''} onChange={(e) => log({ notes: e.target.value })} placeholder="Recorrido, tiempo que hacía, sensaciones…" />
           </div>
         </details>

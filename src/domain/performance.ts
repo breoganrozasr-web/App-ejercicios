@@ -2,8 +2,8 @@ import { ACTIVITIES, cardioDone, distanceText, isRun, paceText, paceUnit } from 
 import { getExercise } from './catalog'
 import { entriesOf } from './sessionIndex'
 import { conventionalWork } from './techniques'
-import type { BodyWeightEntry, MeasurementEntry, Session, SetEntry } from './types'
-import { addDays, countText, daysBetween, formatNumber, minutesText, weekStart } from './util'
+import type { BodyWeightEntry, MeasurementEntry, MobilityTest, Session, SetEntry } from './types'
+import { addDays, countText, daysBetween, formatClock, formatNumber, minutesText, weekStart } from './util'
 
 /**
  * «Rendimiento» (1.17): seis capacidades con lo registrado y nada más. No hay nota global ni se suman kilos con kilómetros. Donde no
@@ -16,8 +16,13 @@ export const CAPACITY: Record<Capacity, { name: string; how: string }> = {
   endurance: { name: 'Resistencia', how: 'Minutos, metros y ritmo de lo que has apuntado.' },
   relative: { name: 'Fuerza relativa', how: 'Lo que mueves por cada kilo que pesas. Necesita tu peso corporal de esos días.' },
   power: { name: 'Potencia', how: 'La mejor altura o distancia de tus saltos y lanzamientos.' },
-  mobility: { name: 'Movilidad', how: 'Minutos dedicados. No mide cuánto recorrido tienes.' },
+  mobility: { name: 'Movilidad', how: 'Minutos dedicados y las pruebas que apuntes. Compáralas contigo, hechas siempre igual y en frío: no hay una cifra que debas alcanzar.' },
 }
+/** Dos pruebas que cualquiera puede repetir en casa con una regla. */
+export const MOBILITY_TESTS: { id: MobilityTest; name: string; how: string }[] = [
+  { id: 'test_ankle', name: 'Tobillo: rodilla a la pared', how: 'Descalzo, toca la pared con la rodilla sin levantar el talón. Mide lo más lejos que llega la punta del pie. Apunta el lado peor.' },
+  { id: 'test_reach', name: 'Alcance sentado', how: 'Sentado, con las piernas estiradas y los pies contra una caja. Mide cuánto pasan los dedos de la caja; si no llegas, no apuntes nada.' },
+]
 export const CAPACITIES: Capacity[] = ['strength', 'muscle', 'endurance', 'relative', 'power', 'mobility']
 
 export interface PerfLine { label: string; value: string; before?: string | null; trend?: 'up' | 'down' | 'same' | null; exerciseId?: string; date?: string }
@@ -105,6 +110,15 @@ export function performance(all: Session[], weights: BodyWeightEntry[], measures
     }
   }
 
+  // Mejor tiempo en distancias conocidas: solo carreras que miden eso (hasta un 2 % más), no un trozo de otra más larga.
+  for (const [m, name] of [[1000, '1 km'], [5000, '5 km'], [10000, '10 km'], [21097, 'media maratón']] as const) {
+    const of = (f: (d: string) => boolean) => done.filter((x) => isRun(x.exerciseId) && f(x.date) && !!x.meters && x.meters >= m && x.meters <= m * 1.02 && x.sec > 0).sort((a, b) => a.sec - b.sec)[0]
+    const best = of(() => true)
+    if (!best) continue
+    const last = of(now)
+    endurance.push({ label: `Mejor ${name}`, exerciseId: best.exerciseId, date: best.date, value: formatClock(best.sec), before: last && last !== best ? `en estas 8 semanas, ${formatClock(last.sec)}` : null })
+  }
+
   const relative: PerfLine[] = []
   if (adult) for (const id of most(sessions, (x) => relativeOf(x, { weightKg: 1, addedKg: 0, assistKg: 0, reps: 1 }, 1) !== null, 4)) {
     const best = (f: (d: string) => boolean) => work(sessions, id).filter((x) => f(x.date)).map((x) => ({ ...x, r: relativeOf(id, x.set, bodyweightAt(weights, x.date)) })).filter((x): x is typeof x & { r: number } => x.r !== null).sort((a, b) => b.r - a.r || (b.set.reps ?? 0) - (a.set.reps ?? 0))[0]
@@ -132,12 +146,17 @@ export function performance(all: Session[], weights: BodyWeightEntry[], measures
   const mNow = mob.filter((x) => x.date > addDays(today, -28))
   if (mNow.length) mobility.push({ label: 'Últimas 4 semanas', value: `${minutesText(Math.max(1, mNow.reduce((a, x) => a + x.sec, 0) / 60))} en ${countText(new Set(mNow.map((x) => x.date)).size, 'día', 'días')}` })
 
+  for (const t of MOBILITY_TESTS) {
+    const l = measures.filter((m) => m.site === t.id && !m.isDemo).sort((a, b) => a.date.localeCompare(b.date))
+    if (l.length) { const a = l[l.length - 1], b = l.length > 1 ? l[0] : null; mobility.push({ label: t.name, date: a.date, value: `${formatNumber(a.cm)} cm`, before: b ? `${formatNumber(b.cm)} cm` : null, trend: b ? trend(a.cm, b.cm, 0.05) : null }) }
+  }
+
   return [
     { id: 'strength', lines: strength, empty: 'Apunta kilos y repeticiones en algún básico.' },
     { id: 'muscle', lines: muscle, empty: 'Entrena unas semanas o apunta una medida en Cuerpo.' },
     { id: 'endurance', lines: endurance, empty: 'Apunta una carrera, bici, remo o caminata.' },
     { id: 'relative', lines: relative, empty: weights.some((w) => !w.isDemo) ? 'Haz dominadas, fondos o básicos con barra.' : 'Falta tu peso corporal: apúntalo en Cuerpo.' },
     { id: 'power', lines: power, empty: 'Apunta la altura o los metros de un salto o un lanzamiento.' },
-    { id: 'mobility', lines: mobility, empty: 'Haz una rutina corta de movilidad.' },
+    { id: 'mobility', lines: mobility, empty: 'Haz una rutina corta de movilidad o apunta una prueba.' },
   ]
 }

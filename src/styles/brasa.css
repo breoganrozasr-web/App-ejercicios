@@ -554,7 +554,7 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--accent); ma
 .with-unit .input { padding-right: 3.1rem; font-size: 1.3rem; font-weight: 750; }
 .with-unit > .tiny { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .pace-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 2rem; }
-.pace-line strong { font-family: var(--display, inherit); font-size: 1.7rem; line-height: 1.1; }
+.pace-line strong { font-family: var(--font-display); font-size: 1.7rem; line-height: 1.1; }
 .rpe { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .rpe button { min-width: 0; min-height: 48px; padding: 0; border: 1px solid var(--control-line, var(--border)); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 .rpe button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -574,7 +574,9 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--accent); ma
 .seg-line i.now { background: var(--text); }
 .seg-line i.skip { background: transparent; box-shadow: inset 0 0 0 1px var(--border); opacity: 1; }
 .weekdays .chip:disabled { opacity: 0.35; }
-.week-plan { display: grid; gap: 8px; }
+.week-plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.wp > * { min-width: 0; }
+.wp, details > summary { overflow-wrap: anywhere; }
 .wp { display: flex; align-items: flex-start; gap: 10px; padding: 10px 6px 10px 12px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); }
 .wp.cardio { border-left-color: var(--ok); }
 .wp.mixed { border-left-style: double; border-left-width: 6px; }
@@ -599,3 +601,7 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--accent); ma
 .ladder li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 38px; bottom: -6px; width: 2px; background: var(--border); }
 .ladder li[aria-current]::before { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ladder li > a { display: grid; min-height: 44px; align-content: center; }
+/* Un icono no se encoge porque el texto de al lado sea largo. */
+svg.lucide { flex-shrink: 0; }
+/* Dentro de una ficha ya gris, los botones de elegir llevan borde: si no, no se ve que lo son. */
+.card.flat.tight .chip:not([aria-pressed='true']) { border-color: var(--control-line); }

@@ -838,12 +838,14 @@ export interface Readiness {
 }
 
 export type MeasureSite = 'waist' | 'hips' | 'chest' | 'arm' | 'thigh' | 'calf' | 'neck'
+/** Pruebas de movilidad (1.17): se guardan con las medidas, en centímetros, pero no son una medida del cuerpo. */
+export type MobilityTest = 'test_ankle' | 'test_reach'
 
 /** Medida corporal con cinta métrica (cm). */
 export interface MeasurementEntry {
   id: string
   date: string
-  site: MeasureSite
+  site: MeasureSite | MobilityTest
   cm: number
   isDemo?: boolean
 }

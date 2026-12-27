@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { BACKUP_FORMAT_VERSION, exportBackup, parseBackupText, restoreBackup, sessionsToCsv } from '../../src/data/backup'
 import { db, useDatabase } from '../../src/data/db'
 import { createRoutine, finishSession, getProfile, makeSessionExercise, saveProfile, startFreeSession, startSessionFromDay } from '../../src/data/repo'
-import { addTime, cardioDone, cardioPrescription, cardioText, cleanPlan, intensityOf, kmh, longJump, paceText, pauseRun, planSec, resumeRun, runResult, secPerKm, skipStep, startRun, stepsOf, takeRun, viewRun, workCount } from '../../src/domain/cardio'
+import { addTime, cardioDone, cardioPrescription, cardioText, cleanPlan, intensityOf, kmh, longJump, paceText, pauseRun, planSec, resumeRun, runResult, secPerKm, skipStep, startRun, stepsOf, takeRun, viewRun, workCount, hrText, zonesOk } from '../../src/domain/cardio'
 import { EXERCISES } from '../../src/domain/catalog/exercises'
 import { getExercise } from '../../src/domain/catalog'
 import { LADDERS } from '../../src/domain/content/ladders'
@@ -256,5 +256,33 @@ describe('Datos: copias, compartir y perfiles', () => {
     const got = buildImport(r, reviewRoutine(r, null), {}, null).days[0].exercises[0]
     expect(got.prescription).toEqual(day.exercises[0].prescription)
     expect(() => parseRoutineFile(file.replace('"workSec":60', '"workSec":"x"'))).toThrow()
+  })
+})
+
+describe('Pulso, tramos y pruebas de movilidad', () => {
+  it('el pulso solo se interpreta con datos propios: ni edad ni zonas a medias', () => {
+    expect(hrText(undefined, 150)).toBeNull()
+    expect(hrText({}, 150)).toBeNull()
+    expect(hrText({ max: 190 }, null)).toBeNull()
+    expect(hrText({ max: 190 }, 152)).toBe('80 % de tu máximo')
+    const zones = { easy: 145, moderate: 160, hard: 175 }
+    expect([140, 145, 150, 170, 180].map((x) => hrText({ max: 190, zones }, x))).toEqual(['Tu zona suave', 'Tu zona suave', 'Tu zona moderada', 'Tu zona exigente', 'Tu zona muy exigente'])
+    expect(zonesOk({ easy: 150, moderate: 140, hard: 170 })).toBe(false)
+    expect(zonesOk({ easy: 150, moderate: null, hard: 170 })).toBe(false)
+  })
+  it('mejor tiempo: solo carreras que miden esa distancia, no un trozo de otra más larga ni una bici', () => {
+    const lines = performance([
+      ses('2026-08-01', 'carrera_exterior', [{ durationSec: 1500, distanceM: 5000 }]),
+      ses('2026-12-10', 'carrera_exterior', [{ durationSec: 1560, distanceM: 5050 }]),
+      ses('2026-12-12', 'carrera_exterior', [{ durationSec: 1700, distanceM: 6000 }]),
+      ses('2026-12-13', 'bici_exterior', [{ durationSec: 600, distanceM: 5000 }]),
+    ], [], [], '2026-12-20').find((c) => c.id === 'endurance')!.lines.filter((l) => l.label.startsWith('Mejor'))
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({ label: 'Mejor 5 km', value: '25:00', date: '2026-08-01', before: 'en estas 8 semanas, 26:00' })
+  })
+  it('las pruebas de movilidad salen en Movilidad y no como medidas del cuerpo', () => {
+    const c = performance([], [], [{ id: 'a', date: '2026-11-01', site: 'test_ankle', cm: 8 }, { id: 'b', date: '2026-12-15', site: 'test_ankle', cm: 10.5 }], '2026-12-20')
+    expect(c.find((x) => x.id === 'mobility')!.lines).toEqual([expect.objectContaining({ value: '10,5 cm', before: '8 cm', trend: 'up' })])
+    expect(c.find((x) => x.id === 'muscle')!.lines).toEqual([])
   })
 })

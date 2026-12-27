@@ -1,5 +1,5 @@
 import { getExercise } from './catalog'
-import type { CardioDose, CardioKind, CardioLog, Intensity, IntervalPlan, IntervalRun, Level, PowerLog, Prescription, Session, SetEntry } from './types'
+import type { CardioDose, CardioKind, CardioLog, Intensity, IntervalPlan, IntervalRun, Level, PowerLog, Prescription, Session, SetEntry, SportPrefs } from './types'
 import { addDays, formatClock, formatNumber } from './util'
 
 /**
@@ -268,5 +268,14 @@ export function longJump(done: CardioDone[], today: string, meters: number | nul
 
 // ───────────────────────── Pulso (opcional) ─────────────────────────
 
-/** Estimación por edad (Tanaka, 208 − 0,7 × edad), con el margen de unos 21 latidos por persona (H17, H18). Nunca un dato medido. */
-export const hrMaxRange = (age: number): [number, number, number] => { const c = Math.round(208 - 0.7 * age); return [c - 21, c, c + 21] }
+/** Las fórmulas por edad fallan en unos 21 latidos por persona (H17, H18): no se usan. Solo vale lo que la persona haya medido. */
+
+/** Dónde cae un pulso medio con lo que la persona ha escrito: sus zonas si las tiene; si no, el porcentaje de su máximo medido. */
+export function hrText(hr: SportPrefs['hr'], avg: number | null | undefined): string | null {
+  if (!hr || !avg) return null
+  const z = hr.zones
+  if (z && z.easy && z.moderate && z.hard) return `Tu zona ${avg <= z.easy ? 'suave' : avg <= z.moderate ? 'moderada' : avg <= z.hard ? 'exigente' : 'muy exigente'}`
+  return hr.max ? `${Math.round((avg / hr.max) * 100)} % de tu máximo` : null
+}
+/** Las zonas solo valen si están las tres y van de menos a más. */
+export const zonesOk = (z: { easy: number | null; moderate: number | null; hard: number | null }): z is { easy: number; moderate: number; hard: number } => !!z.easy && !!z.moderate && !!z.hard && z.easy < z.moderate && z.moderate < z.hard

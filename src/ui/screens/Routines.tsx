@@ -132,7 +132,7 @@ function CurrentRoutine({ r }: { r: Routine }) {
           </div>
         </>
       )}
-      <div className="row">
+      <div className="row wrap">
         <a className="btn soft grow" href={href(`rutinas/${r.id}/editar`)}><Pencil size={18} aria-hidden /> Editar</a>
         <a className="btn go grow" href={href(`rutinas/${r.id}`)}>Ver rutina <ChevronRight size={18} aria-hidden style={{ fill: 'none' }} /></a>
       </div>
@@ -429,7 +429,7 @@ function AddSport({ routine, version }: { routine: Routine; version: RoutineVers
   }
   if (!version.days.length) return null
   return (
-    <section aria-label="Sumar cardio o movilidad" className="row">
+    <section aria-label="Sumar cardio o movilidad" className="row wrap">
       <button className="btn soft grow" onClick={() => { setAt(null); setWhat('cardio') }}><HeartPulse size={18} aria-hidden /> Sumar cardio</button>
       <button className="btn soft grow" onClick={() => { setAt(null); setWhat('mobility') }}><PersonStanding size={18} aria-hidden /> Movilidad</button>
       <SportSheet what={what} onClose={() => setWhat(null)} action="Añadir a la rutina" onPick={(p) => void add(p)}>

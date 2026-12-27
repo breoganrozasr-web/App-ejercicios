@@ -2,14 +2,14 @@ import { ArrowLeft, ArrowLeftRight, ChevronDown, Info, TriangleAlert } from 'luc
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { createRoutine, saveProfile, setCurrentRoutine } from '../../data/repo'
-import { ACTIVITIES } from '../../domain/cardio'
+import { ACTIVITIES, zonesOk } from '../../domain/cardio'
 import { getExercise } from '../../domain/catalog'
 import { shortDose } from '../../domain/engine/prescription'
 import { AIM, AIMS, DAY_KIND_LABEL, FOCUS, FOCUSES, MODALITIES, MODALITY, dayKind, generateHybrid, moveDay, shownConflicts } from '../../domain/hybrid'
 import { migrateProfile } from '../../domain/profile'
 import type { Level, Modality, Profile, RoutineVersion, SecondaryAim, SinceTraining, SportPrefs } from '../../domain/types'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, minutesText, upperFirst } from '../../domain/util'
-import { Chip, Choice, Segmented, Toggle } from '../components/inputs'
+import { Chip, Choice, DecimalInput, Segmented, Toggle } from '../components/inputs'
 import { Sheet, useSave, useToast } from '../components/overlay'
 import { Thumb } from '../components/RoutineParts'
 import { back, go } from '../router'
@@ -96,6 +96,7 @@ export function SportFields({ p, setP }: { p: Profile; setP: (f: (x: Profile) =>
               </div>
             </>
           )}
+          {wantsCardio && <HeartRate p={p} sport={sport} />}
           {wantsCali && (
             <>
               <span className="label">Con tu propio peso</span>
@@ -106,6 +107,29 @@ export function SportFields({ p, setP }: { p: Profile; setP: (f: (x: Profile) =>
         </section>
       )}
     </>
+  )
+}
+
+/** Pulso propio, para quien lo tenga medido. Nada de esto hace falta: sin ello la guía es el esfuerzo y si se puede hablar. */
+function HeartRate({ p, sport }: { p: Profile; sport: (x: Partial<SportPrefs>) => void }) {
+  const hr = p.sport?.hr ?? {}
+  const [z, setZ] = useState<{ easy: number | null; moderate: number | null; hard: number | null }>(hr.zones ?? { easy: null, moderate: null, hard: null })
+  const some = !!(z.easy || z.moderate || z.hard)
+  const zone = (k: keyof typeof z, v: number | null) => { const n = { ...z, [k]: v }; setZ(n); sport({ hr: { ...hr, zones: zonesOk(n) ? n : null } }) }
+  return (
+    <details className="more" open={!!(hr.max || hr.zones)}>
+      <summary>Mi pulso, si lo tengo medido</summary>
+      <div className="stack" style={{ paddingTop: 8 }}>
+        <p className="small muted">No hace falta. Sin esto, la guía es si puedes hablar mientras te mueves.</p>
+        <label className="stack-sm"><span className="label">Pulso máximo medido</span><DecimalInput className="input" label="Pulso máximo medido en latidos por minuto" value={hr.max ?? null} onChange={(v) => sport({ hr: { ...hr, max: v } })} placeholder="ppm" min={0} max={240} integer /></label>
+        {!hr.max && <p className="small muted">Las fórmulas por edad son una estimación: pueden fallar en 20 latidos, arriba o abajo. Por eso la app no lo calcula por ti.</p>}
+        <span className="label">Mis zonas: hasta qué pulso llega cada una</span>
+        <div className="sport-grid">
+          {([['easy', 'Suave'], ['moderate', 'Moderado'], ['hard', 'Exigente']] as const).map(([k, t]) => <label key={k} className="sport-field"><span className="small">{t}</span><DecimalInput className="input num" label={`${t}, hasta (ppm)`} value={z[k]} onChange={(v) => zone(k, v)} placeholder="ppm" min={0} max={240} integer /></label>)}
+        </div>
+        {some && !zonesOk(z) && <p className="small" role="status">Rellena las tres, de menos a más, para que cuenten.</p>}
+      </div>
+    </details>
   )
 }
 

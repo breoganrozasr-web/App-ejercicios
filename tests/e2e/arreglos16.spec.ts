@@ -121,14 +121,14 @@ test('8 · los vídeos e imágenes de la rutina se guardan solos', async ({ page
   await expect(page.getByText(/Vídeos e imágenes de tu rutina: (\d+) de \1 ejercicios guardados/)).toBeVisible({ timeout: 20_000 })
 })
 
-test('9 · bienvenida: «Ya tengo una copia» recupera los datos sin pasar por el cuestionario', async ({ page, browser }) => {
+test('9 · bienvenida: «Ya tengo una copia» recupera los datos sin pasar por el cuestionario', async ({ page, browser, baseURL }) => {
   await onboard(page)
   await acceptProposal(page)
   await page.goto('/#/ajustes/copias')
   const dl = page.waitForEvent('download')
   await page.getByRole('button', { name: /Exportar copia completa/ }).click()
   const path = (await (await dl).path())!
-  const ctx = await browser.newContext({ locale: 'es-ES', timezoneId: 'Europe/Madrid', baseURL: 'http://localhost:4173' })
+  const ctx = await browser.newContext({ locale: 'es-ES', timezoneId: 'Europe/Madrid', baseURL })
   const p2 = await ctx.newPage()
   await p2.goto('/')
   await p2.locator('input[type=file]').setInputFiles({ name: 'mala.json', mimeType: 'application/json', buffer: Buffer.from('{"roto') })
