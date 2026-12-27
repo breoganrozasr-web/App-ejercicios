@@ -109,7 +109,7 @@ export function ExercisesScreen() {
         {list.length > 0 && (
           <section aria-label="Lista de ejercicios">
             {plain ? <Sec title="Todos" link={`${list.length} ejercicios`} /> : <span className="small muted">{list.length} {list.length === 1 ? 'ejercicio' : 'ejercicios'}</span>}
-            <div className="list long">{list.map(row)}</div>
+            <div className="list">{list.map(row)}</div>
           </section>
         )}
         {list.length > 0 && query && <a className="btn ghost small" href={href(createUrl(query))}><Plus size={16} aria-hidden /> ¿No está? Crear «{query}»</a>}

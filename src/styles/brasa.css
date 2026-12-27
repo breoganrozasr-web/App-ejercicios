@@ -365,7 +365,6 @@ main.wk-page { gap: 10px; padding-top: 6px; }
 .ex-row > .list-item { flex: 1; min-width: 0; border: 0; }
 .ex-row + .ex-row { border-top: 1px solid var(--border); }
 .ex-row > .icon-btn { flex: none; margin-right: -10px; }
-.list.long > * { content-visibility: auto; contain-intrinsic-size: auto 78px; }
 .filter-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr)); gap: 8px; }
 @media (max-width: 350px) { .filter-row .chip > svg:first-child { display: none; } }
 .filter-row .chip { justify-content: center; min-height: 48px; padding-inline: 8px; min-width: 0; }

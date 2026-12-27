@@ -159,7 +159,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   /** Mientras se ve un aviso con su «Deshacer», el de la última serie se aparta: dos botones iguales confunden. */
   const [quiet, setQuiet] = useState(false)
   const quietT = useRef(0)
-  const hush = useCallback(() => { setStatus(null); setQuiet(true); window.clearTimeout(quietT.current); quietT.current = window.setTimeout(() => setQuiet(false), 6200) }, [])
+  const hush = useCallback(() => { setStatus(null); setQuiet(true); window.clearTimeout(quietT.current); quietT.current = window.setTimeout(() => setQuiet(false), 8200) }, [])
   const update = useCallback<Upd>((f, undoLabel) => {
     const prev = sRef.current
     const next = f(structuredClone(prev))
@@ -233,13 +233,15 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
     if (!target) return
     let stop = false
     let tries = 0
+    /** Dónde la dejamos nosotros. Si está en otro sitio, alguien ha deslizado (también sin tocar: la barra de estado, VoiceOver): se respeta. */
+    let mine: number | null = null
     const cancel = () => { stop = true }
     const opts = { passive: true, once: true } as const
     window.addEventListener('pointerdown', cancel, opts)
     window.addEventListener('wheel', cancel, opts)
     window.addEventListener('keydown', cancel, { once: true })
     const run = () => {
-      if (stop) return
+      if (stop || (mine !== null && Math.abs(window.scrollY - mine) > 4)) return
       const q = (id: string) => document.querySelector(`[data-set="${CSS.escape(id)}"]`)
       const row = q(target.setId)
       const ex = sRef.current.exercises.find((x) => x.uid === target.uid)
@@ -256,6 +258,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
         else if (r.top < head) window.scrollBy({ top: r.top - head, behavior: 'auto' })
         else return // ya está a la vista: no se vuelve a tocar el desplazamiento
       }
+      mine = window.scrollY
       if (++tries < 4) window.setTimeout(run, 250)
     }
     const t = window.setTimeout(run, 60)

@@ -128,7 +128,7 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
   const timer = useRef<number | undefined>(undefined)
   const confirm = useCallback<ConfirmFn>((o) => new Promise((resolve) => setDlg({ ...o, resolve, from: document.activeElement })), [])
   // Un aviso dura lo justo para leerlo (unas 15 letras por segundo); con «Deshacer» se deja más tiempo para reaccionar.
-  const show = useCallback((text: string, action?: ToastItem['action'], ms = action ? 6000 : Math.min(6000, Math.max(2500, text.length * 65))) => {
+  const show = useCallback((text: string, action?: ToastItem['action'], ms = action ? 8000 : Math.min(6000, Math.max(2500, text.length * 65))) => {
     window.clearTimeout(timer.current)
     setToast({ id: Date.now(), text, action })
     timer.current = window.setTimeout(() => setToast(null), ms)

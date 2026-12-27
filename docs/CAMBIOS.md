@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 1.15.0 · Brasa Plus completa · motor 2.6.1 · copia formato 5 · esquema 4 (27/12/2026)
+
+El rediseño en toda la app y las 22 mejoras. El motor de rutinas, los pesos que propone, el reparto muscular, el volumen y los criterios de récord **no cambian**. Estado de cada punto en [BRASA-ESTADO.md](BRASA-ESTADO.md).
+
+**Corregido de la 1.14.0**
+
+- Contraste: ahora se mide con los colores que se ven, en 23 pantallas, en claro, oscuro, negro puro y los cuatro colores. Lo que más fallaba: «Borrar todo» en oscuro (2,3:1) y los textos de ejemplo de las casillas (3,6:1).
+- Con algo a medias, Hoy tiene una sola acción principal. El siguiente día queda como opción secundaria.
+- Al volver al entrenamiento, la app ya no recoloca la página si la has movido tú, aunque no haya sido con el dedo.
+- Un id raro en un archivo (`__proto__`) ya no se toma por un ejercicio.
+
+**Entrenamiento**: cabecera compacta, propuesta separada de lo registrado, valor de la vez anterior en cada serie, calentamiento que se pliega sin mover la fila, hoja para ajustar el peso con los discos, descanso con −15/+30/Saltar y una hoja con más, «Equipo ocupado», lista de la sesión, resumen final con marcas y una sola diferencia comparable.
+
+**Hoy**: semana con números y estados, y una tarjeta que cambia según lo que haya: primer día, toca hoy, descanso, en curso, a medias, hecho, semana completa, vuelta tras una pausa o sin rutina.
+
+**Resto de pantallas**: Rutinas, Ejercicios, Ficha, Progreso, Ajustes y Bienvenida.
+
+**Las 22 mejoras**: varios gimnasios (M01), máquinas (M02) con ajustes y foto (M03), repetir una sesión (M04), tiempo que queda (M05), «Tengo prisa» (M06), cronómetro (M07), récords por repeticiones (M08), objetivos (M09), tres veces igual (M10), comparar rutinas (M11), resumen de semana y mes (M12), comparador de fotos (M13), previsto y hecho por músculo (M14), un consejo con sus datos (M15), marca al guardar (M16), imagen para compartir (M17), calendario de constancia (M18), color (M19), negro puro (M20), tu año (M21) y compartir o traer una rutina (M22).
+
+**Datos**: cuatro tablas nuevas, vacías. Nada anterior se reescribe. Las copias de esta versión no se abren en la 1.14 o anterior; las antiguas sí se abren en esta.
+
+**Letra**: Barlow Condensed e Inter (SIL OFL), locales. Se quita Bricolage Grotesque.
+
 ## 1.14.0 · Brasa, primera parte (23/12/2026)
 - Corrección de BR01 y BR04: línea fija «Serie hecha / Guardada · Deshacer» sobre el descanso (los avisos del entreno ya no flotan sobre la cabecera y un aviso sin acción no intercepta toques); al entrar en la sesión se deja a la vista la serie que toca, una sola vez. BR02 y BR03 ya estaban resueltos.
 - Diseño Brasa en Hoy y en el entreno: tokens claro/oscuro/sistema, Barlow Condensed e Inter en local, discos WebP, tarjeta ilustrada, cabecera con F y FORJA, filas hecha/activa/próxima, descanso y barra de progreso «Ejercicio N de M».

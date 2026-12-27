@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, Info, Layers, ListChecks, MapPin, Minus, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { currentGym, listGyms, setCurrentGym } from '../../data/places'
@@ -124,9 +124,11 @@ export function TodayScreen() {
     : extended ? `${fewer}, como pediste.`
       : `${fewer}, para ${famShown && bundle?.version.familiarization?.reason !== 'returning' ? 'aprender los movimientos' : 'volver poco a poco'}. ${left === 1 ? 'Te queda 1 día válido' : `Te quedan ${left} días válidos`}.`
 
-  const pace = bundle && next ? usualPace(done, bundle.routine.id, next.id, countSets(light ? lightDay(next) : next)) : null
+  const nextSets = next ? countSets(light ? lightDay(next) : next) : 0
+  // Con años de historial, repasarlo en cada repintado se nota al abrir: solo cuando cambia algo.
+  const pace = useMemo(() => (bundle && next ? usualPace(sessions.filter((s) => s.status === 'completed'), bundle.routine.id, next.id, nextSets) : null), [sessions, bundle?.routine.id, next?.id, nextSets])
 
-  const own = bundle && next ? ownPace(done, { id: '', routineId: bundle.routine.id, dayId: next.id }, countSets(light ? lightDay(next) : next)) : null
+  const own = rush && bundle && next ? ownPace(done, { id: '', routineId: bundle.routine.id, dayId: next.id }, nextSets) : null
   const ratio = own ? own.minutes / own.planned : 1
 
   const showBackup = backupInfo && now > backupInfo.snooze && sessions.some((s) => !s.isDemo && s.status !== 'active') && (backupInfo.since >= 4 || (backupInfo.last !== null && now - backupInfo.last > 14 * 86400000 && backupInfo.since > 0) || (backupInfo.last === null && backupInfo.since >= 2))

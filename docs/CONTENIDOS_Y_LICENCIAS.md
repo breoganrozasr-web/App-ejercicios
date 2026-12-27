@@ -175,3 +175,8 @@ Las fotos de progreso son opcionales (desactivadas por defecto), se comprimen en
 - **Demostración local** de 8 variantes (zancada atrás con peso corporal, flexiones inclinadas, flexiones con rodillas apoyadas, prensa sentada, peso muerto convencional, hip thrust con barra, remo con pecho apoyado, remo de pie con banda): no hay ilustración con licencia verificada. Todas tienen enlace externo (requiere internet; T4–T6, T9, V01–V04). Para resolverlo: buscar ficheros con licencia clara de esas variantes exactas (p. ej. en Wikimedia Commons), verificar licencia y variante a mano y añadirlos con un script equivalente a `scripts/build_commons_media.py`.
 - **Comprobar los enlaces externos T1–T9 y V01–V04** desde un entorno con acceso a nasm.org, acefitness.org, uwyo.edu y youtube.com (no fue posible en esta sesión). Si alguno no abre, la app ya ofrece la página oficial y permite anotar el enlace caído.
 - **Revisión técnica** de las 86 fichas con estructura migrada: no se ha hecho; conservan su contenido anterior.
+
+## Letras y discos (1.14 y 1.15)
+
+- **Barlow Condensed** 700 e **Inter** 400 y 700, en local (`src/assets/fonts`). SIL Open Font License 1.1; texto completo en `public/LICENSES/OFL-1.1-letras.md`.
+- **Discos** de la tarjeta (`src/assets/brasa/discos.webp`): imagen decorativa del paquete de diseño Brasa Plus que entregó Breogán. Con otro color de acento se cambia el tono con un filtro, sin otra imagen.

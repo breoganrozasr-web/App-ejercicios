@@ -1,5 +1,7 @@
 # Formato de la copia de seguridad
 
+> **La 1.15.0 sube el formato a 5 y el esquema a 4.** Es aditivo: cuatro tablas nuevas y campos opcionales, descritos en «App 1.15» al final. Las copias de formato 1 a 4 se restauran igual. Una copia de formato 5 **no** se puede abrir en la 1.14 o anterior: lo dice con un mensaje y no toca nada.
+>
 > La 1.13.0 no añade ni cambia ningún campo: las copias de la 1.5 a la 1.12 se importan igual, y una copia de la 1.13 la abre cualquiera de ellas. Lo único que deja de escribir es `knownExercises` al elegir repeticiones: ahora solo lo guarda la persona desde la ficha del ejercicio.
 >
 > La 1.13.1 añade un campo opcional en el ejercicio de una sesión, `painAt`: la hora (ms) en que se marcó la molestia de `painFlag`. Sin él todo funciona igual. No cambia el formato ni el esquema, no hay migración, y las versiones 1.5 a 1.13.0 abren la copia sin mirarlo.
@@ -84,7 +86,7 @@ Las copias 1, 2 y 3 se restauran igual. **Una app 1.4 o anterior rechaza la vers
 
 ## Restauración
 
-1. Se aceptan copias de los esquemas 1, 2 y 3 y de los formatos de copia 1 a 4. Se valida tamaño (≤ 100 MB), JSON, `format`, versiones (no se aceptan copias de versiones más nuevas), identificadores y estructura de sesiones/rutinas. Desde la 1.9.1 también se mira por dentro lo imprescindible para poder enseñarlas (la dosis de cada ejercicio, los días, cada serie y los bloques): si algo está roto, se rechaza la copia entera. Solo se exigen campos que existen desde la 1.0.
+1. Se aceptan copias de los esquemas 1 a 4 y de los formatos de copia 1 a 5. Se valida tamaño (≤ 100 MB), JSON, `format`, versiones (no se aceptan copias de versiones más nuevas), identificadores y estructura de sesiones/rutinas. Desde la 1.9.1 también se mira por dentro lo imprescindible para poder enseñarlas (la dosis de cada ejercicio, los días, cada serie y los bloques): si algo está roto, se rechaza la copia entera. Solo se exigen campos que existen desde la 1.0.
 2. Se limpian caracteres de control y claves peligrosas (`__proto__`…). Las imágenes deben ser `data:image/(png|jpeg|webp|gif);base64`.
 3. Vista previa: número de sesiones, rango de fechas, rutinas, registros que ya existen.
 4. Modos:
@@ -120,3 +122,22 @@ Tampoco hay migración.
 - Al editar una rutina a mano, `kind: "range"` también en rutinas generadas.
 - Ejercicio añadido a mano al editar: `kind: "dose"` con «Lo pusiste tú con 3 series».
 - Versión de rutina: `setsFrom: "split"` si consta que sus series salen del reparto de la app, salvo lo apuntado en cada ejercicio. Sin él, la app dice «Tu plan tiene 3 series» y no inventa una razón.
+
+## App 1.15 (27/12/2026): formato 5, esquema 4
+
+Migración de la base **solo aditiva**: se crean cuatro tablas vacías. No se lee ni se reescribe ninguna sesión, rutina o ajuste anterior.
+
+| Tabla | Clave | Qué guarda |
+|---|---|---|
+| `gyms` | `id` | Lugares: `name`, `equipment`, `increments`, `plates`, `archivedAt`. El de siempre es `base` y su material sigue en el perfil; si nunca se ha tocado nada, no hay ninguna fila |
+| `machines` | `id` | Fichas: `gymId`, `name` (vacío = solo cómo te colocas en ese ejercicio), `exerciseIds`, `context`, `seat`, `back`, `pulley`, `grip`, `note`, `incrementKg`, `favorite`, `archivedAt` |
+| `machinePhotos` | `id` (el de la máquina) | Una foto por ficha. Va en la copia solo si se marca «Incluir mis fotos», como las de progreso |
+| `goals` | `id` | Objetivos: `kind` (`load`, `reps`, `time`, `sessions`), `exerciseId`, `kg`, `reps`, `sec`, `count`, `period`, `context`, `from`, `due`, `start`, `status`, `doneAt`, `doneSessionId` |
+
+Campos opcionales nuevos en la sesión: `gymId`, `gymName`, `effort` (cronómetro en marcha; se quita al terminar), `trimmed` (lo que se dejó fuera con «Tengo prisa», para poder recuperarlo) y `repeatedFrom`. En cada ejercicio, `machineId` y `gymId`: son referencias. **Los kilos se siguen comparando por `equipmentContext`**, que no cambia al renombrar una máquina.
+
+Meta nuevo: `currentGymId` y `prefs` (`accent`, `oled`, `celebrate`, `tips`, `timeLeft`).
+
+## Archivo de rutina (no es una copia)
+
+`{ "app": "forja", "type": "routine", "formatVersion": 1, "name", "days": [{ "name", "weekdays", "exercises": [...] }] }`, como mucho 200 kB. Cada ejercicio lleva `id` del catálogo **o** `custom` (nombre, músculos, material, tipo de carga, por lado, categoría y patrón) y su dosis: `sets`, `repMin`, `repMax`, `rirMin`, `rirMax`, `restSec`, `warmupSets`, tiempos, `groups`, `group` (superserie) y `method`. Nada más sale ni entra: ni kilos, ni notas, ni fechas, ni ids propios, ni perfil. Se valida entero antes de escribir, entra sin activarse y en una sola transacción.

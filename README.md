@@ -4,7 +4,7 @@ PWA instalable para entrenar en el gimnasio, en casa o en el parque: te propone 
 
 - Interfaz en español de España, kilos, coma decimal, semana de lunes a domingo.
 - Pensada para iPhone y uso con una mano (botones ≥ 44 px, áreas seguras, teclado numérico).
-- Motor de rutinas **determinista y explicable** (reglas, no inteligencia artificial), versión 2.6.1 (app 1.14.0): frecuencia y volumen reales con el origen de cada cifra, familiarización por sesiones, fuerza por ejercicios de referencia. Sus valores son **valores iniciales de Forja**, no cifras óptimas demostradas; fuentes y alcance de consulta en [docs/EVIDENCIA.md](docs/EVIDENCIA.md) y en la propia app (Ajustes → Aprender y fuentes).
+- Motor de rutinas **determinista y explicable** (reglas, no inteligencia artificial), versión 2.6.1 (app 1.15.0): frecuencia y volumen reales con el origen de cada cifra, familiarización por sesiones, fuerza por ejercicios de referencia. Sus valores son **valores iniciales de Forja**, no cifras óptimas demostradas; fuentes y alcance de consulta en [docs/EVIDENCIA.md](docs/EVIDENCIA.md) y en la propia app (Ajustes → Aprender y fuentes).
 
 ## Qué incluye
 
@@ -75,7 +75,7 @@ Alternativas si prefieres mantener el repositorio privado (requieren crear una c
 
 ## Licencias
 
-Código: MIT. Vídeos: Goulart ([wger](https://wger.de/)), CC BY-SA 4.0, y FitnessScape ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Half_rack_resistance_exercise_workout.webm)), CC BY 3.0; recortados y sin sonido. Dibujos en color: [Exercise data by RepDB (repdb.co)](https://repdb.co/), RepDB Free Tier License v1.0: solo los que usa la app; no se pueden redistribuir como conjunto. Dibujos de línea: Everkinetic (Greg Priday), CC BY-SA 4.0, adaptados (ver [docs/CONTENIDOS_Y_LICENCIAS.md](docs/CONTENIDOS_Y_LICENCIAS.md) y `public/LICENSES/`). Fuente Bricolage Grotesque (OFL). Iconos Lucide (ISC).
+Código: MIT. Vídeos: Goulart ([wger](https://wger.de/)), CC BY-SA 4.0, y FitnessScape ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Half_rack_resistance_exercise_workout.webm)), CC BY 3.0; recortados y sin sonido. Dibujos en color: [Exercise data by RepDB (repdb.co)](https://repdb.co/), RepDB Free Tier License v1.0: solo los que usa la app; no se pueden redistribuir como conjunto. Dibujos de línea: Everkinetic (Greg Priday), CC BY-SA 4.0, adaptados (ver [docs/CONTENIDOS_Y_LICENCIAS.md](docs/CONTENIDOS_Y_LICENCIAS.md) y `public/LICENSES/`). Letras Barlow Condensed e Inter (OFL). Iconos Lucide (ISC).
 
 ## Aviso
 
