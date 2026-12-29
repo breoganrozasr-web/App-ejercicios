@@ -2,6 +2,7 @@ import type { MediaItem } from '../types'
 import manifest from './media-manifest.json'
 import commons from './media-manifest-commons.json'
 import repdb from './media-manifest-repdb.json'
+import own from './media-manifest-own.json'
 import videos from './media-manifest-video.json'
 
 export const MEDIA_MANIFEST = manifest as unknown as {
@@ -16,6 +17,9 @@ export const COMMONS_MANIFEST = commons as unknown as { generatedAt: string; ite
 
 /** Dibujos de RepDB (nivel gratuito, con enlace visible; solo los que se usan). */
 export const REPDB_MANIFEST = repdb as unknown as { generatedAt: string; items: MediaItem[] }
+
+/** Láminas propias, sacadas de la animación de Forja. */
+export const OWN_MANIFEST = own as unknown as { generatedAt: string; items: MediaItem[] }
 
 /** Vídeo corto incluido en la app: en bucle, sin sonido y, una vez guardado, también sin conexión. */
 export interface ExerciseClip {
@@ -49,7 +53,7 @@ export function clipForExercise(exerciseId: string): ExerciseClip | undefined {
 }
 
 /** Todas las imágenes incluidas en la app. */
-export const ALL_MEDIA: MediaItem[] = [...MEDIA_MANIFEST.items, ...COMMONS_MANIFEST.items, ...REPDB_MANIFEST.items, ...VIDEO_MANIFEST.stills]
+export const ALL_MEDIA: MediaItem[] = [...MEDIA_MANIFEST.items, ...COMMONS_MANIFEST.items, ...REPDB_MANIFEST.items, ...VIDEO_MANIFEST.stills, ...OWN_MANIFEST.items]
 
 export const MEDIA_BY_ID: Record<string, MediaItem> = Object.fromEntries(ALL_MEDIA.map((m) => [m.id, m]))
 const MEDIA_BY_EXERCISE: Record<string, MediaItem> = Object.fromEntries(ALL_MEDIA.map((m) => [m.exerciseId, m]))
@@ -79,6 +83,7 @@ const ORDER: Record<string, number[]> = {
   aperturas_posteriores_banda: [1, 0],
   extension_triceps_sobre_cabeza: [1, 0],
   peso_muerto_rumano_mancuernas: [1, 0],
+  peso_muerto_rumano_unilateral: [1, 0],
   // Secuencias: de pie (o brazos estirados) y el punto más bajo.
   zancadas_caminando: [0, 1],
   subidas_banco: [0, 2],

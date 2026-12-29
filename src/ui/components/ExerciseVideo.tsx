@@ -6,7 +6,7 @@ import { getExercise } from '../../domain/catalog'
 import { externalDemoFor } from '../../domain/catalog/external'
 import { clipForExercise, youTubeEmbedUrl, youTubeId } from '../../domain/catalog/media'
 import { useOnline } from '../hooks'
-import { ExerciseClip } from './ExerciseClip'
+import { DemoStage, hasStage } from './DemoStage'
 import { useConfirm, useToast } from './overlay'
 
 /** Clave del vídeo propio: uno por ejercicio, va en las copias. */
@@ -67,9 +67,9 @@ export function ExerciseVideo({ exerciseId, children }: { exerciseId: string; ch
               allowFullScreen
             />
           </div>
-          <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => setPlaying(null)}><X size={16} aria-hidden /> Cerrar este vídeo</button>
+          <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => setPlaying(null)}><X size={16} aria-hidden /> Volver a la demostración de la app</button>
         </>
-      ) : clip && <ExerciseClip key={exerciseId} clip={clip} name={ex.name} />}
+      ) : hasStage(exerciseId) && <DemoStage key={exerciseId} exerciseId={exerciseId} />}
       {needsNet && !online && <span className="row small muted"><WifiOff size={16} aria-hidden /> Sin conexión: {own ? 'tu vídeo' : 'el vídeo'} no se puede ver</span>}
       {online && !playing && own && (ownId
         ? <button className="btn primary block" onClick={() => setPlaying(ownId)}><Play size={18} aria-hidden /> Mi vídeo</button>
@@ -77,7 +77,7 @@ export function ExerciseVideo({ exerciseId, children }: { exerciseId: string; ch
       {online && !playing && demoId && (
         <>
           <button className={`btn block ${own ? 'soft' : 'primary'}`} onClick={() => setPlaying(demoId)}><Play size={18} aria-hidden /> Ver vídeo</button>
-          <span className="tiny muted center">{demo?.author}, en inglés. Se ve aquí mismo.</span>
+          <span className="tiny muted center">{demo?.author}, en inglés. Se ve aquí mismo y necesita conexión.</span>
         </>
       )}
       {children}
@@ -91,6 +91,7 @@ export function ExerciseVideo({ exerciseId, children }: { exerciseId: string; ch
             <button className="btn primary small" disabled={!typed} onClick={() => void save()}>Guardar vídeo</button>
             {own && <button className="btn ghost danger small" onClick={() => void remove()}>Quitar mi vídeo</button>}
           </div>
+          {own && <span className="tiny muted">Si lo quitas, se queda la demostración original de la app.</span>}
         </div>
       )}
     </section>

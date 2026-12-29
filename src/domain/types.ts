@@ -16,6 +16,7 @@ export type MuscleId =
   | 'hamstrings'
   | 'glutes'
   | 'calves'
+  | 'shins'
   | 'abs'
   // Solo como secundarios (no tienen objetivo de volumen propio):
   | 'traps'
@@ -70,6 +71,7 @@ export type Pattern =
   | 'hip_abd'
   | 'hip_add'
   | 'calves'
+  | 'shins'
   | 'core_flex'
   | 'core_stab'
   | 'back_ext'
@@ -147,7 +149,7 @@ export interface MediaItem {
   id: string
   exerciseId: string
   kind: 'frames' | 'video_embed' | 'user_image'
-  provider: 'everkinetic' | 'wikimedia-commons' | 'repdb' | 'wger' | 'youtube' | 'user'
+  provider: 'everkinetic' | 'wikimedia-commons' | 'repdb' | 'wger' | 'forja' | 'youtube' | 'user'
   /** Rutas relativas a la app (frames) o URL externa (vídeo). */
   frames?: string[]
   /** Duración de cada fotograma (ms). Si falta, se alterna con fundido (dos posiciones). */

@@ -29,6 +29,8 @@ export interface ExerciseContribution {
 export type FamilyId =
   | 'press_pecho'
   | 'antebrazo'
+  | 'elevacion_frontal'
+  | 'espinilla'
   | 'cardio'
   | 'potencia'
   | 'movilidad'
@@ -73,29 +75,29 @@ interface FamilyDef {
 }
 
 /** Remos en los que el deltoides posterior se cuenta como secundario (codos separados del tronco en la ficha). */
-const ROW_REAR_DELT = new Set(['remo_polea_baja', 'remo_mancuerna', 'remo_invertido', 'remo_pecho_apoyado', 'remo_banda_anclaje', 'remo_maquina', 'remo_barra_prono'])
+const ROW_REAR_DELT = new Set(['remo_polea_baja', 'remo_mancuerna', 'remo_invertido', 'remo_pecho_apoyado', 'remo_banda_anclaje', 'remo_maquina', 'remo_barra_prono', 'remo_polea_unilateral', 'remo_alto_maquina', 'remo_pendlay', 'remo_mancuernas', 'remo_meadows'])
 
 export const FAMILIES: Record<FamilyId, FamilyDef> = {
   press_pecho: {
     label: 'Press de pecho / flexiones',
-    ids: ['press_banca_barra', 'press_banca_mancuernas', 'press_inclinado_barra', 'press_inclinado_mancuernas', 'press_pecho_maquina', 'press_banca_multipower', 'flexiones', 'flexiones_pies_elevados', 'flexiones_pared', 'flexiones_inclinadas', 'flexiones_rodillas', 'press_inclinado_multipower', 'press_inclinado_maquina'],
+    ids: ['press_banca_barra', 'press_banca_mancuernas', 'press_inclinado_barra', 'press_inclinado_mancuernas', 'press_pecho_maquina', 'press_banca_multipower', 'flexiones', 'flexiones_pies_elevados', 'flexiones_pared', 'flexiones_inclinadas', 'flexiones_rodillas', 'press_inclinado_multipower', 'press_inclinado_maquina', 'press_convergente', 'press_declinado_barra'],
     items: () => [P('chest'), S('triceps'), S('delt_front'), Z('core')],
   },
   press_vertical: {
     label: 'Press vertical',
-    ids: ['press_militar_barra_sentado', 'press_hombro_mancuernas', 'press_hombro_maquina', 'press_arnold', 'press_hombro_unilateral', 'flexiones_pica'],
+    ids: ['press_militar_barra_sentado', 'press_hombro_mancuernas', 'press_hombro_maquina', 'press_arnold', 'press_hombro_unilateral', 'flexiones_pica', 'press_militar_pie'],
     items: () => [P('delt_front'), S('delt_side'), S('triceps')],
     note: 'No se convierte en serie directa de deltoides lateral (mapa 2: secundario estimado).',
   },
   remo: {
     label: 'Remo',
-    ids: ['remo_polea_baja', 'remo_mancuerna', 'remo_invertido', 'remo_barra_supino', 'remo_pecho_apoyado', 'remo_banda_anclaje', 'remo_maquina', 'remo_t', 'remo_barra_prono'],
+    ids: ['remo_polea_baja', 'remo_mancuerna', 'remo_invertido', 'remo_barra_supino', 'remo_pecho_apoyado', 'remo_banda_anclaje', 'remo_maquina', 'remo_t', 'remo_barra_prono', 'remo_polea_unilateral', 'remo_alto_maquina', 'remo_pendlay', 'remo_mancuernas', 'remo_meadows'],
     items: (id) => [P('back'), S('biceps'), ...(ROW_REAR_DELT.has(id) ? [S('delt_rear')] : [])],
     note: 'El deltoides posterior solo se cuenta en las variantes donde corresponde.',
   },
   jalon_dominada: {
     label: 'Jalón / dominada',
-    ids: ['jalon_pecho', 'jalon_supino', 'jalon_estrecho', 'dominadas', 'dominadas_supinas', 'dominadas_negativas'],
+    ids: ['jalon_pecho', 'jalon_supino', 'jalon_estrecho', 'dominadas', 'dominadas_supinas', 'dominadas_negativas', 'dominadas_neutras', 'dominadas_explosivas', 'jalon_unilateral', 'jalon_convergente'],
     items: () => [P('back'), S('biceps')],
     note: 'No se cuenta deltoides lateral.',
   },
@@ -104,29 +106,29 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
     ids: [
       'prensa', 'prensa_sentada', 'sentadilla_barra', 'sentadilla_frontal', 'sentadilla_mancuernas', 'sentadilla_banco_mancuernas', 'sentadilla_banco_barra', 'sentadilla_multipower',
       'sentadilla_sumo_mancuerna', 'sentadilla_banda', 'sentadilla_peso_corporal', 'sentadilla_silla', 'zancadas_mancuernas', 'zancadas_barra', 'zancadas_caminando',
-      'subidas_banco', 'zancada_apoyo', 'subida_escalon', 'zancada_atras_peso_corporal', 'sentadilla_hack', 'sentadilla_bulgara',
+      'subidas_banco', 'zancada_apoyo', 'subida_escalon', 'zancada_atras_peso_corporal', 'sentadilla_hack', 'sentadilla_bulgara', 'sentadilla_copa', 'sentadilla_pendular', 'zancada_multipower', 'prensa_unilateral',
     ],
     items: () => [P('quads'), P('glutes'), Z('hamstrings')],
     note: 'Glúteos cuentan como grupo por convención. Los isquios no se dan por cubiertos.',
   },
   rumano: {
     label: 'Peso muerto rumano',
-    ids: ['peso_muerto_rumano', 'peso_muerto_rumano_mancuernas', 'buenos_dias'],
+    ids: ['peso_muerto_rumano', 'peso_muerto_rumano_mancuernas', 'buenos_dias', 'peso_muerto_rumano_unilateral'],
     items: () => [P('hamstrings'), P('glutes')],
     note: 'Erectores y agarre: estabilización, no se cuentan en este panel.',
   },
   curl_femoral: { label: 'Curl femoral', ids: ['curl_femoral_tumbado', 'curl_femoral_sentado', 'curl_nordico'], items: () => [P('hamstrings')] },
   puente: {
     label: 'Puente / hip thrust',
-    ids: ['puente_gluteo', 'hip_thrust_barra', 'hip_thrust_maquina', 'hip_thrust_multipower'],
+    ids: ['puente_gluteo', 'hip_thrust_barra', 'hip_thrust_maquina', 'hip_thrust_multipower', 'hip_thrust_unilateral'],
     items: () => [P('glutes'), Z('hamstrings')],
     note: 'No da por cubierta la flexión de rodilla de los isquios.',
   },
-  extension_rodilla: { label: 'Extensión de rodilla', ids: ['extension_cuadriceps'], items: () => [P('quads')] },
-  elevacion_lateral: { label: 'Elevación lateral', ids: ['elevaciones_laterales', 'elevacion_lateral_polea', 'elevacion_lateral_maquina'], items: () => [P('delt_side')] },
-  pajaros: { label: 'Pájaros', ids: ['pajaros_tumbado', 'aperturas_posteriores_banda', 'pajaros_maquina', 'pajaros_polea', 'face_pull'], items: () => [P('delt_rear')] },
-  curl_biceps: { label: 'Curl de bíceps', ids: ['curl_barra', 'curl_barra_z', 'curl_mancuernas', 'curl_martillo', 'curl_inclinado', 'curl_polea', 'curl_banda', 'curl_concentrado', 'curl_predicador', 'curl_maquina'], items: () => [P('biceps')] },
-  extension_triceps: { label: 'Extensión de tríceps', ids: ['extension_triceps_polea', 'extension_triceps_cuerda', 'extension_triceps_sobre_cabeza', 'press_frances', 'patada_triceps'], items: () => [P('triceps')] },
+  extension_rodilla: { label: 'Extensión de rodilla', ids: ['extension_cuadriceps', 'extension_cuadriceps_unilateral'], items: () => [P('quads')] },
+  elevacion_lateral: { label: 'Elevación lateral', ids: ['elevaciones_laterales', 'elevacion_lateral_polea', 'elevacion_lateral_maquina', 'elevacion_lateral_tumbado'], items: () => [P('delt_side')] },
+  pajaros: { label: 'Pájaros', ids: ['pajaros_tumbado', 'aperturas_posteriores_banda', 'pajaros_maquina', 'pajaros_polea', 'face_pull', 'pajaros_sentado'], items: () => [P('delt_rear')] },
+  curl_biceps: { label: 'Curl de bíceps', ids: ['curl_barra', 'curl_barra_z', 'curl_mancuernas', 'curl_martillo', 'curl_inclinado', 'curl_polea', 'curl_banda', 'curl_concentrado', 'curl_predicador', 'curl_maquina', 'curl_bayesian', 'curl_arana', 'curl_martillo_polea', 'curl_predicador_unilateral'], items: () => [P('biceps')] },
+  extension_triceps: { label: 'Extensión de tríceps', ids: ['extension_triceps_polea', 'extension_triceps_cuerda', 'extension_triceps_sobre_cabeza', 'press_frances', 'patada_triceps', 'triceps_polea_sobre_cabeza', 'extension_triceps_unilateral', 'patada_triceps_polea', 'press_frances_mancuernas'], items: () => [P('triceps')] },
   gemelos: { label: 'Gemelos', ids: ['gemelos_maquina_pie', 'gemelos_sentado_maquina', 'gemelos_prensa', 'gemelos_banda', 'gemelos_peso_corporal'], items: () => [P('calves')] },
   plancha: {
     label: 'Plancha',
@@ -140,11 +142,11 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
     items: (id) => [P('glutes'), S('quads'), S('hamstrings'), ...(id === 'peso_muerto_sumo' ? [S('adductors')] : [])],
     note: 'Aproximación de producto: glúteo directo; cuádriceps e isquios como secundarios estimados. Erectores y agarre estabilizan y no se convierten en series de espalda. No es equivalencia biológica.',
   },
-  aperturas_pecho: { label: 'Aperturas de pecho', ids: ['contractor_pecho', 'aperturas_mancuernas', 'cruce_poleas', 'aperturas_banda'], items: () => [P('chest')], note: 'Una apertura no reproduce la extensión de codo de un press: no se cuenta tríceps.' },
+  aperturas_pecho: { label: 'Aperturas de pecho', ids: ['contractor_pecho', 'aperturas_mancuernas', 'cruce_poleas', 'aperturas_banda', 'aperturas_inclinadas', 'aperturas_polea_banco', 'cruce_polea_baja'], items: () => [P('chest')], note: 'Una apertura no reproduce la extensión de codo de un press: no se cuenta tríceps.' },
   abduccion: { label: 'Abducción de cadera', ids: ['abductores_maquina'], items: () => [P('abductors')], note: 'Abductores aparte: no se suma como si fuera trabajo de glúteo mayor idéntico al hip thrust.' },
   tronco_dinamico: {
     label: 'Tronco dinámico',
-    ids: ['crunch_polea', 'elevacion_cadera_rodillas', 'encogimientos_abdominales', 'elevaciones_piernas', 'bicicleta_abdominal', 'rueda_abdominal_barra', 'elevacion_rodillas_colgado', 'elevacion_piernas_colgado', 'rueda_abdominal'],
+    ids: ['crunch_polea', 'elevacion_cadera_rodillas', 'encogimientos_abdominales', 'elevaciones_piernas', 'bicicleta_abdominal', 'rueda_abdominal_barra', 'elevacion_rodillas_colgado', 'elevacion_piernas_colgado', 'rueda_abdominal', 'giro_polea', 'elevacion_rodillas_paralelas', 'pallof', 'dead_bug', 'bird_dog'],
     items: () => [P('core')],
   },
   fondos: { label: 'Fondos', ids: ['fondos_asistidos', 'fondos_paralelas'], items: () => [P('chest'), P('triceps'), S('delt_front')] },
@@ -158,7 +160,9 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
   lumbar: { label: 'Zona lumbar', ids: ['superman'], items: () => [P('lower_back'), S('glutes')] },
   encogimientos: { label: 'Encogimientos de hombros', ids: ['encogimientos_mancuernas'], items: () => [P('traps')] },
   patada_gluteo: { label: 'Patada de glúteo', ids: ['patada_gluteo_polea'], items: () => [P('glutes'), S('hamstrings')] },
-  antebrazo: { label: 'Antebrazo', ids: ['curl_muneca_mancuernas', 'curl_muneca'], items: () => [P('forearms')] },
+  antebrazo: { label: 'Antebrazo', ids: ['curl_muneca_mancuernas', 'curl_muneca', 'curl_inverso'], items: (id) => [P('forearms'), ...(id === 'curl_inverso' ? [S('biceps')] : [])] },
+  elevacion_frontal: { label: 'Elevación frontal', ids: ['elevaciones_frontales'], items: () => [P('delt_front')] },
+  espinilla: { label: 'Espinilla', ids: ['tibial_anterior'], items: () => [], note: 'La espinilla no tiene grupo propio en el panel: no cuenta como serie de gemelos.' },
   cardio: { label: 'Cardio', ids: ['cinta', 'bici', 'eliptica', 'remo_ergometro', 'carrera_exterior', 'caminata', 'caminata_inclinada', 'bici_exterior', 'escaleras', 'comba', 'natacion', 'otro_cardio'], items: () => [], note: 'Se anota en minutos: no cuenta como series de ningún músculo.' },
   potencia: { label: 'Potencia', ids: ['salto_vertical', 'salto_horizontal', 'salto_cajon', 'balon_suelo', 'balon_lateral', 'aceleraciones', 'trineo_empuje', 'trineo_arrastre'], items: () => [], note: 'Son pocas repeticiones rápidas y lejos del fallo: no cuentan como series de ningún músculo.' },
   movilidad: { label: 'Movilidad', ids: ['mov_gemelo', 'mov_tobillo', 'mov_cadera_90', 'mov_flexor', 'mov_sentadilla', 'mov_zancada_giro', 'mov_gato', 'mov_nino', 'mov_hombro', 'mov_muneca'], items: () => [], note: 'Movilidad y estiramientos: no cuentan como series de ningún músculo.' },

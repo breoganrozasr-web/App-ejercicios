@@ -170,7 +170,7 @@ test('El vídeo de YouTube de los que no tienen el suyo se abre aquí dentro y s
   await page.goto('/#/ejercicios/puente_gluteo')
   await page.getByRole('button', { name: 'Ver vídeo' }).click()
   await expect(page.locator('iframe[title="Vídeo: Puente de glúteo en el suelo"]')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/Z3cY3d3BBo4/)
-  await page.getByRole('button', { name: 'Cerrar este vídeo' }).click()
+  await page.getByRole('button', { name: 'Volver a la demostración de la app' }).click()
   await expect(page.locator('iframe')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Ver vídeo' })).toBeVisible()
 })

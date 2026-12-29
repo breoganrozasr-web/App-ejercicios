@@ -34,13 +34,24 @@ MAP = {
     'salto_vertical': 'jump-squat', 'salto_cajon': 'box-jump', 'balon_suelo': 'medicine-ball-slam', 'balon_lateral': 'medicine-ball-side-throw', 'trineo_empuje': 'sled-push',
     'mov_gemelo': 'standing-calf-stretch', 'mov_tobillo': 'bench-ankle-stretch', 'mov_cadera_90': '90-90-switch', 'mov_flexor': 'half-kneeling-hip-flexor-rock', 'mov_sentadilla': 'deep-squat-hold',
     'mov_zancada_giro': 'worlds-greatest-stretch', 'mov_gato': 'cat-cow', 'mov_nino': 'childs-pose', 'mov_hombro': 'cross-body-shoulder-stretch', 'mov_muneca': 'kneeling-wrist-stretch',
+    # 1.18: variantes de gimnasio y calistenia.
+    'press_declinado_barra': 'decline-bench-press-barbell', 'aperturas_inclinadas': 'incline-dumbbell-fly', 'jalon_unilateral': 'one-arm-lat-pulldown', 'dominadas_neutras': 'neutral-grip-pull-ups',
+    'remo_polea_unilateral': 'one-arm-seated-cable-row', 'remo_pendlay': 'pendlay-row', 'elevaciones_frontales': 'dumbbell-front-raise', 'elevacion_lateral_tumbado': 'side-lying-lateral-raise',
+    'curl_arana': 'spider-curl', 'curl_martillo_polea': 'cable-hammer-curl', 'curl_predicador_unilateral': 'one-arm-dumbbell-preacher-curl', 'curl_inverso': 'ez-bar-reverse-curl',
+    'triceps_polea_sobre_cabeza': 'cable-overhead-tricep-extension', 'patada_triceps_polea': 'cable-tricep-kickback', 'press_frances_mancuernas': 'db-skull-crusher', 'sentadilla_copa': 'db-goblet-squat',
+    'zancada_multipower': 'smith-machine-split-squat', 'prensa_unilateral': 'single-leg-press', 'extension_cuadriceps_unilateral': 'single-leg-extension', 'peso_muerto_rumano_unilateral': 'single-leg-romanian-deadlift',
+    'hip_thrust_unilateral': 'single-leg-hip-thrust', 'pallof': 'cable-pallof-press', 'dead_bug': 'dead-bug', 'bird_dog': 'bird-dog', 'elevacion_rodillas_paralelas': 'captains-chair-knee-raise',
 }
+
+NEW = set(list(MAP)[list(MAP).index('press_declinado_barra'):])
 
 # Revisados y descartados (no confundir con «no existe»).
 EXCLUDED = {
     'sled-row': 'Es un remo con trineo, no un arrastre andando.',
     'thoracic-bridge': 'Es un puente completo: demasiado para una rutina de movilidad general.',
     'doorway-chest-stretch': 'No se ve la puerta ni el apoyo.',
+    'kettlebell-tibialis-raise': 'Es sentado y con pesa rusa, no apoyado en la pared.',
+    'clap-push-ups': 'No se ha añadido: es una flexión, no una dominada explosiva.',
     'horizontal-leg-press': 'Enseña una prensa inclinada con discos, no la prensa sentada de placas.',
 }
 
@@ -61,9 +72,9 @@ for fid, rid in MAP.items():
         'id': f'rd-{fid}', 'exerciseId': fid, 'kind': 'frames', 'provider': 'repdb', 'frames': frames, 'colored': True,
         'sourceUrl': 'https://repdb.co', 'sourceId': rid, 'author': 'RepDB', 'license': 'RepDB Free Tier License v1.0',
         'licenseUrl': 'https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md', 'attribution': 'Dibujo: RepDB (repdb.co).',
-        'modifications': f'Reescalado a {SIZE} px.', 'cachePolicy': 'offline_permitido', 'checkedAt': '2026-12-15',
+        'modifications': f'Reescalado a {SIZE} px.', 'cachePolicy': 'offline_permitido', 'checkedAt': '2026-12-29' if fid in NEW else '2026-12-15',
         'verification': 'Revisión visual de los dibujos: corresponden a este ejercicio.', 'bytes': size,
     })
 out = os.path.join(ROOT, 'src', 'domain', 'catalog', 'media-manifest-repdb.json')
-json.dump({'generatedAt': '2026-12-15', 'license': 'RepDB Free Tier License v1.0', 'excluded': EXCLUDED, 'items': items}, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump({'generatedAt': '2026-12-29', 'license': 'RepDB Free Tier License v1.0', 'excluded': EXCLUDED, 'items': items}, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(len(items), 'ejercicios,', sum(i['bytes'] for i in items) // 1024, 'KB')

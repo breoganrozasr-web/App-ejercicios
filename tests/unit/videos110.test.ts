@@ -118,10 +118,10 @@ describe('Para usarla sin conexión', () => {
       '/media/vd/press_banca_barra.webp', '/media/vd/press_banca_barra.mp4',
     ])
   })
-  it('la rutina más cargada cabe en menos de 10 MB y la biblioteca entera en menos de 25', () => {
+  it('la rutina más cargada cabe en menos de 10 MB y la biblioteca entera en menos de 30', () => {
     const sizes = RECIPES.map((r) => demoBytes(r.sessions.flatMap((s) => s.items.map((i) => i[0]))))
     expect(Math.max(...sizes)).toBeLessThan(10 * 1024 * 1024)
-    expect(demoBytes(EXERCISES.map((e) => e.id))).toBeLessThan(25 * 1024 * 1024)
+    expect(demoBytes(EXERCISES.map((e) => e.id))).toBeLessThan(30 * 1024 * 1024)
   })
 })
 

@@ -1,0 +1,145 @@
+{
+ "generatedAt": "2026-12-29",
+ "items": [
+  {
+   "id": "fj-dominadas_explosivas",
+   "exerciseId": "dominadas_explosivas",
+   "kind": "frames",
+   "provider": "forja",
+   "frames": [
+    "media/fj/dominadas_explosivas-1.webp",
+    "media/fj/dominadas_explosivas-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "author": "Forja",
+   "license": "Propia del proyecto",
+   "licenseUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "attribution": "Dibujo propio de Forja, sacado de su animación.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-29",
+   "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
+   "bytes": 10176
+  },
+  {
+   "id": "fj-remo_alto_maquina",
+   "exerciseId": "remo_alto_maquina",
+   "kind": "frames",
+   "provider": "forja",
+   "frames": [
+    "media/fj/remo_alto_maquina-1.webp",
+    "media/fj/remo_alto_maquina-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "author": "Forja",
+   "license": "Propia del proyecto",
+   "licenseUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "attribution": "Dibujo propio de Forja, sacado de su animación.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-29",
+   "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
+   "bytes": 16576
+  },
+  {
+   "id": "fj-curl_bayesian",
+   "exerciseId": "curl_bayesian",
+   "kind": "frames",
+   "provider": "forja",
+   "frames": [
+    "media/fj/curl_bayesian-1.webp",
+    "media/fj/curl_bayesian-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "author": "Forja",
+   "license": "Propia del proyecto",
+   "licenseUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "attribution": "Dibujo propio de Forja, sacado de su animación.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-29",
+   "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
+   "bytes": 15448
+  },
+  {
+   "id": "fj-extension_triceps_unilateral",
+   "exerciseId": "extension_triceps_unilateral",
+   "kind": "frames",
+   "provider": "forja",
+   "frames": [
+    "media/fj/extension_triceps_unilateral-1.webp",
+    "media/fj/extension_triceps_unilateral-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "author": "Forja",
+   "license": "Propia del proyecto",
+   "licenseUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "attribution": "Dibujo propio de Forja, sacado de su animación.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-29",
+   "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
+   "bytes": 10382
+  },
+  {
+   "id": "fj-sentadilla_pendular",
+   "exerciseId": "sentadilla_pendular",
+   "kind": "frames",
+   "provider": "forja",
+   "frames": [
+    "media/fj/sentadilla_pendular-1.webp",
+    "media/fj/sentadilla_pendular-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "author": "Forja",
+   "license": "Propia del proyecto",
+   "licenseUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "attribution": "Dibujo propio de Forja, sacado de su animación.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-29",
+   "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
+   "bytes": 14998
+  },
+  {
+   "id": "fj-tibial_anterior",
+   "exerciseId": "tibial_anterior",
+   "kind": "frames",
+   "provider": "forja",
+   "frames": [
+    "media/fj/tibial_anterior-1.webp",
+    "media/fj/tibial_anterior-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "author": "Forja",
+   "license": "Propia del proyecto",
+   "licenseUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "attribution": "Dibujo propio de Forja, sacado de su animación.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-29",
+   "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
+   "bytes": 8894
+  },
+  {
+   "id": "fj-giro_polea",
+   "exerciseId": "giro_polea",
+   "kind": "frames",
+   "provider": "forja",
+   "frames": [
+    "media/fj/giro_polea-1.webp",
+    "media/fj/giro_polea-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "author": "Forja",
+   "license": "Propia del proyecto",
+   "licenseUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "attribution": "Dibujo propio de Forja, sacado de su animación.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-29",
+   "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
+   "bytes": 13990
+  }
+ ]
+}

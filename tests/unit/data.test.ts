@@ -287,7 +287,7 @@ describe('Caso 13 · rutinas incluidas con medios de la variante y atribuciones'
       expect(m!.frames!.length).toBeGreaterThanOrEqual(1)
       for (const f of m!.frames!) expect(existsSync(resolve(root, 'public', f)), f).toBe(true)
       if (m!.frameDurationsMs) expect(m!.frameDurationsMs.length).toBe(m!.frames!.length)
-      expect(['CC BY-SA 4.0', 'Dominio público', 'RepDB Free Tier License v1.0']).toContain(m!.license)
+      expect(['CC BY-SA 4.0', 'Dominio público', 'Propia del proyecto', 'RepDB Free Tier License v1.0']).toContain(m!.license)
       expect(m!.attribution.length).toBeGreaterThan(20)
       expect(m!.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       if (m!.provider === 'everkinetic') {
@@ -299,6 +299,9 @@ describe('Caso 13 · rutinas incluidas con medios de la variante y atribuciones'
       } else if (m!.provider === 'wger') {
         expect(m!.sourceUrl).toMatch(/^https:\/\/wger\.de\/en\/exercise\/\d+\/view\/$/)
         expect(m!.attribution).toMatch(/Goulart/)
+      } else if (m!.provider === 'forja') {
+        expect(m!.author).toBe('Forja')
+        expect(m!.verification).toMatch(/No las ha revisado un entrenador/)
       } else {
         expect(m!.provider).toBe('wikimedia-commons')
         expect(m!.sourceUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)

@@ -1,13 +1,23 @@
 import { Play, RotateCcw, WifiOff } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { assetUrl, type ExerciseClip as Clip } from '../../domain/catalog/media'
 import { useOnline, useReducedMotion } from '../hooks'
+
+/** Lo que el visor puede pedir a lo que se esté viendo, sea vídeo o animación. */
+export interface StageHandle { play: () => void; pause: () => void }
+export interface StageProps {
+  name: string
+  rate?: number
+  loop?: boolean
+  onPlaying?: (on: boolean) => void
+  handle?: Ref<StageHandle>
+}
 
 /**
  * Vídeo corto de la app: en bucle, sin sonido y dentro de la página. Arranca solo (salvo con «reducir movimiento») y un
  * toque lo para o lo sigue. Debajo está siempre su primera imagen, por si tarda o el móvil no deja arrancarlo solo.
  */
-export function ExerciseClip({ clip, name }: { clip: Clip; name: string }) {
+export function ExerciseClip({ clip, name, rate = 1, loop = true, onPlaying, handle, still }: StageProps & { clip: Clip; /** Imagen fija que se enseña encima: la del inicio o la del final. */ still?: string }) {
   const reduced = useReducedMotion()
   const online = useOnline()
   const video = useRef<HTMLVideoElement>(null)
@@ -51,6 +61,7 @@ export function ExerciseClip({ clip, name }: { clip: Clip; name: string }) {
     v.muted = true
     void v.play().catch(() => undefined)
   }
+  useImperativeHandle(handle, () => ({ play: start, pause: () => video.current?.pause() }))
   // El iPhone no carga imágenes del vídeo hasta que se le pide reproducir, y con el ahorro de batería no lo deja arrancar
   // solo. Por eso se pide en cuanto está el archivo, sin esperar a que avise, y si no arranca se enseña el botón.
   useEffect(() => {
@@ -60,6 +71,12 @@ export function ExerciseClip({ clip, name }: { clip: Clip; name: string }) {
     const t = window.setTimeout(() => setLate(true), 900)
     return () => window.clearTimeout(t)
   }, [src, reduced])
+  // El iPhone vuelve a la velocidad normal cada vez que carga el archivo: se fijan las dos.
+  useEffect(() => {
+    const v = video.current
+    if (v) { v.defaultPlaybackRate = rate; v.playbackRate = rate }
+  }, [rate, src])
+  const tell = (on: boolean) => { setPlaying(on); onPlaying?.(on) }
   const broke = () => {
     // Si el archivo local no arranca, se prueba una vez con la dirección normal antes de rendirse.
     if (src && src !== file) setSrc(file)
@@ -74,22 +91,24 @@ export function ExerciseClip({ clip, name }: { clip: Clip; name: string }) {
             ref={video}
             src={src}
             muted
-            loop
+            loop={loop}
             playsInline
             autoPlay={!reduced}
             disablePictureInPicture
             preload="auto"
             style={{ opacity: ready ? 1 : 0 }}
-            onLoadedData={() => { setReady(true); if (!reduced) start() }}
-            onPlaying={() => { setReady(true); setPlaying(true) }}
-            onPause={() => setPlaying(false)}
+            onLoadedData={() => { setReady(true); if (video.current) video.current.playbackRate = rate; if (!reduced) start() }}
+            onPlaying={() => { setReady(true); tell(true) }}
+            onPause={() => tell(false)}
+            onEnded={() => tell(false)}
             onError={broke}
             aria-hidden
           />
         )}
+        {still && <img className="clip-still" src={still} alt="" draggable={false} />}
         {src && !failed && (
           <button className="clip-tap" onClick={() => (playing ? video.current?.pause() : start())} aria-label={playing ? 'Parar el vídeo' : 'Ver el vídeo'}>
-            {!playing && (ready || late || reduced) && <span><Play aria-hidden /></span>}
+            {!playing && !still && (ready || late || reduced) && <span><Play aria-hidden /></span>}
           </button>
         )}
       </div>

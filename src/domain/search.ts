@@ -8,6 +8,8 @@ import type { Exercise, MuscleId } from './types'
 
 /** Nombres que se usan en el gimnasio y no están en la ficha. */
 const ALIASES: Record<string, string[]> = {
+  curl_predicador: ['predicador', 'banco scott'],
+  remo_maquina: ['remo máquina', 'remo convergente'],
   contractor_pecho: ['contractora', 'pec deck', 'peck deck', 'mariposa', 'aperturas en máquina'],
   prensa: ['prensa inclinada', 'prensa 45', 'leg press'],
   prensa_sentada: ['prensa horizontal', 'leg press'],
@@ -81,6 +83,7 @@ const ZONES: Partial<Record<MuscleId, string[]>> = {
   glutes: ['pierna', 'culo'],
   calves: ['pierna', 'pantorrilla', 'sóleo'],
   adductors: ['pierna'],
+  shins: ['pierna', 'tibial'],
   abs: ['abdomen', 'core', 'tronco'],
   obliques: ['abdomen', 'core', 'tronco'],
   lower_back: ['lumbar', 'core'],

@@ -1,115 +1,84 @@
-import { useId, type ReactNode } from 'react'
+import { Maximize2, Minimize2 } from 'lucide-react'
+import { Suspense, lazy, useId, useState } from 'react'
 import { ANAT_LABEL, ANAT_REGIONS, ROLE_LABEL, type AnatRegion, type AnatRole } from '../../domain/catalog/anatomy'
+import { FINE, FINE_IDS, FINE_OF_GROUP, type Fine, type FineRoles } from '../../domain/catalog/anatomyFine'
+import type { Tone, View } from './BodyFigure'
 
 /**
- * Esquema corporal ORIGINAL por grupos (frente y espalda), dibujado a mano para Forja con formas simples. No es una
- * ilustración anatómica de músculos profundos ni procede de otras apps: sirve para orientar «qué zona». Funciona sin
- * conexión y en tema claro/oscuro. Cada región tiene nombre accesible; el texto con los grupos lo pone quien lo usa.
+ * Mapa del cuerpo, de frente y de espalda (1.18). Sirve para orientar «qué zona»: no dice cuánto se activa ni cuánto crece un
+ * músculo, y no interviene en el recuento de series. Funciona sin conexión y con cualquier tema y color. Nunca depende solo del
+ * color: el principal va liso, el que ayuda rayado, el que aguanta con borde de puntos y lo profundo con línea discontinua, y
+ * quien lo usa pone los nombres al lado.
  */
-
-type Shape = { r: AnatRegion; el: ReactNode; mirror?: boolean }
-
-// Coordenadas locales de una figura de 100 × 230 (lado izquierdo del dibujo; las formas con mirror se reflejan).
-const SIL_HALF = (
-  <>
-    <path d="M30 39 Q21 40 20 52 L17 80 L13 108 L11 122 Q14 126 18 123 L22 108 L27 82 L30 62 Z" />
-    <path d="M31 116 Q29 145 34 170 Q33 190 37 214 L38 224 L45 224 L45 214 Q48 190 46 170 Q49 145 49 124 Z" />
-  </>
-)
-const SIL_CENTER = (
-  <>
-    <ellipse cx="50" cy="15" rx="10" ry="12" />
-    <path d="M45 25 L55 25 L56 34 L44 34 Z" />
-    <path d="M30 38 Q50 33 70 38 L73 60 Q71 88 68 108 L70 118 Q50 127 30 118 L32 108 Q29 88 27 60 Z" />
-  </>
-)
-
-const FRONT: Shape[] = [
-  { r: 'chest', el: <path d="M33 44 Q41 41 49 43 L49 58 Q40 62 33 56 Z" />, mirror: true },
-  { r: 'delt_front', el: <ellipse cx="28" cy="45" rx="5" ry="7" />, mirror: true },
-  { r: 'delt_side', el: <ellipse cx="22.3" cy="49" rx="2.4" ry="6" />, mirror: true },
-  { r: 'biceps', el: <ellipse cx="24" cy="68" rx="4.2" ry="10.5" />, mirror: true },
-  { r: 'forearms', el: <ellipse cx="19.5" cy="96" rx="3.6" ry="11" transform="rotate(8 19.5 96)" />, mirror: true },
-  { r: 'abs', el: <rect x="44" y="63" width="12" height="42" rx="5" /> },
-  { r: 'obliques', el: <path d="M33 64 Q38 62 42.5 64 L42.5 104 Q37 106 33.5 100 Q31 82 33 64 Z" />, mirror: true },
-  { r: 'abductors', el: <ellipse cx="34" cy="122" rx="3.2" ry="6" />, mirror: true },
-  { r: 'quads', el: <path d="M34 130 Q33 150 37 166 Q41.5 170 45.5 166 Q47.5 150 46.5 132 Q40 126 34 130 Z" />, mirror: true },
-  { r: 'adductors', el: <ellipse cx="47.6" cy="140" rx="1.9" ry="11" />, mirror: true },
-]
-const BACK: Shape[] = [
-  { r: 'upper_back', el: <path d="M43 30 L57 30 L69 40 L58 51 L50 64 L42 51 L31 40 Z" /> },
-  { r: 'delt_rear', el: <ellipse cx="27" cy="46" rx="5.5" ry="7" />, mirror: true },
-  { r: 'lats', el: <path d="M32 52 Q39 55 45.5 66 L45.5 94 Q39 91 34.5 80 Q31 66 32 52 Z" />, mirror: true },
-  { r: 'lower_back', el: <rect x="45.5" y="86" width="9" height="24" rx="4" /> },
-  { r: 'triceps', el: <ellipse cx="24" cy="68" rx="4.2" ry="10.5" />, mirror: true },
-  { r: 'forearms', el: <ellipse cx="19.5" cy="96" rx="3.6" ry="11" transform="rotate(8 19.5 96)" />, mirror: true },
-  { r: 'abductors', el: <ellipse cx="36" cy="114" rx="4.5" ry="4.5" />, mirror: true },
-  { r: 'glutes', el: <ellipse cx="41.5" cy="127" rx="8" ry="8.5" />, mirror: true },
-  { r: 'hamstrings', el: <path d="M34.5 140 Q34 158 38 170 Q42 173 46 169 Q48 155 47.5 140 Q41 136 34.5 140 Z" />, mirror: true },
-  { r: 'adductors', el: <ellipse cx="47.6" cy="150" rx="1.9" ry="10" />, mirror: true },
-  { r: 'calves', el: <ellipse cx="41" cy="192" rx="5.2" ry="14" />, mirror: true },
-]
+const BodyFigure = lazy(() => import('./BodyFigure'))
 
 export type MapMode =
+  | { kind: 'fine'; roles: FineRoles }
   | { kind: 'roles'; roles: Partial<Record<AnatRegion, AnatRole>> }
   | { kind: 'values'; values: Partial<Record<AnatRegion, number>>; unit: string }
 
-export function BodyMap({ mode, title, selected, onSelect, maxWidth = 360 }: { mode: MapMode; title: string; selected?: AnatRegion | null; onSelect?: (r: AnatRegion | null) => void; maxWidth?: number }) {
+const GROUPS_OF: Partial<Record<Fine, AnatRegion[]>> = {}
+for (const g of ANAT_REGIONS) for (const f of FINE_OF_GROUP[g]) (GROUPS_OF[f] ??= []).push(g)
+
+const UP = new Set<Fine>(['pec_clav', 'pec_stern', 'serratus', 'lats', 'trap_up', 'trap_mid', 'trap_low', 'rhomboids', 'teres', 'cuff', 'erectors', 'delt_front', 'delt_side', 'delt_rear', 'biceps', 'brachialis', 'brachioradialis', 'tri_long', 'tri_lat', 'tri_med', 'fore_flex', 'fore_ext', 'abs', 'obliques', 'transverse'])
+/** Vista ampliada con la que se abre: la que enseña más músculos principales. */
+export function bestView(roles: FineRoles): View {
+  const score = (v: View) => (Object.entries(roles) as [Fine, AnatRole][]).reduce((s, [f, r]) => {
+    const side = FINE[f].where, seen = (side === 'both' || v.startsWith(side)) && UP.has(f) === v.endsWith('up')
+    return s + (seen ? (r === 'primary' ? 10 : r === 'secondary' ? 2 : 0.1) * (side === 'both' ? 0.6 : 1) : 0)
+  }, 0)
+  return (['front-up', 'back-up', 'front-down', 'back-down'] as View[]).reduce((a, b) => (score(b) > score(a) ? b : a))
+}
+
+export function BodyMap({ mode, title, selected, onSelect, picked, onPick, numbers, zoom, maxWidth = 360, deepAlways }: {
+  mode: MapMode; title: string; selected?: AnatRegion | null; onSelect?: (r: AnatRegion | null) => void
+  /** Lo mismo que `selected` y `onSelect`, por músculo y no por grupo. */
+  picked?: Fine | null; onPick?: (f: Fine | null) => void
+  numbers?: Partial<Record<Fine, number>>
+  /** Botón para ampliar una parte del cuerpo. */
+  zoom?: boolean
+  maxWidth?: number
+  deepAlways?: boolean
+}) {
   const uid = useId().replace(/:/g, '')
-  const hatch = `hatch-${uid}`
+  const [view, setView] = useState<View>('both')
   const max = mode.kind === 'values' ? Math.max(0, ...Object.values(mode.values).map((v) => v ?? 0)) : 0
-  const style = (r: AnatRegion): React.SVGProps<SVGElement> => {
-    const sel = selected === r
-    const base = { stroke: sel ? 'var(--text)' : 'var(--map-line)', strokeWidth: sel ? 1.4 : 0.6 }
-    if (mode.kind === 'roles') {
-      const role = mode.roles[r]
-      if (role === 'primary') return { ...base, fill: 'var(--accent)' }
-      if (role === 'secondary') return { ...base, fill: `url(#${hatch})` }
-      if (role === 'stabilizer') return { ...base, fill: 'var(--map-off)', stroke: 'var(--accent)', strokeWidth: sel ? 1.6 : 1, strokeDasharray: '2 1.4' }
-      return { ...base, fill: 'var(--map-off)' }
-    }
-    const v = mode.values[r] ?? 0
-    if (v <= 0 || max <= 0) return { ...base, fill: 'var(--map-off)' }
-    return { ...base, fill: 'var(--accent)', fillOpacity: 0.25 + 0.75 * (v / max) }
+  const tone = (f: Fine): Tone => {
+    if (mode.kind === 'fine') return mode.roles[f] ?? 'off'
+    const groups = GROUPS_OF[f] ?? []
+    if (mode.kind === 'roles') return groups.map((g) => mode.roles[g]).find(Boolean) ?? 'off'
+    return Math.max(0, ...groups.map((g) => mode.values[g] ?? 0)) || 'off'
   }
-  const involved = ANAT_REGIONS.filter((r) => (mode.kind === 'roles' ? !!mode.roles[r] : (mode.values[r] ?? 0) > 0))
-  const describe = (r: AnatRegion) => (mode.kind === 'roles' ? ROLE_LABEL[mode.roles[r] as AnatRole] : `${String(Math.round((mode.values[r] ?? 0) * 10) / 10).replace('.', ',')} ${mode.unit}`)
-  const aria = involved.length ? `${title}: ${involved.map((r) => `${ANAT_LABEL[r]} (${describe(r).toLowerCase()})`).join(', ')}` : `${title}: sin zonas marcadas`
-  const render = (shapes: Shape[]) =>
-    shapes.map((s, i) => {
-      const props = { ...style(s.r), 'data-region': s.r, onClick: onSelect ? () => onSelect(selected === s.r ? null : s.r) : undefined, style: { cursor: onSelect ? 'pointer' : undefined } }
-      const el = <g key={`${s.r}-${i}`} {...(props as object)}><title>{ANAT_LABEL[s.r]}</title>{s.el}</g>
-      return s.mirror ? [el, <g key={`${s.r}-${i}-m`} transform="translate(100 0) scale(-1 1)" {...(props as object)}><title>{ANAT_LABEL[s.r]}</title>{s.el}</g>] : el
-    })
-  const figure = (shapes: Shape[], x: number, label: string) => (
-    <g transform={`translate(${x} 0)`}>
-      <g fill="var(--map-body)" stroke="var(--map-line)" strokeWidth="0.6">
-        {SIL_CENTER}
-        {SIL_HALF}
-        <g transform="translate(100 0) scale(-1 1)">{SIL_HALF}</g>
-      </g>
-      {render(shapes)}
-      <text x="50" y="236" textAnchor="middle" fontSize="8" fill="var(--muted)">{label}</text>
-    </g>
-  )
+  const inRoles = mode.kind === 'fine' ? FINE_IDS.filter((f) => mode.roles[f]).map((f) => `${FINE[f].name} (${ROLE_LABEL[mode.roles[f]!].toLowerCase()})`)
+    : ANAT_REGIONS.filter((r) => (mode.kind === 'roles' ? !!mode.roles[r] : (mode.values[r] ?? 0) > 0)).map((r) => `${ANAT_LABEL[r]} (${mode.kind === 'roles' ? ROLE_LABEL[mode.roles[r]!].toLowerCase() : `${String(Math.round((mode.values[r] ?? 0) * 10) / 10).replace('.', ',')} ${mode.unit}`})`)
+  const aria = inRoles.length ? `${title}: ${inRoles.join(', ')}` : `${title}: sin zonas marcadas`
+  const pick = onPick ? (f: Fine) => onPick(picked === f ? null : f) : onSelect ? (f: Fine) => { const g = GROUPS_OF[f]?.[0] ?? FINE[f].group; onSelect(selected === g ? null : g) } : undefined
+  const chosen = picked ? [picked] : selected ? FINE_OF_GROUP[selected] : []
+  const [front, up] = [view.startsWith('front'), view.endsWith('up')]
+  const seg = (label: string, on: boolean, to: View) => <button type="button" className="chip small" aria-pressed={on} onClick={() => setView(to)}>{label}</button>
   return (
     <div className="body-map stack-sm">
-      <svg viewBox="0 0 220 240" role="img" aria-label={aria} style={{ width: '100%', maxWidth, alignSelf: 'center', touchAction: 'manipulation' }}>
-        <defs>
-          <pattern id={hatch} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="3" height="3" fill="var(--accent-soft)" />
-            <line x1="0" y1="0" x2="0" y2="3" stroke="var(--accent)" strokeWidth="1.3" />
-          </pattern>
-        </defs>
-        {figure(FRONT, 6, 'Frente')}
-        {figure(BACK, 114, 'Espalda')}
-      </svg>
+      <Suspense fallback={<div aria-hidden style={{ width: '100%', maxWidth, aspectRatio: '1325 / 1262', alignSelf: 'center' }} />}>
+        <BodyFigure uid={uid} view={view} tone={tone} max={max} aria={aria} selected={chosen} onPick={pick} numbers={numbers} maxWidth={maxWidth} deepAlways={deepAlways} />
+      </Suspense>
+      {view === 'both' && <div className="map-sides tiny muted" style={{ maxWidth }} aria-hidden><span>Frente</span><span>Espalda</span></div>}
+      {zoom && (
+        <div className="row wrap" role="group" aria-label="Vista del mapa" style={{ justifyContent: 'center', gap: 6 }}>
+          {view === 'both'
+            ? <button type="button" className="chip small" onClick={() => setView(mode.kind === 'fine' ? bestView(mode.roles) : 'front-up')}><Maximize2 size={15} aria-hidden /> Ampliar</button>
+            : <>
+                {seg('Frente', front, up ? 'front-up' : 'front-down')}{seg('Espalda', !front, up ? 'back-up' : 'back-down')}
+                {seg('Arriba', up, front ? 'front-up' : 'back-up')}{seg('Abajo', !up, front ? 'front-down' : 'back-down')}
+                <button type="button" className="chip small" onClick={() => setView('both')}><Minimize2 size={15} aria-hidden /> Entero</button>
+              </>}
+        </div>
+      )}
       {mode.kind === 'values' && <span className="tiny muted" style={{ textAlign: 'center' }}>Más intenso, más series</span>}
     </div>
   )
 }
 
-/** Muestra de color que acompaña a «Principal» y «Ayuda»: la misma trama que en el dibujo. */
+/** Muestra de color que acompaña a cada papel: la misma trama que en el dibujo. */
 export function RoleSwatch({ role }: { role: AnatRole }) {
   const id = `sw-${useId().replace(/:/g, '')}`
   return (
@@ -120,7 +89,7 @@ export function RoleSwatch({ role }: { role: AnatRole }) {
           <line x1="0" y1="0" x2="0" y2="3" stroke="var(--accent)" strokeWidth="1.3" />
         </pattern>
       </defs>
-      <rect x="1" y="1" width="16" height="10" rx="3" fill={role === 'primary' ? 'var(--accent)' : `url(#${id})`} stroke="var(--accent)" />
+      <rect x="1" y="1" width="16" height="10" rx="3" fill={role === 'primary' ? 'var(--accent)' : role === 'secondary' ? `url(#${id})` : 'none'} stroke="var(--accent)" strokeDasharray={role === 'stabilizer' ? '1 2.4' : undefined} strokeLinecap="round" />
     </svg>
   )
 }

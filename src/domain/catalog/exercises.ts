@@ -2,6 +2,7 @@ import type { EquipmentId, Exercise, Level, LoadType, MuscleId } from '../types'
 import { ex } from './def'
 import { EXERCISES_16 } from './exercises16'
 import { EXERCISES_17 } from './exercises17'
+import { EXERCISES_18 } from './exercises18'
 
 /**
  * Catálogo inicial. Textos redactados para esta app (no copiados).
@@ -782,7 +783,7 @@ const BASE_EXERCISES: Exercise[] = [
   }),
 ]
 
-export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...EXERCISES_16, ...EXERCISES_17]
+export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...EXERCISES_16, ...EXERCISES_17, ...EXERCISES_18]
 
 /**
  * Tres claves de los ejercicios usados por las 26 plantillas (encargo del 15/11/2026, anexo D). Guías iniciales de Forja,
@@ -842,6 +843,7 @@ export const MUSCLE_LABEL: Record<MuscleId, string> = {
   hamstrings: 'Isquiosurales',
   glutes: 'Glúteos',
   calves: 'Gemelos',
+  shins: 'Espinilla',
   abs: 'Abdomen',
   traps: 'Trapecio',
   lower_back: 'Zona lumbar',
@@ -900,6 +902,7 @@ export const PATTERN_LABEL: Record<Exercise['pattern'], string> = {
   hip_abd: 'Abducción de cadera',
   hip_add: 'Aducción de cadera',
   calves: 'Gemelos',
+  shins: 'Espinilla',
   core_flex: 'Core (flexión)',
   core_stab: 'Core (estabilidad)',
   back_ext: 'Extensión de espalda',

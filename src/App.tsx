@@ -10,6 +10,7 @@ import { OverlayProvider } from './ui/components/overlay'
 import { useOnline } from './ui/hooks'
 import { useNeedRefresh } from './ui/pwa'
 import { go, href, useRoute } from './ui/router'
+import { BodySearchScreen } from './ui/screens/BodySearch'
 import { ExerciseDetailScreen, ExercisesScreen, NewExerciseScreen } from './ui/screens/Exercises'
 import { LearnScreen } from './ui/screens/Learn'
 import { OnboardingScreen } from './ui/screens/Onboarding'
@@ -83,7 +84,8 @@ export function App() {
         else screen = <RoutinesScreen />
         break
       case 'ejercicios':
-        if (route.path[1] === 'nuevo') screen = <NewExerciseScreen />
+        if (route.path[1] === 'cuerpo') screen = <BodySearchScreen />
+        else if (route.path[1] === 'nuevo') screen = <NewExerciseScreen />
         else if (route.path[1]) screen = <ExerciseDetailScreen key={route.path[1]} exerciseId={route.path[1]} />
         else screen = <ExercisesScreen />
         break

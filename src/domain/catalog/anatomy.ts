@@ -9,16 +9,16 @@ import type { Exercise, MuscleId, Pattern } from '../types'
  */
 export type AnatRegion =
   | 'chest' | 'delt_front' | 'delt_side' | 'delt_rear' | 'lats' | 'upper_back' | 'lower_back' | 'biceps' | 'triceps' | 'forearms'
-  | 'abs' | 'obliques' | 'glutes' | 'abductors' | 'quads' | 'hamstrings' | 'adductors' | 'calves'
+  | 'abs' | 'obliques' | 'glutes' | 'abductors' | 'quads' | 'hamstrings' | 'adductors' | 'calves' | 'shins'
 
 export type AnatRole = 'primary' | 'secondary' | 'stabilizer'
 
-export const ANAT_REGIONS: AnatRegion[] = ['chest', 'delt_front', 'delt_side', 'delt_rear', 'upper_back', 'lats', 'lower_back', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'glutes', 'abductors', 'quads', 'hamstrings', 'adductors', 'calves']
+export const ANAT_REGIONS: AnatRegion[] = ['chest', 'delt_front', 'delt_side', 'delt_rear', 'upper_back', 'lats', 'lower_back', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'glutes', 'abductors', 'quads', 'hamstrings', 'adductors', 'calves', 'shins']
 
 export const ANAT_LABEL: Record<AnatRegion, string> = {
   chest: 'Pecho', delt_front: 'Hombro anterior', delt_side: 'Hombro lateral', delt_rear: 'Hombro posterior', upper_back: 'Espalda alta', lats: 'Dorsal',
   lower_back: 'Zona lumbar', biceps: 'Bíceps', triceps: 'Tríceps', forearms: 'Antebrazo', abs: 'Abdomen', obliques: 'Oblicuos', glutes: 'Glúteos',
-  abductors: 'Abductores', quads: 'Cuádriceps', hamstrings: 'Isquios', adductors: 'Aductores', calves: 'Gemelos',
+  abductors: 'Abductores', quads: 'Cuádriceps', hamstrings: 'Isquios', adductors: 'Aductores', calves: 'Gemelos', shins: 'Espinilla',
 }
 
 export const ROLE_LABEL: Record<AnatRole, string> = { primary: 'Principal', secondary: 'Colabora', stabilizer: 'Estabiliza' }
@@ -58,6 +58,7 @@ const BY_PATTERN: Record<Pattern, R> = {
   hip_abd: { abductors: P },
   hip_add: { adductors: P },
   calves: { calves: P },
+  shins: { shins: P },
   core_flex: { abs: P, obliques: C },
   core_stab: { abs: P, obliques: C },
   forearms: { forearms: P },
@@ -106,13 +107,34 @@ const BY_ID: Record<string, { roles: R; note?: string }> = {
   curl_martillo: { roles: { biceps: P, forearms: C }, note: 'Agarre neutro: participan otros flexores del codo, no solo el bíceps.' },
   dominadas: { roles: { lats: P, biceps: C, upper_back: C, delt_rear: C, forearms: C, abs: E } },
   dominadas_supinas: { roles: { lats: P, biceps: C, upper_back: C, forearms: C, abs: E } },
+  // 1.18
+  press_declinado_barra: { roles: { chest: P, triceps: C, delt_front: C } },
+  remo_pendlay: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C, lower_back: E, hamstrings: E }, note: 'Tronco casi horizontal sin apoyo: la zona lumbar y los isquios sostienen la posición.' },
+  remo_mancuernas: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C, lower_back: E, hamstrings: E }, note: 'Tronco inclinado sin apoyo: la zona lumbar y los isquios sostienen la posición.' },
+  remo_meadows: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C, lower_back: E, obliques: E } },
+  remo_alto_maquina: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C } },
+  press_militar_pie: { roles: { delt_front: P, delt_side: C, triceps: C, upper_back: C, abs: E, glutes: E }, note: 'De pie, el abdomen y los glúteos evitan que se arquee la espalda.' },
+  elevaciones_frontales: { roles: { delt_front: P, delt_side: C, chest: C, upper_back: C } },
+  curl_martillo_polea: { roles: { biceps: P, forearms: C }, note: 'Agarre neutro: participan otros flexores del codo, no solo el bíceps.' },
+  curl_inverso: { roles: { forearms: P, biceps: C }, note: 'Con la palma hacia abajo el bíceps ayuda menos.' },
+  sentadilla_copa: { roles: { quads: P, glutes: P, adductors: C, abs: E, upper_back: E } },
+  peso_muerto_rumano_unilateral: { roles: { hamstrings: P, glutes: P, adductors: C, abductors: E, lower_back: E, forearms: E } },
+  hip_thrust_unilateral: { roles: { glutes: P, hamstrings: C, abductors: E } },
+  tibial_anterior: { roles: { shins: P } },
+  pallof: { roles: { obliques: P, abs: P } },
+  giro_polea: { roles: { obliques: P, abs: C, glutes: C } },
+  dead_bug: { roles: { abs: P, obliques: C } },
+  bird_dog: { roles: { abs: P, lower_back: C, glutes: C, obliques: C } },
+  elevacion_rodillas_paralelas: { roles: { abs: P, obliques: C } },
+  dominadas_escapulares: { roles: { upper_back: P, lats: P, forearms: E } },
+  suspension_barra: { roles: { forearms: P, lats: E, upper_back: E } },
   remo_invertido: { roles: { lats: P, upper_back: P, biceps: C, delt_rear: C, abs: E, glutes: E } },
 }
 
 /** Grupos de la ficha (MuscleId) → regiones del esquema. Hombro y espalda sin detalle se dibujan como grupo agregado. */
 const FROM_MUSCLE: Record<MuscleId, AnatRegion[]> = {
   chest: ['chest'], back: ['lats', 'upper_back'], shoulders: ['delt_front', 'delt_side', 'delt_rear'], biceps: ['biceps'], triceps: ['triceps'], quads: ['quads'],
-  hamstrings: ['hamstrings'], glutes: ['glutes'], calves: ['calves'], abs: ['abs'], traps: ['upper_back'], lower_back: ['lower_back'], forearms: ['forearms'],
+  hamstrings: ['hamstrings'], glutes: ['glutes'], calves: ['calves'], shins: ['shins'], abs: ['abs'], traps: ['upper_back'], lower_back: ['lower_back'], forearms: ['forearms'],
   adductors: ['adductors'], abductors: ['abductors'], obliques: ['obliques'],
 }
 

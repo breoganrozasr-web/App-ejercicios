@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { db } from '../../data/db'
 import { getExercise } from '../../domain/catalog'
 import { assetUrl, clipForExercise, mediaForExercise, positionsFor } from '../../domain/catalog/media'
+import { hasMotion } from '../../domain/motion/ids'
 import { useOnline } from '../hooks'
-import { ExerciseClip } from './ExerciseClip'
+import { DemoStage, hasStage } from './DemoStage'
 import { ExerciseVideo } from './ExerciseVideo'
 
 /** La última imagen propia de un ejercicio. */
@@ -19,12 +20,11 @@ export async function ownImage(exerciseId: string) {
  * y disponible sin conexión una vez guardado. `compact` (una cosa por pantalla al entrenar) enseña solo lo primero que haya.
  */
 export function DemoPlayer({ exerciseId, compact }: { exerciseId: string; compact?: boolean }) {
-  const clip = clipForExercise(exerciseId)
   if (compact) {
     return (
       <div className="stack-sm" style={{ gap: 4 }}>
-        {clip ? <ExerciseClip key={exerciseId} clip={clip} name={getExercise(exerciseId)?.name ?? ''} /> : <Positions key={exerciseId} exerciseId={exerciseId} />}
-        <Credits exerciseId={exerciseId} only={clip ? 'clip' : 'image'} />
+        {hasStage(exerciseId) ? <DemoStage key={exerciseId} exerciseId={exerciseId} compact /> : <Positions key={exerciseId} exerciseId={exerciseId} />}
+        <Credits exerciseId={exerciseId} only={hasStage(exerciseId) ? 'clip' : 'image'} />
       </div>
     )
   }
@@ -40,13 +40,15 @@ export function DemoPlayer({ exerciseId, compact }: { exerciseId: string; compac
 function Credits({ exerciseId, only }: { exerciseId: string; only?: 'clip' | 'image' }) {
   const clip = only === 'image' ? undefined : clipForExercise(exerciseId)
   const media = only === 'clip' ? undefined : mediaForExercise(exerciseId)
-  if (!clip && !media) return null
+  const motion = only !== 'image' && !clip && hasMotion(exerciseId)
+  if (!clip && !media && !motion) return null
   const link = (text: string, to: string) => <a href={to} target="_blank" rel="noreferrer">{text}</a>
   return (
     <p className="credit">
       {clip && <span>Vídeo: {link(clip.author, clip.sourceUrl)}, {link(clip.license, clip.licenseUrl)}, recortado.</span>}
-      {clip && media && ' '}
-      {media && (media.provider === 'repdb'
+      {motion && <span>Animación: dibujo propio de Forja, no revisado por un entrenador.</span>}
+      {(clip || motion) && media && media.provider !== 'forja' && ' '}
+      {media && media.provider !== 'forja' && (media.provider === 'repdb'
         ? <span>Dibujos: {link('Exercise data by RepDB (repdb.co)', 'https://repdb.co/')}.</span>
         : <span>{media.provider === 'wger' ? 'Fotos' : 'Dibujos'}: {link(media.author, media.sourceUrl)}, {link(media.license, media.licenseUrl)}.</span>)}
     </p>
@@ -64,6 +66,8 @@ function Positions({ exerciseId }: { exerciseId: string }) {
   const [failed, setFailed] = useState(false)
   const [n, setN] = useState(0)
   if (!frames.length) {
+    // Con animación propia ya se ve el principio y el final en el visor.
+    if (hasMotion(exerciseId)) return null
     if (image) return <div className="demo"><div className="stage"><img src={image.value} alt={`Imagen propia de ${name || 'ejercicio'}`} style={{ filter: 'none' }} /></div></div>
     return (
       <div className="row small muted" role="status">

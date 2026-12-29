@@ -8,7 +8,7 @@ const KEEPS: Partial<Record<Pattern, string>> = {
   biceps: 'También bíceps', triceps: 'También tríceps', forearms: 'También antebrazo',
   squat: 'Mismos músculos de pierna', lunge: 'También una pierna cada vez', knee_ext: 'Misma extensión de rodilla', knee_flex: 'Misma flexión de rodilla',
   hinge: 'Misma bisagra de cadera', glute: 'Misma extensión de cadera', back_ext: 'También zona lumbar y glúteo', hip_abd: 'También abre la cadera', hip_add: 'También cierra la cadera',
-  calves: 'También gemelos', core_flex: 'También abdomen', core_stab: 'También aguantar la postura', cardio: 'También cardio', power: 'También potencia', mobility: 'También movilidad',
+  calves: 'También gemelos', shins: 'También espinilla', core_flex: 'También abdomen', core_stab: 'También aguantar la postura', cardio: 'También cardio', power: 'También potencia', mobility: 'También movilidad',
 }
 
 /** Cuando cambia el tipo de movimiento, qué cambia: compartir músculo no basta para que sea lo mismo. */
@@ -36,7 +36,7 @@ const HOW: [EquipmentId, string][] = [
 ]
 
 const INCLINE = new Set(['press_inclinado_barra', 'press_inclinado_mancuernas', 'press_inclinado_maquina', 'press_inclinado_multipower', 'flexiones_pies_elevados'])
-const CHEST_SUPPORTED = new Set(['remo_maquina', 'remo_pecho_apoyado'])
+const CHEST_SUPPORTED = new Set(['remo_maquina', 'remo_pecho_apoyado', 'remo_alto_maquina'])
 const DIPS = new Set(['fondos_asistidos', 'fondos_paralelas', 'fondos_entre_bancos'])
 /** Mismo movimiento, pero bastante más duro: no es un cambio fácil. */
 export const MUCH_HARDER = new Set(['curl_nordico', 'rueda_abdominal', 'rueda_abdominal_barra'])

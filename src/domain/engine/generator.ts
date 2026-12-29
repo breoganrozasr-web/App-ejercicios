@@ -1,4 +1,5 @@
 import { EXERCISES_17 } from '../catalog/exercises17'
+import { EXERCISES_18 } from '../catalog/exercises18'
 import { allExercises, getExercise, hasEquipment } from '../catalog'
 import { LEVEL_RANK } from '../catalog/exercises'
 import type {
@@ -102,6 +103,7 @@ export const PATTERN_PREFS: Record<Pattern, string[]> = {
   knee_flex: ['curl_femoral_tumbado', 'curl_femoral_sentado'],
   knee_ext: ['extension_cuadriceps'],
   calves: ['gemelos_maquina_pie', 'gemelos_prensa', 'gemelos_sentado_maquina', 'gemelos_banda', 'gemelos_peso_corporal'],
+  shins: ['tibial_anterior'],
   push_h: ['press_pecho_maquina', 'press_banca_mancuernas', 'press_banca_barra', 'press_inclinado_mancuernas', 'press_banca_multipower', 'press_inclinado_barra', 'flexiones', 'flexiones_rodillas', 'flexiones_inclinadas', 'flexiones_pies_elevados', 'flexiones_pared'],
   push_v: ['press_hombro_mancuernas', 'press_hombro_maquina', 'press_militar_barra_sentado', 'press_hombro_unilateral', 'press_arnold'],
   pull_v: ['jalon_pecho', 'jalon_supino', 'jalon_estrecho', 'dominadas_supinas', 'dominadas'],
@@ -124,7 +126,7 @@ export const PATTERN_PREFS: Record<Pattern, string[]> = {
 }
 
 /** Piden mucha fuerza, práctica o un anclaje: la propuesta automática no los elige sola. Se añaden a mano o vienen en una plantilla. */
-const BY_HAND = new Set(['curl_nordico', 'buenos_dias', 'peso_muerto_convencional', 'peso_muerto_sumo', 'fondos_paralelas', 'fondos_entre_bancos', 'elevacion_piernas_colgado', 'rueda_abdominal', 'rueda_abdominal_barra', ...EXERCISES_17.map((e) => e.id)])
+const BY_HAND = new Set(['curl_nordico', 'buenos_dias', 'peso_muerto_convencional', 'peso_muerto_sumo', 'fondos_paralelas', 'fondos_entre_bancos', 'elevacion_piernas_colgado', 'rueda_abdominal', 'rueda_abdominal_barra', ...EXERCISES_17.map((e) => e.id), ...EXERCISES_18.map((e) => e.id)])
 /** Variantes para aprender el gesto. */
 const EASIER = new Set(['sentadilla_banco_mancuernas', 'sentadilla_banco_barra', 'sentadilla_silla', 'zancada_apoyo', 'subida_escalon', 'flexiones_rodillas', 'flexiones_inclinadas'])
 

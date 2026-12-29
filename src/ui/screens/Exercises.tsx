@@ -1,6 +1,6 @@
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronDown, Image as ImageIcon, Plus, SlidersHorizontal, Star, Target, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Image as ImageIcon, PersonStanding, Plus, SlidersHorizontal, Star, Target, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
@@ -16,19 +16,20 @@ import { StallNote } from '../progress/ExerciseProgress'
 import { RepTable } from '../progress/RepTable'
 import { useProgram } from '../useProgram'
 import { MachineSheet } from '../workout/MachineSheet'
+import { compareTwo } from '../../domain/content/technique'
 import { checkScope } from '../../domain/engine/scope'
 import { alternativesFor } from '../../domain/engine/substitution'
 import { useFavoriteExercises, useRecentExercises } from '../favorites'
 import { computeRecords, exerciseTrend } from '../../domain/records'
 import type { EquipmentId, Exercise, MuscleId, Session } from '../../domain/types'
-import { formatDateShort, formatNumber, newId, timeLabel } from '../../domain/util'
+import { formatDateShort, formatNumber, listText, newId, timeLabel } from '../../domain/util'
 import { defaultIncrement, historyFor } from '../../domain/engine/progression'
 import { DEFAULT_INCREMENTS } from '../../domain/profile'
 import { LineChart } from '../components/Charts'
 import { DemoPlayer, ownImage } from '../components/DemoPlayer'
 import { Chip, DecimalInput, Segmented } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
-import { HowTo, WhatItWorks } from '../components/ExerciseGuide'
+import { HowTo, Mistakes, WhatItWorks } from '../components/ExerciseGuide'
 import { LadderCard } from '../components/LadderCard'
 import { NoResults, SearchBox, exerciseLine } from '../components/ExerciseSearch'
 import { NewExerciseForm, PICK_MUSCLES } from '../components/NewExerciseForm'
@@ -96,6 +97,7 @@ export function ExercisesScreen() {
       </header>
       <main className="page">
         <SearchBox value={q} onChange={setQ} />
+        <a className="btn soft block" href={href('ejercicios/cuerpo')}><PersonStanding size={20} aria-hidden /> Buscar tocando el cuerpo</a>
         <div className="filter-row" role="group" aria-label="Filtros">
           <Chip on={onlyFav} onClick={() => setOnlyFav(!onlyFav)}><Star size={17} aria-hidden /> Favoritos</Chip>
           <button className="chip" aria-pressed={!!kind} aria-expanded={open === 'kind'} onClick={() => setOpen(open === 'kind' ? null : 'kind')}><span className="cut">{kind ? DISCIPLINE_LABEL[kind] : 'Tipo'}</span><ChevronDown size={16} aria-hidden /></button>
@@ -165,8 +167,9 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
           <>
             <DemoPlayer exerciseId={ex.id} />
             {ex.custom && <OwnImages exerciseId={ex.id} />}
-            <WhatItWorks ex={ex} />
             <HowTo ex={ex} />
+            <WhatItWorks ex={ex} />
+            <Mistakes ex={ex} />
             <LadderCard exerciseId={ex.id} sessions={sessions} />
             {gym && ex.loadType !== 'time' && (
               <div className="card flat list set-list">
@@ -175,17 +178,20 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
             )}
             {alts.length > 0 && (
               <details className="more ficha-fold" aria-label="Alternativas">
-                <summary>Alternativas</summary>
+                <summary>Variantes y alternativas</summary>
                 <div className="list">
-                  {alts.map((a) => (
-                    <a key={a.exercise.id} className="list-item" href={href(`ejercicios/${a.exercise.id}`)}>
-                      <Thumb exerciseId={a.exercise.id} />
-                      <span className="grow stack-sm" style={{ gap: 2 }}>
-                        <span style={{ fontWeight: 650 }}>{a.exercise.name}</span>
-                        <span className="tiny muted">{a.short}</span>
-                      </span>
-                    </a>
-                  ))}
+                  {alts.map((a) => {
+                    const c = compareTwo(ex, a.exercise)
+                    return (
+                      <a key={a.exercise.id} className="list-item" href={href(`ejercicios/${a.exercise.id}`)}>
+                        <Thumb exerciseId={a.exercise.id} />
+                        <span className="grow stack-sm" style={{ gap: 2 }}>
+                          <span style={{ fontWeight: 650 }}>{a.exercise.name}</span>
+                          <span className="tiny muted">{c.same}{c.differs.length ? ` Cambia: ${listText(c.differs)}.` : ''}{a.available ? '' : ' No está en tu material.'}</span>
+                        </span>
+                      </a>
+                    )
+                  })}
                 </div>
               </details>
             )}

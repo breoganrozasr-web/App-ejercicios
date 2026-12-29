@@ -43,7 +43,7 @@ describe('Catálogo 1.7', () => {
   it('cada ejercicio de fuerza cuenta para su músculo; el cardio, la potencia y la movilidad no suman series a ninguno', () => {
     for (const e of EXERCISES) {
       if (['cardio', 'power', 'mobility'].includes(e.pattern)) expect(contributionOf(e.id).items, e.id).toEqual([])
-      else if (e.id === 'dominadas_escapulares') expect(directRegions(e.id)).toEqual([])
+      else if (['dominadas_escapulares', 'tibial_anterior'].includes(e.id)) expect(directRegions(e.id)).toEqual([])
       else expect(directRegions(e.id).length, e.id).toBeGreaterThan(0)
     }
     const p = { ...defaultProfile(0), level: 'intermediate' as const }
