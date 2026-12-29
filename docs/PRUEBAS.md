@@ -32,7 +32,7 @@ Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHu
 - **La semana de un programa de carrera** se salía a 320 px con letra al 200 %. Lo vio `pantallas19`; arreglado.
 - **Una prueba de la revisión del cardio** miraba la pantalla equivocada. Corregida la prueba: la app hacía lo previsto.
 - **WebKit quitaba el silencio al vídeo** al cambiar la velocidad. Los vídeos no llevan sonido; aun así se vuelve a poner.
-- **La demostración a pantalla completa en mitad del entreno** movió la página 160 px una vez en WebKit. No ha vuelto a pasar en siete repeticiones; causa sin confirmar.
+- **La demostración a pantalla completa en mitad del entreno** movió la página 160 px una vez en WebKit. No ha vuelto a pasar en cinco repeticiones; causa sin confirmar.
 
 ## Versión 1.18.0 (29/12/2026): biblioteca audiovisual, anatomía y biomecánica
 

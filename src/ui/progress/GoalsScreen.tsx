@@ -67,7 +67,7 @@ export function GoalsScreen() {
   if (!goals || !sessions) return null
   const by = (...st: PersonalGoal['status'][]) => goals.filter((g) => st.includes(g.status)).sort((a, b) => b.updatedAt - a.updatedAt)
   const live = by('active')
-  const groups: [string, PersonalGoal[]][] = [...KIND_ORDER.map((k): [string, PersonalGoal[]] => [KIND_NAME[k], live.filter((g) => goalGroup(g) === k)]), ['En pausa', by('paused')], ['Conseguidos', by('done')], ['Archivados', by('archived')]]
+  const groups: [string, PersonalGoal[]][] = [['En pausa', by('paused')], ['Conseguidos', by('done')], ['Archivados', by('archived')]]
   const sel = goals.find((g) => g.id === open)
   const put = async (patch: Partial<PersonalGoal>, text: string) => { if (!sel) return; await saveGoal({ ...sel, ...patch }); setOpen(null); toast(text) }
   return (
@@ -84,6 +84,17 @@ export function GoalsScreen() {
             <p>Ponte una marca o un número de entrenamientos. La app te dirá si lo has hecho, sin cambiarte los pesos.</p>
             <button className="btn primary" onClick={() => setEdit('new')}><Plus size={18} aria-hidden /> Nuevo objetivo</button>
           </div>
+        )}
+        {live.length > 0 && (
+          <section aria-label="En marcha">
+            <div className="sec"><h2>En marcha</h2></div>
+            {KIND_ORDER.map((k) => [k, live.filter((g) => goalGroup(g) === k)] as const).filter(([, l]) => l.length).map(([k, l]) => (
+              <div key={k} role="group" aria-label={KIND_NAME[k]}>
+                <h3 className="label goal-kind">{KIND_NAME[k]}</h3>
+                <div className="list">{l.map((g) => <GoalLine key={g.id} g={g} sessions={sessions} onOpen={() => setOpen(g.id)} />)}</div>
+              </div>
+            ))}
+          </section>
         )}
         {groups.filter(([, l]) => l.length).map(([t, l]) => (
           <section key={t} aria-label={t}>

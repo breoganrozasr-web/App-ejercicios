@@ -35,6 +35,7 @@ test('organizar la semana: vista previa, solo esta semana sin tocar la rutina, r
   // Añadir movilidad un día suelto
   await page.getByRole('button', { name: /Añadir cardio o movilidad el lunes/ }).click()
   await page.getByRole('button', { name: /^Movilidad/ }).click()
+  await page.waitForTimeout(400) // un doble toque no pulsa lo que acaba de aparecer
   await page.getByRole('button', { name: 'Añadir', exact: true }).click()
   await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect.poll(async () => (await meta<unknown[]>(page, 'weekExtras'))?.length).toBe(1)
@@ -65,9 +66,9 @@ test('lo que piensas de un ejercicio: cada cosa por su lado, sale de las propues
   const id = v.days[0].exercises[0].exerciseId
   await page.goto(`#/ejercicios/${id}`)
   await page.getByRole('button', { name: /Qué te parece este ejercicio/ }).click()
-  await page.getByRole('switch', { name: /Me resulta cómodo/ }).click()
-  await page.getByRole('switch', { name: /Prefiero otra variante/ }).click()
-  await expect(page.getByRole('switch', { name: /Me resulta cómodo/ })).not.toBeChecked() // no se puede las dos
+  await page.getByRole('checkbox', { name: /Me resulta cómodo/ }).click()
+  await page.getByRole('checkbox', { name: /Prefiero otra variante/ }).click()
+  await expect(page.getByRole('checkbox', { name: /Me resulta cómodo/ })).not.toBeChecked() // no se puede las dos
   await page.getByRole('button', { name: 'Me molesta' }).click()
   await expect(page.getByText(/no como gusto/)).toBeVisible()
   await page.getByRole('button', { name: '4 semanas' }).click()
@@ -88,8 +89,8 @@ test('Hoy a tu gusto, adaptación apagada y vuelta a lo de siempre; se guarda al
   await acceptProposal(page)
   await expect(page.getByRole('region', { name: 'Semana' })).toBeVisible()
   await page.goto('#/ajustes/hoy')
-  await page.getByRole('switch', { name: /^Semana/ }).click()
-  await page.getByRole('switch', { name: /Accesos rápidos/ }).click()
+  await page.getByRole('checkbox', { name: /^Semana/ }).click()
+  await page.getByRole('checkbox', { name: /Accesos rápidos/ }).click()
   await page.goto('#/hoy')
   await page.reload()
   await expect(page.getByRole('button', { name: /^Empezar$/ })).toBeVisible()
@@ -100,7 +101,7 @@ test('Hoy a tu gusto, adaptación apagada y vuelta a lo de siempre; se guarda al
   await page.goto('#/hoy')
   await expect(page.getByRole('region', { name: 'Semana' })).toBeVisible()
   await page.goto('#/ajustes/adaptacion')
-  await page.getByRole('switch', { name: /Usar mi historial/ }).click()
+  await page.getByRole('checkbox', { name: /Usar mi historial/ }).click()
   await expect.poll(async () => (await meta<{ on: boolean }>(page, 'personal'))?.on).toBe(false)
   await page.getByRole('button', { name: 'Empezar de cero' }).click()
   await expect(page.getByText('Tu historial sigue entero')).toBeVisible()
