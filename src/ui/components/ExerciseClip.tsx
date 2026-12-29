@@ -58,6 +58,7 @@ export function ExerciseClip({ clip, name, rate = 1, loop = true, onPlaying, han
   const start = () => {
     const v = video.current
     if (!v) return
+    v.defaultMuted = true
     v.muted = true
     void v.play().catch(() => undefined)
   }
@@ -74,7 +75,8 @@ export function ExerciseClip({ clip, name, rate = 1, loop = true, onPlaying, han
   // El iPhone vuelve a la velocidad normal cada vez que carga el archivo: se fijan las dos.
   useEffect(() => {
     const v = video.current
-    if (v) { v.defaultPlaybackRate = rate; v.playbackRate = rate }
+    // Al cambiar la velocidad, WebKit le quitaba el silencio. Los vídeos no llevan sonido, pero así tampoco paran la música.
+    if (v) { v.defaultPlaybackRate = rate; v.playbackRate = rate; v.muted = true }
   }, [rate, src])
   const tell = (on: boolean) => { setPlaying(on); onPlaying?.(on) }
   const broke = () => {
@@ -91,6 +93,7 @@ export function ExerciseClip({ clip, name, rate = 1, loop = true, onPlaying, han
             ref={video}
             src={src}
             muted
+            onVolumeChange={(e) => { if (!e.currentTarget.muted) e.currentTarget.muted = true }}
             loop={loop}
             playsInline
             autoPlay={!reduced}

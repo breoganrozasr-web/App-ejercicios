@@ -14,6 +14,26 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.19.0 (30/12/2026): progresión del cardio y del plan combinado
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 663/663 (33 nuevas: `cardio119` y `semana119`) |
+| `npx tsc -b` y `npm run build` | ✅ |
+| E2E Chromium | Vuelta entera: 198 de 201; las 3 que fallaron eran de esta versión (abajo). Corregidas, los cuatro archivos afectados pasan enteros, 25/25. No se ha repetido la vuelta entera con el último ajuste del vídeo; sí `biblioteca118` y `videos110`, 14/14 |
+| E2E WebKit para Linux (iPhone 13), en dos mitades | ✅ Primera: 85 pasan, 1 se omite y 2 fallaron (abajo). Segunda: 105 pasan, 2 se omiten. Con la compilación final, `biblioteca118`, `videos110` y `tecnicas` pasan 20/20 |
+| Actualización real con un entrenamiento abierto, y copia de la versión vieja en un móvil limpio | ✅ 1.5, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15.1, 1.16.0, 1.17.0 → 1.19.0 en los dos motores. La de 1.5 en WebKit se cortó por tiempo a la primera, con la máquina ocupada; repetida sola, pasa |
+| iPhone físico | No se ha probado. WebKit para Linux no es Safari de iOS |
+| Rendimiento | No se ha medido en esta versión. Se mide en la 1.21 contra la 1.17.0 |
+
+**Incidencias**
+
+- **Los avisos de lo que se pisa** habían dejado de anunciarse a los lectores de pantalla en el plan combinado. Lo vio `hibrido117`; arreglado.
+- **La semana de un programa de carrera** se salía a 320 px con letra al 200 %. Lo vio `pantallas19`; arreglado.
+- **Una prueba de la revisión del cardio** miraba la pantalla equivocada. Corregida la prueba: la app hacía lo previsto.
+- **WebKit quitaba el silencio al vídeo** al cambiar la velocidad. Los vídeos no llevan sonido; aun así se vuelve a poner.
+- **La demostración a pantalla completa en mitad del entreno** movió la página 160 px una vez en WebKit. No ha vuelto a pasar en siete repeticiones; causa sin confirmar.
+
 ## Versión 1.18.0 (29/12/2026): biblioteca audiovisual, anatomía y biomecánica
 
 | Comprobación | Resultado |

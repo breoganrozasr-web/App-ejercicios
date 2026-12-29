@@ -5,20 +5,20 @@ Estados: Pendiente · En desarrollo · Implementado · Verificado · Publicado �
 
 | N.º | Apartado | Versión | Estado | Qué falta, pruebas y commits |
 |---|---|---|---|---|
-| 1 | Inventario del catálogo (AUDITORIA-EJERCICIOS) | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
-| 2 | Demostraciones audiovisuales | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
-| 3 | Visor multimedia | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
-| 4 | Mapa anatómico interactivo | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
-| 5 | Fichas técnicas | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
-| 6 | Búsqueda anatómica | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
-| 7 | Ampliación del catálogo | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
-| 8 | Investigación pendiente | 1.19 | Pendiente | |
-| 9 | Motor de progresión cardiovascular | 1.19 | Pendiente | |
-| 10 | Programas de carrera | 1.19 | Pendiente | |
-| 11 | Otras modalidades de resistencia | 1.19 | Pendiente | |
-| 12 | Gestión conjunta de fuerza y cardio | 1.19 | Pendiente | |
-| 13 | Revisión semanal | 1.19 | Pendiente | |
-| 14 | Factibilidad de las plantillas | 1.19 | Pendiente | |
+| 1 | Inventario del catálogo (AUDITORIA-EJERCICIOS) | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
+| 2 | Demostraciones audiovisuales | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
+| 3 | Visor multimedia | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
+| 4 | Mapa anatómico interactivo | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
+| 5 | Fichas técnicas | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
+| 6 | Búsqueda anatómica | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
+| 7 | Ampliación del catálogo | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
+| 8 | Investigación pendiente | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
+| 9 | Motor de progresión cardiovascular | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
+| 10 | Programas de carrera | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
+| 11 | Otras modalidades de resistencia | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
+| 12 | Gestión conjunta de fuerza y cardio | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
+| 13 | Revisión semanal | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
+| 14 | Factibilidad de las plantillas | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
 | 15 | Motor de personalización local | 1.20 | Pendiente | |
 | 16 | Duración personalizada | 1.20 | Pendiente | |
 | 17 | Preferencias de ejercicios | 1.20 | Pendiente | |
