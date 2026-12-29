@@ -2,7 +2,8 @@ import { MOTION_IDS } from '../../domain/motion/ids'
 import { countText } from '../../domain/util'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, BookOpen, ChartLine, Check, Compass, Download, Dumbbell, FileDown, HardDrive, HeartPulse, Info, LayoutList, Lightbulb, MapPin, Palette, Pencil, ShieldCheck, Smartphone, Sparkles, Trash2, Upload, User, Volume2, Zap } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useFavoriteExercises } from '../favorites'
 import { useApp } from '../../App'
 import { CONTINUITY_LABEL, EXPERIENCE_LABEL, continuityOf, experienceOf } from '../../domain/profile'
 import { APP_VERSION, BackupError, backupFileName, exportBackup, markBackupDone, parseBackupText, previewBackup, restoreBackup, sessionsToCsv, type BackupPreview } from '../../data/backup'
@@ -88,11 +89,13 @@ export function SettingsScreen({ section }: { section?: string }) {
   const program = useLiveQuery(() => getProgramState(), [], {} as ProgramState)
   const routineExIds = bundle ? [...new Set(bundle.version.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))] : []
   const { st } = useRoutineOffline(routineExIds)
+  const [favs] = useFavoriteExercises()
+  const allBytes = useMemo(() => demoBytes(ALL_MEDIA.map((m) => m.exerciseId)), [])
   const target = section ? ROW_OF[section] ?? section : undefined
   const guess = useLiveQuery(() => (target === 'copias' ? guessBackup() : Promise.resolve(null)), [target, lastBackup], null)
   const lastInfo = useLiveQuery(() => getMeta<LastBackup | null>(LAST_BACKUP_INFO, null), [], null)
   const [space, setSpace] = useState<Space | null>(null)
-  useEffect(() => { if (target === 'copias') void spaceLeft().then(setSpace) }, [target])
+  useEffect(() => { if (target === 'copias' || target === 'demos') void spaceLeft().then(setSpace) }, [target])
 
   useEffect(() => {
     void demoCacheInfo().then(setCache)
@@ -291,9 +294,16 @@ export function SettingsScreen({ section }: { section?: string }) {
             ) : <p className="small muted">Elige una rutina y sus vídeos e imágenes se guardarán solos.</p>}
             {dl && <p className="small" aria-live="polite">Guardando… {dl}</p>}
             {!online && <p className="small muted">Ahora no hay conexión.</p>}
-            {bundle && st && st.prepared < st.local && <button className="btn primary" disabled={!!dl || !online} onClick={() => void doDownload(routineExIds)}><Download size={18} /> Guardar lo que falta ({formatBytes(demoBytes(routineExIds))})</button>}
-            <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(ALL_MEDIA.map((m) => m.exerciseId))}><Download size={18} /> Guardar todos los ejercicios ({formatBytes(demoBytes(ALL_MEDIA.map((m) => m.exerciseId)))})</button>
-            {!!cache?.files && <button className="btn ghost danger small" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (await confirm({ title: 'Borrar vídeos e imágenes guardados', body: 'Podrás volver a guardarlos con conexión.', confirm: 'Borrar', danger: true })) { await setMeta('autoDrawings', false); await clearDemos(); setCache(await demoCacheInfo()); toast('Borrados') } }}><Trash2 size={16} /> Borrar lo guardado ({formatBytes(cache.bytes)})</button>}
+            <dl className="kv small" aria-label="Espacio de los vídeos e imágenes">
+              <dt>Todo lo que hay</dt><dd className="num">{formatBytes(allBytes)}</dd>
+              <dt>Guardado aquí</dt><dd className="num">{cache ? `${formatBytes(cache.bytes)}, ${countText(cache.files, 'archivo', 'archivos')}` : '…'}</dd>
+              {space && <><dt>Sitio libre, según el navegador</dt><dd className="num">{space.free > 10 * 1024 ** 3 ? 'Más de 10 GB' : formatBytes(space.free)}</dd></>}
+            </dl>
+            {bundle && st && (st.prepared < st.local ? <button className="btn primary" disabled={!!dl || !online} onClick={() => void doDownload(routineExIds)}><Download size={18} /> Guardar mi rutina ({formatBytes(demoBytes(routineExIds))})</button> : <p className="small"><Check size={16} className="ok-ic" aria-hidden /> Tu rutina ya está guardada.</p>)}
+            {favs.length > 0 && <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(favs)}><Download size={18} /> Guardar mis favoritos ({formatBytes(demoBytes(favs))})</button>}
+            <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(ALL_MEDIA.map((m) => m.exerciseId))}><Download size={18} /> Guardar todos los ejercicios ({formatBytes(allBytes)})</button>
+            {!!cache?.files && <button className="btn ghost danger small" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (await confirm({ title: 'Borrar vídeos e imágenes guardados', body: 'Solo se borran los de los ejercicios. Tus entrenamientos, tus fotos y tus estadísticas no se tocan. Podrás volver a guardarlos con conexión.', confirm: 'Borrar', danger: true })) { await setMeta('autoDrawings', false); await clearDemos(); setCache(await demoCacheInfo()); toast('Borrados') } }}><Trash2 size={16} /> Borrar lo guardado ({formatBytes(cache.bytes)})</button>}
+            <p className="tiny muted">Las animaciones dibujadas no ocupan: van dentro de la app.</p>
           </Row>
           <Row id="demo" icon={<ChartLine />} title="Datos de ejemplo" value={demoCount > 0 ? 'Puestos' : undefined} open={is('demo')}>
             <p className="small muted">Sirven para ver cómo quedan los gráficos. No se mezclan con los tuyos.</p>

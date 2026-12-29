@@ -2,7 +2,7 @@ import { getExercise } from '../catalog'
 import { canUseMethod } from '../techniques'
 import type { Profile, RoutineExercise } from '../types'
 import { newId } from '../util'
-import { prescriptionFor } from './generator'
+import { prescriptionFor } from './forProfile'
 
 /**
  * El mismo hueco de la rutina con otro ejercicio: conserva series, superserie y si es opcional; repeticiones, descanso y

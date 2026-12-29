@@ -69,6 +69,6 @@ test('Ajustes cuenta bien lo guardado al borrarlo y al volver a guardarlo', asyn
   await page.waitForTimeout(1500)
   await page.goto('/#/ajustes/demos')
   await expect(row.locator('summary').first()).toContainText(/Faltan \d+/)
-  await row.getByRole('button', { name: /^Guardar lo que falta/ }).click()
+  await row.getByRole('button', { name: /^Guardar mi rutina/ }).click()
   await expect(row.locator('summary').first()).toContainText('Lista', { timeout: 20_000 })
 })

@@ -43,7 +43,10 @@ export async function demoCacheInfo(): Promise<{ files: number; bytes: number }>
   let bytes = 0
   for (const k of keys) {
     const r = await cache.match(k)
-    if (r) bytes += (await r.clone().blob()).size
+    if (!r) continue
+    // El tamaño que dice el servidor basta: leer cada archivo entero serían decenas de megas solo para contarlos.
+    const said = r.headers.get('content-encoding') ? 0 : Number(r.headers.get('content-length'))
+    bytes += said > 0 ? said : (await r.clone().blob()).size
   }
   return { files: keys.length, bytes }
 }
