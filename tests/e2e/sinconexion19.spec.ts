@@ -28,7 +28,13 @@ test('En modo avión se ven todas las imágenes y todos los vídeos de la rutina
     await expect(page.locator('main h1, main h2').first()).toBeVisible()
     await page.waitForTimeout(350)
     if (await page.getByText('No se pudieron cargar las imágenes').count()) broken.push(`${id}: no se pudo cargar`)
-    if (await page.locator('.clip').count()) {
+    // Lo que no tiene vídeo lleva la animación propia: tiene que moverse igual sin conexión.
+    if (await page.locator('.clip.motion').count()) {
+      const frame = () => page.locator('.clip.motion canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL())
+      const one = await frame()
+      await expect.poll(frame, { message: `${id}: animación`, timeout: 5000 }).not.toBe(one)
+    }
+    if (await page.locator('.clip:not(.motion)').count()) {
       clips++
       await page.waitForFunction(() => (document.querySelector('.clip video') as HTMLVideoElement | null)?.currentTime, null, { timeout: 5000 }).catch(() => broken.push(`${id}: el vídeo no se mueve`))
     }

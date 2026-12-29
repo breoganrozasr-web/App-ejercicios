@@ -1,7 +1,7 @@
 {
   "name": "forja-entreno",
   "private": true,
-  "version": "1.17.0",
+  "version": "1.18.0",
   "type": "module",
   "description": "PWA local de entrenamiento de fuerza: rutinas, demostraciones, registro y progreso. Sin cuentas ni servidores.",
   "scripts": {
@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test --trace off",
     "media:build": "node scripts/build-media.mjs",
-    "media:check": "node scripts/check-media.mjs"
+    "media:check": "node scripts/check-media.mjs",
+    "auditoria": "esbuild scripts/auditoria-ejercicios.ts --bundle --platform=node --log-level=error --outfile=/tmp/auditoria-forja.cjs && node /tmp/auditoria-forja.cjs"
   },
   "license": "MIT",
   "dependencies": {

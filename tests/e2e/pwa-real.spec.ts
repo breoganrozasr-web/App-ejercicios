@@ -65,7 +65,7 @@ test.describe('PWA real en la subruta', () => {
       await expect(page.locator('.demo img').first()).toBeVisible()
       await expect.poll(() => page.locator('.demo img').evaluateAll((l) => (l as HTMLImageElement[]).every((i) => i.complete && i.naturalWidth > 0)), { message: id }).toBe(true)
       await expect(page.getByText('No se pudieron cargar las imágenes')).toHaveCount(0)
-      if (await page.locator('.clip').count()) await expect.poll(() => page.locator('.clip video').evaluateAll((l) => (l as HTMLVideoElement[])[0]?.currentTime ?? 0), { message: `${id}: vídeo` }).toBeGreaterThan(0)
+      if (await page.locator('.clip:not(.motion)').count()) await expect.poll(() => page.locator('.clip video').evaluateAll((l) => (l as HTMLVideoElement[])[0]?.currentTime ?? 0), { message: `${id}: vídeo` }).toBeGreaterThan(0)
     }
     // Entrenar sin red: se anota, se recarga y sigue ahí
     await page.goto(site.url + '#/hoy')

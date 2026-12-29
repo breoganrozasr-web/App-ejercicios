@@ -13,7 +13,7 @@ const ROWS: Record<string, Row> = {
   press_banca_barra: ['El pecho acerca los brazos al centro y el tríceps estira los codos; el hombro anterior ayuda.', 'En el pecho y en la parte de atrás del brazo.', 'Con el agarre más cerrado trabaja más el tríceps.'],
   press_banca_mancuernas: ['Como la banca con barra, pero cada brazo lleva su peso.', 'En el pecho, sobre todo abajo.', 'Con las palmas enfrentadas los codos van más pegados y el hombro suele ir más cómodo.'],
   press_inclinado_barra: ['El pecho empuja hacia arriba; la parte alta del pecho y el hombro anterior participan más que en plano.', 'En la parte alta del pecho.', 'Unos 30° bastan: cuanto más levantas el banco, más pasa al hombro.'],
-  press_inclinado_mancuernas: ['El pecho empuja arriba y hacia dentro, con más ayuda del hombro anterior que en plano.', 'En la parte alta del pecho.', 'Unos 30° bastan: cuanto más levantas el banco, más pasa al hombro.'],
+  press_inclinado_mancuernas: ['El pecho empuja arriba y hacia dentro, con más ayuda del hombro anterior que en plano.', 'En la parte alta del pecho.', 'Con el respaldo a dos o tres puntos ya es inclinado; más alto se parece a un press de hombro.'],
   press_inclinado_multipower: ['El pecho empuja hacia arriba con la barra guiada, así que no tienes que equilibrarla.', 'En la parte alta del pecho.', 'Mueve el banco hasta que la barra baje a la parte alta del pecho.'],
   press_inclinado_maquina: ['El pecho empuja hacia arriba y delante; la máquina lleva el camino.', 'En la parte alta del pecho.', 'El asiento cambia la altura del empuje: más bajo, más hombro.'],
   press_pecho_maquina: ['El pecho empuja las asas hacia delante y el tríceps estira los codos.', 'En el pecho.', 'El asiento cambia la altura del empuje: busca las asas a mitad del pecho.'],
@@ -75,7 +75,7 @@ const ROWS: Record<string, Row> = {
   curl_banda: ['El bíceps dobla el codo; la banda cuesta más cuanto más la estiras.', 'En el bíceps, sobre todo arriba.', 'Pisa más corta la banda para que cueste más.'],
   curl_concentrado: ['El bíceps dobla el codo con el brazo apoyado en el muslo.', 'En el bíceps.'],
   curl_muneca: ['El antebrazo dobla la muñeca hacia arriba.', 'En la cara interior del antebrazo.', 'Con las palmas hacia abajo trabaja la otra cara.'],
-  curl_muneca_mancuernas: ['El antebrazo dobla la muñeca hacia arriba.', 'En la cara interior del antebrazo.', 'Con las palmas hacia abajo trabaja la otra cara.'],
+  curl_muneca_mancuernas: ['El antebrazo dobla la muñeca hacia arriba.', 'En la cara interior del antebrazo.', 'Girando las palmas hacia abajo cambias a la cara de arriba.'],
   extension_triceps_cuerda: ['El tríceps estira el codo con el brazo pegado al cuerpo.', 'En la parte de atrás del brazo.', 'Separar la cuerda abajo es cuestión de comodidad.'],
   extension_triceps_polea: ['El tríceps estira el codo con el brazo pegado al cuerpo.', 'En la parte de atrás del brazo.', 'Da igual barra o cuerda: usa la que no moleste a las muñecas.'],
   extension_triceps_sobre_cabeza: ['El tríceps estira el codo con el brazo en alto, donde su parte larga está más estirada.', 'En la parte de atrás del brazo, cerca de la axila.', 'En un ensayo de 12 semanas creció más que con el brazo abajo; en otro, igual.'],
@@ -106,8 +106,8 @@ const ROWS: Record<string, Row> = {
   peso_muerto_sumo: ['Glúteos, cuádriceps y aductores levantan la barra con las piernas abiertas.', 'En glúteos, muslos y cara interior de la pierna.', 'El tronco va más recto que en el convencional.'],
   buenos_dias: ['Isquios y glúteos estiran la cadera con la barra en la espalda.', 'Detrás del muslo y en el glúteo.', 'La barra está lejos de la cadera: con poco peso ya cuesta.'],
   hip_thrust_barra: ['El glúteo estira la cadera con la espalda apoyada.', 'En el glúteo, sobre todo arriba.', 'Si lo notas detrás del muslo, acerca los pies.'],
-  hip_thrust_maquina: ['El glúteo estira la cadera con la espalda apoyada.', 'En el glúteo, sobre todo arriba.', 'Si lo notas detrás del muslo, acerca los pies.'],
-  hip_thrust_multipower: ['El glúteo estira la cadera con la barra guiada.', 'En el glúteo, sobre todo arriba.', 'Si lo notas detrás del muslo, acerca los pies.'],
+  hip_thrust_maquina: ['El glúteo estira la cadera con la espalda apoyada.', 'En el glúteo, sobre todo arriba.', '¿Lo notas en los isquios? Trae los pies hacia ti.'],
+  hip_thrust_multipower: ['El glúteo estira la cadera con la barra guiada.', 'En el glúteo, sobre todo arriba.', 'Si trabajan más los isquios, coloca los pies un poco más cerca.'],
   puente_gluteo: ['El glúteo sube la cadera desde el suelo.', 'En el glúteo.', 'Pies más lejos, más isquios. A una pierna, más difícil.'],
   patada_gluteo_polea: ['El glúteo lleva la pierna hacia atrás.', 'En el glúteo.', 'No subas tanto que se arquee la espalda.'],
   abductores_maquina: ['El lado del glúteo separa los muslos.', 'En el lado de la cadera.', 'Inclinar el tronco cambia qué parte del glúteo trabaja más.'],
@@ -195,7 +195,7 @@ const ROWS: Record<string, Row> = {
   giro_polea: ['Los oblicuos giran el tronco y la cadera acompaña.', 'En los lados de la cintura.', 'De arriba abajo o de abajo arriba cambia el ángulo, no quién trabaja.'],
   dead_bug: ['El abdomen mantiene la espalda pegada mientras mueves brazos y piernas.', 'En el abdomen.', 'Bajar solo las piernas con las rodillas dobladas es más fácil.'],
   bird_dog: ['Abdomen, zona lumbar y glúteo mantienen el tronco quieto.', 'En la zona lumbar, el glúteo y el hombro que sube, sin forzar.', 'Mover solo la pierna es más fácil; acercar la rodilla al codo, más difícil.'],
-  elevacion_rodillas_paralelas: ['El abdomen sube la pelvis; los flexores de la cadera suben las piernas.', 'En la parte baja del abdomen y delante de la cadera.', 'Con las piernas estiradas cuesta más.'],
+  elevacion_rodillas_paralelas: ['El abdomen sube la pelvis; los flexores de la cadera suben las piernas.', 'En la parte baja del abdomen y delante de la cadera.', 'Estirar las rodillas aleja el peso y lo hace más difícil.'],
 }
 
 /** Para ejercicios sin texto propio: lo que hace ese tipo de movimiento. */

@@ -166,7 +166,7 @@ const CHANGES: Record<string, Row> = {
   prensa_unilateral: { r: 'La cadera gira antes que con dos piernas: baja un poco menos.' },
   extension_cuadriceps: { a: 'Respaldo más tumbado, recto femoral más estirado.', p: 'Rodilla en el eje de la máquina; el rodillo, encima del pie.', r: 'Arriba del todo es donde más cuesta: no lo sueltes de golpe.' },
   extension_cuadriceps_unilateral: { r: 'Haz las mismas repeticiones con las dos, aunque una pueda más.' },
-  curl_femoral_tumbado: { p: 'Cadera pegada al banco: si sube, acorta el trabajo.', r: 'Estira casi del todo abajo.' },
+  curl_femoral_tumbado: { p: 'Cadera pegada al banco: si sube, acorta el trabajo.', r: 'Deja que el rodillo vuelva hasta casi estirar la rodilla.' },
   curl_femoral_sentado: { p: 'Muslos bien sujetos por la almohadilla.', a: 'Inclinar el tronco adelante estira más los isquios.' },
   curl_nordico: { r: 'Baja solo hasta donde frenes; cada semana, un poco más.', p: 'Cadera estirada: doblarla lo hace más fácil.' },
   peso_muerto_rumano: { p: 'Rodillas casi fijas: doblarlas más lo acerca a un peso muerto.', r: 'Para donde la espalda siga recta, aunque sea en la rodilla.' },
@@ -225,6 +225,10 @@ export function changesOf(ex: Pick<Exercise, 'id' | 'custom'>): { kind: ChangeKi
 
 // ───────────────────────── Alternativas ─────────────────────────
 
+/** Para comparar basta con el nombre de siempre: «pecho» y no «parte alta del pecho». */
+const BROAD: Partial<Record<Fine, string>> = { pec_clav: 'pecho', pec_stern: 'pecho', tri_long: 'tríceps', tri_lat: 'tríceps', tri_med: 'tríceps', vasti: 'cuádriceps', rectus_femoris: 'cuádriceps', trap_mid: 'centro de la espalda', rhomboids: 'centro de la espalda' }
+const broad = (l: Fine[]): string[] => [...new Set(l.flatMap((f) => BROAD[f] ?? groupNames([f])))]
+
 /** Qué comparten y en qué se diferencian dos ejercicios, según lo que mueve cada uno. No dice cuál es mejor. */
 export function compareTwo(from: Exercise, to: Exercise): { same: string; differs: string[] } {
   const a = fineOf(from), b = fineOf(to)
@@ -232,11 +236,11 @@ export function compareTwo(from: Exercise, to: Exercise): { same: string; differ
   const any = (r: typeof a) => (Object.keys(r) as Fine[]).filter((f) => r[f] === 'primary' || r[f] === 'secondary')
   const both = main(a).filter((f) => main(b).includes(f))
   const near = any(a).filter((f) => any(b).includes(f))
-  const same = both.length ? `Los dos trabajan sobre todo ${listText(groupNames(both).slice(0, 3))}.` : near.length ? `Comparten ${listText(groupNames(near).slice(0, 3))}, pero con otro papel.` : 'Trabajan zonas distintas.'
+  const same = both.length ? `Los dos trabajan sobre todo ${listText(broad(both).slice(0, 3))}.` : near.length ? `Comparten ${listText(broad(near).slice(0, 3))}, pero con otro papel.` : 'Trabajan zonas distintas.'
   const differs: string[] = []
   const gain = main(b).filter((f) => !any(a).includes(f)), lose = main(a).filter((f) => !any(b).includes(f))
-  if (gain.length) differs.push(`añade ${listText(groupNames(gain).slice(0, 2))}`)
-  if (lose.length) differs.push(`deja fuera ${listText(groupNames(lose).slice(0, 2))}`)
+  if (gain.length) differs.push(`añade ${listText(broad(gain).slice(0, 2))}`)
+  if (lose.length) differs.push(`deja fuera ${listText(broad(lose).slice(0, 2))}`)
   const more = jointsOf(to).filter((j) => !jointsOf(from).includes(j)), less = jointsOf(from).filter((j) => !jointsOf(to).includes(j))
   if (more.length) differs.push(`también se mueve ${listText(more.map((j) => ART[j]))}`)
   if (less.length) differs.push(`${listText(less.map((j) => ART[j]))} no se ${less.length > 1 || less[0] === 'Muñeca y mano' ? 'mueven' : 'mueve'}`)

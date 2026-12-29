@@ -23,6 +23,16 @@ Manifiesto: [`media-manifest-video.json`](../src/domain/catalog/media-manifest-v
 
 **YouTube**: quedan cinco (cuatro de NASM y uno de la Universidad de Wyoming), solo donde no hay vídeo propio. Se ven dentro de la app, en modo de privacidad mejorada y después de pulsar. Ya no se enlazan MuscleWiki, ACE, PureGym ni búsquedas.
 
+## Versión 1.18 (29/12/2026): 199 fichas
+
+- **Vídeos**: 74 recortes (15 nuevos: `press_convergente`, `aperturas_polea_banco`, `cruce_polea_baja`, `triceps_polea_sobre_cabeza`, `patada_triceps_polea`, `curl_predicador_unilateral`, `press_frances_mancuernas`, `jalon_convergente`, `remo_pendlay`, `remo_meadows`, `remo_mancuernas`, `elevaciones_frontales`, `press_militar_pie`, `pajaros_sentado`, `zancada_multipower`), todos de Goulart en wger, CC BY-SA 4.0. Se miraron por fotogramas para confirmar ejercicio, material y postura. wger no publica más vídeos que en la revisión del 16/12.
+- **Animaciones**: 122 propias (`src/domain/motion/`), hechas para Forja con geometría calculada, sin imágenes ni vídeos de terceros y sin IA. Licencia del proyecto. No sustituyen la revisión de un profesional.
+- **Dibujos de RepDB**: 86 ejercicios (25 nuevos), con la misma licencia y el mismo enlace visible. No se publica el conjunto completo ni se modifican.
+- **Láminas propias**: 7 ejercicios sin dibujo ni vídeo que les corresponda llevan dos láminas sacadas de su animación (`scripts/build_own_stills.mjs`).
+- **Mapa del cuerpo**: contornos de [react-muscle-highlighter 1.2.0](https://www.npmjs.com/package/react-muscle-highlighter), licencia MIT, © 2024 My Muscle Contributors ([texto](../public/LICENSES/react-muscle-highlighter-MIT.txt)). El reparto en porciones, el braquial, el abductor de delante y las capas profundas son dibujo propio (`scripts/build_body_map.mjs`).
+- **Sin demostración**: natación y «otra actividad» (no son un movimiento). Los cambios 90/90 de cadera solo tienen láminas.
+- **MuscleWiki** y otras bibliotecas con derechos reservados: no se descarga, incrusta ni enlaza nada.
+
 ## Versión 1.17 (27/12/2026): 159 fichas
 
 31 fichas nuevas de cardio, calistenia, potencia y movilidad. 26 llevan dibujo de RepDB con la misma licencia y el mismo enlace visible (61 en total de los suyos; no se publica el conjunto completo). **Cinco no tienen dibujo**: natación, «otra actividad», salto horizontal, aceleraciones y arrastre de trineo. La ficha lo dice, y ningún plan ni plantilla las pone solas. Descartados por no enseñar justo eso: remo con trineo, puente torácico y estiramiento en puerta.

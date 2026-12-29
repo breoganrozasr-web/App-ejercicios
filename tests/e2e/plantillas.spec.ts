@@ -161,7 +161,7 @@ test('C18 · catálogo, plantillas, artículos y fichas nuevas funcionan sin con
   await expect(page.getByText(/^Seguridad: media en que más series ayudan/)).toBeVisible()
   await page.goto('/#/ejercicios/peso_muerto_convencional')
   await expect(page.getByRole('heading', { name: 'Peso muerto convencional con barra' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Qué trabaja' })).toContainText(/Principal\s*Glúteos/)
+  await expect(page.getByRole('region', { name: 'Qué trabaja' })).toContainText(/Principal\s*Glúteo mayor/)
   await page.goto('/#/aprender/fuentes?f=F01')
   // F01 y E1 son la misma publicación: el enlace antiguo abre la ficha única.
   await expect(page.locator('#src-E1')).toHaveAttribute('open', '')

@@ -1,3 +1,4 @@
+import { MOTION_IDS } from '../../domain/motion/ids'
 import { countText } from '../../domain/util'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, BookOpen, ChartLine, Check, Compass, Download, Dumbbell, FileDown, HardDrive, HeartPulse, Info, Lightbulb, MapPin, Palette, Pencil, ShieldCheck, Smartphone, Trash2, Upload, User, Volume2, Zap } from 'lucide-react'
@@ -304,6 +305,7 @@ export function SettingsScreen({ section }: { section?: string }) {
             <p className="small">Dibujos de línea ({MEDIA_MANIFEST.items.length}): <a href={MEDIA_MANIFEST.source.repo} target="_blank" rel="noreferrer">Everkinetic</a> (Greg Priday), <a href={MEDIA_MANIFEST.source.licenseUrl} target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Adaptados: escala de grises, formato WebP y colores invertidos en modo oscuro; misma licencia.</p>
             <p className="small">Dibujos en color ({REPDB_MANIFEST.items.length}): <a href="https://repdb.co/" target="_blank" rel="noreferrer">Exercise data by RepDB (repdb.co)</a>, <a href={REPDB_MANIFEST.items[0].licenseUrl} target="_blank" rel="noreferrer">RepDB Free Tier License</a>. Solo se ha cambiado el tamaño.</p>
             <p className="small">Otros dibujos ({COMMONS_MANIFEST.items.length}): Wikimedia Commons. «Squats.gif» de Wensceslao y «Plank exercise.svg» de Pk0001 (CC BY-SA 4.0), y los CDC de EE. UU. (dominio público).</p>
+            <p className="small">Animaciones ({MOTION_IDS.size}) y sus láminas: dibujo propio de Forja, no revisado por un entrenador. Mapa del cuerpo: contornos de <a href="https://www.npmjs.com/package/react-muscle-highlighter" target="_blank" rel="noreferrer">react-muscle-highlighter</a> (© 2024 My Muscle Contributors, licencia MIT), repartidos en porciones por Forja.</p>
             <p className="small">Los de YouTube (el que pongas tú y los de {EXTERNAL_DEMOS.length} ejercicios) se ven dentro de la app al pulsarlos y son de sus autores. Código: licencia MIT. Letras Barlow Condensed e Inter (SIL Open Font License). Iconos Lucide (ISC).</p>
             <p className="tiny muted">Para informar de un fallo: build <span data-testid="build-commit">{__BUILD_COMMIT__}</span> · reglas {ENGINE_VERSION} · datos v{SCHEMA_VERSION}</p>
           </Row>

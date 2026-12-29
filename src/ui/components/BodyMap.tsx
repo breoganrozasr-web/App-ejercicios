@@ -21,11 +21,13 @@ const GROUPS_OF: Partial<Record<Fine, AnatRegion[]>> = {}
 for (const g of ANAT_REGIONS) for (const f of FINE_OF_GROUP[g]) (GROUPS_OF[f] ??= []).push(g)
 
 const UP = new Set<Fine>(['pec_clav', 'pec_stern', 'serratus', 'lats', 'trap_up', 'trap_mid', 'trap_low', 'rhomboids', 'teres', 'cuff', 'erectors', 'delt_front', 'delt_side', 'delt_rear', 'biceps', 'brachialis', 'brachioradialis', 'tri_long', 'tri_lat', 'tri_med', 'fore_flex', 'fore_ext', 'abs', 'obliques', 'transverse'])
+/** Los que se ven por los dos lados se enseñan antes por donde se ven mejor. */
+const BACK_FIRST = new Set<Fine>(['gastrocnemius', 'soleus', 'glute_med', 'trap_up'])
 /** Vista ampliada con la que se abre: la que enseña más músculos principales. */
 export function bestView(roles: FineRoles): View {
   const score = (v: View) => (Object.entries(roles) as [Fine, AnatRole][]).reduce((s, [f, r]) => {
     const side = FINE[f].where, seen = (side === 'both' || v.startsWith(side)) && UP.has(f) === v.endsWith('up')
-    return s + (seen ? (r === 'primary' ? 10 : r === 'secondary' ? 2 : 0.1) * (side === 'both' ? 0.6 : 1) : 0)
+    return s + (seen ? (r === 'primary' ? 10 : r === 'secondary' ? 2 : 0.1) * (side === 'both' && v.startsWith('back') !== BACK_FIRST.has(f) ? 0.4 : 1) : 0)
   }, 0)
   return (['front-up', 'back-up', 'front-down', 'back-down'] as View[]).reduce((a, b) => (score(b) > score(a) ? b : a))
 }

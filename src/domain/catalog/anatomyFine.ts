@@ -142,7 +142,7 @@ export function fineOf(ex: Exercise): FineRoles {
 
 /** Nombres cortos y agrupados: las tres cabezas del tríceps son «tríceps», y las dos porciones del pecho, «pecho». */
 const GROUPED: [string, Fine[]][] = [['pecho', ['pec_clav', 'pec_stern']], ['tríceps', ['tri_long', 'tri_lat', 'tri_med']], ['trapecio', ['trap_up', 'trap_mid', 'trap_low']], ['centro de la espalda', ['trap_mid', 'rhomboids']], ['cuádriceps', ['rectus_femoris', 'vasti']], ['gemelo y sóleo', ['gastrocnemius', 'soleus']]]
-const SHORT: Partial<Record<Fine, string>> = { pec_clav: 'parte alta del pecho', pec_stern: 'parte media y baja del pecho', tri_long: 'cabeza larga del tríceps', tri_lat: 'tríceps', tri_med: 'tríceps', trap_mid: 'trapecio medio', erectors: 'zona lumbar', cuff: 'rotadores del hombro', biceps: 'bíceps', fore_flex: 'antebrazo', fore_ext: 'antebrazo', glute_med: 'lado del glúteo', hip_flexors: 'flexores de la cadera', gastrocnemius: 'gemelo', abs: 'abdomen', hamstrings: 'isquios', lats: 'dorsal', teres: 'redondo mayor', tibialis: 'tibial anterior' }
+const SHORT: Partial<Record<Fine, string>> = { pec_clav: 'parte alta del pecho', pec_stern: 'parte media y baja del pecho', tri_long: 'cabeza larga del tríceps', tri_lat: 'tríceps', tri_med: 'tríceps', trap_mid: 'trapecio medio', vasti: 'cuádriceps (vastos)', erectors: 'zona lumbar', cuff: 'rotadores del hombro', biceps: 'bíceps', fore_flex: 'antebrazo', fore_ext: 'antebrazo', glute_med: 'lado del glúteo', hip_flexors: 'flexores de la cadera', gastrocnemius: 'gemelo', abs: 'abdomen', hamstrings: 'isquios', lats: 'dorsal', teres: 'redondo mayor', tibialis: 'tibial anterior' }
 export function groupNames(list: Fine[]): string[] {
   const left = new Set(list), out: string[] = []
   for (const f of list) {
@@ -226,7 +226,8 @@ export interface Part { fine: Fine; role: AnatRole; text: string }
 /** Qué hace cada músculo EN este ejercicio: principales, los que ayudan y los que aguantan, en ese orden. */
 export function partsOf(ex: Exercise): Part[] {
   const roles = fineOf(ex), acts = actionsOf(ex)
-  return FINE_IDS.filter((f) => roles[f]).map((f) => {
+  // En el orden de anatomy.ts, que pone delante lo más representativo del ejercicio.
+  return (Object.keys(roles) as Fine[]).map((f) => {
     const role = roles[f]!
     const mine = acts.filter((a) => a.by.includes(f))
     const pick = role === 'stabilizer' ? mine.filter((a) => a.hold) : mine.filter((a) => !a.hold)

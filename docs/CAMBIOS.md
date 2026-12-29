@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.18.0 · Biblioteca audiovisual, anatomía y biomecánica · motor 2.6.1 · planes combinados h1.0 · copia formato 6 · esquema 4 (29/12/2026)
+
+El motor propone lo mismo que en la 1.17 (se comprueba con las mismas 648 propuestas y las 38 plantillas de siempre). Inventario completo en [AUDITORIA-EJERCICIOS.md](AUDITORIA-EJERCICIOS.md).
+
+**Demostraciones**: 196 de 199 ejercicios se ven en movimiento dentro de la app: 74 con vídeo (15 nuevos, de la misma fuente con licencia libre) y 122 con una **animación propia**, dibujada en el teléfono. La animación es un muñeco con huesos de longitud fija; pesa 17 KB en total, funciona sin conexión y toma el color elegido. Sigue habiendo láminas de inicio y final. No las ha revisado un entrenador y la app lo dice.
+
+**Visor**: pausa, inicio, final, velocidades 1×, 0,75× y 0,5×, bucle, giro (en las animaciones, también arrastrando) y pantalla completa. «Mi vídeo» sigue mandando y se puede volver a la demostración original. Se abre durante el entrenamiento sin tocar series, descanso, posición ni lo que se esté escribiendo.
+
+**Mapa anatómico nuevo**: 35 músculos o porciones, de frente y de espalda, con ampliación. Principal liso, ayuda rayado, el que aguanta con borde de puntos y lo profundo con línea discontinua. Es descriptivo: no da porcentajes y no interviene en el recuento de series, que no cambia.
+
+**Fichas**: pasos por momento, qué hace cada músculo en ese ejercicio, articulaciones, qué cambia con el ángulo, el agarre, la posición y el recorrido, errores propios, y en qué se parece y se diferencia cada alternativa.
+
+**Buscar tocando el cuerpo** (en Ejercicios): principal y ayuda por separado, con material, lugar y favoritos. El orden no es de mejores a peores.
+
+**40 variantes nuevas** (199 en total). Ninguna propuesta automática las elige sola: se añaden a mano o al cambiar un ejercicio. El tibial anterior tiene grupo propio y no cuenta como gemelo.
+
+**Datos**: sin migración ni cambios en el formato de copia. Nada del historial se recalcula.
+
 ## 1.17.0 · Modalidades opcionales y atleta híbrido · motor 2.6.1 · planes combinados h1.0 · copia formato 6 · esquema 4 (27/12/2026)
 
 Forja sigue siendo de todo: músculo, fuerza, fuerza y músculo y condición general quedan como estaban. El atleta híbrido es **una opción más**, no se activa sola. Investigación y límites en [EVIDENCIA-HIBRIDO.md](EVIDENCIA-HIBRIDO.md).

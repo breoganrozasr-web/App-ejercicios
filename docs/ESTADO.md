@@ -1,6 +1,6 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **27 de diciembre de 2026** (versión 1.17.0). Rama: `claude/hibrido-117`. El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
+Última actualización: **29 de diciembre de 2026** (versión 1.18.0). Rama: `claude/final-118`. Finalización integral (1.18 a 1.21) en [FINALIZACION-ESTADO.md](FINALIZACION-ESTADO.md). El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
 ## Versiones 1.6 a 1.13.1 (15 a 17/12/2026)
 
@@ -20,6 +20,7 @@
 13. **Brasa Plus**, rediseño completo y 22 mejoras — hecho (1.14 la primera parte, 1.15 el resto). Punto por punto en [BRASA-ESTADO.md](BRASA-ESTADO.md).
 14. **Pulido integral** — hecho (1.16). Problema a problema en [PULIDO-ESTADO.md](PULIDO-ESTADO.md).
 15. **Modalidades opcionales y atleta híbrido** — hecho (1.17). Reglas y fuentes en [EVIDENCIA-HIBRIDO.md](EVIDENCIA-HIBRIDO.md).
+16. **Biblioteca audiovisual y anatomía** — hecho (1.18). Inventario en [AUDITORIA-EJERCICIOS.md](AUDITORIA-EJERCICIOS.md).
 
 ### Para tocar las pantallas sin romper nada
 

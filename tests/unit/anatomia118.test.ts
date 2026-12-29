@@ -136,6 +136,7 @@ describe('Búsqueda por zona', () => {
     expect(first('lats')).toEqual(expect.arrayContaining(['jalon_pecho', 'pullover_polea']))
     expect(first('hamstrings')).toEqual(expect.arrayContaining(['curl_femoral_sentado', 'peso_muerto_rumano']))
     expect(first('gastrocnemius')).toContain('gemelos_maquina_pie')
+    expect(first('pec_clav').slice(0, 5).every((id) => /inclin|elevados|baja|banco/.test(id))).toBe(true)
     expect(first('tibialis')).toEqual(['tibial_anterior'])
   })
   it('ordena por material, papel, favoritos e historial, y no enseña lo excluido', () => {

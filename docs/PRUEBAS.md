@@ -14,6 +14,8 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+@@118@@
+
 ## Versión 1.17.0 (27/12/2026): modalidades opcionales y atleta híbrido
 
 | Comprobación | Resultado |

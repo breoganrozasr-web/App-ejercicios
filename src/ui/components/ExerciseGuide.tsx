@@ -19,18 +19,19 @@ export function HowTo({ ex, links = true }: { ex: Exercise; links?: boolean }) {
   const steps = stepsOf(ex).filter((t) => t.text !== 'Ejercicio creado por ti.')
   const keys = ex.keys ?? steps.map((x) => x.text)
   if (!keys.length) return null
+  const phases = (
+    <ol className="steps-ph small">
+      {steps.map((x, i) => <li key={x.text}>{x.phase && x.phase !== steps[i - 1]?.phase && <span className="ph">{PHASE_LABEL[x.phase]}</span>}<span>{x.phase ? '' : `${i + 1}. `}{x.text}</span></li>)}
+    </ol>
+  )
   return (
     <section className="card stack-sm" aria-label="Cómo hacerlo">
       <h3>Cómo hacerlo</h3>
-      <ol className="keys small" style={{ marginTop: 0 }}>{keys.map((k) => <li key={k}>{k}</li>)}</ol>
+      {ex.keys || !steps.some((x) => x.phase) ? <ol className="keys small" style={{ marginTop: 0 }}>{keys.map((k) => <li key={k}>{k}</li>)}</ol> : phases}
       <details className="more">
         <summary>{ex.keys ? 'Paso a paso' : 'Más'}</summary>
         <div className="stack-sm small">
-          {(ex.keys || steps.some((x) => x.phase)) && (
-            <ol className="steps-ph">
-              {steps.map((x, i) => <li key={x.text}>{x.phase && x.phase !== steps[i - 1]?.phase && <span className="ph">{PHASE_LABEL[x.phase]}</span>}<span>{x.phase ? '' : `${i + 1}. `}{x.text}</span></li>)}
-            </ol>
-          )}
+          {ex.keys && phases}
           {ex.variantNote && <span><strong>A tener en cuenta:</strong> {ex.variantNote}</span>}
           <span><strong>Qué anotar:</strong> {LOAD_LABEL[ex.loadType].help}{ex.unilateral ? ' Cada lado por separado.' : ''}</span>
           <span><strong>Material:</strong> {ex.equipment.length ? listText(ex.equipment.map((x) => EQUIPMENT_LABEL[x].toLowerCase())) : 'ninguno'}</span>
