@@ -5,13 +5,13 @@ Estados: Pendiente · En desarrollo · Implementado · Verificado · Publicado �
 
 | N.º | Apartado | Versión | Estado | Qué falta, pruebas y commits |
 |---|---|---|---|---|
-| 1 | Inventario del catálogo (AUDITORIA-EJERCICIOS) | 1.18 | En desarrollo | |
-| 2 | Demostraciones audiovisuales | 1.18 | En desarrollo | |
-| 3 | Visor multimedia | 1.18 | En desarrollo | |
-| 4 | Mapa anatómico interactivo | 1.18 | En desarrollo | |
-| 5 | Fichas técnicas | 1.18 | En desarrollo | |
-| 6 | Búsqueda anatómica | 1.18 | En desarrollo | |
-| 7 | Ampliación del catálogo | 1.18 | En desarrollo | |
+| 1 | Inventario del catálogo (AUDITORIA-EJERCICIOS) | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
+| 2 | Demostraciones audiovisuales | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
+| 3 | Visor multimedia | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
+| 4 | Mapa anatómico interactivo | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
+| 5 | Fichas técnicas | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
+| 6 | Búsqueda anatómica | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
+| 7 | Ampliación del catálogo | 1.18 | Publicado | Commit de la 1.18.0; pruebas en PRUEBAS.md |
 | 8 | Investigación pendiente | 1.19 | Pendiente | |
 | 9 | Motor de progresión cardiovascular | 1.19 | Pendiente | |
 | 10 | Programas de carrera | 1.19 | Pendiente | |

@@ -14,7 +14,23 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
-@@118@@
+## Versión 1.18.0 (29/12/2026): biblioteca audiovisual, anatomía y biomecánica
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 630/630 (nuevas: `motion118` y `anatomia118`) |
+| `npx tsc -b` y `npm run build` | ✅ |
+| E2E Chromium, entero y con la versión final | ✅ 198/198 (nueva: `biblioteca118.spec.ts`) |
+| E2E WebKit para Linux (iPhone 13), en dos mitades | ✅ Primera: 83 pasan y 1 se omite. Segunda: 103 pasan, 2 se omiten y 2 fallaron (abajo); esos dos archivos, repetidos enteros y solos, pasan 9/9 |
+| Actualización real con un entrenamiento abierto, y copia de la versión vieja en un móvil limpio | ✅ 1.5, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15.1, 1.16.0 y 1.17.0 → 1.18.0, en los dos motores |
+| iPhone físico | No se ha probado. WebKit para Linux no es Safari de iOS |
+| Rendimiento | No se ha medido en esta versión. Se mide en la 1.21 contra la 1.17.0 |
+
+**Incidencias**
+
+- **Los dos fallos de WebKit** (`contraste` y el C18 de `plantillas`) salieron con la máquina ocupada por otro trabajo a la vez: el primero agotó el tiempo y el segundo no encontró un apartado abierto. Repetidos solos con la misma compilación, no fallan. No se ha visto otra causa.
+- **Cinco fallos de la primera vuelta en Chromium**, arreglados: posición medida antes de que el botón entrara en pantalla, toque sobre las piezas del dibujo, orden de los músculos en las fichas, los datos de la ficha a 320 px con letra al 200 % y las animaciones en las pruebas sin conexión.
+- **`regresion117`** compara ahora las propuestas sin los 40 ejercicios nuevos y deja una lista cerrada de los casos en los que uno nuevo entra entre las tres primeras opciones.
 
 ## Versión 1.17.0 (27/12/2026): modalidades opcionales y atleta híbrido
 
