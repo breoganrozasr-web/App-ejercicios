@@ -3,7 +3,7 @@ import { EXERCISES_18 } from '../catalog/exercises18'
 import { allExercises, getExercise, hasEquipment } from '../catalog'
 import { LEVEL_RANK } from '../catalog/exercises'
 import type {
-  EquipmentId, Exercise, FrequencyPref, Goal, Level, Location, Pattern, Prescription, Profile, Region, RoutineDay, RoutineExercise, RoutinePlanInfo, RoutineVersion, SessionFocus,
+  EquipmentId, Exercise, FrequencyPref, Goal, Level, Location, Pattern, Profile, Region, RoutineDay, RoutineExercise, RoutinePlanInfo, RoutineVersion, SessionFocus,
 } from '../types'
 import { WEEKDAY_NAME, listText, stableHash } from '../util'
 import { dayDuration, exercisePractice, weeklyRegionVolume, type RegionVolume } from './analysis'
@@ -13,6 +13,8 @@ import {
 } from './params'
 import { applyFamiliarization, buildPrescription, describePrescription, describeRir, type PrescriptionContext } from './prescription'
 import { checkScope } from './scope'
+import { prescriptionFor, priorityRegionsOf, targetRegionsFor } from './forProfile'
+export { prescriptionFor, priorityRegionsOf, targetRegionsFor }
 import { MIN_EXERCISES, balanceWeek } from './balance'
 import { wantsReturnAdaptation } from '../profile'
 
@@ -331,19 +333,6 @@ function ctxFromProfile(p: Profile, youth: boolean, goalOverride?: Goal, equipme
     priority: new Set(p.priorityRegions ?? regionsFromMuscles(p.priorityMuscles)),
     minutes: p.minutesPerSession,
   }
-}
-
-/** Prioridades por región (las antiguas por músculo se convierten). */
-export function priorityRegionsOf(p: Pick<Profile, 'priorityRegions' | 'priorityMuscles'>): Region[] {
-  return p.priorityRegions ?? regionsFromMuscles(p.priorityMuscles)
-}
-
-/** Grupos a los que se aplica la frecuencia pedida (3.4): por defecto pecho, espalda, cuádriceps, isquios y glúteos + prioridades + avanzados. */
-export function targetRegionsFor(p: Pick<Profile, 'priorityRegions' | 'priorityMuscles' | 'frequencyExtraRegions'>): Region[] {
-  const s = new Set<Region>(DEFAULT_TARGET_REGIONS)
-  for (const r of p.priorityRegions ?? regionsFromMuscles(p.priorityMuscles)) if (r !== 'core_iso' && r !== 'delt_unspecified') s.add(r)
-  for (const r of p.frequencyExtraRegions ?? []) s.add(r)
-  return [...s]
 }
 
 /** Ejercicio para un bloque en su k-ésima aparición de la semana. */
@@ -1049,13 +1038,6 @@ export function draftToVersion(draft: RoutineDraft, routineId: string, versionId
 }
 
 export type { Slot }
-
-export function prescriptionFor(exId: string, role: SlotRole, profile: Profile): Prescription | null {
-  const ex = getExercise(exId)
-  if (!ex) return null
-  const youth = checkScope(profile).kind === 'youth'
-  return buildPrescription(ex, role, { level: profile.level, goal: profile.goal, youth })
-}
 
 /** Dosis de familiarización frente a la dosis posterior (para mostrarlas antes de empezar). */
 export function familiarizationPreview(re: RoutineExercise): { today: string; after: string } {

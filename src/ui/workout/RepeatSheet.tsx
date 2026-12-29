@@ -9,7 +9,7 @@ import type { Session } from '../../domain/types'
 import { formatDateShort, formatNumber, timeLabel } from '../../domain/util'
 import { Segmented } from '../components/inputs'
 import { Sheet, useToast } from '../components/overlay'
-import { Thumb } from '../components/RoutineParts'
+import { Thumb } from '../components/Thumb'
 import { go } from '../router'
 
 const ISSUE = { missing: 'hoy no está en tu material', excluded: 'lo tienes excluido', unknown: 'ya no está en la app' } as const

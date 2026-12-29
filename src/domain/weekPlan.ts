@@ -1,6 +1,6 @@
 import { CURRENT_MUSCLE_MAP, REGION_LABEL } from './engine/contribution'
 import { dayRegionSets } from './engine/analysis'
-import { dayKind, shownConflicts } from './hybrid'
+import { dayKind, shownConflicts } from './hybridWeek'
 import type { Prescription, Region, RoutineDay, RoutineVersion, ScheduleOverride, Session } from './types'
 import { WEEKDAY_NAME, addDays, listText, weekdayMon0 } from './util'
 

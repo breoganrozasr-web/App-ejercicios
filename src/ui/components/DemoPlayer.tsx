@@ -1,19 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ownImage } from '../ownImage'
 import { Image as ImageIcon, TriangleAlert, WifiOff } from 'lucide-react'
 import { useState } from 'react'
-import { db } from '../../data/db'
 import { getExercise } from '../../domain/catalog'
 import { assetUrl, clipForExercise, mediaForExercise, positionsFor } from '../../domain/catalog/media'
 import { hasMotion } from '../../domain/motion/ids'
 import { useOnline } from '../hooks'
 import { DemoStage, hasStage } from './DemoStage'
 import { ExerciseVideo } from './ExerciseVideo'
-
-/** La última imagen propia de un ejercicio. */
-export async function ownImage(exerciseId: string) {
-  const list = await db().userMedia.where('exerciseId').equals(exerciseId).filter((m) => m.kind === 'image').sortBy('createdAt')
-  return list[list.length - 1]
-}
 
 /**
  * Cómo se hace un ejercicio: el vídeo corto de la app y, debajo, las imágenes de «Inicio» y «Final». Todo dentro de la app

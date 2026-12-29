@@ -4,7 +4,7 @@ import type { OwnPace } from '../../domain/timeLeft'
 import { doNow } from '../../domain/sessions'
 import type { Session, SessionExercise } from '../../domain/types'
 import { Sheet } from '../components/overlay'
-import { Thumb } from '../components/RoutineParts'
+import { Thumb } from '../components/Thumb'
 import { TimeLeftLine } from './Clock'
 import type { Upd } from './shared'
 

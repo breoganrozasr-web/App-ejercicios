@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarRange, ChevronRight, Gauge, Play, Route as RouteIcon, Target, Trophy } from 'lucide-react'
+import { CalendarRange, ChevronRight, Gauge, Route as RouteIcon, Target, Trophy } from 'lucide-react'
 import { useMemo } from 'react'
 import { db } from '../../data/db'
 import { listGoals } from '../../data/goals'
@@ -8,7 +8,6 @@ import { INDICATORS_META, cleanIndicators } from '../../domain/indicators'
 import { allMarks } from '../../domain/marks'
 import type { BodyWeightEntry, MeasurementEntry, PersonalGoal, RoutineDay, Session } from '../../domain/types'
 import { WEEKDAY_NAME, addDays, formatDateShort, formatNumber, toLocalDate, weekStart, weekdayMon0 } from '../../domain/util'
-import { extraDone, type WeekExtra } from '../../domain/weekPlan'
 import { Sec } from '../components/brasa'
 import { useMetaValue } from '../personal'
 import type { HomeModule } from '../prefs'
@@ -68,10 +67,4 @@ function KmModule({ sessions }: { sessions: Session[] }) {
   if (!now && !before) return null
   const km = (n: number) => `${formatNumber(Math.round(n * 10) / 10)} km`
   return <a className="card tight row plain-link" href={href('progreso/rendimiento')} aria-label="Kilómetros de la semana"><RouteIcon className="accent-ic" size={20} aria-hidden /><span className="grow"><span className="small muted">Kilómetros esta semana</span><br /><strong className="num">{km(now)}</strong> {before > 0 && <span className="small muted">· la pasada, {km(before)}</span>}</span><ChevronRight size={18} className="faint" aria-hidden /></a>
-}
-
-/** Lo añadido a mano para hoy desde «Organizar la semana». */
-export function TodayExtras({ list, sessions, busy, onStart }: { list: WeekExtra[]; sessions: Session[]; busy: boolean; onStart: (x: WeekExtra) => void }) {
-  const left = list.filter((x) => !extraDone(x, sessions))
-  return <>{left.map((x) => <div key={x.id} className="card tight row" role="group" aria-label={`También hoy: ${x.title}`}><span className="grow"><span className="small muted">También hoy</span><br /><strong>{x.title}</strong></span><button className="btn soft small" disabled={busy} onClick={() => onStart(x)}><Play size={16} aria-hidden /> Empezar</button></div>)}</>
 }

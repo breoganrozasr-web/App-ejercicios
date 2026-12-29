@@ -11,7 +11,7 @@ import { minutesText } from '../../domain/util'
 import { PlanEditor } from '../workout/Sport'
 import { Chip, DecimalInput, Segmented } from './inputs'
 import { Sheet } from './overlay'
-import { Thumb } from './RoutineParts'
+import { Thumb } from './Thumb'
 
 export interface SportPick { title: string; items: { exerciseId: string; prescription: Prescription }[]; hard: boolean }
 

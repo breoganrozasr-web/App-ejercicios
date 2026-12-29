@@ -12,7 +12,7 @@ import type { Level, Modality, Profile, RoutineVersion, SecondaryAim, SinceTrain
 import { WEEKDAY_NAME, WEEKDAY_SHORT, minutesText, toLocalDate, upperFirst } from '../../domain/util'
 import { Chip, Choice, DecimalInput, Segmented, Toggle } from '../components/inputs'
 import { Sheet, useSave, useToast } from '../components/overlay'
-import { Thumb } from '../components/RoutineParts'
+import { Thumb } from '../components/Thumb'
 import { WeekFixes } from '../components/WeekFixes'
 import { back, go } from '../router'
 import { useKept } from '../kept'

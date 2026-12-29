@@ -12,7 +12,7 @@ import type { LoadType, Session, SetEntry } from '../../domain/types'
 import { addDays, formatDateShort, formatNumber, timeLabel, toLocalDate } from '../../domain/util'
 import { Sec } from '../components/brasa'
 import { LineChart } from '../components/Charts'
-import { Thumb } from '../components/RoutineParts'
+import { Thumb } from '../components/Thumb'
 import { href } from '../router'
 import { RepTable } from './RepTable'
 

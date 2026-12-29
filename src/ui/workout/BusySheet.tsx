@@ -4,7 +4,7 @@ import { forYouLine, type ForYou } from '../../domain/forYou'
 import { shortDose } from '../../domain/engine/prescription'
 import type { EquipmentId, SessionExercise } from '../../domain/types'
 import { Sheet } from '../components/overlay'
-import { Thumb } from '../components/RoutineParts'
+import { Thumb } from '../components/Thumb'
 
 /** El aparato que puede estar ocupado: solo se nombra si se conoce. */
 const BUSY: Partial<Record<EquipmentId, string>> = { machine: 'Máquina', cable: 'Polea', smith: 'Multipower', rack: 'Rack', bench: 'Banco', barbell: 'Barra', pullup_bar: 'Barra de dominadas', dip_bars: 'Paralelas', dumbbell: 'Mancuernas', hyper_bench: 'Banco' }

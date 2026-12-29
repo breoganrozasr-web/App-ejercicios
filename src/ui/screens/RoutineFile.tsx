@@ -10,7 +10,7 @@ import { WEEKDAY_SHORT, listText, timeRangeLabel } from '../../domain/util'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { Segmented } from '../components/inputs'
 import { Sheet, useToast } from '../components/overlay'
-import { Thumb } from '../components/RoutineParts'
+import { Thumb } from '../components/Thumb'
 import { shareOrDownload } from '../files'
 import { go } from '../router'
 

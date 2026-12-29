@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChartNoAxesCombined, Dumbbell, House, Layers, RefreshCw } from 'lucide-react'
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { Suspense, createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { ScreenGuard, later, preloadScreens } from './ui/later'
 import { db } from './data/db'
 import { keepRoutineMedia } from './data/offline'
 import { getActiveSession, getMeta, getRoutineBundle } from './data/repo'
@@ -12,29 +13,39 @@ import { MotionCanvas } from './ui/components/DemoStage'
 import { useOnline } from './ui/hooks'
 import { useNeedRefresh } from './ui/pwa'
 import { go, href, useRoute } from './ui/router'
-import { CardioReviewScreen, ProgramsScreen } from './ui/screens/Cardio'
-import { BodySearchScreen } from './ui/screens/BodySearch'
-import { ExerciseDetailScreen, ExercisesScreen, NewExerciseScreen } from './ui/screens/Exercises'
-import { LearnScreen } from './ui/screens/Learn'
-import { OnboardingScreen } from './ui/screens/Onboarding'
-import { MuscleScreen } from './ui/screens/Muscle'
-import { PhaseScreen } from './ui/screens/Phase'
-import { PlacesScreen } from './ui/screens/Places'
-import { ProgressScreen } from './ui/screens/Progress'
-import { CalendarScreen } from './ui/progress/CalendarScreen'
-import { CompareScreen } from './ui/progress/CompareScreen'
-import { GoalsScreen } from './ui/progress/GoalsScreen'
-import { PerformanceScreen } from './ui/progress/PerformanceScreen'
-import { BodyWeekScreen } from './ui/progress/BodyWeekScreen'
-import { YearScreen } from './ui/progress/YearScreen'
-import { SessionDetailScreen } from './ui/screens/SessionDetail'
-import { TemplateCompareScreen, TemplatePreviewScreen, TemplatesScreen } from './ui/screens/Catalog'
-import { GenerateScreen, RoutineDetailScreen, RoutineEditScreen, RoutinesScreen } from './ui/screens/Routines'
-import { HybridScreen } from './ui/screens/Hybrid'
-import { SettingsScreen } from './ui/screens/Settings'
 import { TodayScreen } from './ui/screens/Today'
-import { WeekScreen } from './ui/screens/Week'
-import { WorkoutScreen } from './ui/screens/Workout'
+
+/** Hoy va con la app; las demás pantallas llegan después, en este orden. */
+const WorkoutScreen = later(() => import('./ui/screens/Workout'), (m) => m.WorkoutScreen)
+const ProgressScreen = later(() => import('./ui/screens/Progress'), (m) => m.ProgressScreen)
+const ExerciseDetailScreen = later(() => import('./ui/screens/Exercises'), (m) => m.ExerciseDetailScreen)
+const ExercisesScreen = later(() => import('./ui/screens/Exercises'), (m) => m.ExercisesScreen)
+const NewExerciseScreen = later(() => import('./ui/screens/Exercises'), (m) => m.NewExerciseScreen)
+const GenerateScreen = later(() => import('./ui/screens/Routines'), (m) => m.GenerateScreen)
+const RoutineDetailScreen = later(() => import('./ui/screens/Routines'), (m) => m.RoutineDetailScreen)
+const RoutineEditScreen = later(() => import('./ui/screens/Routines'), (m) => m.RoutineEditScreen)
+const RoutinesScreen = later(() => import('./ui/screens/Routines'), (m) => m.RoutinesScreen)
+const SettingsScreen = later(() => import('./ui/screens/Settings'), (m) => m.SettingsScreen)
+const SessionDetailScreen = later(() => import('./ui/screens/SessionDetail'), (m) => m.SessionDetailScreen)
+const TemplateCompareScreen = later(() => import('./ui/screens/Catalog'), (m) => m.TemplateCompareScreen)
+const TemplatePreviewScreen = later(() => import('./ui/screens/Catalog'), (m) => m.TemplatePreviewScreen)
+const TemplatesScreen = later(() => import('./ui/screens/Catalog'), (m) => m.TemplatesScreen)
+const WeekScreen = later(() => import('./ui/screens/Week'), (m) => m.WeekScreen)
+const CardioReviewScreen = later(() => import('./ui/screens/Cardio'), (m) => m.CardioReviewScreen)
+const ProgramsScreen = later(() => import('./ui/screens/Cardio'), (m) => m.ProgramsScreen)
+const BodySearchScreen = later(() => import('./ui/screens/BodySearch'), (m) => m.BodySearchScreen)
+const LearnScreen = later(() => import('./ui/screens/Learn'), (m) => m.LearnScreen)
+const OnboardingScreen = later(() => import('./ui/screens/Onboarding'), (m) => m.OnboardingScreen)
+const MuscleScreen = later(() => import('./ui/screens/Muscle'), (m) => m.MuscleScreen)
+const PhaseScreen = later(() => import('./ui/screens/Phase'), (m) => m.PhaseScreen)
+const PlacesScreen = later(() => import('./ui/screens/Places'), (m) => m.PlacesScreen)
+const CalendarScreen = later(() => import('./ui/progress/CalendarScreen'), (m) => m.CalendarScreen)
+const CompareScreen = later(() => import('./ui/progress/CompareScreen'), (m) => m.CompareScreen)
+const GoalsScreen = later(() => import('./ui/progress/GoalsScreen'), (m) => m.GoalsScreen)
+const PerformanceScreen = later(() => import('./ui/progress/PerformanceScreen'), (m) => m.PerformanceScreen)
+const BodyWeekScreen = later(() => import('./ui/progress/BodyWeekScreen'), (m) => m.BodyWeekScreen)
+const YearScreen = later(() => import('./ui/progress/YearScreen'), (m) => m.YearScreen)
+const HybridScreen = later(() => import('./ui/screens/Hybrid'), (m) => m.HybridScreen)
 
 interface AppState {
   profile: Profile | undefined
@@ -58,6 +69,7 @@ export function App() {
     if (!route.path.length) go('hoy', true)
   }, [route.path.length])
   useScrollRestoration(route.path.join('/'))
+  useEffect(() => { if (loaded) preloadScreens() }, [loaded])
   useRoutineMedia(currentRoutineId ?? null)
   // El dibujo del cuerpo y el de las animaciones se traen en un rato libre: después no dependen de la red.
   useEffect(() => {
@@ -141,7 +153,7 @@ export function App() {
       <OverlayProvider>
         <div className="app">
           <UpdateBanner hasActive={!!state.activeSession} />
-          {screen}
+          <ScreenGuard at={route.path.join('/')}><Suspense fallback={<div className="page" aria-busy="true" />}>{screen}</Suspense></ScreenGuard>
         </div>
         {tab && <TabBar current={tab} />}
       </OverlayProvider>

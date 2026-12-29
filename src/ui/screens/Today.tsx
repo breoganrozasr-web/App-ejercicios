@@ -2,7 +2,7 @@ import { countText } from '../../domain/util'
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, CalendarPlus, CalendarRange, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, HeartPulse, Info, Layers, ListChecks, MapPin, Minus, PersonStanding, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { currentGym, listGyms, setCurrentGym } from '../../data/places'
@@ -12,40 +12,57 @@ import { EQUIPMENT_LABEL } from '../../domain/catalog/exercises'
 import { dayDuration, durationText } from '../../domain/engine/analysis'
 import { applyFamiliarization, isTimePrescription } from '../../domain/engine/prescription'
 import { sessionMinutes } from '../../domain/energy'
-import { toughStreak } from '../../domain/explain'
+import { toughStreak } from '../../domain/streak'
 import { usualPace, workSets } from '../../domain/pace'
 import { personalTime, timeLine, timeWhy } from '../../domain/personal'
 import { WEEK_EXTRAS_META, cleanExtras, extrasOf, pendingByPlan, weekItems, type WeekExtra } from '../../domain/weekPlan'
 import { BASE_GYM } from '../../domain/places'
 import { setsText } from '../../domain/records'
 import { endClock, ownPace } from '../../domain/timeLeft'
-import type { Gym, Prescription, RoutineDay, ScheduleOverride, Session } from '../../domain/types'
+import type { Gym, Prescription, Routine, RoutineDay, RoutineVersion, ScheduleOverride, Session } from '../../domain/types'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, daysBetween, formatDateLong, formatDateShort, minutesText, timeRangeLabel, toLocalDate, weekStart, weekdayMon0 } from '../../domain/util'
 import { Brand, Discs, RowLink, Sec } from '../components/brasa'
 import { DecimalInput } from '../components/inputs'
 import { OfflineLine } from '../components/OfflineStatus'
 import { Sheet, useToast } from '../components/overlay'
-import { SportSheet } from '../components/QuickSport'
-import { dayKind } from '../../domain/hybrid'
+import { dayKind, hasCardio } from '../../domain/hybridWeek'
 import { distanceText, isHard } from '../../domain/cardio'
-import { Thumb } from '../components/RoutineParts'
+import { Thumb } from '../components/Thumb'
 import { useNow } from '../hooks'
+import { later } from '../later'
 import { usePersonal, useMetaValue } from '../personal'
 import { usePrefs, type HomeModule } from '../prefs'
-import { HomeModules, TodayExtras } from './HomeModules'
+import { TodayExtras } from './TodayExtras'
 import { spaceLeft } from '../../data/storage'
 import { requestPersistence } from '../pwa'
 import { go, href } from '../router'
 import { useProgram } from '../useProgram'
 import { ActiveHero, ActiveNext } from '../workout/ActiveHero'
-import { RepeatSheet } from '../workout/RepeatSheet'
-import { RushSheet } from '../workout/RushSheet'
-import { useAdoptionPending } from './Adoption'
-import { TodayProgramCards } from './Phase'
-import { TodayReviews } from './TodayReviews'
+import { TodayProgramCards } from './ProgramCards'
 import { TodayTip } from './TodayTip'
 
 const doseText = (p: Prescription, time: boolean): string => p.cardio?.distanceM ? distanceText(p.cardio.distanceM) : p.cardio ? timeRangeLabel(p.timeMinSec ?? 0, p.timeMaxSec ?? 0) : `${p.sets} × ${time ? timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30) : p.repMin === p.repMax ? p.repMin : `${p.repMin}–${p.repMax}`}`
+
+// Lo que no hace falta para pintar Hoy se trae al usarlo o cuando la app está quieta.
+const HomeModules = later(() => import('./HomeModules'), (m) => m.HomeModules)
+const TodayReviews = later(() => import('./TodayReviews'), (m) => m.TodayReviews)
+const SportSheet = later(() => import('../components/QuickSport'), (m) => m.SportSheet)
+const RushSheet = later(() => import('../workout/RushSheet'), (m) => m.RushSheet)
+const RepeatSheet = later(() => import('../workout/RepeatSheet'), (m) => m.RepeatSheet)
+
+/** ¿Hay una propuesta más nueva para esta rutina? Mira el catálogo de plantillas, que es grande: se hace después de pintar. */
+function useAdoptionPending(routine: Routine | undefined, version: RoutineVersion | undefined): boolean {
+  const dismissed = useLiveQuery(async () => ((await db().meta.get('adoptionDismissed'))?.value as Record<string, number> | undefined) ?? {}, [])
+  const [yes, setYes] = useState(false)
+  useEffect(() => {
+    if (!routine || !version || !dismissed) return setYes(false)
+    if (routine.kind !== 'template' && routine.kind !== 'generated') return setYes(false)
+    let on = true
+    void import('./Adoption').then((m) => { if (on) setYes(m.pending(routine, version, dismissed)) }, () => undefined)
+    return () => { on = false }
+  }, [routine, version, dismissed])
+  return yes
+}
 
 const NO_SESSIONS: Session[] = []
 const NO_EXTRAS: WeekExtra[] = []
@@ -65,6 +82,9 @@ export function TodayScreen() {
   /** '' = eligiendo cuál; con id, la vista previa. */
   const [repeat, setRepeat] = useState<string | null>(null)
   const [gymPick, setGymPick] = useState(false)
+  // Una hoja se monta la primera vez que se pide y ya se queda: así se cierra con su animación.
+  const [used, setUsed] = useState({ sport: false, rush: false, repeat: false })
+  if ((sport && !used.sport) || (rush && !used.rush) || (repeat !== null && !used.repeat)) setUsed({ sport: used.sport || !!sport, rush: used.rush || !!rush, repeat: used.repeat || repeat !== null })
   const gyms = useLiveQuery(() => listGyms(), [], [] as Gym[])
   const gymId = useLiveQuery(async () => (await currentGym()).id, [], BASE_GYM)
   const prefs = usePrefs()
@@ -208,7 +228,7 @@ export function TodayScreen() {
           </div>
         </section>}
         <TodayProgramCards hasActive={!!activeSession} />
-        {!activeSession && !program?.reviewDue && !program?.readaptation.offer && !program?.readaptation.ended && !readapt && <TodayReviews />}
+        {!activeSession && !program?.reviewDue && !program?.readaptation.offer && !program?.readaptation.ended && !readapt && (weekdayMon0(today) <= 2 || !!bundle?.version.days.some(hasCardio)) && <Suspense fallback={null}><TodayReviews /></Suspense>}
         {!activeSession && toughStreak(done) && bundle && (
           <section className="note info" aria-label="Sesiones muy duras">
             <Info aria-hidden />
@@ -309,7 +329,7 @@ export function TodayScreen() {
         )}
         {activeSession && <ActiveNext s={activeSession} />}
         {!activeSession && <TodayExtras list={extrasOf(allExtras, currentRoutineId, today, today)} sessions={sessions} busy={busy} onStart={(x) => { setBusy(true); void startWith(x.title, x.items).then((s) => go(`entreno/${s.id}`), (e: Error) => toast(`No se pudo empezar: ${e.message}`)).finally(() => setBusy(false)) }} />}
-        {!activeSession && <HomeModules list={prefs.home} sessions={sessions} after={after} />}
+        {!activeSession && prefs.home.some((m) => m !== 'week' && m !== 'exercises') && <Suspense fallback={null}><HomeModules list={prefs.home} sessions={sessions} after={after} /></Suspense>}
 
         {/* El consejo cede el sitio a cualquier aviso: seguridad, algo a medias, una pregunta del programa o una copia pendiente. */}
         {prefs.tips && !activeSession && !openPartial && !toughStreak(done) && !showBackup && !program?.reviewDue && !program?.readaptation.offer && !program?.readaptation.ended && !programState.readaptation?.on?.startsWith(today) && away <= 21 && (
@@ -354,9 +374,11 @@ export function TodayScreen() {
           <RowLink icon={<CalendarPlus />} title="Registrar una sesión pasada" onClick={() => { setMore(false); setPast({ date: addDays(today, -1), hhmm: '18:00', dur: 60, what: next?.id ?? 'free' }) }} />
         </div>
       </Sheet>
-      <SportSheet what={sport} onClose={() => setSport(null)} action="Empezar" busy={busy} onPick={async (p) => { if (busy) return; setBusy(true); try { const s = await startWith(p.title, p.items); setSport(null); go(`entreno/${s.id}`) } catch (e) { toast(`No se pudo empezar: ${(e as Error).message}`) } finally { setBusy(false) } }} />
-      <RushSheet s={rush} factor={ratio} onClose={() => setRush(null)} title="Versión corta de hoy" onAccept={(s) => { setRush(null); void openSession({ ...s, startedAt: Date.now(), updatedAt: Date.now() }).then((x) => go(`entreno/${x.id}`)) }} />
-      <RepeatSheet id={repeat} sessions={done} onClose={() => setRepeat(null)} onPick={setRepeat} />
+      <Suspense fallback={null}>
+      {used.sport && <SportSheet what={sport} onClose={() => setSport(null)} action="Empezar" busy={busy} onPick={async (p) => { if (busy) return; setBusy(true); try { const s = await startWith(p.title, p.items); setSport(null); go(`entreno/${s.id}`) } catch (e) { toast(`No se pudo empezar: ${(e as Error).message}`) } finally { setBusy(false) } }} />}
+      {used.rush && <RushSheet s={rush} factor={ratio} onClose={() => setRush(null)} title="Versión corta de hoy" onAccept={(s) => { setRush(null); void openSession({ ...s, startedAt: Date.now(), updatedAt: Date.now() }).then((x) => go(`entreno/${x.id}`)) }} />}
+      {used.repeat && <RepeatSheet id={repeat} sessions={done} onClose={() => setRepeat(null)} onPick={setRepeat} />}
+      </Suspense>
       <Sheet open={gymPick} onClose={() => setGymPick(false)} title="Dónde entrenas">
         <div className="list">{gyms.map((g) => <button key={g.id} className="list-item" aria-pressed={g.id === gymId} onClick={() => { void setCurrentGym(g.id); setGymPick(false) }}><span className="grow"><strong>{g.name}</strong></span>{g.id === gymId && <Check className="accent-ic" aria-hidden />}</button>)}</div>
       </Sheet>

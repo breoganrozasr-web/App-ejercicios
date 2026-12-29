@@ -1,6 +1,6 @@
 import { getExercise } from './catalog'
 import { INTENSITY, KIND_LABEL, cardioPrescription, distanceText, isHard, isRun, paceText, paceUnit, planText, secPerKm, workCount } from './cardio'
-import { hasStrength } from './hybrid'
+import { hasStrength } from './hybridWeek'
 import { exerciseTrend } from './records'
 import { planPace, programOf, slotPrescription } from './runPrograms'
 import type { IntervalPlan, Prescription, Profile, RoutineDay, RoutineVersion, Session, SetEntry } from './types'

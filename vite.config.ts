@@ -19,12 +19,18 @@ function buildCommit(): string {
 
 export default defineConfig({
   base,
+  // Los inventarios de medios se leen con JSON.parse: arranca antes que el mismo objeto escrito en el código.
+  json: { stringify: true },
   define: { __BUILD_COMMIT__: JSON.stringify(buildCommit()) },
   build: {
     rollupOptions: {
       output: {
         // Librerías en ficheros aparte: cambian poco y se reaprovechan entre actualizaciones.
-        manualChunks: { react: ['react', 'react-dom'], dexie: ['dexie', 'dexie-react-hooks'], icons: ['lucide-react'] },
+        manualChunks: (id) => {
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react'
+          if (/node_modules\/dexie/.test(id)) return 'dexie'
+          if (id.includes('node_modules/lucide-react')) return 'icons'
+        },
       },
     },
   },

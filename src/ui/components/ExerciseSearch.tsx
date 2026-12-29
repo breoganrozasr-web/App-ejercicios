@@ -12,7 +12,7 @@ import { useFavoriteExercises, useRecentExercises } from '../favorites'
 import { Chip } from './inputs'
 import { NewExerciseForm, PICK_MUSCLES } from './NewExerciseForm'
 import { Sheet } from './overlay'
-import { Thumb } from './RoutineParts'
+import { Thumb } from './Thumb'
 
 /** Casilla de búsqueda, igual en «Ejercicios» y al elegir uno para la rutina o el entrenamiento. */
 export function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {

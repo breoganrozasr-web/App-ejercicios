@@ -5,7 +5,9 @@ import { BUDGET_REGIONS, REGION_LABEL, contributionOf, muscleMapFor } from './en
 import { RECIPE_BY_ID } from './engine/recipes'
 import type { ProgramView } from './program'
 import { plannedSlot } from './sessions'
-import type { Profile, Region, RoutineDay, RoutineExercise, RoutineExerciseOrigin, RoutinePlanInfo, RoutineVersion, Session, SessionExercise } from './types'
+import type { Profile, Region, RoutineDay, RoutineExercise, RoutineExerciseOrigin, RoutineVersion, Session, SessionExercise } from './types'
+import { setsFromSplit, toughStreak } from './streak'
+export { setsFromSplit, toughStreak }
 
 /**
  * «Por qué estas series»: explicación CALCULADA a partir de la rutina. Dice de dónde sale la cifra solo si consta: la
@@ -53,9 +55,6 @@ export interface WhyOpts {
 const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 const joined = (l: string[]) => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`)
 const nSets = (n: number) => `${n} ${n === 1 ? 'serie' : 'series'}`
-
-/** ¿Consta que las series de esta versión son las que repartió la app? Lo que cambie la persona va apuntado en cada ejercicio. */
-export const setsFromSplit = (v: { plan?: Partial<RoutinePlanInfo> | null; version?: number; setsFrom?: 'split' }): boolean => !!v.plan && !v.plan.template && ((v.version ?? 1) === 1 || v.setsFrom === 'split')
 
 export function whySets(re: RoutineExercise, dayId: string, version: VersionLike & Partial<Pick<RoutineVersion, 'version' | 'setsFrom'>>, opts: WhyOpts = {}): WhySets {
   const map = muscleMapFor(version)
@@ -112,12 +111,6 @@ export function whySets(re: RoutineExercise, dayId: string, version: VersionLike
     }
   }
   return { sets, region: main, regionLabel, weeklyDirect, weeklyHelp, days, source, reason, text: today + text, plusOne }
-}
-
-/** Dos de las tres últimas sesiones marcadas como muy duras o con molestia limitante (dato declarado, no diagnóstico). */
-export function toughStreak(done: Session[]): boolean {
-  const last = done.filter((s) => !s.isDemo && (s.status === 'completed' || s.status === 'partial')).sort((a, b) => b.startedAt - a.startedAt).slice(0, 3)
-  return last.filter((s) => s.tolerance?.difficulty === 'very_hard' || s.tolerance?.limitingDiscomfort === true).length >= 2
 }
 
 /** Por qué ahora no se recomienda añadir una serie. Null: nada lo desaconseja. */

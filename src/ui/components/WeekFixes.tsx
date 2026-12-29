@@ -1,5 +1,5 @@
 import { Check, TriangleAlert } from 'lucide-react'
-import { mainFirst, shownConflicts, weekFixes } from '../../domain/hybrid'
+import { mainFirst, shownConflicts, weekFixes } from '../../domain/hybridWeek'
 import type { HybridFocus, RoutineVersion } from '../../domain/types'
 
 /** Lo que se pisa en la semana y salidas con un toque. Son avisos: dejarlo como está siempre se puede. */

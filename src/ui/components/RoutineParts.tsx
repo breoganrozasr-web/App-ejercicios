@@ -1,10 +1,8 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Clock, Dumbbell, Repeat, Timer } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { ChevronRight, Clock, Repeat, Timer } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { getExercise } from '../../domain/catalog'
 import { doseGuide } from '../../domain/cardio'
-import { hasStrength } from '../../domain/hybrid'
-import { assetUrl, mediaForExercise, positionsFor } from '../../domain/catalog/media'
+import { hasStrength } from '../../domain/hybridWeek'
 import { durationText, recoveryOverlaps, weeklyRegionVolume, type VersionLike } from '../../domain/engine/analysis'
 import { holdReason, whySets } from '../../domain/explain'
 import { useApp } from '../../App'
@@ -15,27 +13,8 @@ import { shortDose } from '../../domain/engine/prescription'
 import type { Profile, Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
 import { WEEKDAY_NAME, formatDuration, listText, upperFirst } from '../../domain/util'
 import { techniqueBeforeAfter } from '../../domain/techniques'
-import { ownImage } from './DemoPlayer'
-
-/** Imagen pequeña: la del final del movimiento. Sin imagen (o si no está guardada y no hay conexión), siempre el mismo icono. */
-export function Thumb({ exerciseId }: { exerciseId: string }) {
-  const m = mediaForExercise(exerciseId)
-  const own = useLiveQuery(async () => (mediaForExercise(exerciseId) ? undefined : (await ownImage(exerciseId))?.value), [exerciseId])
-  const [broken, setBroken] = useState(false)
-  useEffect(() => {
-    if (!broken) return
-    const retry = () => setBroken(false)
-    window.addEventListener('online', retry)
-    return () => window.removeEventListener('online', retry)
-  }, [broken])
-  const last = positionsFor(exerciseId).at(-1)
-  const src = last ? assetUrl(last) : own
-  return (
-    <div className="demo-thumb" aria-hidden>
-      {src && !broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} data-line={m?.colored || own ? undefined : ''} style={m?.colored || own ? { filter: 'none', padding: 0 } : undefined} /> : <Dumbbell size={20} strokeWidth={1.6} />}
-    </div>
-  )
-}
+import { Thumb } from './Thumb'
+export { Thumb }
 
 export interface DayViewProps {
   day: RoutineDay

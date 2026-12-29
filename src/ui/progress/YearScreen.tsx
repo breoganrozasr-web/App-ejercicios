@@ -5,7 +5,7 @@ import { knownMinutes, yearSummary, yearsWithData } from '../../domain/periods'
 import { formatDateLong, formatDateShort, monthName, toLocalDate } from '../../domain/util'
 import { Discs } from '../components/brasa'
 import { Chip } from '../components/inputs'
-import { Thumb } from '../components/RoutineParts'
+import { Thumb } from '../components/Thumb'
 import { back, href } from '../router'
 import { hoursText } from './PeriodCard'
 

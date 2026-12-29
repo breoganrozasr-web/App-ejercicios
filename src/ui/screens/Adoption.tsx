@@ -46,13 +46,7 @@ function offerKey(routine: Routine, version: RoutineVersion): string {
   const t = version.plan?.template
   return `${routine.id}:${t ? `${t.id}@${RECIPE_BY_ID[t.id]?.version}` : PROPOSAL_VERSION.split('.').slice(0, 2).join('.')}`
 }
-const pending = (routine: Routine, version: RoutineVersion, dismissed: Record<string, number>) => adoptionCandidate(routine, version) && !dismissed[version.id] && !dismissed[offerKey(routine, version)]
-
-/** Enlace discreto para Hoy (una sola línea). */
-export function useAdoptionPending(routine: Routine | undefined, version: RoutineVersion | undefined): boolean {
-  const dismissed = useDismissed()
-  return !!routine && !!version && pending(routine, version, dismissed)
-}
+export const pending = (routine: Routine, version: RoutineVersion, dismissed: Record<string, number>) => adoptionCandidate(routine, version) && !dismissed[version.id] && !dismissed[offerKey(routine, version)]
 
 export function AdoptionCard({ routine, version }: { routine: Routine; version: RoutineVersion }) {
   const { profile: saved, activeSession } = useApp()

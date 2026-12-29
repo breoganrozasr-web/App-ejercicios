@@ -12,7 +12,7 @@ import { clearDemos, demoCacheInfo, downloadDemos, formatBytes } from '../../dat
 import { getMeta, getProgramState, getRoutineBundle, saveProfile, setMeta, updateProgramState } from '../../data/repo'
 import { EXTERNAL_DEMOS } from '../../domain/catalog/external'
 import { ALL_MEDIA, COMMONS_MANIFEST, MEDIA_MANIFEST, REPDB_MANIFEST, VIDEO_MANIFEST, demoBytes } from '../../domain/catalog/media'
-import { MODALITY } from '../../domain/hybrid'
+import { MODALITY } from '../../domain/hybridWeek'
 import { ENGINE_VERSION } from '../../domain/engine/params'
 import { DEFAULT_PLATES } from '../../domain/plates'
 import type { Increments, ProgramState, Session } from '../../domain/types'
