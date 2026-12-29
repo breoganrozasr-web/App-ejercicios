@@ -1,3 +1,4 @@
+import { shorten } from '../../domain/engine/fitTime'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, CalendarDays, Clock, Info, Search, Star, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -283,6 +284,7 @@ export function TemplatePreviewScreen({ templateId }: { templateId: string }) {
   const fits = useFits(edited)
   const [schedule, setSchedule] = useState<{ weekday: number; dayId: string }[] | null>(null)
   const [slot, setSlot] = useState<string | null>(null)
+  const [brief, setBrief] = useState(false)
   const apply = useTemplate()
   const toast = useToast()
   const retired = RETIRED_TEMPLATES[templateId]
@@ -305,8 +307,11 @@ export function TemplatePreviewScreen({ templateId }: { templateId: string }) {
   if (!f) return <><Header title="Plantilla" onBack={leave} /><main className="page"><p>No encontrada.</p></main></>
   const r = f.recipe
   const b = f.build
+  const cut = shorten(b.draft.days, profile.minutesPerSession)
+  const short = brief && cut.list.length > 0
+  const shownDays = short ? cut.days : b.draft.days
   const sched = schedule ?? onMyDays(b, profile.days).schedule
-  const version = { days: b.draft.days, schedule: sched, engineVersion: b.draft.engineVersion, plan: b.draft.plan, familiarization: b.draft.familiarization }
+  const version = { days: shownDays, schedule: sched, engineVersion: b.draft.engineVersion, plan: b.draft.plan, familiarization: b.draft.familiarization }
   const missing = b.missing.length > 0 ? f.conflicts.find((c) => c.kind === 'material')?.text ?? 'Falta material.' : null
   const blockedReason = b.blocked ?? missing ?? (activeSession ? TRAINING_NOW : null)
   // Si no se puede usar por edad o salud, lo demás sobra.
@@ -336,6 +341,14 @@ export function TemplatePreviewScreen({ templateId }: { templateId: string }) {
         {timeConflict && (
           <section className="card stack-sm" aria-label="Si no cabe en tu tiempo">
             <h3>Si no cabe en {profile.minutesPerSession} min</h3>
+            {cut.list.length > 0 && (
+              <div className="stack-sm">
+                <button className="choice" aria-pressed={short} onClick={() => setBrief(!short)}><strong>{short ? 'Versión corta puesta. Volver a la entera' : `Versión corta, para ${profile.minutesPerSession} min`}</strong><span className="small">{cut.fits ? 'Los dos ejercicios principales de cada día se quedan enteros.' : 'Se acerca, pero algún día aún pasa: los ejercicios principales no se recortan.'}</span></button>
+                <details className="more" open={short || undefined}><summary>Qué se quita</summary>
+                  <div className="stack-sm small">{cut.list.map((d) => <div key={d.dayId}><strong>{d.name}</strong>: de {d.before} a {d.after} min<ul style={{ margin: 0, paddingLeft: 18 }}>{d.changes.map((c) => <li key={c}>{c}</li>)}</ul></div>)}</div>
+                </details>
+              </div>
+            )}
             {timeAlternatives(f, fits, profile).map((a) => (
               <a key={a.label} className="choice" href={href(a.recipeId ? `rutinas/plantillas/${a.recipeId}` : 'perfil')}><strong>{a.label}</strong><span className="small">{a.detail}</span></a>
             ))}
@@ -368,7 +381,7 @@ export function TemplatePreviewScreen({ templateId }: { templateId: string }) {
       </main>
       <div className="use-bar">
         {blockedReason && <p className="small" role="status">{blockedReason}</p>}
-        <button className="btn primary big block" disabled={!!blockedReason} onClick={async () => { if (await apply({ ...b.draft, schedule: sched }, r.name)) drafts.delete(templateId) }}>Usar esta plantilla</button>
+        <button className="btn primary big block" disabled={!!blockedReason} onClick={async () => { if (await apply({ ...b.draft, days: shownDays, schedule: sched, ...(short ? { rationale: [...b.draft.rationale, `Versión corta para ${profile.minutesPerSession} minutos: ${cut.list.flatMap((d) => d.changes.map((c) => `${d.name}, ${c.charAt(0).toLowerCase() + c.slice(1)}`)).join('; ')}.`] } : {}) }, r.name)) drafts.delete(templateId) }}>Usar esta plantilla</button>
       </div>
       <ExercisePicker
         open={!!row}

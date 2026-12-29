@@ -8,9 +8,9 @@ export const ARTICLES_17: Article[] = [
     certainty: 'Media. Son estudios de semanas, con poca gente muy entrenada y casi nadie entrenando seis días.',
   },
   {
-    id: 'orden-semana', title: 'Qué va primero y qué día', sources: ['H1', 'H3', 'FORJA'],
-    body: 'Si juntas las dos cosas el mismo día, empieza por lo que más te importa. El orden apenas cambia la fuerza o el músculo, pero para saltar o mover rápido va mejor hacer antes las pesas. Un cardio duro es mejor lejos del día de pierna pesada, y dos duros seguidos cansan más de lo que dan. La semana da la vuelta: el domingo va antes del lunes.',
-    certainty: 'Media en que el orden importa poco. El reparto de los días es una regla práctica: no hay estudios que comparen semanas enteras.',
+    id: 'orden-semana', title: 'Qué va primero y qué día', sources: ['H1', 'H3', 'H4', 'H26', 'FORJA'],
+    body: 'Si juntas las dos cosas el mismo día, empieza por lo que más te importa. El orden no cambia el músculo ni la forma. En la fuerza de pierna, un análisis vio algo más de mejora empezando por las pesas, y para saltar también va mejor. Un cardio duro es mejor lejos del día de pierna pesada, y dos duros seguidos cansan más de lo que dan. La semana da la vuelta: el domingo va antes del lunes.',
+    certainty: 'Media-baja en el orden: los análisis no coinciden del todo. El reparto de los días es una regla práctica: no hay estudios que comparen semanas enteras.',
   },
   {
     id: 'cardio-suave', title: 'Cuánto de suave y cuánto de fuerte', sources: ['H9', 'H10', 'H14', 'H16'],
@@ -18,9 +18,9 @@ export const ARTICLES_17: Article[] = [
     certainty: 'Media. «Casi todo suave» viene de gente que solo hace resistencia, y ni los expertos se ponen de acuerdo en qué es exactamente la «zona 2».',
   },
   {
-    id: 'correr-mas', title: 'Correr más sin pasarte', sources: ['H11', 'H7', 'FORJA'],
-    body: 'En un estudio con más de 5000 corredores, salir un día bastante más de lo habitual —más de un 10 % sobre la carrera más larga del último mes— se asoció con más lesiones. Por eso la app te avisa si pasa, y no te lo impide. Sube una cosa cada vez: o el tiempo o el ritmo. Dos días de pesas con carga alta de pierna también ayudan a correr mejor.',
-    certainty: 'Media-baja. Es un estudio que observa: no prueba que esa sea la causa.',
+    id: 'correr-mas', title: 'Correr más sin pasarte', sources: ['H11', 'H25', 'H28', 'H7', 'FORJA'],
+    body: 'En un estudio con más de 5000 corredores, salir un día bastante más de lo habitual —más de un 10 % sobre la carrera más larga del último mes— se asoció con más lesiones. Subir un 10 % por semana, en cambio, no evitó lesiones en el único ensayo que lo probó. La app avisa del salto de un día, no lo impide, y sube una cosa cada vez. Dos días de pesas con carga alta de pierna también ayudan a correr mejor.',
+    certainty: 'Media-baja. El estudio grande solo observa: no prueba la causa. Ninguna cifra de subida está demostrada.',
   },
   {
     id: 'saltos-movilidad', title: 'Saltos y movilidad', sources: ['E1', 'H22', 'H23', 'H24', 'FORJA'],
@@ -33,11 +33,13 @@ export const GROUP_17 = { title: 'Pesas y cardio', ids: ARTICLES_17.map((a) => a
 const s = (code: string, title: string, urls: string[], scope: string, synthesis?: string, decision?: string, sameAs?: string): SourceEntry => ({ code, kind: 's2026', title, urls, scope, synthesis, decision, ...(sameAs ? { sameAs } : {}) })
 const FULL = 'Texto completo, leído el 27/12/2026.'
 const ABS = 'Solo el resumen, leído el 27/12/2026.'
+const FULL19 = 'Texto completo, leído el 29/12/2026.'
+const ABS19 = 'Solo el resumen, leído el 29/12/2026.'
 export const SOURCES_17: SourceEntry[] = [
   s('H1', 'Schumann et al., 2022. Entrenar fuerza y resistencia a la vez: fuerza, músculo y potencia.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC8891239/'], `43 estudios, 1090 personas. ${FULL}`, 'Con cardio añadido, la fuerza máxima y el tamaño no cambian; la fuerza explosiva baja un poco, sobre todo si se hacen en la misma sesión.', 'No quitar series de fuerza para meter cardio.'),
   s('H2', 'Huiberts et al., 2024. Entrenamiento concurrente en hombres y mujeres.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC10933151'], `59 estudios, 1346 personas. ${FULL}`, 'Los hombres ganaron algo menos de fuerza de pierna; las mujeres, no.', 'Proteger los días de pierna pesada.'),
   s('H3', 'Feng, Ying y Jun, 2026. El orden de fuerza y resistencia en la misma sesión.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC12885173/'], `42 trabajos. ${FULL}`, 'El orden no cambia de forma constante la fuerza ni el músculo. Para la potencia va mejor la fuerza primero, con pocos estudios.', 'Primero, lo que más importa ese día.'),
-  s('H4', 'Petré et al., 2021. Fuerza máxima según el nivel de entrenamiento.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC8053170'], `27 estudios. ${ABS}`, 'El recorte de fuerza de pierna aparece en gente entrenada, no en principiantes.'),
+  s('H4', 'Petré et al., 2021. Fuerza máxima según el nivel de entrenamiento.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC8053170'], `27 estudios, 750 personas. Leído el 29/12/2026, salvo el final de las limitaciones, que salía cortado.`, 'El recorte de fuerza de pierna aparece en gente entrenada y cuando se hace todo en la misma sesión; en días distintos no se ve. Pesan mucho dos grupos de un solo estudio.', 'Con experiencia y pierna pesada, el cardio exigente va en otro día.'),
   s('H5', 'Wilson et al., 2012. Interferencia del cardio con la fuerza.', ['https://pubmed.ncbi.nlm.nih.gov/22002517/'], `21 estudios. ${ABS}`, 'Encontró más recorte con carrera que con bici. Otros más nuevos no lo confirman.', 'Bici, remo o elíptica cerca de la pierna pesada, si a la persona le da igual.'),
   s('H7', 'Llanos-Lagos et al., 2024. Fuerza y rendimiento en corredores.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC11258194/'], '38 estudios, 894 corredores. Leídos los resultados el 27/12/2026; la discusión salía cortada.', 'La fuerza con cargas altas mejora el rendimiento sin cambiar el VO₂máx.', 'Quien prioriza correr conserva sus días de pesas.'),
   s('H9', 'Panorama de revisiones sobre intensidad y VO₂máx, 2024.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC11022784'], `11 revisiones, 179 estudios. ${FULL}`, 'Todas las intensidades mejoran la forma. La ventaja de los intervalos es pequeña o dudosa.', 'Los intervalos son un añadido, no la base.'),
@@ -46,13 +48,18 @@ export const SOURCES_17: SourceEntry[] = [
   s('H12', 'OMS, 2020. Actividad física: recomendaciones.', ['https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7719906/'], 'Guía internacional. Leídas las recomendaciones el 27/12/2026.', 'De 150 a 300 minutos suaves o moderados por semana, o de 75 a 150 fuertes, y fuerza dos días o más.'),
   s('H13', 'ACSM, 2026. Entrenamiento de fuerza.', ['https://acsm.org/resistance-training-guidelines-update-2026/'], 'La misma publicación que «ACSM 2026».', undefined, undefined, 'E1'),
   s('H14', 'Sitko et al., 2025. Qué es la «zona 2».', ['https://pubmed.ncbi.nlm.nih.gov/40010355/'], `Opinión de 14 expertos. ${ABS}`, 'No hay una definición única.', 'No usar «zonas» como verdad: suave, moderado y exigente.'),
-  s('H15', 'Meixner et al., 2025. Variabilidad de la «zona 2».', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC11986187/'], `50 ciclistas. ${ABS}`, 'Un porcentaje fijo del pulso máximo da resultados muy distintos entre personas.'),
+  s('H15', 'Meixner et al., 2025. Variabilidad de la «zona 2».', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC11986187/'], `50 ciclistas con experiencia. ${FULL19}`, 'Un mismo porcentaje del pulso máximo da pulsos parecidos, pero corresponde a esfuerzos muy distintos según la persona.', 'El pulso orienta; no mide el esfuerzo de cada uno.'),
   s('H16', 'Prueba del habla y esfuerzo percibido, 2022.', ['https://link.springer.com/article/10.1007/s40279-022-01690-3'], `Revisión. ${ABS}`, 'Poder hablar o no, y el esfuerzo que notas, marcan bien los cambios de intensidad.', 'Guiar el cardio por el habla y una escala de 1 a 10.'),
-  s('H17', 'Precisión de nueve fórmulas de pulso máximo, 2020.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC7523886'], '99 pruebas de esfuerzo. Leídos el resumen y la tabla el 27/12/2026.', 'Las fórmulas por edad pueden fallar unos 21 latidos arriba o abajo.', 'Si se enseña una estimación, con su margen.'),
+  s('H17', 'Precisión de nueve fórmulas de pulso máximo, 2020.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC7523886'], `99 pruebas de esfuerzo. ${FULL19}`, 'De media aciertan casi del todo, pero en una persona concreta el error va de unos 21 latidos menos a unos 22 más.', 'No calcular el pulso máximo por la edad: acertar de media no sirve para una persona.'),
   s('H18', 'Tanaka et al., 2001. Pulso máximo según la edad.', ['https://pubmed.ncbi.nlm.nih.gov/11153730/'], `Metaanálisis. ${ABS}`, 'Propone 208 − 0,7 × edad.'),
   s('H19', 'Halonen et al., 2024. Diez semanas sin entrenar.', ['https://pubmed.ncbi.nlm.nih.gov/39364857/'], `42 personas. ${ABS}`, 'Fuerza y tamaño volvieron en unas cinco semanas.'),
-  s('H21', 'Saw et al., 2016. Seguimiento del deportista.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708'], `56 estudios. ${ABS}`, 'Lo que la persona dice de cómo está refleja mejor la carga que muchas medidas.', 'Preguntar, sin calcular un porcentaje de recuperación.'),
+  s('H21', 'Saw et al., 2016. Seguimiento del deportista.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708'], `56 estudios. Leído el 29/12/2026, sin las tablas anexas.`, 'Lo que la persona dice de cómo está refleja mejor la carga que muchas medidas.', 'Preguntar, sin calcular un porcentaje de recuperación.'),
   s('H22', 'Pliometría en personas sin entrenar, 2024.', ['https://link.springer.com/10.1038/s41598-024-61905-7'], `Metaanálisis. ${ABS}`, 'Saltar mejora la forma física.'),
-  s('H23', 'Afonso et al., 2021. Fuerza o estiramientos para ganar recorrido.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC8067745/'], `Metaanálisis. ${ABS}`, 'La fuerza con recorrido amplio lo mejora de forma parecida.'),
-  s('H24', 'Behm et al., 2023. Estiramiento dinámico y lesiones.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC10289929/'], `Revisión. ${ABS}`, 'No está demostrado que por sí solo evite lesiones.', 'No presentar la movilidad como prevención.'),
+  s('H23', 'Afonso et al., 2021. Fuerza o estiramientos para ganar recorrido.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC8067745/'], '11 ensayos, 452 personas. Leídos los resultados el 29/12/2026; la discusión salía cortada.', 'No se vio diferencia entre fuerza y estiramientos, con estudios muy distintos entre sí.'),
+  s('H24', 'Behm et al., 2023. Estiramiento dinámico y lesiones.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC10289929/'], `Revisión narrativa. ${FULL19}`, 'Solo dos estudios miraron si por sí solo evita lesiones. No está demostrado.', 'No presentar la movilidad como prevención.'),
+  s('H25', 'Nielsen et al., 2012. Errores de entrenamiento y lesiones al correr.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC3290924/'], `Revisión sistemática; incluye el ensayo de Buist et al., 2008. ${FULL19}`, 'No se puede decir qué error causa lesiones. En principiantes, subir alrededor de un 10 % o de un 24 % por semana dio un número de lesiones parecido.', 'No imponer un porcentaje semanal.'),
+  s('H26', 'Eddens et al., 2018. Pesas o cardio primero en la misma sesión.', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC5752732/'], `10 estudios, 245 personas. ${FULL19}`, 'Con las pesas primero, la fuerza de pierna mejoró casi un 7 % más. Músculo y forma cardiorrespiratoria, igual.', 'En el mismo día, las pesas delante, salvo que mande la resistencia.'),
+  s('H27', 'Entrenamiento concurrente en mujeres, 2026.', ['https://www.mdpi.com/2075-1729/16/12/2054'], `10 ensayos, 450 mujeres. ${ABS19}`, 'Sin diferencia clara en fuerza de pierna frente a hacer solo pesas, pero con solo tres ensayos no se puede descartar.', 'Las mismas reglas para todo el mundo.'),
+  s('H28', 'Relph et al., 2023. Programas «del sofá a 5 km».', ['https://pmc.ncbi.nlm.nih.gov/articles/PMC10487403/'], `110 personas. ${FULL19}`, 'Acabó una de cada cuatro. Muchos lo encontraron demasiado rápido cuando pasaba de 5 y 8 a 20 minutos seguidos.', 'Etapas que se pueden repetir y sin ese salto.'),
+  s('H29', 'Held et al., 2026. Revisión de revisiones sobre entrenamiento concurrente.', ['https://doi.org/10.1007/s40279-026-02401-y'], `17 metaanálisis, 144 estudios. ${ABS19}`, 'Combinar da resultados de fuerza y músculo parecidos a hacer solo pesas, y mejora más la forma.'),
 ]

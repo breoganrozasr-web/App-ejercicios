@@ -209,11 +209,12 @@ export const isIntervalDose = (p?: Prescription | null): boolean => !!p?.cardio?
 export function doseGuide(d: CardioDose): string {
   const i = INTENSITY[d.intensity]
   const talk = i.talk.toLowerCase()
+  if (d.distanceM) return `${distanceText(d.distanceM)} sin mirar el ritmo · ${talk} · esfuerzo ${d.rpe[0]}–${d.rpe[1]} de 10`
   return d.kind === 'run_walk' ? `Trota de forma que puedas hablar y anda para recuperarte · esfuerzo ${d.rpe[0]}–${d.rpe[1]} de 10`
     : `${i.name}: ${talk} · esfuerzo ${d.rpe[0]}–${d.rpe[1]} de 10`
 }
 /** Lo que falta de la dosis en una línea corta para las listas: «Suave», «6 × 1 min». */
-export const doseTag = (d: CardioDose): string => (d.intervals ? planText(d.intervals) : KIND_LABEL[d.kind])
+export const doseTag = (d: CardioDose): string => (d.distanceM ? `${distanceText(d.distanceM)}, ${KIND_LABEL[d.kind].toLowerCase()}` : d.intervals ? planText(d.intervals) : KIND_LABEL[d.kind])
 
 // ───────────────────────── Lo apuntado ─────────────────────────
 

@@ -10,6 +10,7 @@ import { OverlayProvider } from './ui/components/overlay'
 import { useOnline } from './ui/hooks'
 import { useNeedRefresh } from './ui/pwa'
 import { go, href, useRoute } from './ui/router'
+import { CardioReviewScreen, ProgramsScreen } from './ui/screens/Cardio'
 import { BodySearchScreen } from './ui/screens/BodySearch'
 import { ExerciseDetailScreen, ExercisesScreen, NewExerciseScreen } from './ui/screens/Exercises'
 import { LearnScreen } from './ui/screens/Learn'
@@ -72,6 +73,8 @@ export function App() {
         else if (route.path[1] === 'plantillas' && route.path[2]) screen = <TemplatePreviewScreen key={route.path[2]} templateId={route.path[2]} />
         else if (route.path[1] === 'plantillas') screen = <TemplatesScreen />
         else if (route.path[1] === 'generar') screen = <GenerateScreen />
+        else if (route.path[1] === 'programas') screen = <ProgramsScreen key={route.path[2] ?? ''} id={route.path[2]} />
+        else if (route.path[1] === 'revision') screen = <CardioReviewScreen />
         else if (route.path[1] === 'combinado') {
           screen = <HybridScreen />
           tab = null

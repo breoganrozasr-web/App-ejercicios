@@ -39,7 +39,7 @@ type Week = Pick<RoutineVersion, 'days' | 'schedule'>
 
 // ───────────────────────── Conflictos de la semana ─────────────────────────
 
-export interface WeekConflict { kind: 'hard_before_legs' | 'hard_with_legs' | 'hard_twice' | 'hard_after_legs' | 'long_before_legs' | 'no_rest' | 'legs_twice'; weight: number; text: string; weekdays: number[] }
+export interface WeekConflict { kind: 'hard_before_legs' | 'hard_with_legs' | 'hard_twice' | 'hard_after_legs' | 'long_before_legs' | 'no_rest' | 'legs_twice' | 'power_tired' | 'power_late'; weight: number; text: string; weekdays: number[] }
 
 const cardioOf = (d: RoutineDay) => d.exercises.filter((e) => getExercise(e.exerciseId)?.pattern === 'cardio')
 export const hasCardio = (d: Pick<RoutineDay, 'exercises'>): boolean => d.exercises.some((e) => getExercise(e.exerciseId)?.pattern === 'cardio')
@@ -74,6 +74,7 @@ export function weekConflicts(v: Week): WeekConflict[] {
   const legs = (w: number) => Math.max(0, ...(at.get(w) ?? []).map(legLoad))
   const hard = (w: number) => (at.get(w) ?? []).some((d) => cardioOf(d).some((e) => isHard(e.prescription.cardio)))
   const long = (w: number) => (at.get(w) ?? []).some((d) => cardioOf(d).some((e) => e.prescription.cardio?.kind === 'long'))
+  const power = (w: number) => (at.get(w) ?? []).some((d) => d.exercises.some((e) => getExercise(e.exerciseId)?.pattern === 'power'))
   const anyCardio = v.days.some((d) => cardioOf(d).length)
   for (let w = 0; w < 7; w++) {
     const n = (w + 1) % 7
@@ -83,6 +84,8 @@ export function weekConflicts(v: Week): WeekConflict[] {
     if (hard(w) && hard(n)) out.push({ kind: 'hard_twice', weight: 14, weekdays: [w, n], text: `${cap(day(w))} y ${day(n)} llevan cardio exigente seguido.` })
     if (hard(n) && legs(w) === 2) out.push({ kind: 'hard_after_legs', weight: 3, weekdays: [w, n], text: `El ${day(n)} toca cardio exigente después de la pierna del ${day(w)}.` })
     if (long(w) && legs(n) === 2) out.push({ kind: 'long_before_legs', weight: 5, weekdays: [w, n], text: `La sesión larga del ${day(w)} cae antes de la pierna pesada del ${day(n)}.` })
+    if (power(n) && (hard(w) || legs(w) === 2)) out.push({ kind: 'power_tired', weight: 5, weekdays: [w, n], text: `El ${day(n)} hay saltos o lanzamientos y el ${day(w)}, ${hard(w) ? 'cardio exigente' : 'pierna pesada'}: la potencia pide llegar fresco.` })
+    for (const d of at.get(w) ?? []) { const kinds = d.exercises.map((e) => getExercise(e.exerciseId)?.pattern); const p0 = kinds.lastIndexOf('power'); if (p0 > 0 && kinds.slice(0, p0).some((k, i) => (k === 'cardio' && isHard(d.exercises[i].prescription.cardio)) || ['squat', 'hinge', 'lunge'].includes(k ?? ''))) out.push({ kind: 'power_late', weight: 5, weekdays: [w], text: `En «${d.name}», los saltos van detrás de trabajo que cansa las piernas. Mejor al principio.` }) }
     if (anyCardio && legs(w) === 2 && legs(n) === 2) out.push({ kind: 'legs_twice', weight: 6, weekdays: [w, n], text: `${cap(day(w))} y ${day(n)} llevan pierna pesada seguida.` })
   }
   if (at.size === 7) out.push({ kind: 'no_rest', weight: 20, weekdays: [], text: 'No queda ningún día entero de descanso.' })
@@ -95,6 +98,55 @@ const cost = (v: Week) => weekConflicts(v).reduce((a, c) => a + c.weight, 0)
 /** Cambia de día una sesión; si el destino está ocupado, se intercambian. */
 export function moveDay<T extends Week>(v: T, from: number, to: number): T {
   return { ...v, schedule: v.schedule.map((s) => (s.weekday === from ? { ...s, weekday: to } : s.weekday === to ? { ...s, weekday: from } : s)).sort((a, b) => a.weekday - b.weekday) }
+}
+
+export interface WeekFix<T extends Week = Week> { kind: 'move' | 'soften' | 'order'; text: string; version: T; left: WeekConflict[] }
+
+/**
+ * Salidas para lo que se pisa (1.19): mover un día, suavizar esa sesión de cardio o cambiar el orden dentro del día. No quita ni una
+ * serie de pesas. Dejarlo como está siempre vale: son avisos, no bloqueos.
+ */
+export function weekFixes<T extends Week>(v: T, max = 3): WeekFix<T>[] {
+  const now = shownConflicts(v)
+  if (!now.length) return []
+  const before = cost(v)
+  const named = (w: number) => v.days.find((d) => d.id === v.schedule.find((s) => s.weekday === w)?.dayId)?.name ?? ''
+  const moves: { fix: WeekFix<T>; c: number; far: number }[] = []
+  for (const { weekday: from } of v.schedule) for (let to = 0; to < 7; to++) {
+    if (from === to || (v.schedule.some((s) => s.weekday === to) && to < from)) continue
+    const next = moveDay(v, from, to), c = cost(next)
+    if (before - c >= 5) moves.push({ c, far: Math.abs(from - to), fix: { kind: 'move', version: next, left: shownConflicts(next), text: v.schedule.some((s) => s.weekday === to) ? `Cambiar «${named(from)}» (${day(from)}) por «${named(to)}» (${day(to)})` : `Pasar «${named(from)}» al ${day(to)}` } })
+  }
+  const out = moves.sort((a, b) => a.c - b.c || a.far - b.far).slice(0, 2).map((m) => m.fix)
+  const kinds = new Set(now.map((c) => c.kind))
+  if ([...kinds].some((k) => k.startsWith('hard_'))) {
+    const bad = new Set(now.filter((c) => c.kind.startsWith('hard_')).flatMap((c) => c.weekdays))
+    const ids = v.schedule.filter((s) => bad.has(s.weekday)).map((s) => s.dayId)
+    const target = v.days.find((d) => ids.includes(d.id) && cardioOf(d).some((e) => isHard(e.prescription.cardio)))
+    if (target) {
+      const days = v.days.map((d) => (d.id !== target.id ? d : { ...d, exercises: d.exercises.map((e) => { if (!isHard(e.prescription.cardio)) return e; const hi = Math.round((e.prescription.timeMaxSec ?? 1800) / 60); return { ...e, prescription: cardioPrescription('easy', [Math.max(10, hi - 10), Math.max(15, hi - 5)]) } }) }))
+      const next = { ...v, days }
+      if (cost(next) < before) out.push({ kind: 'soften', version: next, left: shownConflicts(next), text: `Hacer suave el cardio de «${target.name}»` })
+    }
+  }
+  if (kinds.has('power_late')) {
+    const next = { ...v, days: v.days.map((d) => { const p = d.exercises.filter((e) => getExercise(e.exerciseId)?.pattern === 'power'); return p.length ? { ...d, exercises: [...p, ...d.exercises.filter((e) => !p.includes(e))] } : d }) }
+    out.push({ kind: 'order', version: next, left: shownConflicts(next), text: 'Poner los saltos al principio del día' })
+  }
+  return out.slice(0, max)
+}
+
+/**
+ * Orden dentro de un día con pesas y cardio: primero lo que más importa. En la misma sesión, empezar por las pesas dio más fuerza de
+ * pierna (H26); si lo que manda es la resistencia, va delante el cardio. Devuelve el día reordenado, o null si ya está bien.
+ */
+export function mainFirst(d: RoutineDay, focus?: HybridFocus | null): { day: RoutineDay; text: string } | null {
+  const c = cardioOf(d), w = d.exercises.filter((e) => !c.includes(e))
+  if (!c.length || !hasStrength(d)) return null
+  const lead = d.exercises.findIndex((e) => c.includes(e)), weights = d.exercises.findIndex((e) => !c.includes(e) && hasStrength({ exercises: [e] }))
+  const wantCardio = focus === 'endurance'
+  if ((lead < weights) === wantCardio) return null
+  return { day: { ...d, exercises: wantCardio ? [...c, ...w] : [...w, ...c] }, text: wantCardio ? 'Tu prioridad es la resistencia: el cardio, primero.' : 'Tu prioridad son las pesas: el cardio, después.' }
 }
 
 /** Suma cardio o movilidad a una rutina cualquiera: al final de un día que ya existe o en un día libre. No toca nada más. */
@@ -336,7 +388,7 @@ export function generateHybrid(p: Profile, opts: { learningDone?: boolean } = {}
   if (best.lost) notes.push(mixes ? `Entran ${best.bouts + best.shared} de ${C} sesiones de cardio: no quedan más días.` : `Entran ${best.bouts} de ${C} sesiones de cardio: en ${M} minutos no caben pesas y cardio juntos. Con 45 o más, sí.`)
   if (best.shared && p.sport?.twoADay) notes.push('Los días con pesas y cardio puedes partirlos: unas horas entre los dos ayudan si vas a tope. No hace falta contar tres exactas.')
   else if (best.shared) notes.push(r.focus === 'endurance' ? 'El día que va todo junto, primero el cardio, que es tu prioridad.' : 'El día que va todo junto, primero las pesas y después cardio suave.')
-  if (C > 0 && r.cardioAdapting && (r.focus === 'balanced' || r.focus === 'endurance')) notes.push('Todo el cardio es suave por ahora. Cuando lleves unas cuatro semanas, crea otro plan y entrarán los cambios de ritmo.')
+  if (C > 0 && r.cardioAdapting && (r.focus === 'balanced' || r.focus === 'endurance')) notes.push('Todo el cardio es suave por ahora. Cuando lleves varias sesiones iguales, la app te ofrecerá revisarlo.')
 
   const draft: RoutineDraft = finish(p, r, best.v.draft, { days, schedule: best.v.schedule }, notes, S, best.bouts + best.shared, opts)
   const minutes: HybridPlan['minutes'] = {}

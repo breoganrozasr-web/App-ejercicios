@@ -25,7 +25,7 @@ import { OfflineLine } from '../components/OfflineStatus'
 import { Sheet, useToast } from '../components/overlay'
 import { SportSheet } from '../components/QuickSport'
 import { dayKind } from '../../domain/hybrid'
-import { isHard } from '../../domain/cardio'
+import { distanceText, isHard } from '../../domain/cardio'
 import { Thumb } from '../components/RoutineParts'
 import { useNow } from '../hooks'
 import { usePrefs } from '../prefs'
@@ -38,9 +38,10 @@ import { RepeatSheet } from '../workout/RepeatSheet'
 import { RushSheet } from '../workout/RushSheet'
 import { useAdoptionPending } from './Adoption'
 import { TodayProgramCards } from './Phase'
+import { TodayReviews } from './TodayReviews'
 import { TodayTip } from './TodayTip'
 
-const doseText = (p: Prescription, time: boolean): string => p.cardio ? timeRangeLabel(p.timeMinSec ?? 0, p.timeMaxSec ?? 0) : `${p.sets} × ${time ? timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30) : p.repMin === p.repMax ? p.repMin : `${p.repMin}–${p.repMax}`}`
+const doseText = (p: Prescription, time: boolean): string => p.cardio?.distanceM ? distanceText(p.cardio.distanceM) : p.cardio ? timeRangeLabel(p.timeMinSec ?? 0, p.timeMaxSec ?? 0) : `${p.sets} × ${time ? timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30) : p.repMin === p.repMax ? p.repMin : `${p.repMin}–${p.repMax}`}`
 
 const NO_SESSIONS: Session[] = []
 
@@ -190,6 +191,7 @@ export function TodayScreen() {
           </div>
         </section>
         <TodayProgramCards hasActive={!!activeSession} />
+        {!activeSession && !program?.reviewDue && !program?.readaptation.offer && !program?.readaptation.ended && !readapt && <TodayReviews />}
         {!activeSession && toughStreak(done) && bundle && (
           <section className="note info" aria-label="Sesiones muy duras">
             <Info aria-hidden />

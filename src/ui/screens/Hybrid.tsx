@@ -12,6 +12,7 @@ import { WEEKDAY_NAME, WEEKDAY_SHORT, minutesText, upperFirst } from '../../doma
 import { Chip, Choice, DecimalInput, Segmented, Toggle } from '../components/inputs'
 import { Sheet, useSave, useToast } from '../components/overlay'
 import { Thumb } from '../components/RoutineParts'
+import { WeekFixes } from '../components/WeekFixes'
 import { back, go } from '../router'
 import { useKept } from '../kept'
 import { useProgram } from '../useProgram'
@@ -133,6 +134,13 @@ function HeartRate({ p, sport }: { p: Profile; sport: (x: Partial<SportPrefs>) =
   )
 }
 
+/** Qué movimiento lleva de una semana a otra. */
+function findMove(a: Pick<RoutineVersion, 'days' | 'schedule'>, b: Pick<RoutineVersion, 'days' | 'schedule'>): [number, number] | null {
+  const want = JSON.stringify(b.schedule)
+  for (const { weekday } of a.schedule) for (let to = 0; to < 7; to++) if (to !== weekday && JSON.stringify(moveDay(a, weekday, to).schedule) === want) return [weekday, to]
+  return null
+}
+
 export function HybridScreen({ settings = false }: { settings?: boolean }) {
   const { profile, currentRoutineId, activeSession } = useApp()
   const [p0, setP] = useKept<Profile | null>('hibrido.perfil', null)
@@ -206,7 +214,7 @@ export function HybridScreen({ settings = false }: { settings?: boolean }) {
               {plan.notes.map((n) => <p key={n} className="small">{n}</p>)}
             </div>
             {conflicts.length > 0 && (
-              <div className="note warn" role="status"><TriangleAlert aria-hidden /><span className="stack-sm">{conflicts.map((c) => <span key={c.text} className="small">{c.text}</span>)}</span></div>
+              <WeekFixes version={week} onApply={(v) => { const m = findMove(week, v); if (m) setMoves({ key, list: [...list, m] }) }} only="move" />
             )}
             {plan.draft.warnings.map((w) => <p key={w} className="note info small"><Info aria-hidden /><span>{w}</span></p>)}
             <div className="week-plan">

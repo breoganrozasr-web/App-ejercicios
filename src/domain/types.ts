@@ -229,6 +229,10 @@ export interface CardioDose {
   /** Esfuerzo percibido 1–10. */
   rpe: [number, number]
   intervals?: IntervalPlan
+  /** 1.19: metros que se quieren completar, sin mirar el ritmo. El tiempo de la dosis es entonces una estimación. */
+  distanceM?: number
+  /** 1.19: sesión de un programa por etapas (runPrograms.ts). Al cambiarla a mano deja de seguirlo. */
+  program?: { id: string; stage: number; slot: number }
 }
 
 /** Lo que se apunta de una sesión de cardio, además del tiempo (durationSec), la distancia (distanceM) y el esfuerzo (effort). */
@@ -823,6 +827,10 @@ export interface ProgramState {
   knownExercises?: Record<string, { at: number; basis: 'history' | 'prior' }>
   /** Avisos ya vistos (p. ej. paso a Consolidación de una versión de rutina). */
   seen?: string[]
+  /** 1.19: última respuesta a la revisión del cardio y desde cuándo no se vuelve a ofrecer. */
+  cardioReview?: { decision: 'keep' | 'later' | 'accepted'; on: string; versionId: string; until: string } | null
+  /** 1.19: semana (lunes) cuya revisión ya se ha visto o se ha quitado. */
+  weekReviewSeen?: string | null
   /** Registro de decisiones (no se borra). */
   log?: { at: number; text: string }[]
 }

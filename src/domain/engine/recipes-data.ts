@@ -693,11 +693,11 @@ export const RECIPE_DATA: RecipeData[] = [
     sessions: [
       { weekday: 0, name: "Cuerpo completo A", items: [["prensa", 3, 8, 12, 'rep'], ["press_banca_mancuernas", 3, 8, 12, 'rep'], ["remo_polea_baja", 3, 8, 12, 'rep'], ["curl_femoral_sentado", 2, 10, 15, 'rep']] },
       { weekday: 1, name: "Carrera suave", items: [["cinta", 1, 1500, 1800, 's', {"kind": "easy"}]] },
-      { weekday: 3, name: "Cuerpo completo B", items: [["peso_muerto_rumano_mancuernas", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["press_inclinado_mancuernas", 2, 8, 12, 'rep'], ["sentadilla_mancuernas", 3, 8, 12, 'rep']] },
+      { weekday: 3, name: "Cuerpo completo B", items: [["peso_muerto_rumano_mancuernas", 3, 8, 12, 'rep'], ["jalon_pecho", 3, 8, 12, 'rep'], ["press_inclinado_mancuernas", 2, 8, 12, 'rep'], ["sentadilla_mancuernas", 2, 8, 12, 'rep']] },
       { weekday: 5, name: "Bici o remo suave", items: [["bici", 1, 1500, 2100, 's', {"kind": "easy"}]] },
     ],
-    controls: { pecho: [5, 2], espalda: [6, 2], cuádriceps: [6, 2], isquios: [5, 2], glúteos: [9, 2], lateral: [0, 0], bíceps: [0, 0], tríceps: [0, 0] },
-    perSession: [11, 0, 11, 0],
-    minutes: [[35, 45], [30, 35], [40, 50], [30, 35]],
+    controls: { pecho: [5, 2], espalda: [6, 2], cuádriceps: [5, 2], isquios: [5, 2], glúteos: [8, 2], lateral: [0, 0], bíceps: [0, 0], tríceps: [0, 0] },
+    perSession: [11, 0, 10, 0],
+    minutes: [[35, 45], [30, 35], [35, 45], [30, 35]],
   },
 ]

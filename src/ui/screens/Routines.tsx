@@ -10,7 +10,7 @@ import { RecommendedTemplates } from './Catalog'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import {
-  backToVersion, blankRoutineDraft, createRoutine, deleteRoutine, duplicateRoutine, getProgramState, getRoutineBundle, moveSession, plannedForWeek, saveRoutineVersion, setCurrentRoutine, setRoutineStatus, startFreeSession,
+  backToVersion, blankRoutineDraft, createRoutine, deleteRoutine, duplicateRoutine, getProgramState, updateProgramState, getRoutineBundle, moveSession, plannedForWeek, saveRoutineVersion, setCurrentRoutine, setRoutineStatus, startFreeSession,
 } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
 import { analyzeRoutine, dayDuration, durationText } from '../../domain/engine/analysis'
@@ -38,7 +38,8 @@ import { ImportRoutineSheet, ShareRoutineSheet } from './RoutineFile'
 import { PlanEditor } from '../workout/Sport'
 import { cardioPrescription, doseGuide } from '../../domain/cardio'
 import { SportSheet, type SportPick } from '../components/QuickSport'
-import { addToWeek, shownConflicts } from '../../domain/hybrid'
+import { addToWeek, hasCardio, shownConflicts } from '../../domain/hybrid'
+import { WeekFixes } from '../components/WeekFixes'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
 import { useKept } from '../kept'
@@ -374,11 +375,18 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
           </section>
         )}
 
+        {isCurrent && !(program.state.seen ?? []).includes(`week:${version.id}`) && <WeekFixes version={version} keep={() => void updateProgramState((s) => ({ ...s, seen: [...(s.seen ?? []), `week:${version.id}`] }))} onApply={(v, text) => { void (async () => { await saveRoutineVersion(routine.id, { days: v.days, schedule: v.schedule }, text); toast('Semana cambiada', { label: 'Deshacer', run: () => void backToVersion(routine.id, version.id) }) })() }} />}
         {plainReasons(version.warnings).filter((w) => /menores/i.test(w)).map((w) => <div key={w} className="note warn"><ShieldCheck aria-hidden /><span className="small">{w}</span></div>)}
         <AdoptionCard routine={routine} version={version} />
         {isCurrent && <PrepareReturn compact program={program} />}
         <RoutineDaysView version={version} onOpenExercise={(id) => go(`ejercicios/${id}`)} />
         {routine.status === 'active' && <AddSport routine={routine} version={version} />}
+        {isCurrent && (
+          <div className="card flat list set-list">
+            <RowLink icon={<HeartPulse />} title="Programas de cardio" desc="Por etapas, sin tocar las pesas" href={href('rutinas/programas')} />
+            {version.days.some(hasCardio) && <RowLink icon={<Repeat />} title="Revisar el cardio" desc="Qué toca según lo que has hecho" href={href('rutinas/revision')} />}
+          </div>
+        )}
         <VolumePanel version={version} targets={version.plan?.targetRegions} linkTo={isCurrent ? (r) => href(`progreso/musculo/${r}`) : undefined} />
         {profile && routine.status === 'active' && <RepPreference routine={routine} version={version} program={program} />}
         {profile && <TechniquesSection routine={routine} version={version} program={program} />}
@@ -574,7 +582,7 @@ export function RoutineEditScreen({ routineId }: { routineId: string }) {
                   <div className="row wrap" style={{ gap: 6 }}>
                     {!re.prescription.setGroups?.length && !re.prescription.cardio && <Num label="Series" v={re.prescription.sets} on={(v) => setP({ sets: Math.max(1, v ?? 1) })} />}
                     {re.prescription.cardio?.intervals ? <span className="small">{minutesText((re.prescription.timeMaxSec ?? 0) / 60)} en total</span> : ex?.pattern === 'cardio' ? (
-                      <Num label="Minutos" v={Math.round((re.prescription.timeMaxSec ?? 1200) / 60)} on={(v) => { const s = Math.min(180, Math.max(5, v ?? 20)) * 60; setP({ timeMinSec: s, timeMaxSec: s }) }} />
+                      <Num label="Minutos" v={Math.round((re.prescription.timeMaxSec ?? 1200) / 60)} on={(v) => { const s = Math.min(180, Math.max(5, v ?? 20)) * 60; setP({ timeMinSec: s, timeMaxSec: s, ...(re.prescription.cardio ? { cardio: { ...re.prescription.cardio, distanceM: undefined, program: undefined } } : {}) }) }} />
                     ) : ex?.loadType === 'time' ? (
                       <>
                         <Num label="Seg. mín." v={re.prescription.timeMinSec ?? 20} on={(v) => setP({ timeMinSec: v ?? 20 })} />
