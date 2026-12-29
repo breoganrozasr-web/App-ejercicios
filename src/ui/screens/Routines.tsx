@@ -39,7 +39,7 @@ import { PlanEditor } from '../workout/Sport'
 import { cardioPrescription, doseGuide } from '../../domain/cardio'
 import { SportSheet, type SportPick } from '../components/QuickSport'
 import { addToWeek, hasCardio, shownConflicts } from '../../domain/hybrid'
-import { WeekFixes } from '../components/WeekFixes'
+import { DayOrder, WeekFixes } from '../components/WeekFixes'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
 import { useKept } from '../kept'
@@ -316,6 +316,7 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
   const wk = weekStart(toLocalDate())
   const planned = plannedForWeek(version, wk, overrides)
   const weekCheck = weekWithMoves(version, planned, overrides)
+  const applyWeek = (v: Pick<RoutineVersion, 'days' | 'schedule'>, text: string) => { void (async () => { await saveRoutineVersion(routine.id, { days: v.days, schedule: v.schedule }, text); toast('Semana cambiada', { label: 'Deshacer', run: () => void backToVersion(routine.id, version.id) }) })() }
   return (
     <>
       <Header title="Rutina" />
@@ -375,7 +376,8 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
           </section>
         )}
 
-        {isCurrent && !(program.state.seen ?? []).includes(`week:${version.id}`) && <WeekFixes version={version} keep={() => void updateProgramState((s) => ({ ...s, seen: [...(s.seen ?? []), `week:${version.id}`] }))} onApply={(v, text) => { void (async () => { await saveRoutineVersion(routine.id, { days: v.days, schedule: v.schedule }, text); toast('Semana cambiada', { label: 'Deshacer', run: () => void backToVersion(routine.id, version.id) }) })() }} />}
+        {isCurrent && !(program.state.seen ?? []).includes(`week:${version.id}`) && <WeekFixes version={version} keep={() => void updateProgramState((s) => ({ ...s, seen: [...(s.seen ?? []), `week:${version.id}`] }))} onApply={applyWeek} />}
+        {isCurrent && profile?.modality && <DayOrder version={version} focus={profile.sport?.focus} onApply={applyWeek} />}
         {plainReasons(version.warnings).filter((w) => /menores/i.test(w)).map((w) => <div key={w} className="note warn"><ShieldCheck aria-hidden /><span className="small">{w}</span></div>)}
         <AdoptionCard routine={routine} version={version} />
         {isCurrent && <PrepareReturn compact program={program} />}

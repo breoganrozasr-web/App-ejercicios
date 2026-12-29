@@ -165,3 +165,10 @@ No hay migración ni tablas nuevas. El número sube porque una app anterior perd
 - Preparación del día: `sleepHours`, `fatigue` y `discomfort`, opcionales.
 
 El CSV añade al final las columnas de cardio y potencia. Lo que no se escribió va vacío, no con un 0.
+
+## Campos opcionales de la 1.19 (el formato sigue siendo el 6)
+
+- Prescripción, dentro de `cardio`: `distanceM` (la sesión se cumple por distancia) y `program` = `{ id, stage, slot }` (programa de carrera, etapa y hueco de la semana).
+- Meta `program`: `cardioReview` = `{ decision, on, versionId, until }` (qué se contestó a la última revisión del cardio) y `weekReviewSeen` (lunes de la última revisión semanal cerrada).
+
+Nada de esto es obligatorio y una copia sin ello se restaura igual.

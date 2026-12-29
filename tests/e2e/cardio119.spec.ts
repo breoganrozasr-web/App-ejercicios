@@ -81,6 +81,8 @@ test('revisión del cardio: sin esfuerzo no sube, con molestias baja, y «manten
   await expect(page.getByText(/deja de seguir las etapas/)).toBeVisible()
   await page.getByRole('button', { name: 'Mantener mi plan' }).click()
   await expect(page.getByText('Sigues con el mismo cardio')).toBeVisible()
+  await page.goto('#/hoy')
+  await expect(page.getByRole('button', { name: /^Empezar$/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Revisar el cardio' })).toHaveCount(0)
 })
 

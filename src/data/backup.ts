@@ -34,7 +34,7 @@ import { loadCustomExercises, log, setMeta } from './repo'
 export const BACKUP_FORMAT = 'forja-backup'
 export const BACKUP_FORMAT_VERSION = 6
 export const MAX_BACKUP_BYTES = 100 * 1024 * 1024
-export const APP_VERSION = '1.18.0'
+export const APP_VERSION = '1.19.0'
 
 export interface BackupFile {
   format: string

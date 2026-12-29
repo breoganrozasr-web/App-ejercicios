@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.19.0 · Progresión del cardio y del plan combinado · motor 2.6.1 · planes combinados h1.0 · programas p1.0 · revisión del cardio c1.0 · copia formato 6 · esquema 4 (29/12/2026)
+
+El motor de pesas no cambia. Investigación, alcance de lectura y qué afirmación ha cambiado en [EVIDENCIA-HIBRIDO.md](EVIDENCIA-HIBRIDO.md).
+
+**Revisar el cardio** (Rutinas › tu rutina): con tres sesiones comparables y el esfuerzo apuntado, propone **un solo cambio**: seguir igual, algo más de tiempo o distancia, un intervalo más, más descanso entre intervalos, pasar una dura a suave, bajar un tiempo, cambiar de día o pasar a la etapa siguiente. Enseña antes y después, los datos usados, lo que se mantiene y lo que no se sabe. «Aceptar propuesta», «Mantener mi plan», «Modificar» y «Revisar más adelante». Aceptar crea una versión nueva y se puede deshacer. Sin esfuerzo apuntado no sube nada: no saber no es estar recuperado. No usa la regla del 10 % ni sube la intensidad por semanas cumplidas. Con molestias, baja.
+
+**Nueve programas por etapas** (Rutinas › Programas de cardio): caminar, caminar y correr, 20 y 30 minutos seguidos, primeros 5 km, mejorar en 5 km, 10 km, resistencia general y cardio de mantenimiento. De 1 a 5 días, fuera o en cinta, y los que no son de correr, también en bici, remo, elíptica, escaleras, cuesta o piscina. Se colocan alrededor de las pesas sin quitar series. Sin fechas prometidas y sin pruebas máximas. La etapa no pasa sola.
+
+**Otras modalidades**: cada una con sus datos. No se comparan ritmos ni se traslada una marca de una máquina a otra.
+
+**Pesas y cardio en la semana**: avisos nuevos de potencia con la pierna cansada, salidas de un toque para lo que se pisa (cambiar el día o hacer suave la sesión), «Dejarlo como está», y el orden de los días mixtos según la prioridad elegida. Domingo y lunes cuentan como seguidos.
+
+**Revisión semanal** en Hoy, de lunes a miércoles y opcional: lo hecho la semana pasada y, como mucho, tres sugerencias, solo si hay datos. Se cierra con un toque.
+
+**Plantillas**: la H12 baja a 35–45 min (dos series de sentadilla con mancuernas en el día B; versión 2). Quien ya la use conserva la suya. Las que no caben en tu tiempo ofrecen una **versión corta** que enseña lo que quita.
+
+**Datos**: sin migración. Campos opcionales nuevos en [FORMATO_COPIA.md](FORMATO_COPIA.md).
+
 ## 1.18.0 · Biblioteca audiovisual, anatomía y biomecánica · motor 2.6.1 · planes combinados h1.0 · copia formato 6 · esquema 4 (29/12/2026)
 
 El motor propone lo mismo que en la 1.17 (se comprueba con las mismas 648 propuestas y las 38 plantillas de siempre). Inventario completo en [AUDITORIA-EJERCICIOS.md](AUDITORIA-EJERCICIOS.md).
