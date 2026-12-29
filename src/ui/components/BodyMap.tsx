@@ -16,6 +16,8 @@ export type MapMode =
   | { kind: 'fine'; roles: FineRoles }
   | { kind: 'roles'; roles: Partial<Record<AnatRegion, AnatRole>> }
   | { kind: 'values'; values: Partial<Record<AnatRegion, number>>; unit: string }
+  /** 1.20: hecho (liso), previsto y sin hacer (rayado) o prioridad sin nada (borde). */
+  | { kind: 'week'; state: Partial<Record<AnatRegion, 'done' | 'plan' | 'prio' | 'none'>> }
 
 const GROUPS_OF: Partial<Record<Fine, AnatRegion[]>> = {}
 for (const g of ANAT_REGIONS) for (const f of FINE_OF_GROUP[g]) (GROUPS_OF[f] ??= []).push(g)
@@ -48,10 +50,12 @@ export function BodyMap({ mode, title, selected, onSelect, picked, onPick, numbe
   const tone = (f: Fine): Tone => {
     if (mode.kind === 'fine') return mode.roles[f] ?? 'off'
     const groups = GROUPS_OF[f] ?? []
+    if (mode.kind === 'week') { const st = groups.map((g) => mode.state[g]); return st.includes('done') ? 'primary' : st.includes('plan') ? 'secondary' : st.includes('prio') ? 'stabilizer' : 'off' }
     if (mode.kind === 'roles') return groups.map((g) => mode.roles[g]).find(Boolean) ?? 'off'
     return Math.max(0, ...groups.map((g) => mode.values[g] ?? 0)) || 'off'
   }
-  const inRoles = mode.kind === 'fine' ? FINE_IDS.filter((f) => mode.roles[f]).map((f) => `${FINE[f].name} (${ROLE_LABEL[mode.roles[f]!].toLowerCase()})`)
+  const inRoles = mode.kind === 'week' ? ANAT_REGIONS.filter((r) => (mode.state[r] ?? 'none') !== 'none').map((r) => `${ANAT_LABEL[r]} (${{ done: 'hecho', plan: 'previsto, sin hacer', prio: 'prioridad, sin nada', none: '' }[mode.state[r]!]})`)
+    : mode.kind === 'fine' ? FINE_IDS.filter((f) => mode.roles[f]).map((f) => `${FINE[f].name} (${ROLE_LABEL[mode.roles[f]!].toLowerCase()})`)
     : ANAT_REGIONS.filter((r) => (mode.kind === 'roles' ? !!mode.roles[r] : (mode.values[r] ?? 0) > 0)).map((r) => `${ANAT_LABEL[r]} (${mode.kind === 'roles' ? ROLE_LABEL[mode.roles[r]!].toLowerCase() : `${String(Math.round((mode.values[r] ?? 0) * 10) / 10).replace('.', ',')} ${mode.unit}`})`)
   const aria = inRoles.length ? `${title}: ${inRoles.join(', ')}` : `${title}: sin zonas marcadas`
   const pick = onPick ? (f: Fine) => onPick(picked === f ? null : f) : onSelect ? (f: Fine) => { const g = GROUPS_OF[f]?.[0] ?? FINE[f].group; onSelect(selected === g ? null : g) } : undefined

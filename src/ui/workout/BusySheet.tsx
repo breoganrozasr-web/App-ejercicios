@@ -1,6 +1,6 @@
 import { ArrowLeftRight, ChevronRight, CornerDownRight } from 'lucide-react'
 import { getExercise } from '../../domain/catalog'
-import type { Alternative } from '../../domain/engine/substitution'
+import { forYouLine, type ForYou } from '../../domain/forYou'
 import { shortDose } from '../../domain/engine/prescription'
 import type { EquipmentId, SessionExercise } from '../../domain/types'
 import { Sheet } from '../components/overlay'
@@ -18,7 +18,7 @@ export function busyTitle(exerciseId: string): string {
 }
 
 export function BusySheet({ e, next, alternatives, canLater, onClose, onLater, onReplace, onPick }: {
-  e: SessionExercise | undefined; next: SessionExercise | undefined; alternatives: (Alternative & { favorite?: boolean })[]; canLater: boolean
+  e: SessionExercise | undefined; next: SessionExercise | undefined; alternatives: ForYou[]; canLater: boolean
   onClose: () => void; onLater: () => void; onReplace: () => void; onPick: (exerciseId: string) => void
 }) {
   const left = e?.sets.filter((x) => x.kind === 'work' && !x.completed).length ?? 0
@@ -48,7 +48,7 @@ export function BusySheet({ e, next, alternatives, canLater, onClose, onLater, o
                 {alternatives.map((a) => (
                   <button key={a.exercise.id} className="list-item" onClick={() => onPick(a.exercise.id)}>
                     <Thumb exerciseId={a.exercise.id} />
-                    <span className="grow"><strong>{a.exercise.name}</strong><br /><span className="small muted">{a.favorite ? 'Favorito · ' : ''}{a.short}</span></span>
+                    <span className="grow"><strong>{a.exercise.name}</strong><br /><span className="small muted">{forYouLine(a)}</span></span>
                     <ChevronRight size={18} className="faint" aria-hidden />
                   </button>
                 ))}

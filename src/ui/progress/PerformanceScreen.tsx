@@ -9,6 +9,7 @@ import type { BodyWeightEntry, MeasurementEntry, MobilityTest } from '../../doma
 import { formatDateShort, newId, toLocalDate } from '../../domain/util'
 import { Choice, DecimalInput } from '../components/inputs'
 import { Sheet, useToast } from '../components/overlay'
+import { PinnedIndicators } from './Pinned'
 import { back, href } from '../router'
 import { useAllSessions } from '../sessionsStore'
 
@@ -33,6 +34,8 @@ export function PerformanceScreen() {
         <h1 className="title grow">Rendimiento</h1>
       </header>
       <main className="page">
+        <PinnedIndicators sessions={sessions!} weights={weights!} measures={measures!} today={today} />
+        <h2 className="section-title">Por capacidades</h2>
         <p className="small muted">Las últimas 8 semanas y, al lado, las 8 anteriores. Solo con lo que has apuntado. Las seis van por separado: no hay una nota que las junte.</p>
         {cards.map((c) => (
           <section key={c.id} className="card stack-sm perf" aria-label={CAPACITY[c.id].name}>

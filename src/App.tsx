@@ -23,6 +23,7 @@ import { CalendarScreen } from './ui/progress/CalendarScreen'
 import { CompareScreen } from './ui/progress/CompareScreen'
 import { GoalsScreen } from './ui/progress/GoalsScreen'
 import { PerformanceScreen } from './ui/progress/PerformanceScreen'
+import { BodyWeekScreen } from './ui/progress/BodyWeekScreen'
 import { YearScreen } from './ui/progress/YearScreen'
 import { SessionDetailScreen } from './ui/screens/SessionDetail'
 import { TemplateCompareScreen, TemplatePreviewScreen, TemplatesScreen } from './ui/screens/Catalog'
@@ -30,6 +31,7 @@ import { GenerateScreen, RoutineDetailScreen, RoutineEditScreen, RoutinesScreen 
 import { HybridScreen } from './ui/screens/Hybrid'
 import { SettingsScreen } from './ui/screens/Settings'
 import { TodayScreen } from './ui/screens/Today'
+import { WeekScreen } from './ui/screens/Week'
 import { WorkoutScreen } from './ui/screens/Workout'
 
 interface AppState {
@@ -75,6 +77,10 @@ export function App() {
         else if (route.path[1] === 'generar') screen = <GenerateScreen />
         else if (route.path[1] === 'programas') screen = <ProgramsScreen key={route.path[2] ?? ''} id={route.path[2]} />
         else if (route.path[1] === 'revision') screen = <CardioReviewScreen />
+        else if (route.path[1] === 'semana') {
+          screen = <WeekScreen />
+          tab = null // abajo va «Guardar»
+        }
         else if (route.path[1] === 'combinado') {
           screen = <HybridScreen />
           tab = null
@@ -99,6 +105,7 @@ export function App() {
         else if (route.path[1] === 'rendimiento') screen = <PerformanceScreen />
         else if (route.path[1] === 'anual') screen = <YearScreen />
         else if (route.path[1] === 'comparar') screen = <CompareScreen />
+        else if (route.path[1] === 'semana') screen = <BodyWeekScreen />
         else if (route.path[1] === 'fase') screen = <PhaseScreen />
         else if (route.path[1] === 'musculo' && isRegion(route.path[2])) screen = <MuscleScreen key={route.path[2]} region={route.path[2]} />
         else screen = <ProgressScreen />

@@ -172,3 +172,16 @@ El CSV añade al final las columnas de cardio y potencia. Lo que no se escribió
 - Meta `program`: `cardioReview` = `{ decision, on, versionId, until }` (qué se contestó a la última revisión del cardio) y `weekReviewSeen` (lunes de la última revisión semanal cerrada).
 
 Nada de esto es obligatorio y una copia sin ello se restaura igual.
+
+## Campos opcionales de la 1.20 (el formato sigue siendo el 6)
+
+Todo lo nuevo va en `meta` o en campos opcionales. Las 1.17, 1.18 y 1.19 leen la copia, conservan estas entradas al volver a exportar y no las usan.
+
+- Meta `personal`: `{ on, from }`. `from` es la fecha (ms) desde la que se aprende; `null`, de todo.
+- Meta `exercisePrefs`: por ejercicio, `comfortable`, `other`, `noGear` y `avoid` = `{ why: 'pain' | 'other', since, until }`. Los favoritos siguen en `favoriteExercises` y los excluidos en `profile.excludedExercises`.
+- Meta `indicators`: lista de indicadores fijados en Rendimiento.
+- Meta `bodyGoals`: objetivos de peso o medidas. No están en `goals` para que una versión anterior no rechace la copia.
+- Meta `weekExtras`: cardio o movilidad añadidos a un día suelto.
+- Meta `prefs`: también `milestones` y `home`.
+- Preparación del día: `motivation`, `lastHard` y `quick` (contestado con un toque; los números son entonces de relleno).
+- Ejercicio de sesión: `form` (`better`), la técnica que dijo la persona.

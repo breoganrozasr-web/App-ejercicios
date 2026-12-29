@@ -1,7 +1,7 @@
 import { MOTION_IDS } from '../../domain/motion/ids'
 import { countText } from '../../domain/util'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, BookOpen, ChartLine, Check, Compass, Download, Dumbbell, FileDown, HardDrive, HeartPulse, Info, Lightbulb, MapPin, Palette, Pencil, ShieldCheck, Smartphone, Trash2, Upload, User, Volume2, Zap } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChartLine, Check, Compass, Download, Dumbbell, FileDown, HardDrive, HeartPulse, Info, LayoutList, Lightbulb, MapPin, Palette, Pencil, ShieldCheck, Smartphone, Sparkles, Trash2, Upload, User, Volume2, Zap } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useApp } from '../../App'
 import { CONTINUITY_LABEL, EXPERIENCE_LABEL, continuityOf, experienceOf } from '../../domain/profile'
@@ -27,12 +27,16 @@ import { back, href } from '../router'
 import { download, shareOrDownload } from '../files'
 import { currentGym, listGyms } from '../../data/places'
 import { RowLink } from '../components/brasa'
-import { ACCENTS, getTheme, setPrefs, setTheme, syncPrefs, usePrefs, type Theme } from '../prefs'
+import { ACCENTS, DEFAULT_HOME, HOME_MODULES, getTheme, setPrefs, setTheme, syncPrefs, usePrefs, type HomeModule, type Theme } from '../prefs'
+import { savePersonal, useExercisePrefs, usePersonal } from '../personal'
+import { EXERCISE_PREFS_META } from '../../domain/personal'
 import { LoadsForm } from './Places'
 import { getKeepAwake, getSoundMode, hasAudioSessionApi, setKeepAwake, setSoundMode, testSound, type SoundMode } from '../sound'
 import { wakeLockSupported } from '../wakelock'
 
 const GOAL_TXT = { hypertrophy: 'Ganar músculo', strength: 'Ganar fuerza', mixed: 'Fuerza + músculo', general: 'Condición física' }
+
+const sameHome = (l: HomeModule[]) => l.length === DEFAULT_HOME.length && l.every((x) => DEFAULT_HOME.includes(x))
 
 /** Una fila que se abre al tocarla. A la derecha, el valor actual: casi siempre basta con verlo. */
 function Row({ id, icon, title, value, open, danger, children }: { id: string; icon: ReactNode; title: string; value?: ReactNode; open: boolean; danger?: boolean; children: ReactNode }) {
@@ -70,6 +74,9 @@ export function SettingsScreen({ section }: { section?: string }) {
   const [restoreErr, setRestoreErr] = useState<string | null>(null)
   const [theme, setThemeNow] = useState<Theme>(getTheme)
   const prefs = usePrefs()
+  const personal = usePersonal()
+  const prefsEx = useExercisePrefs()
+  const opinions = Object.keys(prefsEx).length
   const gyms = useLiveQuery(() => listGyms(), [], [])
   const gymName = useLiveQuery(async () => (await currentGym()).name, [], '')
   const [sound, setSound] = useState<SoundMode>(getSoundMode())
@@ -161,11 +168,21 @@ export function SettingsScreen({ section }: { section?: string }) {
             {sound === 'always' && !hasAudioSessionApi() && <p className="small muted">Si no oyes la prueba, quita el modo silencio: este navegador no deja elegir.</p>}
             <Toggle checked={awake} onChange={(v) => { setAwake(v); setKeepAwake(v) }} label="Pantalla encendida al entrenar" desc={wakeLockSupported() ? 'Con la pantalla bloqueada, el aviso no puede sonar.' : 'Este navegador no lo permite.'} />
           </Row>
-          <Row id="ayudas" icon={<Lightbulb />} title="Ayudas" value={[prefs.timeLeft, prefs.tips, prefs.celebrate].filter(Boolean).length === 3 ? 'Todas' : undefined} open={is('ayudas')}>
+          <Row id="ayudas" icon={<Lightbulb />} title="Ayudas" value={[prefs.timeLeft, prefs.tips, prefs.celebrate, prefs.milestones].filter(Boolean).length === 4 ? 'Todas' : undefined} open={is('ayudas')}>
             <Toggle checked={prefs.timeLeft} onChange={(v) => setPrefs({ timeLeft: v })} label="Tiempo que queda y hora de salida" />
             <Toggle checked={prefs.tips} onChange={(v) => setPrefs({ tips: v })} label="Consejos con mis datos" desc="Uno cada vez, en Hoy. Los avisos de seguridad salen siempre." />
             <Toggle checked={prefs.celebrate} onChange={(v) => setPrefs({ celebrate: v })} label="Señalar mis récords al conseguirlos" />
+            <Toggle checked={prefs.milestones} onChange={(v) => setPrefs({ milestones: v })} label="Hitos personales" desc="El primer entrenamiento, los primeros 5 km… En Objetivos y al terminar." />
             <Toggle checked={showKcal} onChange={(v) => { setShowKcal(v); try { localStorage.setItem('forja-show-kcal', v ? 'on' : 'off') } catch { /* nada */ } }} label="Calorías aproximadas en el resumen" />
+          </Row>
+          <Row id="adaptacion" icon={<Sparkles />} title="Adaptarse a mí" value={personal.on ? 'Sí' : 'No'} open={is('adaptacion')}>
+            <Toggle checked={personal.on} onChange={(v) => void savePersonal({ ...personal, on: v })} label="Usar mi historial para ajustar las ayudas" desc="Cuánto sueles tardar y qué alternativas van antes al cambiar un ejercicio." />
+            <p className="small muted">Son reglas fijas y se calculan en tu móvil. No cambian lo que tú eliges, ni tu rutina, ni tus pesos. {personal.from ? `Ahora solo miran lo hecho desde el ${formatDateShort(toLocalDate(personal.from))}.` : 'Miran todo tu historial.'}</p>
+            <div className="row wrap">
+              <button className="btn soft small" onClick={() => { const old = personal; void savePersonal({ ...personal, from: Date.now() }); toast('Empieza de cero. Tu historial sigue entero', { label: 'Deshacer', run: () => void savePersonal(old) }) }}>Empezar de cero</button>
+              {personal.from !== null && <button className="btn ghost small" onClick={() => void savePersonal({ ...personal, from: null })}>Volver a mirar todo</button>}
+            </div>
+            {opinions > 0 && <><p className="small muted">Has dicho algo de {opinions === 1 ? 'un ejercicio' : `${opinions} ejercicios`} en su ficha.</p><button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (!(await confirm({ title: '¿Borrar lo dicho de los ejercicios?', body: 'Se quitan los gustos, la falta de material y lo apartado un tiempo. Los favoritos, los excluidos del perfil y tu historial no cambian.', confirm: 'Borrar', danger: true }))) return; const old = prefsEx; await setMeta(EXERCISE_PREFS_META, {}); toast('Borrado', { label: 'Deshacer', run: () => void setMeta(EXERCISE_PREFS_META, old) }) }}>Borrar lo dicho de los ejercicios</button></>}
           </Row>
           <Row id="tecnicas" icon={<Zap />} title="Técnicas para ahorrar tiempo" value={program.techniquesConsent ? 'Sí' : 'No'} open={is('tecnicas')}>
             <Toggle checked={!!program.techniquesConsent} onChange={(v) => void updateProgramState((s) => ({ ...s, techniquesConsent: v }), v ? 'Técnicas opcionales activadas' : 'Técnicas opcionales desactivadas')} label="Proponerme superseries, descendentes y rest-pause" desc="No hacen falta para progresar. Apuntarlas siempre se puede." />
@@ -183,6 +200,11 @@ export function SettingsScreen({ section }: { section?: string }) {
         </Group>
 
         <Group title="Apariencia">
+          <Row id="hoy" icon={<LayoutList />} title="Pantalla Hoy" value={sameHome(prefs.home) ? 'La de siempre' : `${prefs.home.length} partes`} open={is('hoy')}>
+            <p className="small muted">El entrenamiento va siempre lo primero. Elige qué más quieres ver; lo que no tenga datos no ocupa sitio.</p>
+            {HOME_MODULES.map((m) => <Toggle key={m.id} checked={prefs.home.includes(m.id)} onChange={(v) => setPrefs({ home: HOME_MODULES.map((x) => x.id).filter((x) => (x === m.id ? v : prefs.home.includes(x))) })} label={m.name} desc={m.desc} />)}
+            {!sameHome(prefs.home) && <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => setPrefs({ home: DEFAULT_HOME })}>Volver a la de siempre</button>}
+          </Row>
           <Row id="apariencia" icon={<Palette />} title="Aspecto" value={{ auto: 'Como el iPhone', light: 'Claro', dark: 'Oscuro' }[theme]} open={is('apariencia')}>
             <Segmented label="Tema" value={theme} onChange={(v) => { setThemeNow(v); setTheme(v) }} options={[{ value: 'auto', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' }]} />
             <Toggle checked={prefs.oled} onChange={(v) => setPrefs({ oled: v })} label="Fondo negro puro" desc="Solo cuando se ve el tema oscuro." />

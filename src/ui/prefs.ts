@@ -15,8 +15,25 @@ export interface Prefs {
   tips: boolean
   /** Hora de salida y minutos que quedan, en el entrenamiento. */
   timeLeft: boolean
+  /** 1.20: hitos personales en Objetivos y al terminar. */
+  milestones: boolean
+  /** 1.20: qué se enseña en Hoy, además del entrenamiento. */
+  home: HomeModule[]
 }
-export const DEFAULT_PREFS: Prefs = { accent: 'brasa', oled: false, celebrate: true, tips: true, timeLeft: true }
+/** Módulos de Hoy. El entrenamiento, los avisos de seguridad y lo que esté abierto salen siempre. */
+export type HomeModule = 'week' | 'exercises' | 'next' | 'goal' | 'progress' | 'record' | 'km' | 'links'
+export const HOME_MODULES: { id: HomeModule; name: string; desc: string }[] = [
+  { id: 'week', name: 'Semana', desc: 'Los siete días, con lo hecho y lo previsto' },
+  { id: 'exercises', name: 'Ejercicios de hoy', desc: 'Los primeros, con sus series' },
+  { id: 'next', name: 'Próxima sesión', desc: 'La que viene después de la de hoy' },
+  { id: 'goal', name: 'Objetivo principal', desc: 'El último que tocaste, con lo que llevas' },
+  { id: 'progress', name: 'Progreso reciente', desc: 'Un indicador de los que has fijado' },
+  { id: 'record', name: 'Récord reciente', desc: 'Tu última marca' },
+  { id: 'km', name: 'Kilómetros de la semana', desc: 'Con todo lo que tenga distancia' },
+  { id: 'links', name: 'Accesos rápidos', desc: 'Organizar la semana, objetivos y rendimiento' },
+]
+export const DEFAULT_HOME: HomeModule[] = ['week', 'exercises']
+export const DEFAULT_PREFS: Prefs = { accent: 'brasa', oled: false, celebrate: true, tips: true, timeLeft: true, milestones: true, home: DEFAULT_HOME }
 export const ACCENTS: { id: Accent; name: string }[] = [
   { id: 'brasa', name: 'Brasa' }, { id: 'acero', name: 'Acero' }, { id: 'violeta', name: 'Violeta' }, { id: 'oro', name: 'Oro' },
 ]
@@ -26,7 +43,7 @@ export const PREFS_META = 'prefs'
 const clean = (x: unknown): Prefs => {
   const o = (x && typeof x === 'object' ? x : {}) as Partial<Prefs>
   const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d)
-  return { accent: ACCENTS.some((a) => a.id === o.accent) ? (o.accent as Accent) : 'brasa', oled: bool(o.oled, false), celebrate: bool(o.celebrate, true), tips: bool(o.tips, true), timeLeft: bool(o.timeLeft, true) }
+  return { accent: ACCENTS.some((a) => a.id === o.accent) ? (o.accent as Accent) : 'brasa', oled: bool(o.oled, false), celebrate: bool(o.celebrate, true), tips: bool(o.tips, true), timeLeft: bool(o.timeLeft, true), milestones: bool(o.milestones, true), home: Array.isArray(o.home) ? HOME_MODULES.map((m) => m.id).filter((id) => (o.home as unknown[]).includes(id)) : DEFAULT_HOME }
 }
 
 let current: Prefs = (() => { try { return clean(JSON.parse(localStorage.getItem(KEY) ?? 'null')) } catch { return DEFAULT_PREFS } })()

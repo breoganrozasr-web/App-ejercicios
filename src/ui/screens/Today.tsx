@@ -1,7 +1,7 @@
 import { countText } from '../../domain/util'
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, HeartPulse, Info, Layers, ListChecks, MapPin, Minus, PersonStanding, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
+import { CalendarDays, CalendarPlus, CalendarRange, Check, ChevronDown, ChevronRight, Clock, Dumbbell, Ellipsis, HardDriveDownload, HeartPulse, Info, Layers, ListChecks, MapPin, Minus, PersonStanding, Play, Plus, Repeat, Settings2, SkipForward, Sparkles, Wand2, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
@@ -14,6 +14,8 @@ import { applyFamiliarization, isTimePrescription } from '../../domain/engine/pr
 import { sessionMinutes } from '../../domain/energy'
 import { toughStreak } from '../../domain/explain'
 import { usualPace, workSets } from '../../domain/pace'
+import { personalTime, timeLine, timeWhy } from '../../domain/personal'
+import { WEEK_EXTRAS_META, cleanExtras, extrasOf, pendingByPlan, weekItems, type WeekExtra } from '../../domain/weekPlan'
 import { BASE_GYM } from '../../domain/places'
 import { setsText } from '../../domain/records'
 import { endClock, ownPace } from '../../domain/timeLeft'
@@ -28,7 +30,9 @@ import { dayKind } from '../../domain/hybrid'
 import { distanceText, isHard } from '../../domain/cardio'
 import { Thumb } from '../components/RoutineParts'
 import { useNow } from '../hooks'
-import { usePrefs } from '../prefs'
+import { usePersonal, useMetaValue } from '../personal'
+import { usePrefs, type HomeModule } from '../prefs'
+import { HomeModules, TodayExtras } from './HomeModules'
 import { spaceLeft } from '../../data/storage'
 import { requestPersistence } from '../pwa'
 import { go, href } from '../router'
@@ -44,6 +48,7 @@ import { TodayTip } from './TodayTip'
 const doseText = (p: Prescription, time: boolean): string => p.cardio?.distanceM ? distanceText(p.cardio.distanceM) : p.cardio ? timeRangeLabel(p.timeMinSec ?? 0, p.timeMaxSec ?? 0) : `${p.sets} × ${time ? timeRangeLabel(p.timeMinSec ?? 15, p.timeMaxSec ?? 30) : p.repMin === p.repMax ? p.repMin : `${p.repMin}–${p.repMax}`}`
 
 const NO_SESSIONS: Session[] = []
+const NO_EXTRAS: WeekExtra[] = []
 
 export function TodayScreen() {
   const { currentRoutineId, activeSession } = useApp()
@@ -63,6 +68,9 @@ export function TodayScreen() {
   const gyms = useLiveQuery(() => listGyms(), [], [] as Gym[])
   const gymId = useLiveQuery(async () => (await currentGym()).id, [], BASE_GYM)
   const prefs = usePrefs()
+  const personal = usePersonal()
+  const allExtras = useMetaValue(WEEK_EXTRAS_META, cleanExtras, NO_EXTRAS)
+  const [whyTime, setWhyTime] = useState(false)
   const [pickDay, setPickDay] = useState(false)
   const [past, setPast] = useState<{ date: string; hhmm: string; dur: number | null; what: string } | null>(null)
   const toast = useToast()
@@ -82,8 +90,13 @@ export function TodayScreen() {
   }, [kept])
 
   const done = sessions.filter((s) => s.status === 'completed' || s.status === 'partial')
-  const next = bundle ? nextRoutineDay(bundle.version, done, bundle.routine.id, today) : null
   const wk = weekStart(today)
+  // Con la semana cambiada a mano manda lo que la persona ha puesto; si no, el orden de siempre. Repetir un día a medias va antes.
+  const weekList = useMemo(() => (bundle ? weekItems(bundle.version, wk, overrides, done, bundle.routine.id) : []), [bundle, wk, overrides, sessions])
+  const byPlan = pendingByPlan(weekList, today)
+  const rotation = bundle ? nextRoutineDay(bundle.version, done, bundle.routine.id, today) : null
+  const repeating = (() => { const l = bundle && done.filter((s) => s.routineId === bundle.routine.id && s.dayId).sort((a, b) => b.startedAt - a.startedAt)[0]; return !!l && l.status === 'partial' && l.partialAction === 'repeat' })()
+  const next = (byPlan && !repeating ? bundle?.version.days.find((d) => d.id === byPlan) : null) ?? rotation
   const planned = bundle ? plannedForWeek(bundle.version, wk, overrides) : []
   const todayPlanned = planned.find((p) => p.date === today)
   const nextPlannedDate = planned.find((p) => p.date > today)?.date
@@ -142,7 +155,8 @@ export function TodayScreen() {
 
   const nextSets = next ? countSets(light ? lightDay(next) : next) : 0
   // Con años de historial, repasarlo en cada repintado se nota al abrir: solo cuando cambia algo.
-  const pace = useMemo(() => (bundle && next ? usualPace(sessions.filter((s) => s.status === 'completed'), bundle.routine.id, next.id, nextSets) : null), [sessions, bundle?.routine.id, next?.id, nextSets])
+  const mineTime = useMemo(() => (bundle && next && !light ? personalTime(sessions, personal, bundle.routine.id, next, gymId) : null), [sessions, personal, bundle?.routine.id, next?.id, nextSets, gymId, light])
+  const pace = useMemo(() => (bundle && next && personal.on ? usualPace(sessions.filter((s) => s.status === 'completed'), bundle.routine.id, next.id, nextSets) : null), [sessions, bundle?.routine.id, next?.id, nextSets, personal.on])
 
   const activePace = useMemo(() => (activeSession && !activeSession.backdated ? ownPace(done, activeSession, workSets(activeSession)) : null), [sessions, activeSession?.id, activeSession?.exercises.length])
   const own = rush && bundle && next ? ownPace(done, { id: '', routineId: bundle.routine.id, dayId: next.id }, nextSets) : null
@@ -164,7 +178,10 @@ export function TodayScreen() {
       : weekDone ? `Semana completa${nextWeekDate ? ` · toca el ${WEEKDAY_NAME[weekdayMon0(nextWeekDate)]}` : ''}`
         : todayPlanned ? 'Hoy toca'
           : nextPlannedDate ? `Hoy descansas · toca el ${WEEKDAY_NAME[weekdayMon0(nextPlannedDate)]}` : 'Siguiente'
-  const minutes = pace?.minutes ?? (next ? dayDuration(light ? lightDay(next) : next).rounded : 0)
+  const minutes = mineTime?.mid ?? pace?.minutes ?? (next ? dayDuration(light ? lightDay(next) : next).rounded : 0)
+  const has = (m: HomeModule) => prefs.home.includes(m)
+  /** La que viene después de la que se propone ahora. */
+  const after = (() => { if (!bundle || !next || bundle.version.days.length < 2) return null; const d = weekList.filter((i) => i.date && i.date >= today && !i.done && i.dayId !== next.id).sort((a, b) => (a.date as string).localeCompare(b.date as string))[0]; const days = bundle.version.days, day = d ? days.find((x) => x.id === d.dayId) : days[(days.indexOf(next) + 1) % days.length]; return day ? { day, date: d?.date ?? null } : null })()
   const free = async () => { if (busy) return; setBusy(true); try { const s = await startFreeSession(); go(`entreno/${s.id}`) } finally { setBusy(false) } }
   const startShort = async () => { if (!bundle || !next) return; setMore(false); setRush(await buildSessionFromDay(bundle.routine.id, next.id, today)) }
   return (
@@ -175,7 +192,7 @@ export function TodayScreen() {
       </header>
       <main className="page">
         <div className="row between title-row"><h1>Hoy</h1><span className="muted">{formatDateLong(today)}</span></div>
-        <section aria-label="Semana">
+        {has('week') && <section aria-label="Semana">
           <div className="week-strip">
             {WEEKDAY_SHORT.map((d, i) => {
               const date = addDays(wk, i)
@@ -189,7 +206,7 @@ export function TodayScreen() {
                 : <div key={d} className={`d ${date === today ? 'today' : ''}`} aria-label={label} role="img">{body}</div>
             })}
           </div>
-        </section>
+        </section>}
         <TodayProgramCards hasActive={!!activeSession} />
         {!activeSession && !program?.reviewDue && !program?.readaptation.offer && !program?.readaptation.ended && !readapt && <TodayReviews />}
         {!activeSession && toughStreak(done) && bundle && (
@@ -228,7 +245,7 @@ export function TodayScreen() {
             <div className="meta">
               {nextKind === 'cardio' ? <span><HeartPulse aria-hidden /> Cardio</span> : <span><Dumbbell aria-hidden /> {nextList.length} {nextList.length === 1 ? 'ejercicio' : 'ejercicios'}</span>}
               {nextKind === 'mixed' && <span><HeartPulse aria-hidden /> Con cardio</span>}
-              <span><Clock aria-hidden /> {pace ? `sueles tardar ${pace.minutes} min` : durationText(light ? lightDay(next) : next)}</span>
+              <span><Clock aria-hidden /> {mineTime ? <button className="why-time" onClick={() => setWhyTime(true)}>{timeLine(mineTime)}</button> : pace ? `sueles tardar ${pace.minutes} min` : durationText(light ? lightDay(next) : next)}</span>
             </div>
             {adaptation && <span className="small" data-testid="adaptation-line">{adaptation}</span>}
             {weekDone && !isFirst && <span className="small" data-testid="ahead-line">Ya has hecho {planned.length === 1 ? 'el día' : `los ${planned.length} días`} de esta semana. Si entrenas hoy, adelantas el siguiente.</span>}
@@ -269,7 +286,7 @@ export function TodayScreen() {
                 <Sparkles className="accent-ic" size={20} aria-hidden /><span className="grow"><strong>Hay una propuesta más nueva</strong><br /><span className="small muted">Para {bundle.routine.name}</span></span><ChevronRight size={18} className="faint" aria-hidden />
               </a>
             )}
-            {nextList.length > 0 && (
+            {has('exercises') && nextList.length > 0 && (
               <section aria-label="Ejercicios">
                 <Sec title="Ejercicios" link={nextList.length > 2 ? (all ? 'Ver menos' : `Ver los ${nextList.length}`) : undefined} onLink={nextList.length > 2 ? () => setAll(!all) : undefined} />
                 <div className="list">
@@ -291,6 +308,8 @@ export function TodayScreen() {
           </>
         )}
         {activeSession && <ActiveNext s={activeSession} />}
+        {!activeSession && <TodayExtras list={extrasOf(allExtras, currentRoutineId, today, today)} sessions={sessions} busy={busy} onStart={(x) => { setBusy(true); void startWith(x.title, x.items).then((s) => go(`entreno/${s.id}`), (e: Error) => toast(`No se pudo empezar: ${e.message}`)).finally(() => setBusy(false)) }} />}
+        {!activeSession && <HomeModules list={prefs.home} sessions={sessions} after={after} />}
 
         {/* El consejo cede el sitio a cualquier aviso: seguridad, algo a medias, una pregunta del programa o una copia pendiente. */}
         {prefs.tips && !activeSession && !openPartial && !toughStreak(done) && !showBackup && !program?.reviewDue && !program?.readaptation.offer && !program?.readaptation.ended && !programState.readaptation?.on?.startsWith(today) && away <= 21 && (
@@ -361,8 +380,12 @@ export function TodayScreen() {
           </div>
         )}
       </Sheet>
+      <Sheet open={whyTime && !!mineTime} onClose={() => setWhyTime(false)} title={mineTime ? timeLine(mineTime) : ''}>
+        {mineTime && <div className="stack"><ul className="small" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>{timeWhy(mineTime).map((t) => <li key={t}>{t}</li>)}</ul><p className="small muted">Es lo tuyo hasta ahora, no una meta. Se puede apagar o empezar de cero en <a href={href('ajustes/adaptacion')}>Ajustes</a>.</p></div>}
+      </Sheet>
       <Sheet open={pickDay} onClose={() => setPickDay(false)} title="Elegir día de la rutina">
         <div className="list">
+          <RowLink icon={<CalendarRange />} title="Organizar la semana" desc="Mover, cambiar o descansar, solo esta semana" href={href('rutinas/semana')} />
           {bundle?.version.days.map((d) => (
             <button key={d.id} className="list-item" onClick={() => { setPickDay(false); void start(d.id) }}>
               <span className="grow"><strong>{d.name}</strong><br /><span className="small muted">{countText(d.exercises.length, 'ejercicio', 'ejercicios')} · {durationText(d)}</span></span>

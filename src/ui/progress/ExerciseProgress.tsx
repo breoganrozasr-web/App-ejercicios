@@ -3,11 +3,11 @@ import { useMemo, useState } from 'react'
 import { beforeAfter } from '../../domain/beforeAfter'
 import { getExercise } from '../../domain/catalog'
 import { EQUIPMENT_LABEL } from '../../domain/catalog/exercises'
-import { isTimePrescription } from '../../domain/engine/prescription'
-import { historyFor, isStalled } from '../../domain/engine/progression'
+import { EVOLUTION_LABEL, evolutionOf, type EvolutionKind } from '../../domain/evolution'
+import { historyFor } from '../../domain/engine/progression'
 import { materialsOf } from '../../domain/repRecords'
 import { exerciseTrend } from '../../domain/records'
-import { contextKey, conventionalWork } from '../../domain/techniques'
+import { conventionalWork } from '../../domain/techniques'
 import type { LoadType, Session, SetEntry } from '../../domain/types'
 import { addDays, formatDateShort, formatNumber, timeLabel, toLocalDate } from '../../domain/util'
 import { Sec } from '../components/brasa'
@@ -84,7 +84,7 @@ export function ExerciseProgress({ sessions, ids, sel, onSel, allowE1rm }: { ses
           />
         ) : <p className="small muted">{every.length >= 2 ? 'En este periodo hay menos de dos días. Prueba con uno más largo.' : 'Con dos días de este ejercicio verás aquí la gráfica.'}</p>}
       </section>
-      <StallNote exerciseId={sel} sessions={sessions} />
+      <EvolutionCard exerciseId={sel} sessions={sessions} />
       {items.length > 0 && (
         <section aria-label="Últimas sesiones">
           <Sec title="Últimas sesiones" to={href(`ejercicios/${sel}?vista=historial`)} link="Ver todas" />
@@ -104,22 +104,28 @@ export function ExerciseProgress({ sessions, ids, sel, onSel, allowE1rm }: { ses
   )
 }
 
+const WAY_CLASS: Record<EvolutionKind, string> = { load: 'ok', reps: 'ok', effort: 'ok', technique: 'ok', steady: '', down: 'warn', context: '', nodata: '' }
+
 /**
- * Posible estancamiento (M10): la misma regla que usa el entrenamiento (tres días comparables, sin pausa por medio y sin
- * ninguna mejora). Invita a mirar; no cambia nada.
+ * Cómo va este ejercicio (1.20): qué ha mejorado —peso, repeticiones, esfuerzo o técnica— o por qué no se puede decir. Con las mismas
+ * comparaciones que el entrenamiento. Invita a mirar; no cambia pesos, series ni ejercicios.
  */
-export function StallNote({ exerciseId, sessions }: { exerciseId: string; sessions: Session[] }) {
-  const h = historyFor(exerciseId, sessions.filter((s) => !s.isDemo))
-  const last = h.find((x) => x.ex.prescription)
-  const p = last?.ex.prescription
-  if (!last || !p) return null
-  const time = isTimePrescription(p, getExercise(exerciseId))
-  if (!isStalled(h, p, last.ex.loadTypeSnapshot, time, contextKey(last.ex, last.session.exercises))) return null
+export function EvolutionCard({ exerciseId, sessions }: { exerciseId: string; sessions: Session[] }) {
+  const today = toLocalDate()
+  const e = useMemo(() => evolutionOf(exerciseId, sessions, today), [exerciseId, sessions, today])
+  if (!e || (e.kind === 'nodata' && e.days < 1)) return null
+  const three = e.kind === 'steady' && e.options.length > 0
+  const extra = e.options.length > 0
+  const body = <span className="grow stack-sm" style={{ gap: 3 }}><span className="row wrap" style={{ gap: 8 }}><strong>{e.title}</strong><span className={`badge ${WAY_CLASS[e.kind]}`}>{EVOLUTION_LABEL[e.kind]}</span></span><span className="small muted">{e.text}</span></span>
+  if (!extra) return <div className="note-card" role="group" aria-label="Cómo va este ejercicio">{body}{e.unsure && <span className="tiny muted">{e.unsure}</span>}</div>
   return (
-    <details className="note-card more" data-testid="stall">
-      <summary><span className="grow"><strong>Llevas tres veces igual</strong><br /><span className="small muted">Con el mismo material, series y rango</span></span></summary>
+    <details className="note-card more" aria-label="Cómo va este ejercicio" data-testid={three ? 'stall' : 'evolution'}>
+      <summary>{body}</summary>
       <div className="stack-sm">
-        <p className="small">Puede ser normal. Antes de cambiar nada, mira si descansaste lo previsto entre series, si la máquina o el ajuste son los mismos, si haces el recorrido igual y si llegas cansado a este ejercicio.</p>
+        <span className="small">Lo que puedes hacer. Elige una cosa, no todas:</span>
+        <ul className="plain-list">{e.options.map((o) => <li key={o.id + o.text}><span><strong className="small">{o.text}</strong><br /><span className="small muted">{o.why}</span></span></li>)}</ul>
+        {e.unsure && <p className="tiny muted">{e.unsure}</p>}
+        <p className="tiny muted">Añadir series no es lo primero que hay que probar, y la app no lo hace sola.</p>
         <div className="row wrap"><a className="btn soft small" href={href(`ejercicios/${exerciseId}`)}>Repasar cómo se hace</a><a className="btn soft small" href={href(`ejercicios/${exerciseId}?vista=historial`)}>Ver esos días</a></div>
       </div>
     </details>

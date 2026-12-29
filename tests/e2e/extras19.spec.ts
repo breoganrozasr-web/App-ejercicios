@@ -202,8 +202,10 @@ test('E · con tres veces parecidas, Hoy enseña lo que sueles tardar y el resum
   await page.getByRole('button', { name: 'Repetirla otro día' }).click()
   await seedPast(page, [{ daysAgo: 12, kg: 70, minutes: 96 }, { daysAgo: 9, kg: 70, minutes: 94 }])
   await page.goto('/#/hoy')
-  await expect(page.getByText(/sueles tardar/)).toHaveCount(0) // con dos no basta
+  await expect(page.getByText(/sueles tardar|Normalmente terminas/)).toHaveCount(0) // con dos no basta
   await seedPast(page, [{ daysAgo: 12, kg: 70, minutes: 96 }, { daysAgo: 9, kg: 70, minutes: 94 }, { daysAgo: 5, kg: 70, minutes: 95 }])
+  await page.goto('/#/hoy')
+  await expect(page.getByRole('button', { name: /^Normalmente terminas en (unos 95 min|\d+–\d+ min)$/ })).toBeVisible()
   await page.goto('/#/progreso/sesion/pasada-2')
   await expect(page.getByLabel('Resumen de la sesión')).toContainText('Duración1 h 35 min')
   await expect(page.getByText(/^Este día te suele llevar unos 95 min, no \d+\./)).toBeVisible()

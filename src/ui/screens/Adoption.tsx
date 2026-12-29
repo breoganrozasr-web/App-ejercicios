@@ -12,6 +12,7 @@ import type { Routine, RoutineVersion } from '../../domain/types'
 import { useSave, useToast } from '../components/overlay'
 import { RoutineDaysView } from '../components/RoutineParts'
 import { go } from '../router'
+import { usePlanProfile } from '../personal'
 import { useProgram } from '../useProgram'
 
 /** a < b en versiones «x.y.z». La última cifra son correcciones pequeñas: no es motivo para proponer otra rutina. */
@@ -54,7 +55,8 @@ export function useAdoptionPending(routine: Routine | undefined, version: Routin
 }
 
 export function AdoptionCard({ routine, version }: { routine: Routine; version: RoutineVersion }) {
-  const { profile, activeSession } = useApp()
+  const { profile: saved, activeSession } = useApp()
+  const profile = usePlanProfile(saved)
   const dismissed = useDismissed()
   const { view: program } = useProgram()
   const [open, setOpen] = useState(false)

@@ -14,6 +14,7 @@ import { RowLink } from '../components/brasa'
 import { Chip, Segmented } from '../components/inputs'
 import { useSave, useToast } from '../components/overlay'
 import { back, go, href } from '../router'
+import { usePlanProfile } from '../personal'
 import { useProgram } from '../useProgram'
 import { WeekFixes } from '../components/WeekFixes'
 
@@ -52,7 +53,8 @@ export function ProgramsScreen({ id }: { id?: string }) {
 }
 
 function ProgramDetail({ p }: { p: CardioProgram }) {
-  const { profile, activeSession, currentRoutineId } = useApp()
+  const { profile: saved, activeSession, currentRoutineId } = useApp()
+  const profile = usePlanProfile(saved)
   const { bundle, sessions } = useProgram()
   const today = toLocalDate()
   const toast = useToast()

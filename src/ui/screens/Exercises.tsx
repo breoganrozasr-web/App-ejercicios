@@ -12,17 +12,18 @@ import { nextRoutineDay } from '../../data/repo'
 import { fitText } from '../../domain/places'
 import { materialsOf } from '../../domain/repRecords'
 import { RowLink, Sec } from '../components/brasa'
-import { StallNote } from '../progress/ExerciseProgress'
+import { EvolutionCard } from '../progress/ExerciseProgress'
 import { RepTable } from '../progress/RepTable'
 import { useProgram } from '../useProgram'
 import { MachineSheet } from '../workout/MachineSheet'
 import { compareTwo } from '../../domain/content/technique'
 import { checkScope } from '../../domain/engine/scope'
 import { alternativesFor } from '../../domain/engine/substitution'
+import { forYou } from '../../domain/forYou'
 import { useFavoriteExercises, useRecentExercises } from '../favorites'
 import { computeRecords, exerciseTrend } from '../../domain/records'
 import type { EquipmentId, Exercise, MuscleId, Session } from '../../domain/types'
-import { formatDateShort, formatNumber, listText, newId, timeLabel } from '../../domain/util'
+import { formatDateShort, formatNumber, listText, newId, timeLabel, upperFirst } from '../../domain/util'
 import { defaultIncrement, historyFor } from '../../domain/engine/progression'
 import { DEFAULT_INCREMENTS } from '../../domain/profile'
 import { LineChart } from '../components/Charts'
@@ -40,7 +41,9 @@ import { getProgramState, updateProgramState } from '../../data/repo'
 import { PHASE_RULES, exerciseFamiliarity } from '../../domain/program'
 import { METHOD_LABEL, blockText, blocksOf, conventionalWork, sideMark } from '../../domain/techniques'
 import type { ProgramState, SetMethod } from '../../domain/types'
+import { OpinionRow } from '../components/Opinion'
 import { useHere } from '../here'
+import { useForYou } from '../personal'
 import { useKept } from '../kept'
 import { back, go, href } from '../router'
 
@@ -140,15 +143,16 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
   const [tab, setTab] = useState<'como' | 'historial'>(() => (new URLSearchParams(location.hash.split('?')[1] ?? '').get('vista') === 'historial' ? 'historial' : 'como'))
   const [pickCtx, setPickCtx] = useState<string | null | undefined>(undefined)
   const [fitOpen, setFitOpen] = useState(false)
+  const mine = useForYou(sessions)
   const gym = useLiveQuery(() => currentGym(), [])
   const fit = useLiveQuery(async () => { const g = await currentGym(); return (await db().machines.get(fitId(g.id, exerciseId))) ?? null }, [exerciseId], null)
+  const alts = useMemo(() => (ex ? forYou(alternativesFor(ex.id, here?.equipment ?? null, profile?.level ?? 'beginner'), mine).slice(0, 4) : []), [ex, here, profile, mine])
   if (!ex) return <><header className="topbar"><button className="icon-btn" onClick={() => back('ejercicios')} aria-label="Volver"><ArrowLeft /></button><span className="title grow">Ejercicio</span></header><main className="page"><div className="empty"><p>Este ejercicio no está en la app.</p><a className="btn soft" href={href('ejercicios')}>Ver todos</a></div></main></>
   const allowE1rm = !profile || checkScope(profile).kind === 'adult'
   const mats = materialsOf(sessions, ex.id)
   const context = pickCtx === undefined ? mats[0]?.context ?? null : pickCtx
   const rec = computeRecords(sessions, ex.id, allowE1rm, context)
   const trend = exerciseTrend(sessions, ex.id, allowE1rm, context)
-  const alts = alternativesFor(ex.id, here?.equipment ?? null, profile?.level ?? 'beginner').slice(0, 4)
   return (
     <>
       <header className="topbar">
@@ -171,11 +175,10 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
             <WhatItWorks ex={ex} />
             <Mistakes ex={ex} />
             <LadderCard exerciseId={ex.id} sessions={sessions} />
-            {gym && ex.loadType !== 'time' && (
-              <div className="card flat list set-list">
-                <RowLink icon={<SlidersHorizontal />} title="Mi máquina y mis ajustes" desc={fitText(fit) || 'Asiento, agarre, nota y foto'} onClick={() => setFitOpen(true)} />
-              </div>
-            )}
+            <div className="card flat list set-list">
+              {gym && ex.loadType !== 'time' && <RowLink icon={<SlidersHorizontal />} title="Mi máquina y mis ajustes" desc={fitText(fit) || 'Asiento, agarre, nota y foto'} onClick={() => setFitOpen(true)} />}
+              <OpinionRow ex={ex} />
+            </div>
             {alts.length > 0 && (
               <details className="more ficha-fold" aria-label="Alternativas">
                 <summary>Variantes y alternativas</summary>
@@ -187,7 +190,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
                         <Thumb exerciseId={a.exercise.id} />
                         <span className="grow stack-sm" style={{ gap: 2 }}>
                           <span style={{ fontWeight: 650 }}>{a.exercise.name}</span>
-                          <span className="tiny muted">{c.same}{c.differs.length ? ` Cambia: ${listText(c.differs)}.` : ''}{a.available ? '' : ' No está en tu material.'}</span>
+                          <span className="tiny muted">{c.same}{c.differs.length ? ` Cambia: ${listText(c.differs)}.` : ''}{a.available ? '' : ' No está en tu material.'}{a.reasons.length ? ` ${upperFirst(a.reasons[0])}.` : ''}</span>
                         </span>
                       </a>
                     )
@@ -223,7 +226,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId: string }) {
               </section>
             ) : <p className="small muted">Aún no lo has hecho.</p>}
             <RepTable exerciseId={ex.id} sessions={sessions} context={context} />
-            <StallNote exerciseId={ex.id} sessions={sessions} />
+            <EvolutionCard exerciseId={ex.id} sessions={sessions} />
             {ex.pattern !== 'mobility' && <a className="btn soft block" href={href(`progreso/objetivos?ejercicio=${ex.id}`)}><Target size={18} aria-hidden /> Ponerme un objetivo</a>}
             <FamiliarityCard exerciseId={ex.id} sessions={sessions} />
             <ExerciseHistory exerciseId={ex.id} sessions={sessions} context={mats.length > 1 ? context : undefined} />

@@ -2,9 +2,12 @@ import { Check, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { allExercises, getExercise, hasEquipment } from '../../domain/catalog'
 import { EQUIPMENT_LABEL, MUSCLE_LABEL } from '../../domain/catalog/exercises'
-import { alternativesFor, favoritesFirst } from '../../domain/engine/substitution'
+import { alternativesFor } from '../../domain/engine/substitution'
+import { forYou, forYouLine } from '../../domain/forYou'
+import { useForYou } from '../personal'
+import { useAllSessions } from '../sessionsStore'
 import { closestExercises, searchExercises } from '../../domain/search'
-import type { EquipmentId, Exercise, Level, MuscleId } from '../../domain/types'
+import type { EquipmentId, Exercise, Level, MuscleId, Session } from '../../domain/types'
 import { useFavoriteExercises, useRecentExercises } from '../favorites'
 import { Chip } from './inputs'
 import { NewExerciseForm, PICK_MUSCLES } from './NewExerciseForm'
@@ -82,6 +85,7 @@ interface PickerProps {
 }
 
 const BEST = 4
+const NO_SESSIONS: Session[] = []
 
 function PickerBody({ onPick, replacing, equipment, level, excluded, favorites, single }: PickerProps) {
   const [q, setQ] = useState('')
@@ -91,10 +95,11 @@ function PickerBody({ onPick, replacing, equipment, level, excluded, favorites, 
   const [chosen, setChosen] = useState<string[]>([])
   const [creating, setCreating] = useState<string | null>(null)
   const [fav] = useFavoriteExercises()
+  const mine = useForYou(useAllSessions() ?? NO_SESSIONS)
   const recent = useRecentExercises()
   const query = q.trim()
   const multi = !replacing && !single
-  const alts = useMemo(() => (replacing ? favoritesFirst(alternativesFor(replacing, onlyMine ? equipment ?? null : null, level, excluded), [...fav, ...(favorites ?? [])]) : []), [replacing, onlyMine, equipment, level, excluded, favorites, fav])
+  const alts = useMemo(() => (replacing ? forYou(alternativesFor(replacing, onlyMine ? equipment ?? null : null, level, excluded), { ...mine, favorites: [...(mine.favorites ?? []), ...(favorites ?? [])] }) : []), [replacing, onlyMine, equipment, level, excluded, favorites, mine])
   const suggesting = !!replacing && !query && !all
   const { list, hidden } = useMemo(() => {
     const everything = allExercises().filter((e) => e.id !== replacing)
@@ -146,7 +151,7 @@ function PickerBody({ onPick, replacing, equipment, level, excluded, favorites, 
       )}
       {suggesting ? (
         <div className="stack-sm">
-          <div className="list">{alts.slice(0, BEST).map((a) => row(a.exercise, a.short))}</div>
+          <div className="list">{alts.slice(0, BEST).map((a) => row(a.exercise, forYouLine({ ...a, favorite: false })))}</div>
           {!alts.length && <p className="small muted">No hay otro que trabaje lo mismo.</p>}
           <button className="btn soft" onClick={() => setAll(true)}>Ver todos los ejercicios</button>
         </div>

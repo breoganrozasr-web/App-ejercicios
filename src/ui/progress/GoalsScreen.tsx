@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { db } from '../../data/db'
 import { listGoals, saveGoal, syncGoals } from '../../data/goals'
 import { getExercise } from '../../domain/catalog'
+import { BODY_GOALS_META, cleanBodyGoals, type BodyGoal } from '../../domain/bodyGoals'
 import { relativeOf } from '../../domain/performance'
 import { goalBest, goalPeriod, goalState, goalView } from '../../domain/goals'
 import { loadLabel, materialsOf } from '../../domain/repRecords'
@@ -14,7 +15,9 @@ import { ExercisePicker } from '../components/ExerciseSearch'
 import { DecimalInput, Segmented } from '../components/inputs'
 import { Sheet, useConfirm, useToast } from '../components/overlay'
 import { Thumb } from '../components/RoutineParts'
+import { useMetaValue } from '../personal'
 import { back, href, useRoute } from '../router'
+import { BodyGoalsSection, MilestonesSection } from './BodyGoals'
 
 const matName = (c: string | null | undefined) => (c === undefined || c === null ? '' : ` · ${c}`)
 
@@ -38,6 +41,17 @@ export function GoalLine({ g, sessions, onOpen }: { g: PersonalGoal; sessions: S
   return onOpen ? <button className="list-item" onClick={onOpen}>{body}</button> : <a className="list-item" href={href('progreso/objetivos')}>{body}<ChevronRight size={18} className="faint" aria-hidden /></a>
 }
 
+/** De qué es cada objetivo, para poder llevar varios a la vez sin mezclarlos. */
+type GoalGroup = 'strength' | 'pullup' | 'endurance' | 'habit'
+const KIND_NAME: Record<GoalGroup, string> = { strength: 'Fuerza', pullup: 'Dominadas y tu propio peso', endurance: 'Carrera y resistencia', habit: 'Constancia' }
+const KIND_ORDER: GoalGroup[] = ['strength', 'pullup', 'endurance', 'habit']
+const goalGroup = (g: PersonalGoal): GoalGroup => {
+  if (g.kind === 'sessions') return 'habit'
+  const ex = g.exerciseId ? getExercise(g.exerciseId) : undefined
+  return ex?.pattern === 'cardio' ? 'endurance' : ex?.loadType === 'bodyweight' ? 'pullup' : 'strength'
+}
+const NO_BODY: BodyGoal[] = []
+
 /** Objetivos personales (M09). Se cumplen con series de verdad; no cambian los pesos ni prometen fechas. */
 export function GoalsScreen() {
   const route = useRoute()
@@ -48,10 +62,12 @@ export function GoalsScreen() {
   const [open, setOpen] = useState<string | null>(null)
   const toast = useToast()
   const confirm = useConfirm()
+  const body = useMetaValue(BODY_GOALS_META, cleanBodyGoals, NO_BODY)
   useEffect(() => { void syncGoals() }, [])
   if (!goals || !sessions) return null
   const by = (...st: PersonalGoal['status'][]) => goals.filter((g) => st.includes(g.status)).sort((a, b) => b.updatedAt - a.updatedAt)
-  const groups: [string, PersonalGoal[]][] = [['En marcha', by('active')], ['En pausa', by('paused')], ['Conseguidos', by('done')], ['Archivados', by('archived')]]
+  const live = by('active')
+  const groups: [string, PersonalGoal[]][] = [...KIND_ORDER.map((k): [string, PersonalGoal[]] => [KIND_NAME[k], live.filter((g) => goalGroup(g) === k)]), ['En pausa', by('paused')], ['Conseguidos', by('done')], ['Archivados', by('archived')]]
   const sel = goals.find((g) => g.id === open)
   const put = async (patch: Partial<PersonalGoal>, text: string) => { if (!sel) return; await saveGoal({ ...sel, ...patch }); setOpen(null); toast(text) }
   return (
@@ -62,7 +78,7 @@ export function GoalsScreen() {
         <button className="icon-btn round soft" aria-label="Nuevo objetivo" onClick={() => setEdit('new')}><Plus /></button>
       </header>
       <main className="page">
-        {!goals.length && (
+        {!goals.length && !body.length && (
           <div className="empty">
             <Target aria-hidden />
             <p>Ponte una marca o un número de entrenamientos. La app te dirá si lo has hecho, sin cambiarte los pesos.</p>
@@ -75,6 +91,8 @@ export function GoalsScreen() {
             <div className="list">{l.map((g) => <GoalLine key={g.id} g={g} sessions={sessions} onOpen={() => setOpen(g.id)} />)}</div>
           </section>
         ))}
+        <BodyGoalsSection />
+        <MilestonesSection sessions={sessions} />
       </main>
       <Sheet open={!!sel} onClose={() => setOpen(null)} title="Objetivo">
         {sel && (() => {

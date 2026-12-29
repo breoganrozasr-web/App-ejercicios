@@ -1,5 +1,29 @@
 # Registro de cambios
 
+## 1.20.0 · Personalización y adaptación individual · motor 2.6.1 · adaptación a1.0 · copia formato 6 · esquema 4 (29/12/2026)
+
+Reglas fijas en el teléfono, sin IA ni servidor. Se apagan o empiezan de cero en Ajustes › Adaptarse a mí, sin borrar historial. No cambian nada que la persona haya elegido. Sin historial ni gustos, la app se comporta como la 1.19.
+
+**Duración**: «Normalmente terminas en 65–70 min», con las veces que ya se ha hecho ese día (o el ritmo de otros días), por gimnasio si hay datos, sin pausas, parciales, dudosas ni ejemplos. Al tocarla dice de dónde sale y cuál es la cuenta general.
+
+**Qué te parece cada ejercicio** (en su ficha): favorito, cómodo, prefiero otra variante, no tengo este material, evitar un tiempo y excluir. Cada cosa por su lado; una molestia no se guarda como gusto. Las propuestas y las cuatro primeras alternativas lo tienen en cuenta y dicen por qué van ahí.
+
+**Cómo va un ejercicio**: distingue más peso, más repeticiones, menos esfuerzo, mejor técnica (si la apuntas), se mantiene, a menos, no comparable y faltan días. Tres días iguales no se dan por estancamiento. Da opciones; añadir series no es una de ellas.
+
+**Cómo llegas hoy**: contestable con un toque. Opcionales nuevos: ganas y cómo fue el anterior. En Progreso, «Cómo vienes llegando» compara contigo; sin porcentajes.
+
+**La semana en tu cuerpo** (Progreso): hecho, previsto, prioridad o nada, sobre el mapa. Al tocar un músculo, series directas, ayuda, días, última vez y cinco semanas. Cada sesión se cuenta con su mapa de entonces.
+
+**Rendimiento**: hasta seis indicadores fijados, con primero, anterior, mejor, ahora, fecha y objetivo. El anillo existe solo con un objetivo propio. Sin nota global.
+
+**Organizar la semana** (Hoy › Cambiar día, Calendario o la rutina): mover, cambiar, adelantar, aplazar, descansar, añadir cardio o movilidad y «¿Un día no puedes?». Vista previa con avisos. «Solo esta semana» no toca la rutina; «Todas las semanas» crea una versión. Lo perdido no se acumula. Hoy propone lo que se ha puesto.
+
+**Objetivos**: agrupados por tipo y, para adultos, de peso o medidas (sin fecha, sin ritmo y sin dejar bajar más de un 10 %). Hitos personales discretos, que se pueden ocultar.
+
+**Hoy a tu gusto**: ocho módulos que se ponen y se quitan en Ajustes › Pantalla Hoy. Por defecto, los de siempre. No son widgets del iPhone.
+
+**Datos**: sin migración. [FORMATO_COPIA.md](FORMATO_COPIA.md).
+
 ## 1.19.0 · Progresión del cardio y del plan combinado · motor 2.6.1 · planes combinados h1.0 · programas p1.0 · revisión del cardio c1.0 · copia formato 6 · esquema 4 (29/12/2026)
 
 El motor de pesas no cambia. Investigación, alcance de lectura y qué afirmación ha cambiado en [EVIDENCIA-HIBRIDO.md](EVIDENCIA-HIBRIDO.md).

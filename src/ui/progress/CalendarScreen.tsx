@@ -1,6 +1,6 @@
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { db } from '../../data/db'
 import { counted, heatDays, type HeatDay } from '../../domain/periods'
@@ -66,6 +66,7 @@ export function CalendarScreen() {
           <div className="heat-key tiny muted" aria-hidden><span><i className="h done l2" />Hecho</span><span><i className="h partial l1" />A medias</span>{plan && <span><i className="h plan" />Previsto</span>}<span><i className="h bare" />{plan ? 'Descanso o sin registro' : 'Sin registro'}</span></div>
           {!pick && sessions.some(counted) && <p className="tiny muted">Toca un día con marca para ver qué hiciste. Descansar no cuenta como fallo.</p>}
         </section>
+        {plan && plan.version.schedule.length > 0 && <a className="btn soft block" href={href('rutinas/semana')}><CalendarRange size={18} aria-hidden /> Organizar la semana</a>}
         <h2 className="section-title">Historial</h2>
         {!list.length ? <p className="muted">Aún no hay entrenamientos.</p> : <SessionRows list={list.slice(0, lines)} />}
         {list.length > lines && <button className="btn soft" onClick={() => setLines(lines + 60)}>Ver más ({list.length - lines})</button>}

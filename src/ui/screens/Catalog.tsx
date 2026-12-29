@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { useKept } from '../kept'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
+import { usePlanProfile } from '../personal'
 import { createRoutine, saveProfile, setCurrentRoutine, setMeta } from '../../data/repo'
 import { getExercise } from '../../domain/catalog'
 import { REGION_LABEL } from '../../domain/engine/contribution'
@@ -33,7 +34,7 @@ function Header({ title, onBack = () => back('rutinas') }: { title: string; onBa
 
 /** Plantillas evaluadas para el perfil actual (fuera de Aprendizaje no se impone otra familiarización). */
 function useFits(changes?: { id: string; map: RecipeChanges }): RecipeFit[] | null {
-  const { profile } = useApp()
+  const profile = usePlanProfile(useApp().profile)
   const { view: program } = useProgram()
   const learningDone = !!program && program.phase !== 'learning' && (program.validDays > 0 || program.phase === 'progression')
   return useMemo(() => (profile ? rankRecipes(profile, { learningDone, changes }) : null), [profile, learningDone, changes])
@@ -278,7 +279,8 @@ function fmt(n: number): string {
 const drafts = new Map<string, RecipeChanges>()
 
 export function TemplatePreviewScreen({ templateId }: { templateId: string }) {
-  const { profile, activeSession } = useApp()
+  const { profile: saved, activeSession } = useApp()
+  const profile = usePlanProfile(saved)
   const [changes, setChanges] = useState<RecipeChanges>(() => drafts.get(templateId) ?? {})
   const edited = useMemo(() => ({ id: templateId, map: changes }), [templateId, changes])
   const fits = useFits(edited)
@@ -393,7 +395,7 @@ export function TemplatePreviewScreen({ templateId }: { templateId: string }) {
           const key = slot ? b.positions[slot] : undefined
           setSlot(null)
           if (!ex || !key) return
-          if (profile.excludedExercises.includes(ex.id)) return toast('Lo tienes excluido en tu perfil')
+          if (profile.excludedExercises.includes(ex.id)) return toast('Lo tienes excluido o apartado. Se cambia en su ficha')
           const [di, ii] = key.split('-').map(Number)
           const { [key]: _old, ...rest } = changes
           void _old
@@ -408,7 +410,8 @@ export function TemplatePreviewScreen({ templateId }: { templateId: string }) {
 
 /** Una sola plantilla, la primera que encaja y cabe, con todo lo necesario para decidir. Si ninguna encaja, se dice por qué. */
 export function RecommendedTemplates() {
-  const { profile, activeSession } = useApp()
+  const { profile: saved, activeSession } = useApp()
+  const profile = usePlanProfile(saved)
   const fits = useFits()
   const apply = useTemplate()
   if (!fits || !profile) return null

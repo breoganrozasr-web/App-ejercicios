@@ -692,6 +692,8 @@ export interface SessionExercise {
   machineId?: string
   /** 1.15: lugar en el que se hizo este ejercicio. Sin valor = el de siempre. */
   gymId?: string
+  /** 1.20: técnica que la persona dice que ha tenido ese día. Sin valor = no lo ha dicho. No cambia ningún peso. */
+  form?: 'better' | 'worse'
 }
 
 /** Esfuerzo cronometrado en marcha (plancha, cardio). Solo marcas de tiempo: sobrevive a recargar y a bloquear el móvil. */
@@ -845,6 +847,11 @@ export interface Readiness {
   sleepHours?: number | null
   fatigue?: number | null
   discomfort?: boolean | null
+  /** 1.20, opcionales: ganas de entrenar (1 = ninguna, 5 = muchas) y cómo fue el entrenamiento anterior. */
+  motivation?: number | null
+  lastHard?: 'easy' | 'ok' | 'hard' | null
+  /** 1.20: contestado con un solo toque. Los números de arriba son entonces un valor de relleno: lo que se enseña es esto. */
+  quick?: 'good' | 'normal' | 'low' | null
 }
 
 export type MeasureSite = 'waist' | 'hips' | 'chest' | 'arm' | 'thigh' | 'calf' | 'neck'

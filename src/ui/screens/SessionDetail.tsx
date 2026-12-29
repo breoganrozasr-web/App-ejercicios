@@ -1,8 +1,10 @@
 import { countText } from '../../domain/util'
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Flame, Pencil, Repeat, Share2, Trash2, TrendingUp, Trophy } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowLeft, Flame, Pencil, Repeat, Share2, Trash2, TrendingUp, Trophy, Award } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { milestones, milestonesOf } from '../../domain/milestones'
+import { usePrefs } from '../prefs'
 import { db } from '../../data/db'
 import { deleteSession, restoreSession, resumeSession, retimeSession, sessionWorkSummary, setPartialAction, updateFinishedSession } from '../../data/repo'
 import { getExercise, isCardio, isPower } from '../../domain/catalog'
@@ -10,7 +12,7 @@ import { cardioText, powerText } from '../../domain/cardio'
 import { KG_MAX, loadField } from '../../domain/setEntry'
 import { bodyweightOn, kcalRange, sessionMinutes } from '../../domain/energy'
 import { plannedMinutes, realMinutes, usualPace, workSets } from '../../domain/pace'
-import { READINESS_SCALES, readinessLevel } from '../../domain/readiness'
+import { readinessLevel, readinessText } from '../../domain/readiness'
 import { previousComparable, sameStructure, sessionRecords, sessionTotals, setsText } from '../../domain/records'
 import { METHOD_LABEL, blockText, countSides, isBlock, sideName, sideText } from '../../domain/techniques'
 import type { BlockSegment, Session, SessionTolerance, SetEntry } from '../../domain/types'
@@ -136,6 +138,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
             <section key={e.uid} data-exid={e.exerciseId} className={`card stack-sm row-anchor${wantEx === e.exerciseId && !wantSet ? ' row-mark' : ''}`}>
               <div className="row between">
                 <a className="tap" href={href(`ejercicios/${e.exerciseId}`)} style={{ fontWeight: 700, color: 'inherit' }}>{e.nameSnapshot}</a>
+                {e.form === 'better' && <span className="badge ok">Mejor técnica</span>}
                 {e.painFlag && <span className="badge danger">Molestia</span>}
               </div>
               <div className="stack-sm">
@@ -325,6 +328,8 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
   const comparable = prev ? sameStructure(s, prev) : false
   const delta = (a: number, b: number) => (a === b ? 'igual' : `${a > b ? '+' : '−'}${Math.abs(a - b)}`)
   const lvl = readinessLevel(s.readiness)
+  const showMarks = usePrefs().milestones && !s.isDemo
+  const marks = useMemo(() => (showMarks ? milestonesOf(milestones(all, toLocalDate()), s.id) : []), [showMarks, all, s.id])
   // Previsto y real, solo si las marcas de tiempo se pueden creer. No cambia ninguna serie.
   const planned = realMinutes(s) !== null ? plannedMinutes(s) : null
   const pace = s.routineId && s.dayId ? usualPace(all, s.routineId, s.dayId, workSets(s)) : null
@@ -339,6 +344,7 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
           </ul>
         </div>
       )}
+      {marks.length > 0 && <div className="stack-sm" data-testid="session-milestones"><span className="label"><Award size={17} className="accent-ic" aria-hidden /> {marks.length === 1 ? 'Hito' : 'Hitos'}</span><span className="small">{marks.map((m) => m.name).join(' · ')}</span></div>}
       {diff && (
         <div className="stack-sm" data-testid="session-diff">
           <span className="label">{diff.way === 'up' ? <TrendingUp size={17} className="ok-ic" aria-hidden /> : null} {diff.name}</span>
@@ -376,7 +382,7 @@ function SessionSummary({ s, all, bodyKg, minutes }: { s: Session; all: Session[
         </div>
       )}
       {s.readiness && (
-        <p className="small muted">Cómo llegabas: {READINESS_SCALES.sleep.label.toLowerCase()} {s.readiness.sleep}/5 · {READINESS_SCALES.energy.label.toLowerCase()} {s.readiness.energy}/5 · {READINESS_SCALES.soreness.label.toLowerCase()} {s.readiness.soreness}/5{s.readiness.fatigue ? ` · cansancio ${s.readiness.fatigue}/5` : ''}{s.readiness.sleepHours ? ` · ${formatNumber(s.readiness.sleepHours)} h de sueño` : ''}{s.readiness.discomfort ? ' · con una molestia' : ''}{lvl === 'low' ? ' (con menos margen)' : ''}.</p>
+        <p className="small muted">Cómo llegabas: {readinessText(s.readiness).replace(/^llegabas /, '')}{lvl === 'low' ? ' (con menos margen)' : ''}.</p>
       )}
     </section>
   )

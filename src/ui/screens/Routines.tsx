@@ -1,7 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  Archive, ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ChevronRight, Columns2, Copy, Dumbbell, Ellipsis, FileInput, HeartPulse, History, Info, Layers, Link2, Pencil, PersonStanding, Plus, Repeat, Share2, ShieldCheck, Star, Trash2, TriangleAlert, Wand2,
-} from 'lucide-react'
+  Archive, ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ChevronRight, Columns2, Copy, Dumbbell, Ellipsis, FileInput, HeartPulse, History, Info, Layers, Link2, Pencil, PersonStanding, Plus, Repeat, Share2, ShieldCheck, Star, Trash2, TriangleAlert, Wand2, CalendarRange } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { PLACE_LABEL, RECIPES, RETIRED_TEMPLATES, rankRecipes } from '../../domain/engine/recipes'
 import { groupFromPrescription, groupsText, withGroups } from '../../domain/setGroups'
@@ -40,6 +39,7 @@ import { cardioPrescription, doseGuide } from '../../domain/cardio'
 import { SportSheet, type SportPick } from '../components/QuickSport'
 import { addToWeek, hasCardio, shownConflicts } from '../../domain/hybrid'
 import { DayOrder, WeekFixes } from '../components/WeekFixes'
+import { usePlanProfile } from '../personal'
 import { ExercisePicker } from '../components/ExerciseSearch'
 import { FrequencyTable, RoutineDaysView, ScheduleEditor, VolumePanel } from '../components/RoutineParts'
 import { useKept } from '../kept'
@@ -59,7 +59,8 @@ function Header({ title, onBack = () => back('rutinas') }: { title: string; onBa
 const SPLIT_ICON: Record<string, ReactNode> = { full: <PersonStanding />, upper_lower: <Columns2 />, ppl: <Repeat /> }
 
 export function RoutinesScreen() {
-  const { profile, currentRoutineId } = useApp()
+  const { profile: saved, currentRoutineId } = useApp()
+  const profile = usePlanProfile(saved)
   const routines = useLiveQuery(() => db().routines.toArray(), [], null)
   const [file, setFile] = useState(false)
   // Tres que encajan con el perfil; si no se le proponen rutinas, las tres primeras del catálogo.
@@ -156,7 +157,8 @@ function RoutineRow({ r }: { r: Routine }) {
 // ───────────────────────── Propuesta del generador ─────────────────────────
 
 export function GenerateScreen() {
-  const { profile, activeSession, currentRoutineId } = useApp()
+  const { profile: saved, activeSession, currentRoutineId } = useApp()
+  const profile = usePlanProfile(saved)
   const [options0, setOptions] = useState<GenerateOptions>({})
   const [youthOk, setYouthOk] = useState(false)
   const toast = useToast()
@@ -356,6 +358,7 @@ export function RoutineDetailScreen({ routineId }: { routineId: string }) {
                 <button className="btn ghost small" style={{ flex: 'none' }} onClick={() => setMoving({ date: p.originalDate, dayId: p.dayId })}>Mover</button>
               </div>
             ))}
+            {isCurrent && <a className="btn soft small" style={{ alignSelf: 'flex-start' }} href={href('rutinas/semana')}><CalendarRange size={16} aria-hidden /> Organizar la semana</a>}
             {weekCheck && (
               <p className="small muted" role="status">{weekCheck.warnings.length ? weekCheck.warnings.join(' ') : `Así, esta semana: ${weekCheck.freq}.`}</p>
             )}

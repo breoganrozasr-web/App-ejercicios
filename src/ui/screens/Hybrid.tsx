@@ -6,15 +6,17 @@ import { ACTIVITIES, zonesOk } from '../../domain/cardio'
 import { getExercise } from '../../domain/catalog'
 import { shortDose } from '../../domain/engine/prescription'
 import { AIM, AIMS, DAY_KIND_LABEL, FOCUS, FOCUSES, MODALITIES, MODALITY, dayKind, generateHybrid, moveDay, shownConflicts } from '../../domain/hybrid'
+import { planProfile } from '../../domain/personal'
 import { migrateProfile } from '../../domain/profile'
 import type { Level, Modality, Profile, RoutineVersion, SecondaryAim, SinceTraining, SportPrefs } from '../../domain/types'
-import { WEEKDAY_NAME, WEEKDAY_SHORT, minutesText, upperFirst } from '../../domain/util'
+import { WEEKDAY_NAME, WEEKDAY_SHORT, minutesText, toLocalDate, upperFirst } from '../../domain/util'
 import { Chip, Choice, DecimalInput, Segmented, Toggle } from '../components/inputs'
 import { Sheet, useSave, useToast } from '../components/overlay'
 import { Thumb } from '../components/RoutineParts'
 import { WeekFixes } from '../components/WeekFixes'
 import { back, go } from '../router'
 import { useKept } from '../kept'
+import { useExercisePrefs } from '../personal'
 import { useProgram } from '../useProgram'
 
 /**
@@ -148,13 +150,14 @@ export function HybridScreen({ settings = false }: { settings?: boolean }) {
   const [moves, setMoves] = useState<{ key: string; list: [number, number][] }>({ key: '', list: [] })
   const [moving, setMoving] = useState<number | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const prefs = useExercisePrefs()
   const toast = useToast()
   const save = useSave()
   const { view: program } = useProgram()
   const learningDone = !!program && program.phase !== 'learning' && (program.validDays > 0 || program.phase === 'progression')
   const key = p ? JSON.stringify([p.modality, p.sport, p.days, p.minutesPerSession]) : ''
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const result = useMemo(() => (p ? generateHybrid(p, { learningDone }) : null), [key, learningDone, profile?.updatedAt])
+  const result = useMemo(() => (p ? generateHybrid(planProfile(p, prefs, toLocalDate()), { learningDone }) : null), [key, learningDone, profile?.updatedAt, prefs])
   if (!profile || !p || !result) return null
   const list = moves.key === key ? moves.list : []
   const plan = result.status === 'ok' ? result.plan : null

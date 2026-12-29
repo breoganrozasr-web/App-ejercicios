@@ -1,7 +1,7 @@
 import { countText } from '../../domain/util'
 import { useAllSessions } from '../sessionsStore'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, CalendarRange, ChartLine, Columns2, Gauge } from 'lucide-react'
+import { CalendarDays, CalendarRange, ChartLine, Columns2, Gauge, PersonStanding } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
@@ -19,6 +19,7 @@ import { ExerciseProgress } from '../progress/ExerciseProgress'
 import { GoalLine } from '../progress/GoalsScreen'
 import { Heat } from '../progress/Heat'
 import { PeriodCard } from '../progress/PeriodCard'
+import { RecoveryCard } from '../progress/RecoveryCard'
 import { addDays, weekStart, formatDateShort, formatNumber, toLocalDate } from '../../domain/util'
 import { go, href, useRoute } from '../router'
 import { Segmented } from '../components/inputs'
@@ -95,8 +96,10 @@ export function ProgressScreen() {
               </section>
             )}
             <PhaseCard />
+            {real && <RecoveryCard sessions={sessions} today={today} />}
             <section className="card stack" aria-label="Reparto muscular">
               <h3>Reparto muscular</h3>
+              <a className="btn soft" href={href('progreso/semana')}><PersonStanding size={18} aria-hidden /> La semana en tu cuerpo</a>
               <Segmented label="Planificado o realizado" value={mapKind} onChange={(v) => setMapKind(v as 'done' | 'plan')} options={[{ value: 'done', label: 'Realizado' }, { value: 'plan', label: 'Planificado' }]} />
               {mapKind === 'done' ? (
                 <>

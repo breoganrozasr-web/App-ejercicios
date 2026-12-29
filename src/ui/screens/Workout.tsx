@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  ArrowDown, ArrowUp, Check, ChevronDown, Circle, CircleHelp, Copy, CornerDownRight, Disc3, Ellipsis, HeartPulse, Link2, Pause, Pin, Play, Plus, Repeat, SlidersHorizontal, StickyNote, Target, Trash2, TriangleAlert, Undo2, Users, Hourglass, ArrowRight,
+  ArrowDown, ArrowUp, Check, ChevronDown, Circle, CircleHelp, Copy, CornerDownRight, Disc3, Ellipsis, HeartPulse, Link2, Pause, Pin, Play, Plus, Repeat, SlidersHorizontal, StickyNote, Target, Trash2, TriangleAlert, Undo2, Users, Hourglass, ArrowRight, Sparkles,
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../App'
@@ -22,7 +22,7 @@ import { progressionAllowed } from '../../domain/engine/scope'
 import { DEFAULT_PLATES, describePlates, platesFor, warmupPlan } from '../../domain/plates'
 import { KG_MAX, adoptLoad, completeSet, editSet, leaveLoad, loadField, looksWrong, missingField, needsWeight, warmupPlaceholder, withoutBlanks, workPlaceholder, type MissingField } from '../../domain/setEntry'
 import { DEFAULT_INCREMENTS } from '../../domain/profile'
-import { READINESS_SCALES, readinessLevel, readinessReasons } from '../../domain/readiness'
+import { QUICK, READINESS_SCALES, quickReadiness, readinessLevel, readinessReasons } from '../../domain/readiness'
 import { priorSets, setRecord, setsText } from '../../domain/records'
 import { supersetPartner } from '../../domain/sessions'
 import {
@@ -43,7 +43,8 @@ import { go } from '../router'
 import { getKeepAwake, unlockAudio } from '../sound'
 import { useWakeLock } from '../wakelock'
 import { fitId, listGyms, placeExercise, platesAt } from '../../data/places'
-import { alternativesFor, favoritesFirst } from '../../domain/engine/substitution'
+import { alternativesFor } from '../../domain/engine/substitution'
+import { busyGear, forYou } from '../../domain/forYou'
 import { toggleSessionPause } from '../../domain/effort'
 import { BASE_GYM, changeMaterial, contextAt, fitText, moveSession, profileAt, stepFor, type MoveLine } from '../../domain/places'
 import { materialState } from '../../domain/material'
@@ -51,7 +52,7 @@ import { restoreTrimmed } from '../../domain/rush'
 import { ownPace } from '../../domain/timeLeft'
 import { workSets } from '../../domain/pace'
 import type { Gym, Machine } from '../../domain/types'
-import { useFavoriteExercises } from '../favorites'
+import { useForYou } from '../personal'
 import { usePrefs } from '../prefs'
 import { syncGoals } from '../../data/goals'
 import { goalTitle } from '../../domain/goals'
@@ -120,6 +121,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   /** La versión de la rutina con la que se empezó (no la actual, si ha cambiado). */
   const plan = useLiveQuery(async () => (s.routineVersionId ? await db().routineVersions.get(s.routineVersionId) : undefined), [s.routineVersionId])
   const planDay = plan?.days.find((d) => d.id === s.dayId)
+  const mine = useForYou(finished)
   const [ctxFor, setCtxFor] = useState<string | null>(null)
   const [busyFor, setBusyFor] = useState<string | null>(null)
   const [overview, setOverview] = useState(false)
@@ -130,7 +132,6 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   /** Ejercicio al que ya se ha ido con «Ir a…»: la franja no lo vuelve a ofrecer. */
   const [gone, setGone] = useState<string | null>(null)
   const prefs = usePrefs()
-  const [favorites] = useFavoriteExercises()
   const [sportFor, setSportFor] = useState<{ exUid: string; setId: string } | null>(null)
   const [effortFor, setEffortFor] = useState<{ exUid: string; setId: string } | null>(null)
   const [view, setView] = useState<'list' | 'focus'>(() => { try { return localStorage.getItem('forja-workout-view') === 'focus' ? 'focus' : 'list' } catch { return 'list' } })
@@ -858,7 +859,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
       <GymMoveSheet open={gymSheet} onClose={() => setGymSheet(false)} gyms={gyms.filter((g) => !g.archivedAt)} currentId={gym.id} preview={(g): MoveLine[] => moveSession(s, g, profile ? profileAt(profile, g).equipment : []).lines} onMove={(g) => { setGymSheet(false); update((x) => moveSession(x, g, profile ? profileAt(profile, g).equipment : []).session, `Ahora en ${g.name}`) }} />
       <BusySheet
         e={busyEx} next={busyEx && (() => { const l = doLater(s.exercises, busyEx.uid); return l.find((e) => e.uid !== busyEx.uid && !exerciseDone(e)) })()} canLater={!!busyEx && canLater(busyEx)}
-        alternatives={busyEx ? favoritesFirst(alternativesFor(busyEx.exerciseId, here?.equipment ?? null, profile?.level ?? 'beginner', [...(profile?.excludedExercises ?? []), ...s.exercises.map((e) => e.exerciseId)]), [...favorites, ...machineFavorites]).slice(0, 3) : []}
+        alternatives={busyEx ? forYou(alternativesFor(busyEx.exerciseId, here?.equipment ?? null, profile?.level ?? 'beginner', [...(profile?.excludedExercises ?? []), ...s.exercises.map((e) => e.exerciseId)]), { ...mine, busy: busyGear(busyEx.exerciseId) }).slice(0, 4) : []}
         onClose={() => setBusyFor(null)}
         onLater={() => { if (busyFor) later(busyFor); setBusyFor(null) }}
         onReplace={() => { setPicker({ replaceUid: busyFor ?? undefined }); setBusyFor(null) }}
@@ -1217,6 +1218,7 @@ function ExerciseBlock(props: {
     hasBlocks && <span key="bl" className="badge">Normal + {[...new Set(blocksOf(e.sets).map((x) => METHOD_LABEL[x.method as SetMethod]))].join(' + ')}</span>,
     e.unilateralSnapshot && <span key="un" className="badge">Por lado</span>,
     props.missing === 'badge' && <span key="ma" className="badge">Sin material aquí</span>,
+ e.form === 'better' && <span key="fo" className="badge ok">Mejor técnica</span>,
     e.painFlag && <span key="pa" className="badge danger"><HeartPulse size={12} aria-hidden /> Molestia</span>,
     e.replacedFrom && <span key="su" className="badge">Sustituto</span>,
     props.roleLabel && <span key="ro" className="badge accent">{props.roleLabel}</span>,
@@ -1747,6 +1749,11 @@ function ExerciseMenu({ uid, session, assisted, onClose, update, onReplace, onNo
           <button className="list-item" onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? togglePain(ee, Date.now()) : ee)) }), e.painFlag ? undefined : 'Molestia apuntada'); onClose() }}>
             <HeartPulse size={20} /> {e.painFlag ? 'Quitar marca de molestia' : 'Marcar molestia o dolor'}
           </button>
+          {!e.painFlag && e.sets.some((x) => x.kind === 'work' && x.completed) && !['cardio', 'mobility'].includes(getExercise(e.exerciseId)?.pattern ?? '') && (
+            <button className="list-item" aria-pressed={e.form === 'better'} onClick={() => { update((x) => ({ ...x, exercises: x.exercises.map((ee) => (ee.uid === e.uid ? { ...ee, form: ee.form === 'better' ? undefined : 'better' as const } : ee)) }), e.form === 'better' ? undefined : 'Mejor técnica apuntada'); onClose() }}>
+              <Sparkles size={20} /> {e.form === 'better' ? 'Quitar «mejor técnica»' : 'Hoy, mejor técnica'}
+            </button>
+          )}
           {e.painFlag && <div className="note warn small"><TriangleAlert aria-hidden /><span>{easeText(e.loadTypeSnapshot, { cardio: isCardio(e.exerciseId), loaded: e.sets.some((x) => (x.addedKg ?? 0) > 0), helped: usingAssist })} Si el dolor sigue, consulta a un profesional.</span></div>}
           <button className="list-item" style={{ color: 'var(--danger)' }} onClick={() => { update((x) => ({ ...x, exercises: x.exercises.filter((ee) => ee.uid !== e.uid) }), 'Ejercicio quitado de hoy'); onClose() }}><Trash2 size={20} /> Quitar de hoy</button>
           <details className="more">
@@ -1806,34 +1813,37 @@ function ExerciseMenu({ uid, session, assisted, onClose, update, onReplace, onNo
 /** «¿Cómo llegas hoy?» ocupa una línea: quien quiera la abre; quien no, la ignora y desaparece con la primera serie. */
 function ReadinessCard({ onAnswer, onSkip }: { onAnswer: (r: Readiness) => void; onSkip: () => void }) {
   const [v, setV] = useState<{ sleep: number | null; energy: number | null; soreness: number | null }>({ sleep: null, energy: null, soreness: null })
-  const [more, setMore] = useState<{ sleepHours: number | null; fatigue: number | null; discomfort: boolean }>({ sleepHours: null, fatigue: null, discomfort: false })
+  const [more, setMore] = useState<{ sleepHours: number | null; fatigue: number | null; motivation: number | null; lastHard: NonNullable<Readiness['lastHard']> | null; discomfort: boolean }>({ sleepHours: null, fatigue: null, motivation: null, lastHard: null, discomfort: false })
   const complete = v.sleep !== null && v.energy !== null && v.soreness !== null
+  const scale = (label: string, lo: string, hi: string, now: number | null, set: (n: number | null) => void) => (
+    <div key={label} className="stack-sm" style={{ gap: 4 }}>
+      <span className="small"><strong>{label}</strong> <span className="muted">(1 {lo} · 5 {hi})</span></span>
+      <div className="seg" role="group" aria-label={label}>{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-pressed={now === n} aria-label={`${label} ${n}`} onClick={() => set(now === n ? null : n)}>{n}</button>)}</div>
+    </div>
+  )
   return (
     <details className="more wk-ready" aria-label="Cómo llegas hoy">
       <summary><h3>¿Cómo llegas hoy?</h3><span className="tiny muted">opcional</span></summary>
       <div className="stack-sm" style={{ paddingBottom: 12 }}>
-        {(Object.keys(READINESS_SCALES) as (keyof typeof READINESS_SCALES)[]).map((k) => (
-          <div key={k} className="stack-sm" style={{ gap: 4 }}>
-            <span className="small"><strong>{READINESS_SCALES[k].label}</strong> <span className="muted">(1 {READINESS_SCALES[k].lo.toLowerCase()} · 5 {READINESS_SCALES[k].hi.toLowerCase()})</span></span>
-            <div className="seg" role="group" aria-label={READINESS_SCALES[k].label}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} aria-pressed={v[k] === n} aria-label={`${READINESS_SCALES[k].label} ${n}`} onClick={() => setV({ ...v, [k]: n })}>{n}</button>
-              ))}
-            </div>
-          </div>
-        ))}
+        <div className="seg" role="group" aria-label="Con un toque">{QUICK.map((q) => <button key={q.id} onClick={() => onAnswer(quickReadiness(q.id, Date.now()))}>{q.label}</button>)}</div>
+        <span className="tiny muted">Con un toque basta. Si quieres afinar:</span>
+        {(Object.keys(READINESS_SCALES) as (keyof typeof READINESS_SCALES)[]).map((k) => scale(READINESS_SCALES[k].label, READINESS_SCALES[k].lo.toLowerCase(), READINESS_SCALES[k].hi.toLowerCase(), v[k], (n) => setV({ ...v, [k]: n })))}
         <details className="more">
           <summary>Más: cansancio, horas de sueño y molestias</summary>
           <div className="stack-sm" style={{ paddingTop: 6 }}>
-            <span className="small"><strong>Cansancio general</strong> <span className="muted">(1 nada · 5 mucho)</span></span>
-            <div className="seg" role="group" aria-label="Cansancio general">{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-pressed={more.fatigue === n} aria-label={`Cansancio general ${n}`} onClick={() => setMore({ ...more, fatigue: more.fatigue === n ? null : n })}>{n}</button>)}</div>
+            {scale('Cansancio general', 'nada', 'mucho', more.fatigue, (n) => setMore({ ...more, fatigue: n }))}
+            {scale('Ganas de entrenar', 'ninguna', 'muchas', more.motivation, (n) => setMore({ ...more, motivation: n }))}
+            <div className="stack-sm" style={{ gap: 4 }}>
+              <span className="small"><strong>El entrenamiento anterior fue</strong></span>
+              <div className="seg" role="group" aria-label="El entrenamiento anterior">{([['easy', 'Fácil'], ['ok', 'Bien'], ['hard', 'Duro']] as const).map(([id, t]) => <button key={id} aria-pressed={more.lastHard === id} onClick={() => setMore({ ...more, lastHard: more.lastHard === id ? null : id })}>{t}</button>)}</div>
+            </div>
             <label className="field"><span className="small">Horas de sueño</span><DecimalInput className="input" label="Horas de sueño" value={more.sleepHours} onChange={(x) => setMore({ ...more, sleepHours: x })} max={16} /></label>
             <Toggle checked={more.discomfort} onChange={(x) => setMore({ ...more, discomfort: x })} label="Algo me molesta hoy" />
           </div>
         </details>
         <div className="row">
           <button className="btn ghost small grow" onClick={onSkip}>Omitir</button>
-          <button className="btn primary small grow" disabled={!complete} onClick={() => complete && onAnswer({ sleep: v.sleep as number, energy: v.energy as number, soreness: v.soreness as number, at: Date.now(), ...(more.sleepHours !== null ? { sleepHours: more.sleepHours } : {}), ...(more.fatigue !== null ? { fatigue: more.fatigue } : {}), ...(more.discomfort ? { discomfort: true } : {}) })}>Guardar</button>
+          <button className="btn primary small grow" disabled={!complete} onClick={() => complete && onAnswer({ sleep: v.sleep as number, energy: v.energy as number, soreness: v.soreness as number, at: Date.now(), ...(more.sleepHours !== null ? { sleepHours: more.sleepHours } : {}), ...(more.fatigue !== null ? { fatigue: more.fatigue } : {}), ...(more.motivation !== null ? { motivation: more.motivation } : {}), ...(more.lastHard ? { lastHard: more.lastHard } : {}), ...(more.discomfort ? { discomfort: true } : {}) })}>Guardar</button>
         </div>
       </div>
     </details>

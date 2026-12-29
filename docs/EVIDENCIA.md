@@ -87,6 +87,11 @@ Las rutinas guardadas conservan la versión del motor con la que se crearon (`en
 | | **Salud, menores y lo que no existe** | | | | | |
 | RV44 | Con un aviso de salud no se genera rutina ni se propone subir. Apuntar se puede siempre | 1.0 · 1.0.0 | ✏️ sobre 🧭 | Prudencia. No sustituye una revisión médica | Decisión | Riebe 2015, PAR-Q+, Mottola 2019, ACOG 2020 |
 | RV45 | Menos de 14 años, sin programa automático. De 14 a 17, uno propio y supervisado, sin máximos ni fallo | 1.0 · 1.0.0 | 🧭 | Supervisión cualificada, técnica primero y progresión gradual | Media | G1–G4, E14 |
+| | **Adaptación a la persona (1.20)** | | | | | |
+| RV47 | «Normalmente terminas en…»: mediana y mitad central de tres a diez veces creíbles del mismo día, o tu ritmo en cinco o más. Sin él, la cuenta general | 1.20 · 2.6.1 | ✏️ | Estadística sencilla que aguanta un día raro. No es un hallazgo sobre entrenamiento | Decisión | — |
+| RV48 | Tres días iguales no son un estancamiento. Se dice qué ha cambiado (peso, repeticiones, esfuerzo, técnica dicha por ti) y se dan cosas que mirar; añadir series no es una de ellas | 1.20 · 2.6.1 | ✏️ sobre 🧭 | El progreso es irregular y hay varias causas posibles; ninguna fuente leída da un número de días que lo demuestre | Baja | L1, L2, N2, N5 |
+| RV49 | Cambiar de variante es lo último que se ofrece, tras seis días comparables sin mejorar | 1.20 · 2.6.1 | ✏️ sobre 🧭 | Una variación ordenada puede ayudar; cambiar mucho y sin orden puede estorbar (N5). Los seis días son decisión de la app | Baja | N5 |
+| RV50 | Cómo vienes llegando: tus últimas cuatro respuestas frente a las tuyas de antes. Sin porcentajes ni diagnóstico | 1.20 · 2.6.1 | ✏️ sobre 🧭 | En deportistas, lo que uno nota siguió la carga mejor que muchas medidas objetivas (N2). Los umbrales son de la app | Baja | N2 |
 | RV46 | No hay tipo de fibras, «músculo ganado», «daño», recuperación en %, «volumen inútil» ni una nota única | — | ✏️ | Nada de lo leído permite medirlo con lo que se apunta aquí | — | D03, D07, D08 |
 
 Las 38 plantillas son propuestas editoriales con su propia dosis: no las recorta ninguna de estas cifras y ninguna se ha ensayado como conjunto.
@@ -559,6 +564,14 @@ Fecha de consulta de estas fuentes: **13 de noviembre de 2026**. Versión del mo
 | N2 | Saw AE, Main LC, Gastin PB. *Monitoring the athlete training response: subjective self-reported measures trump commonly used objective measures: a systematic review.* Br J Sports Med. 2016;50(5):281–291 | doi:10.1136/bjsports-2015-094758 | [A] Revisión sistemática (56 estudios, deportistas): las medidas subjetivas (bienestar, estrés percibido) reflejaron la carga de entrenamiento aguda y crónica con más sensibilidad y consistencia que las objetivas. | Deportistas, no población general; cuestionarios diversos. | R19 |
 | N3 | Craven J, et al. *Effects of Acute Sleep Loss on Physical Performance: A Systematic and Meta-Analytical Review.* Sports Med. 2022;52(11):2669–2690 | doi:10.1007/s40279-022-01706-y | [A] Dormir ≤ 6 h redujo el rendimiento físico en torno a un 7–8 % de media, con heterogeneidad muy alta; efecto más claro en tareas de tarde y con privación total o restricción al final de la noche. | 89 % hombres; el efecto en fuerza parece pequeño según comentarios secundarios. | R19 |
 | N4 | Ribeiro AS, et al. *Effect of Different Warm-up Procedures on the Performance of Resistance Training Exercises.* Percept Mot Skills. 2014 · Ribeiro et al. *The Role of Specific Warm-up during Bench Press and Squat Exercises: A Novel Approach.* Int J Environ Res Public Health. 2020;17(18):6882 | — | [A] 2014: el tipo de calentamiento no cambió las repeticiones hasta el fallo al 80 % 1RM. 2020: series de aproximación con cargas crecientes mejoraron la producción de fuerza; pocas repeticiones con cargas bajas no bastaron en sentadilla. | Estudios pequeños, cruzados, en hombres entrenados; resultados no del todo concordantes. | R21 |
+
+### Fuentes añadidas en la versión 1.20 (29 de diciembre de 2026)
+
+| # | Cita | URL / DOI | Tipo, población y hallazgo | Limitaciones / certeza | Reglas que sustenta |
+|---|---|---|---|---|---|
+| N5 | Kassiano W, et al. *Does Varying Resistance Exercises Promote Superior Muscle Hypertrophy and Strength Gains? A Systematic Review.* J Strength Cond Res. 2022;36(6):1753–1762 | doi:10.1519/JSC.0000000000004258 | Revisión sistemática. Algo de variación ordenada parece ayudar; cambiar en exceso y al azar podría restar | **Solo se ha leído el resumen** (PubMed 35438660). Pocos estudios | RV48, RV49 |
+
+Buscado y no convertido en regla: revisiones sobre «romper» una meseta con métodos avanzados (resúmenes de PMC11022786 y de 10.1007/s40279-026-02428-1). No mostraron una ventaja constante frente al entrenamiento tradicional, así que la app no los propone como salida.
 
 ## 2. Síntesis
 
