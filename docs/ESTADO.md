@@ -1,6 +1,6 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **29 de diciembre de 2026** (versión 1.18.0). Rama: `claude/final-118`. Finalización integral (1.18 a 1.21) en [FINALIZACION-ESTADO.md](FINALIZACION-ESTADO.md). El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
+Última actualización: **30 de diciembre de 2026** (versión 1.21.0). Rama: `claude/final-118`. Finalización integral (1.18 a 1.21) en [FINALIZACION-ESTADO.md](FINALIZACION-ESTADO.md). El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
 ## Versiones 1.6 a 1.13.1 (15 a 17/12/2026)
 
@@ -21,6 +21,9 @@
 14. **Pulido integral** — hecho (1.16). Problema a problema en [PULIDO-ESTADO.md](PULIDO-ESTADO.md).
 15. **Modalidades opcionales y atleta híbrido** — hecho (1.17). Reglas y fuentes en [EVIDENCIA-HIBRIDO.md](EVIDENCIA-HIBRIDO.md).
 16. **Biblioteca audiovisual y anatomía** — hecho (1.18). Inventario en [AUDITORIA-EJERCICIOS.md](AUDITORIA-EJERCICIOS.md).
+17. **Progresión del cardio y programas por etapas** — hecho (1.19).
+18. **Adaptación personal, semana, recuperación y Hoy a tu gusto** — hecho (1.20).
+19. **Auditoría final**: velocidad, descargas, unión de copias y aspecto — hecho (1.21). Pendientes en [FINALIZACION-ESTADO.md](FINALIZACION-ESTADO.md).
 
 ### Para tocar las pantallas sin romper nada
 
@@ -36,10 +39,10 @@
 | Probarla en un iPhone físico: una mano, teclado de iOS, VoiceOver, sonido en silencio, suspensión | Todo se ha probado con Chromium y WebKit para Linux con tamaño de iPhone; no hay un iPhone disponible |
 | Importar el historial de Lyfta | Falta el archivo CSV real. Sin él no se inventan columnas |
 | Decidir si los 91 dibujos antiguos (84 de línea y 7 de Commons) pasan al estilo en color | Lo decide Breogán viendo la comparación de estilos |
-| Vídeo propio de 69 ejercicios (bandas, abdomen, peso corporal, cardio y tres muy habituales: extensión de cuádriceps, contractor y crunch en polea) | No se encontró uno de licencia libre y clara de esa variante. Llevan imagen de inicio y de final, y se puede poner uno propio |
+| Vídeo real de 125 ejercicios | No se encontró uno de licencia libre y clara de esa variante. 122 llevan animación propia; quedan sin movimiento los cambios 90/90, natación y «otra actividad» |
 | Leer enteras varias fuentes | De S8 y S9 solo se pudo leer una parte. D04, D09, D20, D27, V01 (S12), V02 y V03 no son de acceso abierto: solo el resumen. Ninguna regla depende solo de ellas. Detalle en [EVIDENCIA.md](EVIDENCIA.md) |
 | Revisión por un profesional | No la ha habido: las rutinas, los umbrales y las fichas son decisiones editoriales |
-| Dibujo de natación, «otra actividad», salto horizontal, aceleraciones y arrastre de trineo | No hay uno de licencia clara de esa variante. La ficha lo dice y ningún plan los pone solos |
+| Dibujo de natación y «otra actividad» | No hay uno de licencia clara. La ficha lo dice y ningún plan los pone solos |
 | GPS y pulso desde un reloj | Una web en iPhone no puede seguir la posición con la pantalla bloqueada ni leer Salud. Se apunta a mano |
 | Sonido de los intervalos con el móvil bloqueado | iOS puede parar el sonido de una web. El cronómetro va por la hora y al volver está en su sitio |
 | Gráfica radial de capacidades | Era opcional. Sin objetivos propios en las seis, dibujaría una nota que no existe |

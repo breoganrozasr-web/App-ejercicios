@@ -185,3 +185,7 @@ Todo lo nuevo va en `meta` o en campos opcionales. Las 1.17, 1.18 y 1.19 leen la
 - Meta `prefs`: también `milestones` y `home`.
 - Preparación del día: `motivation`, `lastHard` y `quick` (contestado con un toque; los números son entonces de relleno).
 - Ejercicio de sesión: `form` (`better`), la técnica que dijo la persona.
+
+## Unir una copia (cambio de la 1.21, mismo formato)
+
+Al unir, una entrada de `meta` que ya existía en el móvil se quedaba y la de la copia se perdía. Desde la 1.21 se juntan `favoriteExercises`, `exercisePrefs`, `adoptionDismissed`, `indicators`, `bodyGoals` y `weekExtras`. Si las dos partes hablan de lo mismo, en `bodyGoals` y `weekExtras` se queda lo más reciente y en lo demás manda el móvil. Unir la misma copia dos veces no duplica nada. El resto de `meta` (ajustes, rutina activa, `personal`) sigue siendo el del móvil. «Sustituir todo» no cambia.

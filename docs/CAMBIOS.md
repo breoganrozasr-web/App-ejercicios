@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 1.21.0 · Auditoría final · motor 2.6.1 · copia formato 6 · esquema 4 (30/12/2026)
+
+Ni reglas ni pantallas nuevas: arreglos, velocidad y control de lo descargado.
+
+**Más ligera**: al abrir solo se carga Hoy; el resto llega en ratos libres. El archivo principal pasa de 1.696 KB (1.20) a 600 KB. Al marcar una serie solo se vuelve a dibujar ese ejercicio. Al empezar se usa el historial que ya está en pantalla. Medidas en [PRUEBAS.md](PRUEBAS.md): marcar y empezar van más rápido; **abrir la app tarda lo mismo**.
+
+**Vídeos y dibujos sin conexión** (Ajustes › Usarla sin conexión): cuánto ocupan todos, cuánto hay guardado y cuánto queda libre. Se guardan los de tu rutina, los favoritos o todos, y se borran sin tocar entrenamientos, fotos ni estadísticas. Un vídeo sin guardar avisa de que necesita conexión antes de abrirlo.
+
+**Corregido**
+
+- **Unir copias perdía datos**: si en el móvil ya había favoritos, opiniones de ejercicios, indicadores, objetivos corporales o extras de la semana, los de la copia se descartaban. Ahora se juntan. Si chocan, se queda lo más reciente o, sin fecha, lo del móvil.
+- **Safari no reintentaba** una pieza que había fallado al cargar, ni recargando.
+- **Organizar la semana** dejaba un hueco debajo de «Guardar» y, a 320 px, el «+» caía a otra línea.
+- **«Subes de peso»** repetía «que la vez anterior» cuando ya decía de cuánto a cuánto.
+
+**Datos**: sin migración.
+
 ## 1.20.0 · Personalización y adaptación individual · motor 2.6.1 · adaptación a1.0 · copia formato 6 · esquema 4 (29/12/2026)
 
 Reglas fijas en el teléfono, sin IA ni servidor. Se apagan o empiezan de cero en Ajustes › Adaptarse a mí, sin borrar historial. No cambian nada que la persona haya elegido. Sin historial ni gustos, la app se comporta como la 1.19.

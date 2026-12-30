@@ -81,7 +81,8 @@ export async function keepRoutineMedia(exerciseIds: string[], allowed: boolean):
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`
-  return `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+  if (n < 1024 ** 3) return `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+  return `${(n / 1024 ** 3).toFixed(1).replace('.', ',')} GB`
 }
 
 /** Estado sin conexión de una lista de ejercicios: comprueba la caché real y el service worker (no navigator.onLine). */

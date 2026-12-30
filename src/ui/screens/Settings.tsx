@@ -297,11 +297,11 @@ export function SettingsScreen({ section }: { section?: string }) {
             <dl className="kv small" aria-label="Espacio de los vídeos e imágenes">
               <dt>Todo lo que hay</dt><dd className="num">{formatBytes(allBytes)}</dd>
               <dt>Guardado aquí</dt><dd className="num">{cache ? `${formatBytes(cache.bytes)}, ${countText(cache.files, 'archivo', 'archivos')}` : '…'}</dd>
-              {space && <><dt>Sitio libre, según el navegador</dt><dd className="num">{space.free > 10 * 1024 ** 3 ? 'Más de 10 GB' : formatBytes(space.free)}</dd></>}
+              {space && <><dt>Sitio libre, según el navegador</dt><dd className="num">{space.free >= 10 * 1024 ** 3 ? 'Más de 10 GB' : formatBytes(space.free)}</dd></>}
             </dl>
             {bundle && st && (st.prepared < st.local ? <button className="btn primary" disabled={!!dl || !online} onClick={() => void doDownload(routineExIds)}><Download size={18} /> Guardar mi rutina ({formatBytes(demoBytes(routineExIds))})</button> : <p className="small"><Check size={16} className="ok-ic" aria-hidden /> Tu rutina ya está guardada.</p>)}
             {favs.length > 0 && <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(favs)}><Download size={18} /> Guardar mis favoritos ({formatBytes(demoBytes(favs))})</button>}
-            <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(ALL_MEDIA.map((m) => m.exerciseId))}><Download size={18} /> Guardar todos los ejercicios ({formatBytes(allBytes)})</button>
+            <button className="btn soft" disabled={!!dl || !online} onClick={() => void doDownload(ALL_MEDIA.map((m) => m.exerciseId))}><Download size={18} /> Guardar todos ({formatBytes(allBytes)})</button>
             {!!cache?.files && <button className="btn ghost danger small" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (await confirm({ title: 'Borrar vídeos e imágenes guardados', body: 'Solo se borran los de los ejercicios. Tus entrenamientos, tus fotos y tus estadísticas no se tocan. Podrás volver a guardarlos con conexión.', confirm: 'Borrar', danger: true })) { await setMeta('autoDrawings', false); await clearDemos(); setCache(await demoCacheInfo()); toast('Borrados') } }}><Trash2 size={16} /> Borrar lo guardado ({formatBytes(cache.bytes)})</button>}
             <p className="tiny muted">Las animaciones dibujadas no ocupan: van dentro de la app.</p>
           </Row>
