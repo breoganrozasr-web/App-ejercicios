@@ -45,4 +45,5 @@ Estados: Pendiente · En desarrollo · Implementado · Verificado · Publicado �
 - **3 de 199 ejercicios sin movimiento**: cambios 90/90 de cadera (tiene láminas), natación y «otra actividad».
 - **Las 122 animaciones y las fichas no las ha revisado un entrenador.** La app lo dice.
 - **Abrir la app** no es más rápido que en la 1.17.
+- **Hallazgos al preparar la auditoría externa (30/12)** sin decidir: el powerbuilding a medida de 4 días no hace la banca pesada, y una prioridad puede no cambiar las series con 60 minutos o más.
 - **Fuentes leídas solo en parte**: señaladas una a una en EVIDENCIA.md y EVIDENCIA-HIBRIDO.md.

@@ -14,6 +14,17 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.21.1 (30/12/2026): solo textos
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test`, `npx tsc -b` y `npm run build` | ✅ 707/707 |
+| **E2E Chromium, vuelta entera con la compilación definitiva** | ✅ **220 de 220** (16,6 min, tres tamaños de iPhone), sin reintentos ni pruebas cambiadas |
+| E2E WebKit para Linux, archivos que tocan esos textos, sin conexión e híbrido | 29 de 30. La que falló abrió bien las veinte pantallas con el servidor apagado, pero WebKit dejó un aviso suyo, «Context is stopped», al salir de una página a media carga. Repetida tres veces, pasa las tres. No se ha tocado la prueba ni se ha encontrado un fallo de la app |
+| iPhone físico | No se ha probado |
+
+La vuelta entera de WebKit es la de la 1.21.0: desde entonces solo han cambiado seis textos.
+
 ## Versión 1.21.0 (30/12/2026): auditoría final
 
 | Comprobación | Resultado |
