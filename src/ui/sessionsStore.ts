@@ -15,8 +15,9 @@ function subscribe(fn: () => void): () => void {
   if (!sub) sub = liveQuery(() => db().sessions.toArray()).subscribe({ next: (v) => { value = v; listeners.forEach((f) => f()) }, error: () => { value ??= []; listeners.forEach((f) => f()) } })
   return () => {
     listeners.delete(fn)
-    // Al cambiar de pantalla, la siguiente se apunta en el mismo momento: se espera un instante antes de apagarla.
-    window.setTimeout(() => { if (!listeners.size && sub) { sub.unsubscribe(); sub = null; value = undefined } }, 0)
+    // Al cambiar de pantalla, la siguiente se apunta en el mismo momento: se espera un instante antes de apagarla,
+    // también por si la pantalla nueva aún se está trayendo.
+    window.setTimeout(() => { if (!listeners.size && sub) { sub.unsubscribe(); sub = null; value = undefined } }, 300)
   }
 }
 export const useAllSessions = (): Session[] | undefined => useSyncExternalStore(subscribe, () => value)

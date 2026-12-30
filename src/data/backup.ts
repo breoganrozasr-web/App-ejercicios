@@ -1,3 +1,7 @@
+import { BODY_GOALS_META, cleanBodyGoals } from '../domain/bodyGoals'
+import { INDICATORS_META, cleanIndicators, indicatorKey } from '../domain/indicators'
+import { EXERCISE_PREFS_META } from '../domain/personal'
+import { WEEK_EXTRAS_META, cleanExtras } from '../domain/weekPlan'
 import { getExercise } from '../domain/catalog'
 import { KIND_LABEL, workCount } from '../domain/cardio'
 import { LOAD_LABEL } from '../domain/catalog/exercises'
@@ -237,6 +241,23 @@ export async function previewBackup(file: BackupFile): Promise<BackupPreview> {
   return { file, counts, sessionRange: dates.length ? { from: dates[0], to: dates[dates.length - 1] } : null, existingIds, warnings }
 }
 
+type Obj = Record<string, unknown>
+const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x)
+/** Fusionar una lista o un diccionario de `meta`: lo de aquí manda y se añade lo que falta. undefined = se queda como está. */
+export function mergeMeta(key: string, here: unknown, there: unknown): unknown {
+  const changed = (a: unknown, b: unknown) => (JSON.stringify(a) === JSON.stringify(b) ? undefined : b)
+  if (key === 'favoriteExercises' && Array.isArray(there)) { const cur = Array.isArray(here) ? here : []; return changed(cur, [...new Set([...cur, ...there])]) }
+  if ((key === EXERCISE_PREFS_META || key === 'adoptionDismissed') && isObj(there)) { const cur = isObj(here) ? here : {}; return changed(cur, { ...cur, ...Object.fromEntries(Object.entries(there).filter(([k]) => !(k in cur))) }) }
+  if (key === INDICATORS_META) { const cur = cleanIndicators(here), seen = new Set(cur.map(indicatorKey)); return changed(cur, cleanIndicators([...cur, ...cleanIndicators(there).filter((i) => !seen.has(indicatorKey(i)))])) }
+  if (key === BODY_GOALS_META || key === WEEK_EXTRAS_META) {
+    const clean = (key === BODY_GOALS_META ? cleanBodyGoals : cleanExtras) as (x: unknown) => { id: string; updatedAt?: number }[]
+    const cur = clean(here), other = new Map(clean(there).map((x) => [x.id, x]))
+    const next = cur.map((x) => { const o = other.get(x.id); other.delete(x.id); return o && (o.updatedAt ?? 0) > (x.updatedAt ?? 0) ? o : x })
+    return changed(cur, [...next, ...other.values()])
+  }
+  return undefined
+}
+
 /**
  * Restaura una copia en una única transacción: si algo falla, la base queda como estaba.
  * - replace: borra los datos actuales y carga los de la copia.
@@ -272,6 +293,10 @@ export async function restoreBackup(file: BackupFile, mode: 'replace' | 'merge')
         } else if (typeof row.updatedAt === 'number' && typeof cur.updatedAt === 'number' && row.updatedAt > cur.updatedAt && cur.status !== 'active') {
           toPut.push(row)
           updated++
+        } else if (t === 'meta') {
+          // Las listas guardadas en una sola entrada se suman pieza a pieza: si no, tener una aquí taparía todas las de la copia.
+          const value = mergeMeta(row.key as string, cur.value, row.value)
+          if (value !== undefined) { toPut.push({ ...cur, value }); updated++ } else kept++
         } else kept++
       })
       if (toPut.length) await db().table(t).bulkPut(toPut)

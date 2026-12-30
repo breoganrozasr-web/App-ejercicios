@@ -109,13 +109,14 @@ export function TodayScreen() {
     })()
   }, [kept])
 
-  const done = sessions.filter((s) => s.status === 'completed' || s.status === 'partial')
+  // El reloj repinta esta pantalla: con años de historial, filtrar y ordenar cada vez se nota.
+  const done = useMemo(() => sessions.filter((s) => s.status === 'completed' || s.status === 'partial'), [sessions])
   const wk = weekStart(today)
   // Con la semana cambiada a mano manda lo que la persona ha puesto; si no, el orden de siempre. Repetir un día a medias va antes.
   const weekList = useMemo(() => (bundle ? weekItems(bundle.version, wk, overrides, done, bundle.routine.id) : []), [bundle, wk, overrides, sessions])
   const byPlan = pendingByPlan(weekList, today)
-  const rotation = bundle ? nextRoutineDay(bundle.version, done, bundle.routine.id, today) : null
-  const repeating = (() => { const l = bundle && done.filter((s) => s.routineId === bundle.routine.id && s.dayId).sort((a, b) => b.startedAt - a.startedAt)[0]; return !!l && l.status === 'partial' && l.partialAction === 'repeat' })()
+  const rotation = useMemo(() => (bundle ? nextRoutineDay(bundle.version, done, bundle.routine.id, today) : null), [bundle, done, today])
+  const repeating = useMemo(() => { const l = bundle && done.filter((s) => s.routineId === bundle.routine.id && s.dayId).sort((a, b) => b.startedAt - a.startedAt)[0]; return !!l && l.status === 'partial' && l.partialAction === 'repeat' }, [bundle, done])
   const next = (byPlan && !repeating ? bundle?.version.days.find((d) => d.id === byPlan) : null) ?? rotation
   const planned = bundle ? plannedForWeek(bundle.version, wk, overrides) : []
   const todayPlanned = planned.find((p) => p.date === today)
@@ -153,7 +154,7 @@ export function TodayScreen() {
     }
   }
   // Sesión parcial más reciente de la rutina actual sin decisión tomada: se muestra PRIMERO (5.4).
-  const lastFinished = done.filter((s) => !s.isDemo).sort((a, b) => b.startedAt - a.startedAt)[0]
+  const lastFinished = useMemo(() => done.reduce<Session | undefined>((m, s) => (!s.isDemo && (!m || s.startedAt > m.startedAt) ? s : m), undefined), [done])
   const openPartial = !activeSession && lastFinished?.status === 'partial' && !lastFinished.partialAction ? lastFinished : null
   const fam = bundle ? familiarizationStatus(bundle.version, sessions, bundle.routine.id) : null
   const { view: program, state: programState } = useProgram()

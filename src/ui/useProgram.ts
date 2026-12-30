@@ -18,6 +18,15 @@ export interface ProgramData {
 const NO_STATE: ProgramState = {}
 const NO_SESSIONS: Session[] = []
 
+type Args = Parameters<typeof computeProgram>[0]
+let kept: { a: Args; v: ProgramView } | null = null
+/** Hoy lo pide desde varias piezas y se repinta cada medio minuto: con los mismos datos se da lo ya calculado. */
+function program(a: Args): ProgramView {
+  if (kept && (Object.keys(a) as (keyof Args)[]).every((k) => Object.is(kept!.a[k], a[k]))) return kept.v
+  kept = { a, v: computeProgram(a) }
+  return kept.v
+}
+
 /** Estado del programa calculado con los datos actuales (sin efectos: las decisiones se guardan con updateProgramState). */
 export function useProgram(): ProgramData {
   const { profile, currentRoutineId } = useApp()
@@ -27,6 +36,6 @@ export function useProgram(): ProgramData {
   const all = useAllSessions()
   const state = saved ?? NO_STATE
   const sessions = all ?? NO_SESSIONS
-  const view = profile && bundle !== undefined ? computeProgram({ profile, routine: bundle?.routine ?? null, version: bundle?.version ?? null, sessions, state, today }) : null
+  const view = profile && bundle !== undefined ? program({ profile, routine: bundle?.routine ?? null, version: bundle?.version ?? null, sessions, state, today }) : null
   return { ready: saved !== undefined && bundle !== undefined && all !== undefined, view, state, bundle, sessions }
 }

@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import {
   ArrowDown, ArrowUp, Check, ChevronDown, Circle, CircleHelp, Copy, CornerDownRight, Disc3, Ellipsis, HeartPulse, Link2, Pause, Pin, Play, Plus, Repeat, SlidersHorizontal, StickyNote, Target, Trash2, TriangleAlert, Undo2, Users, Hourglass, ArrowRight, Sparkles,
 } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { useApp } from '../../App'
 import { db } from '../../data/db'
 import { justRead, backToVersion, closeOpenBlocks, deleteSession, finishSession, getRoutineBundle, makeSessionExercise, newSet, plannedSlot, replaceInSession, restoreSession, saveSession, sessionWorkSummary, swapAlways } from '../../data/repo'
@@ -52,6 +52,7 @@ import { restoreTrimmed } from '../../domain/rush'
 import { ownPace } from '../../domain/timeLeft'
 import { workSets } from '../../domain/pace'
 import type { Gym, Machine } from '../../domain/types'
+import { shareSession } from '../../domain/share'
 import { useForYou } from '../personal'
 import { usePrefs } from '../prefs'
 import { syncGoals } from '../../data/goals'
@@ -194,7 +195,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
     const was = staleReview(prev, Date.now())
     const from = was ? keepGoing(prev, Date.now()) : prev
     if (was) { setStale(null); setReview(false); setAsPause(from.pausedTotalMs - prev.pausedTotalMs) }
-    const next = { ...f(structuredClone(from)), touchedAt: Date.now() }
+    const next = shareSession(prev, { ...f(structuredClone(from)), touchedAt: Date.now() })
     put(next)
     if (undoLabel) {
       hush()
@@ -230,6 +231,8 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   }, [])
 
   const increments = here?.increments ?? DEFAULT_INCREMENTS
+  const steady = useSteady()
+  const steadyBlock = (x: ReactElement<BlockProps>) => <SteadyBlock key={x.key} {...steady(x.props)} />
   const allowProg = profile ? progressionAllowed(profile) : true
   /** Las sugerencias miran el día de ESTA sesión: no cambian si se pasa la medianoche, y un entreno pasado solo ve lo anterior. */
   const today = s.date
@@ -384,6 +387,16 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
   /** Peso corporal con ayuda: lo elegido hoy o, si no se ha tocado, como la última vez (la ayuda no se convierte en nada). */
   const assisted = (e: SessionExercise): boolean => e.loadTypeSnapshot === 'bodyweight' && (e.bwMode ? e.bwMode === 'assist' : conventionalWork(historyOf(e.exerciseId)[0]?.ex.sets ?? []).some((x) => x.completed && (x.assistKg ?? 0) > 0))
   const stepOf = (e: SessionExercise) => stepFor(machineOf(e), settings.find((x) => x.exerciseId === e.exerciseId)?.incrementKg)
+  /** Una sugerencia no cambia mientras no cambien ese ejercicio, el historial ni los ajustes: se guarda con él. */
+  const tips = useMemo(() => new WeakMap<SessionExercise, { key: string; one: Suggestion | null; groups: GroupTip[] | undefined }>(), [finished, settings, increments, machines, here, profile, allowProg, today, s.familiarization])
+  const tipsOf = (e: SessionExercise) => {
+    const key = `${contextKey(e, s.exercises)}|${level === 'low'}|${painSince(s.exercises, e.exerciseId) !== null}`
+    const hit = tips.get(e)
+    if (hit?.key === key) return hit
+    const made = { key, one: e.prescription ? suggestFor(e, e.prescription, historyOf(e.exerciseId)) : null, groups: groupTips(e) }
+    tips.set(e, made)
+    return made
+  }
   const suggestFor = (e: SessionExercise, prescription: Prescription, history: HistoryItem[]): Suggestion => suggestNext({
     exerciseId: e.exerciseId, prescription, history, latest: historyOf(e.exerciseId)[0], increments, incrementOverride: stepOf(e), today, progressionAllowed: allowProg,
     familiarization: s.familiarization ?? null, available: variantAvailable, context: contextKey(e, s.exercises), easyDay: level === 'low',
@@ -717,7 +730,7 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
           </div>
         )}
         {s.exercises.map((e, i) => (view === 'focus' && i !== focusIdx ? null :
-          <ExerciseBlock
+          steadyBlock(<ExerciseBlock
             focus={view === 'focus'}
             roleLabel={e.prescription?.reference ? 'Fuerza' : undefined}
             key={e.uid}
@@ -743,8 +756,8 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
             effort={s.effort?.exUid === e.uid ? s.effort.setId : null}
             effortPanel={(setId, setName, target) => backdated ? null : <EffortPanel s={s} exUid={e.uid} setId={setId} setName={setName} target={target} update={update} />}
             onPlates={(kg) => setPlatesFor({ exUid: e.uid, kg })}
-            groups={groupTips(e)}
-            suggestion={e.prescription ? suggestFor(e, e.prescription, historyOf(e.exerciseId)) : null}
+            groups={tipsOf(e).groups}
+            suggestion={tipsOf(e).one}
             pair={(() => { const p = supersetPartner(s.exercises, e.uid); return p < 0 ? null : { first: p > i, partnerName: s.exercises[p].nameSnapshot, kind: pairKind(e.exerciseId, s.exercises[p].exerciseId) } })()}
             stepOverride={stepOf(e)}
             onHelp={setHelp}
@@ -784,7 +797,8 @@ function ActiveWorkout({ initial, finished, settings, gyms, machines }: { initia
               updEx(e.uid, (ee) => (o.on ? leaveLoad(ee, o.field, o.from, o.to, ids) : adoptLoad(ee, o.field, o.from, o.to, ids)))
             }}
             onNotes={(notes) => updEx(e.uid, (ee) => ({ ...ee, notes }))}
-          />
+            live={e.loadTypeSnapshot === 'time' || isCardio(e.exerciseId) || s.effort?.exUid === e.uid || s.intervalRun?.exUid === e.uid ? s : null}
+          />)
         ))}
         <button className="btn soft block" onClick={() => setPicker({})}><Plus size={18} /> Añadir ejercicio</button>
         <div className="field">
@@ -992,7 +1006,7 @@ function Tip({ sug, lt, prefix = '', proposal, label, opt, onOption, onRepeat, o
   )
 }
 
-function ExerciseBlock(props: {
+interface BlockProps {
   e: SessionExercise
   index: number
   current: boolean
@@ -1053,7 +1067,35 @@ function ExerciseBlock(props: {
   stepOverride?: number
   onHelp: (k: Help) => void
   block: BlockHandlers
-}) {
+  /** La sesión entera, solo en los ejercicios con reloj (tiempo, cardio): su panel cuenta con ella. En los demás, null. */
+  live: Session | null
+}
+
+/** Todo lo que se llama al tocar algo. Va por referencia: siempre se ejecuta lo último, aunque el bloque no se haya vuelto a pintar. */
+const CALLS = ['onFit', 'onReplace', 'onLater', 'onAdjust', 'effortPanel', 'onPlates', 'onDemo', 'onWhySets', 'onMenu', 'onToggle', 'onSet', 'onAddSet', 'onRir', 'onSetMenu', 'onFill', 'onOption', 'onNotes', 'onEffort', 'onSport', 'intervals', 'onSwitchVariant', 'onHelp'] as const satisfies readonly (keyof BlockProps)[]
+const BLOCK_CALLS = ['draft', 'register', 'next', 'end', 'extra', 'undo', 'menu', 'rir'] as const satisfies readonly (keyof BlockHandlers)[]
+type Call = (...a: unknown[]) => unknown
+function useSteady() {
+  const latest = useRef(new Map<string, BlockProps>())
+  const made = useRef(new Map<string, Record<string, unknown>>())
+  return (p: BlockProps): BlockProps => {
+    const uid = p.e.uid
+    latest.current.set(uid, p)
+    let f = made.current.get(uid)
+    if (!f) {
+      const now = () => latest.current.get(uid) as BlockProps
+      f = Object.fromEntries(CALLS.map((k) => [k, (...a: unknown[]) => (now()[k] as Call | undefined)?.(...a)]))
+      f.block = Object.fromEntries(BLOCK_CALLS.map((k) => [k, (...a: unknown[]) => (now().block[k] as Call)(...a)]))
+      made.current.set(uid, f)
+    }
+    return { ...p, ...f, onLater: p.onLater && f.onLater, onWhySets: p.onWhySets && f.onWhySets } as BlockProps
+  }
+}
+const samePair = (a: BlockProps['pair'], b: BlockProps['pair']) => a === b || (!!a && !!b && a.first === b.first && a.partnerName === b.partnerName && a.kind === b.kind)
+/** Marcar una serie cambia un ejercicio, no los ocho: los demás no se repintan. */
+const SteadyBlock = memo(ExerciseBlock, (a, b) => (Object.keys({ ...a, ...b }) as (keyof BlockProps)[]).every((k) => (k === 'pair' ? samePair(a.pair, b.pair) : Object.is(a[k], b[k]))))
+
+function ExerciseBlock(props: BlockProps) {
   const { e, suggestion: sug, history } = props
   const ex = getExercise(e.exerciseId)
   const lt = e.loadTypeSnapshot
