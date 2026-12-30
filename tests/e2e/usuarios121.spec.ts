@@ -98,8 +98,9 @@ for (const u of USERS) test(`${u.who}: alta, rutina, entreno a medias, semana y 
   await expect(page.locator('section.wk-ex').first()).toBeVisible()
   await unfold(page)
   await healthy(page, 'entreno', wrong)
-  const lift = page.locator('section.wk-ex').filter({ has: page.getByRole('button', { name: 'Marcar serie 1 como hecha' }) }).first()
-  if (await lift.count()) await markDone(lift, 1, '20')
+  const names = await page.locator('section.wk-ex').evaluateAll((l) => l.findIndex((x) => !!x.querySelector('[aria-label="Marcar serie 1 como hecha"]')))
+  const lift = page.locator('section.wk-ex').nth(Math.max(0, names)), can = names >= 0
+  if (can) await markDone(lift, 1, '20')
   await healthy(page, 'entreno con una serie', wrong)
   await page.getByRole('button', { name: /^Más opciones|^Opciones de/ }).first().click()
   await page.waitForTimeout(200)
@@ -108,7 +109,7 @@ for (const u of USERS) test(`${u.who}: alta, rutina, entreno a medias, semana y 
   await page.waitForTimeout(420)
   await page.reload()
   await expect(page.locator('section.wk-ex').first()).toBeVisible() // también sin conexión
-  if (await lift.count()) {
+  if (can) {
     await page.getByRole('button', { name: 'Terminar', exact: true }).click()
     await healthy(page, 'pregunta al terminar', wrong)
     await page.getByRole('alertdialog').getByRole('button', { name: /Guardar así|Terminar y guardar/ }).first().click()

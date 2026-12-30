@@ -129,7 +129,7 @@ export function TodayScreen() {
     if (!bundle || busy) return
     setBusy(true)
     try {
-      const s = await startSessionFromDay(bundle.routine.id, dayId, today)
+      const s = await startSessionFromDay(bundle.routine.id, dayId, today, undefined, sessions)
       go(`entreno/${s.id}`)
     } catch (e) {
       toast(`No se pudo empezar: ${(e as Error).message}`)

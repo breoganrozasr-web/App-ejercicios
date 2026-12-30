@@ -24,6 +24,8 @@ let started = false
 export function preloadScreens(): void {
   if (started) return
   started = true
+  // Al final, el dibujo del cuerpo y el de las animaciones: después no dependen de la red.
+  queue.push(() => import('./components/BodyMap').then((m) => m.BodyFigure.warm()), () => import('./components/DemoStage').then((m) => m.MotionCanvas.warm()))
   const next = () => { const f = queue.shift(); if (f) idle(() => void f().catch(() => undefined).then(next)) }
   window.setTimeout(next, 700)
 }

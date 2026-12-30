@@ -397,7 +397,8 @@ export function justRead(): Session[] | undefined {
   return h && Date.now() - h.at < 5000 ? h.list : undefined
 }
 
-export async function buildSessionFromDay(routineId: string, dayId: string, date = toLocalDate(), backdate?: BackdateOpts): Promise<Session> {
+/** `known`: el historial que ya está en pantalla. Solo vale si sigue habiendo las mismas sesiones; si no, se lee. */
+export async function buildSessionFromDay(routineId: string, dayId: string, date = toLocalDate(), backdate?: BackdateOpts, known?: Session[]): Promise<Session> {
   return db().transaction('r', [db().sessions, db().routines, db().routineVersions, db().meta, db().profile, db().gyms, db().machines], async () => {
     const routine = await db().routines.get(routineId)
     if (!routine) throw new Error('Rutina no encontrada')
@@ -407,7 +408,7 @@ export async function buildSessionFromDay(routineId: string, dayId: string, date
     if (!day) throw new Error('Día no encontrado')
     const state = await getProgramState()
     const profile = await db().profile.get('me')
-    const all = await db().sessions.toArray()
+    const all = known && known.length > 0 && known.length === (await db().sessions.count()) ? known : await db().sessions.toArray()
     handoff = { at: Date.now(), list: all.filter((s) => s.status === 'completed' || s.status === 'partial') }
     const sessions = all.filter((s) => s.routineId === routineId)
     // En Progresión ya no se aplica la familiarización de una rutina (la fase no retrocede al cambiar de rutina).
@@ -467,8 +468,8 @@ export async function openSession(s: Session): Promise<Session> {
   })
 }
 
-export async function startSessionFromDay(routineId: string, dayId: string, date = toLocalDate(), backdate?: BackdateOpts): Promise<Session> {
-  return (await getActiveSession()) ?? openSession(await buildSessionFromDay(routineId, dayId, date, backdate))
+export async function startSessionFromDay(routineId: string, dayId: string, date = toLocalDate(), backdate?: BackdateOpts, known?: Session[]): Promise<Session> {
+  return (await getActiveSession()) ?? openSession(await buildSessionFromDay(routineId, dayId, date, backdate, known))
 }
 
 /** «Repetir» una sesión guardada: borrador nuevo con el lugar de hoy. Si hay un entrenamiento abierto, devuelve ese sin tocarlo. */

@@ -8,8 +8,6 @@ import { getActiveSession, getMeta, getRoutineBundle } from './data/repo'
 import { isRegion } from './domain/muscleReview'
 import type { Profile, Session } from './domain/types'
 import { OverlayProvider } from './ui/components/overlay'
-import { BodyFigure } from './ui/components/BodyMap'
-import { MotionCanvas } from './ui/components/DemoStage'
 import { useOnline } from './ui/hooks'
 import { useNeedRefresh } from './ui/pwa'
 import { go, href, useRoute } from './ui/router'
@@ -71,12 +69,6 @@ export function App() {
   useScrollRestoration(route.path.join('/'))
   useEffect(() => { if (loaded) preloadScreens() }, [loaded])
   useRoutineMedia(currentRoutineId ?? null)
-  // El dibujo del cuerpo y el de las animaciones se traen en un rato libre: después no dependen de la red.
-  useEffect(() => {
-    if (!loaded) return
-    const t = window.setTimeout(() => { BodyFigure.warm(); MotionCanvas.warm() }, 2500)
-    return () => window.clearTimeout(t)
-  }, [loaded])
 
   let screen: ReactNode
   let tab: string | null = section ?? 'hoy'
