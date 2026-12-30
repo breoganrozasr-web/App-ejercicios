@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 1.21.1 · Textos científicos corregidos · motor 2.6.1 · copia formato 6 · esquema 4 (30/12/2026)
+
+Sin funciones ni reglas nuevas. Seis textos de Aprender y sus fichas de fuentes, y [EVIDENCIA-HIBRIDO.md](EVIDENCIA-HIBRIDO.md).
+
+- **Regla del 10 % al correr**: se añade el resultado principal del ensayo de Buist (20,8 % y 20,3 % de lesionados). Las cifras 30 y 38 son lesiones por 1000 horas corriendo.
+- **Fuerza y cardio juntos**: se aclara que se gana algo menos de fuerza, no que se pierda, y que H4 compara menos de 20 minutos con más de 2 horas.
+
 ## 1.21.0 · Auditoría final · motor 2.6.1 · copia formato 6 · esquema 4 (30/12/2026)
 
 Ni reglas ni pantallas nuevas: arreglos, velocidad y control de lo descargado.

@@ -1,6 +1,6 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **30 de diciembre de 2026** (versión 1.21.0). Rama: `claude/final-118`. Finalización integral (1.18 a 1.21) en [FINALIZACION-ESTADO.md](FINALIZACION-ESTADO.md). El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
+Última actualización: **30 de diciembre de 2026** (versión 1.21.1). Rama: `claude/final-118`. Finalización integral (1.18 a 1.21) en [FINALIZACION-ESTADO.md](FINALIZACION-ESTADO.md). El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
 ## Versiones 1.6 a 1.13.1 (15 a 17/12/2026)
 

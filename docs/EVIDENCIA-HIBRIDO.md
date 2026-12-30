@@ -9,16 +9,23 @@ Investigación hecha el 27/12/2026 para el objetivo **Atleta híbrido**. Cada ap
 
 No ha revisado esto ningún entrenador ni ningún médico.
 
+## Correcciones de la 1.21.1 (30/12/2026)
+
+- **Buist (2008)**: se daban las tasas por horas (30 y 38 por 1000 horas) sin decir el porcentaje de personas lesionadas, que es el resultado principal: 20,8 % y 20,3 %. En un resumen entregado fuera del repositorio las tasas salían además como «por cada 100», y eso era un error.
+- **Fuerza y cardio**: «la fuerza de pierna baja» se podía leer como perder fuerza. Lo que dicen los estudios es que **se gana menos** que haciendo solo pesas.
+- **H4** separa menos de 20 minutos y más de 2 horas, no «días distintos».
+- No cambia ninguna regla: ninguna usaba esas cifras.
+
 ## Qué ha cambiado en la 1.19 (29/12/2026)
 
 Se volvió a las fuentes que en la 1.17 solo se habían leído en resumen y se buscaron trabajos nuevos. Accesos: solo páginas abiertas (PubMed Central y revistas). Lo que no se pudo abrir se dice.
 
 | Tema | Antes | Ahora | Certeza | Qué cambia en la app |
 |---|---|---|---|---|
-| Regla del 10 % | Se avisaba con más de un 10 % sobre la carrera más larga del mes (H11) | Igual, pero queda claro que **subir un 10 % cada semana no está demostrado**: en el ensayo con principiantes (Buist, 2008, dentro de H25), 10 % y 24 % semanales dieron tasas parecidas (30 y 38 lesiones por 1000 horas, sin diferencia significativa). H11 es observacional | Baja | Ningún aumento semanal fijo. El 10 % se usa solo como tamaño prudente de un paso |
+| Regla del 10 % | Se avisaba con más de un 10 % sobre la carrera más larga del mes (H11) | Igual, pero queda claro que **subir un 10 % cada semana no está demostrado**: en el ensayo con principiantes (Buist, 2008, dentro de H25), se lesionó el **20,8 %** del grupo gradual (52 de 250, 13 semanas) y el **20,3 %** del normal (48 de 236, 8 semanas), p = 0,90. Por exposición, H25 da **30 y 38 lesiones por 1000 horas corriendo**, sin diferencia significativa: es otra unidad, no un porcentaje de personas. H25 calcula subidas reales de 10,5 % y 23,7 % semanales, así que el ensayo no probó subir menos de un 10 %. H11 es observacional | Baja | Ningún aumento semanal fijo. El 10 % se usa solo como tamaño prudente de un paso |
 | Fórmulas de pulso | «Fallan unos ±21 latidos» | **El error medio es casi cero** (Tanaka, 0,4 latidos) y **los límites para una persona van de −21 a +22** (H17, texto completo). Son dos cosas distintas | Alta | Nada: no se calcula |
 | «Zona 2» por pulso | «Un porcentaje fijo da resultados muy distintos» | Afinado (H15, texto completo): el pulso a un porcentaje fijo varía poco (6–8 %); lo que varía mucho es **la potencia** a la que corresponde (hasta un 29 %) | Media | El pulso orienta y no decide |
-| Mismo día o no | Mejor separado para la fuerza explosiva (H1) | En gente entrenada también la **fuerza máxima de pierna** baja si va todo en la misma sesión (−0,66, IC 95 % −1,08 a −0,25) y no si va en días distintos (−0,10, −0,43 a 0,23) (H4). Lo mueven dos grupos de un solo estudio | Baja-media | Se refuerza lo que ya se hacía: cardio exigente lejos de la pierna pesada |
+| Mismo día o no | Mejor separado para la fuerza explosiva (H1) | En gente entrenada también **se gana menos fuerza máxima de pierna** que haciendo solo pesas si va todo en la misma sesión, con menos de 20 minutos por medio (−0,66, IC 95 % −1,08 a −0,25), y no se ve con más de 2 horas por medio (−0,10, −0,43 a 0,23) (H4). Son diferencias estandarizadas entre grupos: **menos ganancia, no pérdida de fuerza**. Lo mueven dos grupos de un solo estudio | Baja-media | Se refuerza lo que ya se hacía: cardio exigente lejos de la pierna pesada |
 | Qué va primero | «El orden no cambia de forma constante» | Un metaanálisis de 10 estudios sí ve más fuerza dinámica de pierna con las pesas primero (6,9 %, 2,0 a 11,9), sin cambio en músculo ni VO₂máx (H26) | Baja-media | `mainFirst`: pesas delante, salvo prioridad de resistencia |
 | Diferencias por sexo | Hombres sí, mujeres no (H2) | En mujeres, tres ensayos: −0,16, −0,62 a 0,30 (H27, resumen). **No demuestra que no haya efecto** | Baja | Nada: las mismas reglas |
 | Empezar a correr | Sin fuente | En 110 participantes de un programa de 0 a 5 km acabó el 27,3 %; las lesiones fueron el motivo más citado y varios señalaron el salto a 20 minutos seguidos (H28). Una sola zona, sin grupo de comparación | Baja | Programas por etapas repetibles, con pasos intermedios hasta los 20 minutos |
@@ -56,6 +63,7 @@ Se volvió a las fuentes que en la 1.17 solo se habían leído en resumen y se b
 | H23 | Afonso et al., 2021, fuerza y estiramientos para el recorrido. [PMC8067745](https://pmc.ncbi.nlm.nih.gov/articles/PMC8067745/) | Metaanálisis | Métodos y resultados; la discusión salía cortada |
 | H24 | Behm et al., 2023, estiramiento dinámico y lesiones. [PMC10289929](https://pmc.ncbi.nlm.nih.gov/articles/PMC10289929/) | Revisión narrativa | Texto completo |
 | H25 | Nielsen et al., 2012, *Int J Sports Phys Ther*. [PMC3290924](https://pmc.ncbi.nlm.nih.gov/articles/PMC3290924/) | Revisión sistemática; describe el ensayo de Buist et al., 2008 | Texto completo |
+| H25b | Buist et al., 2008, *Am J Sports Med* 36(1):33–39. [PubMed 17940147](https://pubmed.ncbi.nlm.nih.gov/17940147/) · [Universidad de Groninga](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/) | Ensayo aleatorizado, 532 principiantes. Medida principal: lesionados por cada 100 participantes | Solo resumen, en la página de la universidad; PubMed no mostró el texto. Los recuentos 52/250 y 48/236 son de la tabla de una [revisión posterior](https://pmc.ncbi.nlm.nih.gov/articles/PMC9528699/table/i1938-162X-57-7-650-t02) |
 | H26 | Eddens et al., 2018, *Sports Med*. [PMC5752732](https://pmc.ncbi.nlm.nih.gov/articles/PMC5752732/) | Metaanálisis, 10 estudios, 245 personas | Texto completo |
 | H27 | Entrenamiento concurrente en mujeres, 2026, *Life* 16:2054. [MDPI](https://www.mdpi.com/2075-1729/16/12/2054) | Metaanálisis, 10 ensayos, 450 mujeres | Solo resumen: el texto aún no estaba publicado entero |
 | H28 | Relph et al., 2023, *Int J Environ Res Public Health*. [PMC10487403](https://pmc.ncbi.nlm.nih.gov/articles/PMC10487403/) | Observacional, 110 personas | Texto completo |
@@ -63,7 +71,9 @@ Se volvió a las fuentes que en la 1.17 solo se habían leído en resumen y se b
 
 ## Fuerza y cardio juntos: ¿se estorban?
 
-**Evidencia.** Frente a hacer solo fuerza, añadir cardio no cambió la fuerza máxima (diferencia estandarizada −0,06, IC 95 % −0,20 a 0,09) ni el tamaño del músculo (−0,01, −0,16 a 0,18), pero sí recortó la fuerza explosiva (−0,28, −0,48 a −0,08) (H1). H2 matiza: en hombres sí hubo menos ganancia de fuerza de pierna (−0,43, −0,64 a −0,22) y en mujeres no (0,08, −0,34 a 0,49). Sus datos de tamaño eran solo cuatro estudios y no concluyen nada. H4 ve el recorte de fuerza de pierna en gente entrenada, no en principiantes.
+**Evidencia.** Frente a hacer solo fuerza, añadir cardio no cambió la fuerza máxima (diferencia estandarizada −0,06, IC 95 % −0,20 a 0,09) ni el tamaño del músculo (−0,01, −0,16 a 0,18), pero sí **redujo la ganancia** de fuerza explosiva (−0,28, −0,48 a −0,08) (H1). H2 matiza: en hombres sí hubo menos ganancia de fuerza de pierna (−0,43, −0,64 a −0,22) y en mujeres no (0,08, −0,34 a 0,49). Sus datos de tamaño eran solo cuatro estudios y no concluyen nada. H4 ve esa menor ganancia de fuerza de pierna en gente entrenada, no en principiantes.
+
+**Cómo leer estas cifras.** Todas comparan con un grupo que hizo solo pesas. Un valor negativo quiere decir que el grupo que además hizo cardio **mejoró menos**, no que acabara más débil que al empezar. En la tabla 3 de H4, los quince grupos combinados de gente entrenada acabaron igual o más fuertes que al empezar: de +0,8 % a +31,5 %. Ninguno perdió fuerza.
 
 **Decisión práctica.** Se combinan sin miedo a «perder músculo». Se protege la fuerza de pierna y la potencia, que es donde aparece la señal.
 
@@ -73,7 +83,7 @@ Se volvió a las fuentes que en la 1.17 solo se habían leído en resumen y se b
 
 ## Correr, bici, remo o elíptica
 
-**Evidencia.** H5 encontró recorte de fuerza y tamaño con carrera y no con bici. H1, con más estudios, no halla diferencia clara entre las dos. H6 tampoco ve que los intervalos corriendo perjudiquen el tamaño. No se encontró nada parecido sobre remo o elíptica.
+**Evidencia.** H5 encontró menos ganancia de fuerza y tamaño con carrera y no con bici. H1, con más estudios, no halla diferencia clara entre las dos. H6 tampoco ve que los intervalos corriendo perjudiquen el tamaño. No se encontró nada parecido sobre remo o elíptica.
 
 **Decisión práctica.** Correr da impacto y agujetas en la pierna; bici y elíptica, menos. Se propone correr si la persona quiere correr, y bici, remo o elíptica cuando el día siguiente es de pierna pesada o se está volviendo.
 
@@ -81,7 +91,7 @@ Se volvió a las fuentes que en la 1.17 solo se habían leído en resumen y se b
 
 ## Mismo día o días distintos, y qué va primero
 
-**Evidencia.** En la misma sesión, la fuerza explosiva sale peor (−0,31, −0,62 a −0,01); separadas tres horas o más, no se ve ese efecto (H1). El orden no cambia de forma constante la fuerza, el tamaño ni la resistencia (H1, H3). Para la potencia sale mejor la fuerza primero, con pocos estudios (H3).
+**Evidencia.** En la misma sesión, la fuerza explosiva mejora menos (−0,31, −0,62 a −0,01); separadas tres horas o más, no se ve ese efecto (H1). El orden no cambia de forma constante la fuerza, el tamaño ni la resistencia (H1, H3). Para la potencia sale mejor la fuerza primero, con pocos estudios (H3).
 
 **Decisión práctica.** Va primero lo que más importa ese día. Por defecto, fuerza y después cardio suave. Si la prioridad es la resistencia y el cardio es exigente, va en otro día.
 
