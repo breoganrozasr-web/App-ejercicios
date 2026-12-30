@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChartNoAxesCombined, Dumbbell, House, Layers, RefreshCw } from 'lucide-react'
-import { Suspense, createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { ScreenGuard, later, preloadScreens } from './ui/later'
 import { db } from './data/db'
 import { keepRoutineMedia } from './data/offline'
@@ -89,10 +89,7 @@ export function App() {
         else if (route.path[1] === 'generar') screen = <GenerateScreen />
         else if (route.path[1] === 'programas') screen = <ProgramsScreen key={route.path[2] ?? ''} id={route.path[2]} />
         else if (route.path[1] === 'revision') screen = <CardioReviewScreen />
-        else if (route.path[1] === 'semana') {
-          screen = <WeekScreen />
-          tab = null // abajo va «Guardar»
-        }
+        else if (route.path[1] === 'semana') screen = <WeekScreen />
         else if (route.path[1] === 'combinado') {
           screen = <HybridScreen />
           tab = null
@@ -145,7 +142,7 @@ export function App() {
       <OverlayProvider>
         <div className="app">
           <UpdateBanner hasActive={!!state.activeSession} />
-          <ScreenGuard at={route.path.join('/')}><Suspense fallback={<div className="page" aria-busy="true" />}>{screen}</Suspense></ScreenGuard>
+          <ScreenGuard at={route.path.join('/')}>{screen}</ScreenGuard>
         </div>
         {tab && <TabBar current={tab} />}
       </OverlayProvider>

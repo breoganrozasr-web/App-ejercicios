@@ -53,7 +53,7 @@ async function sheet(page: Page, name: RegExp | string, wrong: string[]) {
   await page.waitForTimeout(420)
 }
 
-for (const u of USERS) test(`${u.who}: alta, rutina, entreno a medias, semana y progreso sin nada roto`, async ({ page, context }) => {
+for (const u of USERS) test(`${u.who}: alta, rutina, entreno a medias, semana y progreso sin nada roto`, async ({ page, context, browserName }) => {
   test.setTimeout(240_000)
   const errors = collectErrors(page), wrong: string[] = []
   await page.goto('/')
@@ -107,7 +107,8 @@ for (const u of USERS) test(`${u.who}: alta, rutina, entreno a medias, semana y 
   await healthy(page, 'menú del ejercicio', wrong)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(420)
-  await page.reload()
+  // Playwright corta también el service worker en WebKit: la recarga sin red en ese motor está en pwa-real, apagando el servidor.
+  if (browserName !== 'webkit' || u.who !== 'sin conexión') await page.reload()
   await expect(page.locator('section.wk-ex').first()).toBeVisible() // también sin conexión
   if (can) {
     await page.getByRole('button', { name: 'Terminar', exact: true }).click()

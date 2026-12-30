@@ -86,6 +86,30 @@ test.describe('PWA real en la subruta', () => {
     expect(errors.filter((e) => !e.includes('/media/'))).toEqual([])
   })
 
+  test('con el servidor apagado, cualquier pantalla se abre a la primera, sin esperar a que la app la haya traído', async ({ page }) => {
+    const errors = collectErrors(page)
+    await start(page, site.url)
+    await ready(page)
+    await page.reload()
+    await page.waitForFunction(() => navigator.serviceWorker.controller != null)
+    const routine = await page.evaluate(() => new Promise<string>((ok) => { const r = indexedDB.open('forja'); r.onsuccess = () => { const g = r.result.transaction('routines').objectStore('routines').getAll(); g.onsuccess = () => { ok(g.result[0].id); r.result.close() } } }))
+    await site.stop()
+    for (const [to, seen] of [
+      ['rutinas', 'Rutinas'], [`rutinas/${routine}`, null], [`rutinas/${routine}/editar`, null], ['rutinas/semana', 'Organizar la semana'], ['rutinas/plantillas/sh4', 'Fuerza + hipertrofia · 4 días'], ['rutinas/programas', null],
+      ['ejercicios', 'Ejercicios'], ['ejercicios/cuerpo', null], ['ejercicios/peso_muerto_convencional', 'Peso muerto convencional con barra'], ['progreso', 'Progreso'], ['progreso/semana', null], ['progreso/calendario', null],
+      ['progreso/objetivos', null], ['progreso/rendimiento', null], ['progreso/anual', null], ['ajustes', 'Ajustes'], ['ajustes/gimnasios', null], ['ajustes/deportes', null], ['perfil', null], ['aprender', null],
+    ] as [string, string | null][]) {
+      await page.goto('about:blank')
+      await page.goto(`${site.url}#/${to}`) // cada una, recién abierta la app
+      if (seen) await expect(page.getByRole('heading', { name: seen }).or(page.getByText(seen, { exact: true })).first(), to).toBeVisible()
+      await expect(page.locator('main, .page').first(), to).toBeVisible()
+      await expect(page.locator('.page[aria-busy=true]'), to).toHaveCount(0)
+      await expect(page.getByText('Esta pantalla no se ha podido abrir.'), to).toHaveCount(0)
+    }
+    await expect(page.getByText('El mapa no se ha podido cargar')).toHaveCount(0)
+    expect(errors.filter((e) => !e.includes('/media/'))).toEqual([])
+  })
+
   test('actualización real desde la 1.5.0 con un entrenamiento abierto: sin recarga forzada, sin mezclar versiones y con todo igual', async ({ page }) => {
     const old = process.env.FORJA_150_SUB
     test.skip(!old, 'Requiere FORJA_150_SUB')

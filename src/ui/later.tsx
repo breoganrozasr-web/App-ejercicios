@@ -1,4 +1,4 @@
-import { Component, lazy, useState, type ComponentType, type ReactNode } from 'react'
+import { Component, Suspense, lazy, useState, type ComponentType, type ReactNode } from 'react'
 import { href } from './router'
 
 /**
@@ -14,7 +14,9 @@ export function later<M, P extends object>(load: () => Promise<M>, pick: (m: M) 
   return function Later(props: P) {
     // Se elige una vez por pantalla abierta: cambiar a mitad la montaría de nuevo y perdería lo escrito.
     const [C] = useState<{ c: ComponentType<P> }>(() => ({ c: ready ?? Lazy }))
-    return <C.c {...props} />
+    // La espera va aquí dentro y no alrededor de todas: con una sola, React dejaba la pantalla anterior oculta pero viva (con sus
+    // relojes y su guardado) hasta que llegaba la nueva. Así, al salir del entrenamiento se cierra y se guarda en el acto.
+    return <Suspense fallback={<div className="page" aria-busy="true" />}><C.c {...props} /></Suspense>
   }
 }
 

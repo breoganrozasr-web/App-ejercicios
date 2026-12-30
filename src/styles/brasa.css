@@ -665,7 +665,7 @@ svg.lucide { flex-shrink: 0; }
 .wk-days { list-style: none; margin: 0; padding: 0; display: grid; }
 .wk-days > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 0; border-top: 1px solid var(--border); }
 .wk-days > li:first-child { border-top: 0; }
-.wk-days > li > .grow { flex: 1 1 10rem; min-width: 0; }
+.wk-days > li > .grow { flex: 1 1 8rem; min-width: 0; }
 .wk-days .wd { flex: 0 0 2.9rem; display: grid; }
 .wk-days .today .wd strong { color: var(--accent-strong); }
 .wk-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--surface-2); color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; }

@@ -23,6 +23,9 @@ export default defineConfig({
   json: { stringify: true },
   define: { __BUILD_COMMIT__: JSON.stringify(buildCommit()) },
   build: {
+    // Sin precarga de las piezas que se cargan aparte: Safari (WebKit) recuerda una precarga fallida incluso tras recargar la página, y
+    // reintentar no servía de nada. Ya las trae la propia app en ratos libres y las guarda el service worker.
+    modulePreload: { resolveDependencies: (_file, deps, { hostType }) => (hostType === 'js' ? [] : deps) },
     rollupOptions: {
       output: {
         // Librerías en ficheros aparte: cambian poco y se reaprovechan entre actualizaciones.

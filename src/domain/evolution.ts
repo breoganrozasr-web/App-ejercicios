@@ -63,7 +63,7 @@ export function evolutionOf(exerciseId: string, sessions: Session[], today: stri
     if (/margen/.test(c.text)) return { ...base, kind: 'effort', title: 'Lo mismo, con menos esfuerzo', text: `Los mismos kilos y repeticiones que la vez anterior, con más margen${b.min !== null && a.min !== null ? ` (RIR ${b.min} → ${a.min})` : ''}. También es mejorar.${alsoForm}` }
     const harder = a.min !== null && b.min !== null && b.min - a.min >= 2
     const load = kg && /^de /.test(c.text)
-    return { ...base, kind: load ? 'load' : 'reps', title: load ? 'Subes de peso' : time ? 'Aguantas más' : 'Haces más repeticiones', text: `${c.text.charAt(0).toUpperCase()}${c.text.slice(1)} que la vez anterior.${harder ? ' Con menos margen que antes: parte de la mejora puede ser que apretaste más.' : ''}${alsoForm}`.replace(/(de .+ a .+) que la vez anterior/, '$1') }
+    return { ...base, kind: load ? 'load' : 'reps', title: load ? 'Subes de peso' : time ? 'Aguantas más' : 'Haces más repeticiones', text: `${c.text.charAt(0).toUpperCase()}${c.text.slice(1)}${/^(de|con) /.test(c.text) ? '' : ' que la vez anterior'}.${harder ? ' Con menos margen que antes: parte de la mejora puede ser que apretaste más.' : ''}${alsoForm}` }
   }
   if (c.way === 'mixed') return { ...base, kind: 'context', title: 'No se puede decir si es mejor', text: `La última vez, ${c.text}. Cambian a la vez el peso y las repeticiones.` }
   if (said) return { ...base, kind: 'technique', title: 'Igual en kilos, mejor técnica', text: 'Lo apuntaste tú. Los números no lo recogen, pero cuenta: con el gesto más limpio, el peso suele venir detrás.' }

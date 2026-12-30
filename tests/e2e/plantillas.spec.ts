@@ -144,7 +144,7 @@ test('6.1 · rutina de un motor anterior: tarjeta discreta, comparar y mantener'
   await expect(card).toHaveCount(0)
 })
 
-test('C18 · catálogo, plantillas, artículos y fichas nuevas funcionan sin conexión', async ({ page, context }) => {
+test('C18 · catálogo, plantillas, artículos y fichas nuevas funcionan sin conexión', async ({ page, context, browserName }) => {
   await onboard(page)
   await acceptProposal(page)
   await page.goto('/#/rutinas/plantillas')
@@ -152,6 +152,9 @@ test('C18 · catálogo, plantillas, artículos y fichas nuevas funcionan sin con
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await page.reload()
   await page.waitForFunction(() => navigator.serviceWorker.controller != null)
+  // En WebKit, Playwright corta también el service worker: aquí se espera a que la app traiga sus pantallas. El corte de verdad, con el
+  // servidor apagado y sin esperar, está en pwa-real para los dos motores.
+  if (browserName === 'webkit') await page.waitForFunction(() => ['Catalog', 'Learn', 'Exercises', 'BodyFigure', 'MotionCanvas'].every((n) => performance.getEntriesByType('resource').some((e) => e.name.includes(`/${n}-`) && e.name.endsWith('.js'))))
   await context.setOffline(true)
   await page.goto('/#/rutinas/plantillas/sh4')
   await expect(page.getByRole('heading', { name: 'Fuerza + hipertrofia · 4 días' })).toBeVisible()

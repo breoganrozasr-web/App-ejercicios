@@ -128,7 +128,9 @@ describe('Cómo va un ejercicio', () => {
   const run = (...l: Session[]) => evolutionOf('press_banca_barra', l, TODAY)!
   const D = (k: number) => addDays(TODAY, -4 * k)
   it('distingue peso, repeticiones y menos esfuerzo', () => {
-    expect(run(ses(D(1), [bench(62.5, [8, 8, 8])]), ses(D(2), [bench(60, [8, 8, 8])])).kind).toBe('load')
+    const up = run(ses(D(1), [bench(62.5, [8, 8, 8])]), ses(D(2), [bench(60, [8, 8, 8])]))
+    expect(up.kind).toBe('load')
+    expect(up.text).toMatch(/^De 60 kg a 62,5 kg\./)
     expect(run(ses(D(1), [bench(60, [9, 9, 8])]), ses(D(2), [bench(60, [8, 8, 8])])).kind).toBe('reps')
     const e = run(ses(D(1), [bench(60, [8, 8, 8], { rir: 3 })]), ses(D(2), [bench(60, [8, 8, 8], { rir: 1 })]))
     expect(e.kind).toBe('effort')
