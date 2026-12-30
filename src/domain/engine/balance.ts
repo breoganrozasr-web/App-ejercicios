@@ -145,8 +145,10 @@ export function balanceWeek<R extends Row, D extends Day<R>>(i: BalanceInput<R, 
     trimmed = was
     return false
   }
+  /** Una prioridad puede ir en un día que no es el suyo, pero no pegada a otro que ya la trabaja. */
+  const apart = (d: D, r: Region) => !days.some((x) => x !== d && x.weekday !== null && d.weekday !== null && ((x.weekday + 1) % 7 === d.weekday || (d.weekday + 1) % 7 === x.weekday) && has(x, r))
   const small = (d: D, anywhere: boolean) => SMALL
-    .filter(({ r, upper }) => !has(d, r) && (anywhere || i.priority.has(r) || kind(d) === 'full' || (kind(d) === 'upper') === upper))
+    .filter(({ r, upper }) => !has(d, r) && (anywhere || (i.priority.has(r) && apart(d, r)) || kind(d) === 'full' || (kind(d) === 'upper') === upper))
     .map((s, order) => ({ ...s, score: (i.priority.has(s.r) ? -100 : 0) + (kind(d) !== 'full' && (kind(d) === 'upper') !== s.upper ? 25 : 0) + weekly(s.r) * 10 + order }))
     .sort((a, b) => a.score - b.score)
 
@@ -180,8 +182,10 @@ export function balanceWeek<R extends Row, D extends Day<R>>(i: BalanceInput<R, 
       const up = kind(d)
       const fits = wanted.filter((s) => up === 'full' || (up === 'upper') === s.upper).sort((a, b) => weekly(a.r) - weekly(b.r))
       if (d.exercises.length < MAX_EXERCISES && fits.some((s) => !has(d, s.r) && addOne(d, pick(s.p, s.r, d), 2, false))) return true
-      return d.exercises.filter((e) => big(e).length === 0 && e.prescription.sets < 3 && reg(e).some((r) => i.priority.has(r)) && room(e.exerciseId, 1))
-        .some((e) => { e.prescription.sets++; if (time(d) <= minutes) return true; e.prescription.sets--; return false })
+      if (d.exercises.filter((e) => big(e).length === 0 && e.prescription.sets < 3 && reg(e).some((r) => i.priority.has(r)) && room(e.exerciseId, 1))
+        .some((e) => { e.prescription.sets++; if (time(d) <= minutes) return true; e.prescription.sets--; return false })) return true
+      // Con tres series ya puestas, una segunda variante el mismo día antes que llevarla a un día pegado.
+      return d.exercises.length < MAX_EXERCISES && fits.some((s) => d.exercises.filter((e) => reg(e).includes(s.r)).length === 1 && addOne(d, pick(s.p, s.r, d), 2, false))
     }
     // En fuerza, un día con un solo básico se completa con trabajo del grupo grande que menos lleva. La pierna, con máquina: el básico
     // pesado del día siguiente no debe pagar el accesorio de hoy.

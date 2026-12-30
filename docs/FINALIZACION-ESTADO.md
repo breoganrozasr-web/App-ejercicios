@@ -42,8 +42,11 @@ Estados: Pendiente · En desarrollo · Implementado · Verificado · Publicado �
 ## Pendiente de verdad
 
 - **Probarla en un iPhone físico.** Todo se ha comprobado con Chromium y WebKit para Linux.
-- **3 de 199 ejercicios sin movimiento**: cambios 90/90 de cadera (tiene láminas), natación y «otra actividad».
-- **Las 122 animaciones y las fichas no las ha revisado un entrenador.** La app lo dice.
+- **3 de 201 ejercicios sin movimiento**: cambios 90/90 de cadera (tiene láminas), natación y «otra actividad».
+- **Las 124 animaciones y las fichas no las ha revisado un entrenador.** La app lo dice.
 - **Abrir la app** no es más rápido que en la 1.17.
-- **Hallazgos al preparar la auditoría externa (30/12)** sin decidir: el powerbuilding a medida de 4 días no hace la banca pesada, y una prioridad puede no cambiar las series con 60 minutos o más.
+- **Hallazgos de la auditoría externa (30/12)**: resueltos en la 1.22 (banca pesada en powerbuilding, prioridades sin efecto, básicos en días seguidos y cardio distinto del aceptado).
+- **Casa sin material**: la espalda sigue sin una solución segura, y la rutina a medida no elige sola los dos ejercicios nuevos de isquios: hay que ponerlos con «Cambiar».
+- **H06 pasa de 60 minutos** tres días. Lo dice.
+- **Más de cuatro básicos** no se pueden elegir a la vez, y quien trote más lento que 10:00 min/km sigue con el ritmo de referencia.
 - **Fuentes leídas solo en parte**: señaladas una a una en EVIDENCIA.md y EVIDENCIA-HIBRIDO.md.

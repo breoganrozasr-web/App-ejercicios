@@ -1,6 +1,6 @@
 # Estado del proyecto (punto de continuación)
 
-Última actualización: **30 de diciembre de 2026** (versión 1.21.1). Rama: `claude/final-118`. Finalización integral (1.18 a 1.21) en [FINALIZACION-ESTADO.md](FINALIZACION-ESTADO.md). El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
+Última actualización: **30 de diciembre de 2026** (versión 1.22.0). Rama: `claude/final-118`. Finalización integral (1.18 a 1.21) en [FINALIZACION-ESTADO.md](FINALIZACION-ESTADO.md). El avance al detalle está en [SEGUIMIENTO.md](SEGUIMIENTO.md) y el informe del encargo integral, en [INFORME.md](INFORME.md).
 
 ## Versiones 1.6 a 1.13.1 (15 a 17/12/2026)
 
@@ -24,6 +24,7 @@
 17. **Progresión del cardio y programas por etapas** — hecho (1.19).
 18. **Adaptación personal, semana, recuperación y Hoy a tu gusto** — hecho (1.20).
 19. **Auditoría final**: velocidad, descargas, unión de copias y aspecto — hecho (1.21). Pendientes en [FINALIZACION-ESTADO.md](FINALIZACION-ESTADO.md).
+20. **Motores corregidos tras la auditoría externa**: básicos, prioridades, avanzado, cardio y plantillas — hecho (1.22). Reglas RV51 a RV55 en [EVIDENCIA.md](EVIDENCIA.md) y las 50 plantillas en [PLANTILLAS-REVISION-122.md](PLANTILLAS-REVISION-122.md).
 
 ### Para tocar las pantallas sin romper nada
 

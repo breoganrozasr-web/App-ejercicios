@@ -181,13 +181,19 @@ export function CardioReviewScreen() {
                 {i.after && (
                   <div className="ba-dose"><span><span className="tiny muted">Ahora</span><strong className="num">{doseLine(i.before)}</strong></span><ArrowRight size={18} aria-hidden className="faint" /><span><span className="tiny muted">Propuesta</span><strong className="num">{doseLine(i.after)}</strong></span></div>
                 )}
+                {(i.stage?.length ?? 0) > 1 && (
+                  <ul className="basics small" aria-label="Cómo queda cada sesión">
+                    {i.stage!.map((c) => { const mine = c.uid === i.uid && c.dayId === i.dayId; return <li key={`${c.dayId}${c.uid}`}><strong>{c.dayName}</strong><span className="muted num">{doseLine(mine ? i.after! : c.after)}</span></li> })}
+                  </ul>
+                )}
+                {i.heads?.map((h) => <span key={h} className="small muted">{h}</span>)}
                 {editing && i.after && (
                   <div className="row" role="group" aria-label="Ajustar la propuesta">
                     <button className="btn soft small grow" onClick={() => setEdits({ ...edits, [i.uid]: tweak(i.after!, -1) })}><Minus size={16} aria-hidden /> Menos</button>
                     <button className="btn soft small grow" onClick={() => setEdits({ ...edits, [i.uid]: tweak(i.after!, 1) })}><Plus size={16} aria-hidden /> Más</button>
                   </div>
                 )}
-                {editing && edits[i.uid] && i.before.cardio?.program && <span className="small muted">Al cambiarla a mano, esta sesión deja de seguir las etapas del programa.</span>}
+                {editing && edits[i.uid] && i.before.cardio?.program && <span className="small muted">Al cambiarla a mano, esta sesión deja de seguir las etapas del programa. Las demás sí pasan.</span>}
                 <p className="small">{i.why}</p>
                 {i.action === 'reorganize' && bundle && <a className="btn soft small" style={{ alignSelf: 'flex-start' }} href={href(`rutinas/${bundle.routine.id}`)}>Ver mi semana</a>}
                 <details className="more"><summary>En qué se basa</summary>

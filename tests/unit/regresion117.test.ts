@@ -37,7 +37,7 @@ it('fuerza y fuerza con músculo: 324 propuestas nuevas de la 1.22, fijadas para
   // Hasta la 1.21 era «1lv9kk2»: cambia a propósito (motores122.test.ts dice en qué).
   const list = profiles().filter((p) => p.goal === 'strength' || p.goal === 'mixed')
   expect(list).toHaveLength(324)
-  expect(await hash(list)).toBe('5sttb')
+  expect(await hash(list)).toBe('117f4kv')
 })
 it('35 de las 38 plantillas: mismo contenido que en la 1.21; las recomendaciones, en el mismo orden', async () => {
   // A24, A25 y A26 tienen versión nueva en la 1.22 (plantillas122.test.ts).

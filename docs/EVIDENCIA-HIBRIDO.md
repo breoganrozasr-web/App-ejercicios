@@ -227,3 +227,16 @@ Por eso la app no lo dice.
 | Categorías de intensidad | `cardio.ts` · `INTENSITY` | `deportes117.test.ts` |
 | Pulso solo con datos propios | `cardio.ts` · `hrText` | `deportes117.test.ts` |
 | Quien no elige modalidad recibe lo mismo que en la 1.16 | — | `regresion117.test.ts` |
+
+## Cambios de la 1.22 (30/12/2026)
+
+| Tema | Antes | Problema | Ahora | Tipo |
+|---|---|---|---|---|
+| Aceptar una etapa | La propuesta usaba tu ritmo reciente y al guardar se volvía a calcular con el de la prescripción vieja | En 10 km, etapa 5: enseñaba 52 minutos y guardaba 65 | Se calcula la etapa entera una vez, se enseña sesión a sesión y se guarda esa misma lista | Corrección |
+| Minutos | No se miraban al pasar de etapa | Podía proponer una sesión que no cabía | Si alguna no cabe, no se propone y se dice cuál | Decisión |
+| Semana | — | — | Se avisa solo de los choques nuevos que trae la etapa | Decisión |
+| Ritmo con el que se calcula | Mediana de todo lo de 45 días, aunque el texto decía «suaves del último mes» | Mezclaba intervalos, carreras a tope y andar en cinta | Mediana de sesiones suaves de esa actividad en 42 días: con el plan o el esfuerzo (hasta 5 sobre 10) que lo digan, tiempo y distancia, 1 km o más, y un ritmo creíble. Con menos de dos, una cifra de partida propia de cada actividad | Decisión |
+
+**Qué se deja fuera del ritmo**: intervalos, correr y andar, ritmo moderado, esfuerzo por encima de 5, sesiones sin plan ni esfuerzo, sin tiempo o sin distancia, de menos de 1 km, y en carrera o cinta lo que vaya más lento de 10:00 por km, que se toma por andar. Quien trote más despacio que eso verá la cifra de partida.
+
+**Plantillas**: H06 y H07 tienen versión 2 (ver [PLANTILLAS-REVISION-122.md](PLANTILLAS-REVISION-122.md)). H02, H08 y H09 se quedan igual.

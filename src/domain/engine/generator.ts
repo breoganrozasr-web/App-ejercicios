@@ -17,7 +17,7 @@ import { checkScope } from './scope'
 import { prescriptionFor, priorityRegionsOf, targetRegionsFor } from './forProfile'
 export { prescriptionFor, priorityRegionsOf, targetRegionsFor }
 import { MIN_EXERCISES, balanceWeek, weeklyCap } from './balance'
-import { MAX_BASICS, PULLS_FROM_FLOOR, backToBack, basicDaysText, basicProblem, basicsOf, daysThatSeparate, insteadOf, isSbd, kindOf, planBasics, separable, type BasicProblem, type BasicRow, type BasicSlot } from './basics'
+import { MAX_BASICS, PULLS_FROM_FLOOR, backToBack, basicDaysText, basicProblem, basicsOf, daysThatSeparate, insteadOf, isSbd, kindOf, planBasics, type BasicProblem, type BasicRow, type BasicSlot } from './basics'
 import { experienceOf, wantsReturnAdaptation } from '../profile'
 import { priorityEffect, type PriorityChange } from './priority'
 
@@ -802,11 +802,15 @@ export function generateRoutine(profile: Profile, options: GenerateOptions = {})
   const r = generate(profile, options, new Set(), { limit })
   if (r.status !== 'ok') return r
   // Si no gana ninguna serie, o pierde, no se le quita nada a los demás: solo se adelanta su sitio.
-  const worse = wanted.some((g) => sets(r, g) < sets(base, g)) || (wanted.every((g) => sets(r, g) <= sets(base, g)) && r.frequency.some((f) => f.direct < sets(base, f.region)))
+  // Tampoco compensa ganar una serie quitando muchas: como mucho, dos de otros por cada una (decisión de Forja).
+  const gain = wanted.reduce((a, g) => a + sets(r, g) - sets(base, g), 0)
+  const loss = r.frequency.filter((f) => !wanted.includes(f.region)).reduce((a, f) => a + Math.max(0, sets(base, f.region) - f.direct), 0)
+  const dear = gain > 0 && loss > gain * 2 + 1
+  const worse = wanted.some((g) => sets(r, g) < sets(base, g)) || (gain <= 0 && loss > 0) || dear
   const ordered = worse ? generate(profile, { ...options, acceptRealFrequency: true }, new Set(), { onlyOrder: true }) : r
   const out = ordered.status === 'ok' ? { ...ordered, caps: { ...r.caps, ...ordered.caps } } : r
   const ctx = ctxFromProfile(profile, false)
-  return { ...out, priority: priorityEffect({ wanted, base, now: out, minutes: profile.minutesPerSession, goal: profile.goal, possible: (g) => exercisesById().some((e) => !e.custom && directRegions(e.id).includes(g) && !ctx.excluded.has(e.id) && levelOk(e, ctx) && hasEquipment(ctx.equipment, e)) }) }
+  return { ...out, priority: priorityEffect({ wanted, base, now: out, minutes: profile.minutesPerSession, goal: profile.goal, dear: dear ? { gain, loss } : null, possible: (g) => exercisesById().some((e) => !e.custom && directRegions(e.id).includes(g) && !ctx.excluded.has(e.id) && levelOk(e, ctx) && hasEquipment(ctx.equipment, e)) }) }
 }
 /** Lo más que suma sola una prioridad sobre lo que saldría sin ella, en series por semana. Decisión de Forja: un paso, no un salto. */
 export const PRIORITY_STEP = 4
@@ -1014,8 +1018,8 @@ function basicsReport(i: { profile: Profile; options: GenerateOptions; days: Rou
   const near = backToBack(rows)
   if (near.length) {
     const ids = [...new Set(near.map((x) => x.id))]
-    notes.push(`Pediste practicar cada básico ${i.requested} días. Con tus días, ${listText(ids.map((x) => lowerFirst(nameOf(x))))} cae en días seguidos: ese segundo día es ligero.`)
-    alternatives.push({ label: 'Sin repetirlos en días seguidos', explanation: `Cada uno sale hasta ${separable(weekdays)} ${separable(weekdays) === 1 ? 'día' : 'días'}.`, options: { ...options, basicsApart: true } })
+    notes.push(`Pediste practicar cada básico ${i.requested} días. Con tus días, ${listText(ids.map((x) => lowerFirst(nameOf(x))))} ${ids.length > 1 ? 'caen' : 'cae'} en días seguidos: el día pegado es ligero.`)
+    alternatives.push({ label: 'Sin repetirlos en días seguidos', explanation: 'El reparto que haría la app: menos días de cada uno, con al menos uno por medio.', options: { ...options, basicsApart: true } })
     const other = daysThatSeparate(weekdays, i.requested ?? 2)
     if (other) alternatives.push({ label: 'Cambiar de días', explanation: `Con ${listText(other.map((d) => WEEKDAY_NAME[d]))} no caerían seguidos.`, profileAction: 'edit_profile' })
     if (refs.length > 1) alternatives.push({ label: `Practicar solo ${listText(refs.slice(0, -1).map((x) => lowerFirst(nameOf(x))))}`, explanation: 'Menos básicos y más sitio para cada uno.', options: { ...options, basics: refs.slice(0, -1) } })

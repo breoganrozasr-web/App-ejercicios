@@ -1,8 +1,23 @@
-# Forja 1.21.1 · Decisiones científicas (1.18 a 1.21)
+# Forja 1.22.0 · Decisiones científicas (1.18 a 1.22)
 
-Detalle, cifras e intervalos: `EVIDENCIA.md` (reglas de pesas, RV01 a RV50) y `EVIDENCIA-HIBRIDO.md` (pesas y cardio). Corrige y sustituye al resumen entregado el 30/12 con la 1.21.0. Nada de esto lo ha revisado un entrenador ni un médico.
+Detalle, cifras e intervalos: `EVIDENCIA.md` (reglas de pesas, RV01 a RV50) y `EVIDENCIA-HIBRIDO.md` (pesas y cardio). Nada de esto lo ha revisado un entrenador ni un médico.
 
-## Lo que ha cambiado al leer más
+## 1.22: los motores
+
+Regla anterior, problema, regla nueva, motivo, fuente, certeza y límites, una por una: `EVIDENCIA.md`, «Revisión del 30 de diciembre de 2026 (1.22)». En corto:
+
+| Cambio | Qué lo apoya | Qué es decisión de Forja |
+|---|---|---|
+| Los básicos no se repiten en días seguidos | Nada obliga: dos ensayos pequeños, de 30 y 21 hombres, dieron resultados parecidos seguido que alterno (D28; D29, solo por su resumen) | Todo: es para no llegar cansado al mismo levantamiento |
+| Un día pesado y otro moderado | En entrenados, 0,61 (0,00 a 1,22) a favor de alternar, con el mismo volumen. En músculo, nada (D30, resumen) | Los rangos y cuántos días lleva cada uno |
+| Más días de banca que de peso muerto | Costumbre de 401 personas que compiten: 2,5 frente a 1,4 días (D31). **Describe, no demuestra** | El número concreto |
+| Una prioridad suma hasta 4 series | Más series dan más, cada vez menos (D14) | El 4, el tope de 12 y no quitar más de dos ajenas por cada una |
+| Avanzado parte de lo que ya hace | Un 20 % sobre lo propio, mejor que una cifra común (D33); mantener también funcionó (D32) | Tres semanas, la mediana y el tope de 16 |
+| Puente con los talones lejos | Los puentes activan los isquios entre poco y bastante (D34) | Contarlo como serie directa, avisando de la poca carga |
+
+**Lo que se buscó y no se encontró**: un ensayo que compare especializarse en un músculo con no hacerlo, y uno que diga cuántas series necesita alguien avanzado.
+
+## 1.18 a 1.21: lo que cambió al leer más
 
 | Tema | Qué se entiende ahora | Certeza | Qué hace la app |
 |---|---|---|---|
@@ -37,10 +52,6 @@ Los −0,66 o −0,28 son diferencias estandarizadas **entre dos grupos que entr
 | Fuerza de pierna, hombres | −0,43 (−0,64 a −0,22) | H2 |
 | Fuerza de pierna, mujeres | 0,08 (−0,34 a 0,49) | H2 |
 | Fuerza de pierna, entrenados y todo seguido | −0,66 (−1,08 a −0,25) | H4 |
-
-## Lo que no se tocó
-
-El motor de pesas (2.6.1), las dosis, las recetas y los bloqueos de seguridad. Ni la 1.21 ni la 1.21.1 cambian ninguna regla.
 
 ## Lo que no se pudo responder
 

@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 1.22.0 · Motores de entrenamiento corregidos · motor 2.7.0 · revisión de cardio c1.1 · híbrido h1.1 · copia formato 6 · esquema 4 (30/12/2026)
+
+Sale de una auditoría externa de la 1.21.1. Sin rediseño. **Ninguna rutina guardada cambia sola**: si la tuya es de fuerza, de fuerza y músculo o tienes una prioridad, Hoy avisa de que hay una propuesta nueva y la compara con la tuya.
+
+**Básicos** (fuerza, y fuerza con músculo)
+
+- Se eligen en el perfil: SBD de un toque, o hasta cuatro entre sentadilla, banca, peso muerto convencional o rumano, press militar, dominadas con lastre y otros. O los elige la app.
+- Se reparten mirando los días reales, con el domingo antes del lunes. Cada práctica es pesada, moderada o de técnica, y se ve.
+- Un jalón pesado ya no ocupa el sitio de la banca.
+- Si uno no entra, dice por qué (material, excluido, experiencia o tiempo) y ofrece salidas.
+
+**Prioridades**: se notan en las series o en el orden, y «Qué cambia con tu prioridad» lo enseña con números. Si ya está en el tope o no cabe, lo dice. Glúteos y hombro delantero, que antes no hacían nada, ya cuentan.
+
+**Avanzado**: explica que no suma nada y abre ajustes: volumen, repeticiones, días pesados, días por músculo y partir de las series que ya haces.
+
+**Cardio**: al pasar de etapa se enseña cada sesión y se guarda exactamente eso. El ritmo sale solo de sesiones suaves.
+
+**Plantillas**: versiones nuevas de «Casa sin material», «Parque / calistenia» (2 y 3 días) y «Powerbuilding híbrido» (4 y 5 días). Las que se pasan por poco de tu tiempo ya no dicen que caben.
+
+**Ejercicios**: dos de isquios sin material, con animación propia. Son 201.
+
+**Datos**: sin migración. Campos nuevos opcionales: la exigencia de cada básico y los ajustes de avanzado. Una copia de la 1.22 se abre en la 1.21, que los ignora.
+
 ## 1.21.1 · Textos científicos corregidos · motor 2.6.1 · copia formato 6 · esquema 4 (30/12/2026)
 
 Sin funciones ni reglas nuevas. Seis textos de Aprender y sus fichas de fuentes, y [EVIDENCIA-HIBRIDO.md](EVIDENCIA-HIBRIDO.md).

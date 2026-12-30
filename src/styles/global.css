@@ -170,7 +170,7 @@ details.more[open] > summary::after { transform: translateY(2px) rotate(225deg);
 details.set-row { border-radius: 0; }
 details.set-row > summary { color: var(--text); min-height: 52px; }
 details.set-row > summary::after { margin-left: 6px; color: var(--faint); }
-.set-value { text-align: right; font-weight: 500; }
+.set-value { text-align: right; font-weight: 500; overflow-wrap: break-word; }
 
 /* ───────────── Sheet / diálogo / toast ───────────── */
 .scrim { position: fixed; inset: 0; background: rgb(10 6 2 / 0.48); z-index: 60; display: flex; align-items: flex-end; justify-content: center; animation: fade 0.15s ease; }

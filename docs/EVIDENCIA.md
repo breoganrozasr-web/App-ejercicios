@@ -93,6 +93,11 @@ Las rutinas guardadas conservan la versión del motor con la que se crearon (`en
 | RV49 | Cambiar de variante es lo último que se ofrece, tras seis días comparables sin mejorar | 1.20 · 2.6.1 | ✏️ sobre 🧭 | Una variación ordenada puede ayudar; cambiar mucho y sin orden puede estorbar (N5). Los seis días son decisión de la app | Baja | N5 |
 | RV50 | Cómo vienes llegando: tus últimas cuatro respuestas frente a las tuyas de antes. Sin porcentajes ni diagnóstico | 1.20 · 2.6.1 | ✏️ sobre 🧭 | En deportistas, lo que uno nota siguió la carga mejor que muchas medidas objetivas (N2). Los umbrales son de la app | Baja | N2 |
 | RV46 | No hay tipo de fibras, «músculo ganado», «daño», recuperación en %, «volumen inútil» ni una nota única | — | ✏️ | Nada de lo leído permite medirlo con lo que se apunta aquí | — | D03, D07, D08 |
+| RV51 | Básicos repartidos por los días reales de la semana, en círculo. Ninguno cae dos días seguidos si no se ha pedido; si se pide una frecuencia que obliga, el día pegado es de técnica, se dice y se ofrecen otros repartos | 1.22 · 2.7.0 | ✏️ | Decisión de programación. **No hay ninguna separación de 48 o 72 horas programada como ley**: los ensayos no vieron diferencias | Baja-media | D28, D29 |
+| RV52 | Cuántos días por básico (solos): sentadilla 1–3, press 2–3, tirón 2–3, rumano 1–2 y desde el suelo 1. Un día pesado y otro moderado; con tres, dos pesados. De bisagra, uno pesado como mucho | 1.22 · 2.7.0 | ✏️ sobre 🔬 | Alternar exigencias dio algo más de fuerza en entrenados, rozando el cero. La encuesta describe costumbres, no eficacia | Baja-media | D30, D31 |
+| RV53 | Una prioridad suma como mucho 4 series sobre lo que saldría sin ella, nunca deja menos, y no se acepta si quita más de dos series ajenas por cada una que da. Si no suma, se adelanta su sitio y se explica | 1.22 · 2.7.0 | ✏️ | Son cifras de Forja. El orden favorece la fuerza de lo que va primero; en músculo, poco | Decisión | D01, D14 |
+| RV54 | «Avanzado» no suma nada. Abre ajustes y, con tres semanas enteras o más, parte de la mediana de tus series y deja sitio para un 20 % más, sin pasar de 16; si vienes cansado, no sube | 1.22 · 2.7.0 | ✏️ sobre 🔬 | Un 20 % sobre lo propio fue mejor que una cifra común; mantener unas 12 series funcionó como 19 o 25 | Baja-media | D32, D33 |
+| RV55 | Sin material, isquios con el puente de talones lejos y, si el suelo desliza, el curl con los talones. Cuentan como serie directa con aviso de poca carga | 1.22 · 2.7.0 | ✏️ sobre 🔬 | Activan el músculo; no se ha medido que lo hagan crecer como un curl con peso | Baja | D34 |
 
 Las 38 plantillas son propuestas editoriales con su propia dosis: no las recorta ninguna de estas cifras y ninguna se ha ensayado como conjunto.
 
@@ -109,6 +114,30 @@ Las 38 plantillas son propuestas editoriales con su propia dosis: no las recorta
 | La mejor cifra para una persona concreta | Nada de lo leído la da | — |
 
 D04, D09, D20, D27, V01, V02 y V03 no son de acceso abierto: de ellos solo se ha leído el resumen.
+
+## Revisión del 30 de diciembre de 2026 (1.22): los motores, tras la auditoría independiente
+
+Regla a regla. «Certeza» habla de la evidencia, no de si el código funciona: eso está en [PRUEBAS.md](PRUEBAS.md). Ninguna regla de esta tabla se ha ensayado como tal.
+
+| Tema | Regla anterior | Problema | Regla nueva | Justificación y tipo | Fuente | Certeza | Limitaciones |
+|---|---|---|---|---|---|---|---|
+| Básicos de powerbuilding | Pesados alternos por el número de sesión: rodilla y empuje, cadera y tirón | En torso/pierna de 4 días, 30 de 35 calendarios sin press ni bisagra pesados, y un jalón a 5–8 en su lugar | Se eligen por semana: los que diga la persona (hasta 4) o sentadilla, press y rumano. Cada uno, un día pesado; sentadilla, press y tirón elegidos, otro moderado | 🧭 La fuerza es específica de lo que se practica. El reparto exacto es **decisión de programación** | D01, D30, D31 | Media en la especificidad; baja en el reparto | Las cifras de la encuesta describen a quien compite |
+| Peso muerto convencional | Nunca salía | Quien lo quería no podía pedirlo | Solo si se pide, y con experiencia. Ese día se añade curl femoral | **Preferencia de la persona.** Trabaja sobre todo glúteo y espalda; a los isquios les falta flexión de rodilla | Mapa muscular 3 | Media | Forja no comprueba la técnica |
+| Días seguidos en fuerza | Básicos en rueda, sin mirar el calendario | 35 de 35 calendarios repetían alguno pesado en días seguidos | Se busca el reparto con menos repeticiones seguidas, también de domingo a lunes | **Decisión de programación**: no llegar cansado al mismo levantamiento. **Evidencia en contra de presentarlo como ley** | D28, D29 | Baja-media | Ensayos pequeños, de 7 y 12 semanas, con cargas moderadas |
+| Pesado, moderado y técnica | Todo igual de pesado | No distinguía la exigencia | Fuerza: 4–6, 6–8 y 3–5 con RIR 4–5. Fuerza y músculo: 5–8 y 8–10 | 🔬 Alternar dio algo más de fuerza en entrenados (0,61; 0,00 a 1,22) y nada en músculo | D30 | Baja-media | El margen toca el cero. Los rangos son de Forja |
+| Prioridad muscular | Subía el punto de partida, pero al rellenar el tiempo todos llegaban a 12 | 30 de 35 propuestas idénticas con prioridad de espalda. Con hombro delantero y glúteos no hacía nada | Primero lo que se pide, su sitio antes en la sesión y un trabajo propio para glúteo y hombro delantero. Si ya está en el tope, se dice | 🧭 El orden y el volumen influyen; **la cifra es decisión** | D01, D14 | Baja | 12 series no es un máximo biológico: es donde se para la app sola |
+| Avanzado | Lo mismo que intermedio, sin decirlo | Parecía que servía para algo | Lo dice, abre ajustes y parte de tu historial si lo hay | 🔬 Extrapolación de dos ensayos pequeños de pierna | D32, D33 | Baja-media | D32 perdió a casi la mitad; D33 se leyó en resumen |
+| Isquios sin material | Puente de glúteo, sin series directas | A24, A25 y A26 con cero series | Puente con los talones lejos, dos días | 🔬 Extrapolación: se midió activación, no crecimiento | D34 | Baja | Poca carga. La espalda en casa sin material sigue sin solución segura |
+
+### Reglas que parecían incoherentes
+
+| Diferencia | Qué se ha decidido | Motivo |
+|---|---|---|
+| Descanso de 120 s a medida y 150 s en plantillas | **Se mantiene** | Los dos superan el minuto a partir del cual no se ve una ventaja clara (D17, D18). Lo hecho a medida tiene que caber en tus minutos; la plantilla trae su propia duración. En los básicos pesados son 180 s en las dos, y siempre están +30 y +60 |
+| Híbrido equilibrado: lo mismo con 3 que con 4 días | **Se mantiene** | Son 2 de pesas y 2 de cardio. Con 3 días, uno lleva las dos cosas; con 4, cada una tiene el suyo. El día de más separa, no añade |
+| Prioridad estética del híbrido | **Se cambia** | Solo cambiaba el motor. Ahora, si no se ha marcado ningún músculo, da prioridad a hombro lateral, bíceps y tríceps |
+| Duración: a medida nunca pasa del tiempo; una plantilla puede pasar un 5 % y seguir encajando | **Se mantiene, pero se dice** | Antes, una de 62 minutos ponía «Cabe en 60 min». Ahora dice por cuánto se pasa y ofrece la versión corta |
+| Rangos de 6–10 en plantillas y 8–12 a medida | **Se mantiene** | Los dos sirven si la serie cuesta (RV12). Con nivel avanzado se elige |
 
 ## Revisión del 16 de diciembre de 2026, segunda parte: las decisiones de la 1.13
 

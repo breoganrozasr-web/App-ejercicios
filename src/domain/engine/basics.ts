@@ -112,7 +112,7 @@ export function planBasics(i: BasicsInput): BasicSlot[][] {
   for (const id of i.ids) {
     const own = open(id)
     const room = separable(own.map(wd))
-    const t = i.wanted && !i.apart ? Math.min(i.wanted, own.length) : Math.min(i.wanted ?? targetOf(id, i, n), own.length, room)
+    const t = i.wanted && !i.apart ? Math.min(i.wanted, own.length) : Math.min(targetOf(id, i, n), own.length, room)
     target.set(id, Math.max(own.length ? 1 : 0, t))
   }
   // Con pocos básicos, que ningún día de fuerza se quede sin ninguno si se puede repetir sin días seguidos.
@@ -142,7 +142,7 @@ export function planBasics(i: BasicsInput): BasicSlot[][] {
       for (const heavy of heavies.length ? heavies : combos(set, 1)) {
         const slot = new Map<number, Exposure>(set.map((d) => [d, heavy.includes(d) ? 'heavy' : heavy.some((h) => nextTo(wd(h), wd(d))) || set.some((x) => x < d && !heavy.includes(x) && nextTo(wd(x), wd(d))) ? 'technique' : 'moderate']))
         let own = 0
-        for (const a of set) for (const b of set) if (a < b && nextTo(wd(a), wd(b))) own += 20
+        for (const a of set) for (const b of set) if (a < b && nextTo(wd(a), wd(b))) own += i.wanted && !i.apart ? 20 : 200
         const ws = set.map(wd).sort((a, b) => a - b)
         if (ws.length > 1) own += ws.reduce((s, x, k) => s + (((ws[(k + 1) % ws.length] - x + 7) % 7) || 7) ** 2, 0) / 20
         for (const h of heavy) { let rest = 0; while (rest < 3 && !i.weekdays.includes((wd(h) - 1 - rest + 14) % 7)) rest++; own -= rest * 0.3 }

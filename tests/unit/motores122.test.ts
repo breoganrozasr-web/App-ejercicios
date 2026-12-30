@@ -118,7 +118,7 @@ describe('Fuerza: se mira el calendario de verdad', () => {
       expect(near.filter((x) => x.heavy), d.join()).toEqual([])
       for (const x of r.basics!.rows) expect(x.days, `${d} ${x.id}`).toHaveLength(3)
       if (!near.length) continue
-      expect(r.notices.join(' '), d.join()).toMatch(/cae en días seguidos: ese segundo día es ligero/)
+      expect(r.notices.join(' '), d.join()).toMatch(/caen? en días seguidos: el día pegado es ligero/)
       expect(r.basics!.alternatives.map((a) => a.label), d.join()).toEqual(expect.arrayContaining(['Sin repetirlos en días seguidos', 'Cambiar de días']))
       expect(backToBack(ok(p, r.basics!.alternatives[0].options).basics!.rows), d.join()).toEqual([])
     }

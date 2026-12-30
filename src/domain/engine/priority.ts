@@ -19,7 +19,7 @@ interface Side { draft: { days: RoutineDay[] }; frequency: { region: Region; dir
 const BIG: Region[] = ['chest', 'back', 'quads', 'hamstrings', 'glutes', 'delt_front', 'delt_side', 'delt_rear', 'biceps', 'triceps', 'calves']
 const plural = (n: number) => `${n} ${n === 1 ? 'serie' : 'series'}`
 
-export function priorityEffect({ wanted, base, now, minutes, goal, possible }: { wanted: Region[]; base: Side; now: Side; minutes: number; goal: Goal; possible: (r: Region) => boolean }): PriorityChange[] {
+export function priorityEffect({ wanted, base, now, minutes, goal, dear, possible }: { wanted: Region[]; base: Side; now: Side; minutes: number; goal: Goal; /** Lo que costaba subirla, si no compensaba. */ dear: { gain: number; loss: number } | null; possible: (r: Region) => boolean }): PriorityChange[] {
   const row = (s: Side, r: Region) => { const f = s.frequency.find((x) => x.region === r); return { sets: f?.direct ?? 0, days: f?.directDays ?? 0 } }
   const works = (r: Region) => (e: RoutineDay['exercises'][number]) => directRegions(e.exerciseId).includes(r)
   /** Sitio medio de su primer ejercicio en los días que lo llevan. */
@@ -36,6 +36,7 @@ export function priorityEffect({ wanted, base, now, minutes, goal, possible }: {
     const cap = now.caps?.[region]
     const why = !after.sets ? (possible(region) ? `En ${minutes} minutos no cabe trabajo directo sin quitar otra cosa.` : 'Con lo que tienes marcado no hay un ejercicio directo para este grupo.')
       : cap !== undefined && after.sets >= cap ? `Ya está en el límite previsto para tu nivel y tu objetivo: ${plural(after.sets)} por semana.`
+        : dear ? `Se queda en ${plural(after.sets)} por semana: sumar ${dear.gain === 1 ? 'una serie' : `${dear.gain} series`} les quitaba ${dear.loss} a otros músculos, y no compensa.`
         : goal === 'strength' && ['chest', 'back', 'quads', 'hamstrings', 'glutes'].includes(region) ? `Se queda en ${plural(after.sets)} por semana: en fuerza mandan los básicos.`
           : full || minutes <= 30 ? `Se queda en ${plural(after.sets)} por semana: en ${minutes} minutos no cabe más sin quitar otra cosa.`
             : `Se queda en ${plural(after.sets)} por semana: sumar más pediría otro ejercicio o acercarse demasiado al tope.`
