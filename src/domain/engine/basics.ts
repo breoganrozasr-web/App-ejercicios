@@ -5,7 +5,7 @@ import { WEEKDAY_NAME, listText } from '../util'
 /**
  * Reparto semanal de los básicos (1.22). Decide qué día se practica cada uno y con cuánta exigencia, mirando los días REALES de la
  * semana en círculo (el domingo va antes del lunes). Las frecuencias y los pesos de la puntuación son decisiones de programación de
- * Forja, no leyes: tres ensayos pequeños no vieron diferencias entre entrenar en días seguidos o alternos (docs/EVIDENCIA.md, RV51).
+ * Forja, no leyes: dos ensayos pequeños no vieron diferencias entre entrenar en días seguidos o alternos (docs/EVIDENCIA.md, RV51).
  * Separarlos evita llegar cansado al mismo levantamiento, y nada más se afirma. Sin azar: mismo calendario, mismo reparto.
  */
 

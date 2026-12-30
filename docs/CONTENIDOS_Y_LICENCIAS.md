@@ -23,6 +23,10 @@ Manifiesto: [`media-manifest-video.json`](../src/domain/catalog/media-manifest-v
 
 **YouTube**: quedan cinco (cuatro de NASM y uno de la Universidad de Wyoming), solo donde no hay vídeo propio. Se ven dentro de la app, en modo de privacidad mejorada y después de pulsar. Ya no se enlazan MuscleWiki, ACE, PureGym ni búsquedas.
 
+## Versión 1.22 (30/12/2026): 201 fichas
+
+Dos ejercicios de isquios en el suelo, sin material: puente con los talones lejos y curl deslizando los talones. Cada uno con su animación propia (124 en total) y dos láminas sacadas de ella. No se ha descargado nada de terceros.
+
 ## Versión 1.18 (29/12/2026): 199 fichas
 
 - **Vídeos**: 74 recortes (15 nuevos: `press_convergente`, `aperturas_polea_banco`, `cruce_polea_baja`, `triceps_polea_sobre_cabeza`, `patada_triceps_polea`, `curl_predicador_unilateral`, `press_frances_mancuernas`, `jalon_convergente`, `remo_pendlay`, `remo_meadows`, `remo_mancuernas`, `elevaciones_frontales`, `press_militar_pie`, `pajaros_sentado`, `zancada_multipower`), todos de Goulart en wger, CC BY-SA 4.0. Se miraron por fotogramas para confirmar ejercicio, material y postura. wger no publica más vídeos que en la revisión del 16/12.

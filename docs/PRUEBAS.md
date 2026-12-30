@@ -14,6 +14,26 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.22.0 (30/12/2026): motores de entrenamiento
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 747/747 (40 nuevas: `motores122`, `cardio122` y `plantillas122`) |
+| Las pruebas nuevas contra la 1.21.1 | Fallan 10 de las 11 de `cardio122`. Los fallos de fuerza, powerbuilding y prioridad se reprodujeron antes con `scripts/calendarios.ts`: 35, 30 y 30 de 35 calendarios |
+| `npx tsc -b` y `npm run build` | ✅ |
+| E2E Chromium, vuelta entera | 227 de 228. La otra esperaba el número de versión anterior del híbrido (`h1.0`): puesto `h1.1`, su archivo pasa 7 de 7 |
+| E2E WebKit para Linux, vuelta entera | 216 pasan, 3 se omiten y 3 fallaron: abajo |
+| Actualización real con un entrenamiento abierto | ✅ Diez versiones, de la 1.5 a la 1.21.1 → 1.22.0, en los dos motores: 20 de 20 |
+| iPhone físico | No se ha probado |
+
+**Los tres fallos de WebKit**
+
+- `motores122`, comparar una rutina de la 1.21: **error de la prueba**. Buscaba la versión antigua por su sitio en la lista, y los identificadores son al azar. Ahora la busca por el suyo. Corregida, pasa dos de dos.
+- `brasa` BR03, «Deshacer»: **sigue fallando en este ordenador**, seis de seis. También con la 1.21.1, cuatro de seis. WebKit sin tarjeta gráfica tarda casi 3 segundos en pintar dos imágenes al pasar un ejercicio a después, y la prueba solo espera 2,5. Con más margen, la función va bien: cuatro de cuatro. No se ha cambiado la prueba.
+- `biblioteca118`, volver al mismo sitio tras la demostración: **intermitente**. Falla dos de seis con la 1.21.1 y ninguna de seis con la 1.22.0, aunque falló en la vuelta entera y una de dos al repetirla. Sin causa encontrada.
+
+**«Timeout calling onTaskUpdate» de Vitest.** Una prueba de 1500 perfiles híbridos bloqueaba el proceso 63 segundos, y Vitest corta la comunicación a los 60. Ahora cede el turno entre perfiles y comprueba lo mismo. El límite por prueba pasa de 5 a 30 segundos, porque dos pruebas de la 1.21.1 lo superaban en un ordenador lento sin fallar nada.
+
 ## Versión 1.21.1 (30/12/2026): solo textos
 
 | Comprobación | Resultado |

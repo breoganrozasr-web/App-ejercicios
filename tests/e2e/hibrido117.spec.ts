@@ -53,7 +53,7 @@ test('HY01 · alta como atleta híbrido: la semana entera, mover un día con su 
   await expect(page.getByRole('heading', { name: 'Hoy' })).toBeVisible()
   expect(await profileOf(page)).toMatchObject({ modality: 'hybrid', sport: { cardioLevel: 'intermediate', cardioSince: 'now', activities: ['carrera_exterior'] } })
   const v = (await readAll<Row>(page, 'routineVersions'))[0]
-  expect(v.plan.hybrid).toMatchObject({ version: 'h1.0', focus: 'balanced', strengthDays: 3 })
+  expect(v.plan.hybrid).toMatchObject({ version: 'h1.1', focus: 'balanced', strengthDays: 3 })
   expect(v.schedule.map((s: Row) => s.weekday)).toContain(6)
   expect(appErrors(errors)).toEqual([])
 })
