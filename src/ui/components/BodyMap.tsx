@@ -1,7 +1,8 @@
 import { Maximize2, Minimize2 } from 'lucide-react'
-import { Suspense, lazy, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { ANAT_LABEL, ANAT_REGIONS, ROLE_LABEL, type AnatRegion, type AnatRole } from '../../domain/catalog/anatomy'
 import { FINE, FINE_IDS, FINE_OF_GROUP, type Fine, type FineRoles } from '../../domain/catalog/anatomyFine'
+import { piece } from '../piece'
 import type { Tone, View } from './BodyFigure'
 
 /**
@@ -10,7 +11,7 @@ import type { Tone, View } from './BodyFigure'
  * color: el principal va liso, el que ayuda rayado, el que aguanta con borde de puntos y lo profundo con línea discontinua, y
  * quien lo usa pone los nombres al lado.
  */
-const BodyFigure = lazy(() => import('./BodyFigure'))
+export const BodyFigure = piece(() => import('./BodyFigure').then((m) => m.default), 'El mapa')
 
 export type MapMode =
   | { kind: 'fine'; roles: FineRoles }
@@ -64,9 +65,7 @@ export function BodyMap({ mode, title, selected, onSelect, picked, onPick, numbe
   const seg = (label: string, on: boolean, to: View) => <button type="button" className="chip small" aria-pressed={on} onClick={() => setView(to)}>{label}</button>
   return (
     <div className="body-map stack-sm">
-      <Suspense fallback={<div aria-hidden style={{ width: '100%', maxWidth, aspectRatio: '1325 / 1262', alignSelf: 'center' }} />}>
-        <BodyFigure uid={uid} view={view} tone={tone} max={max} aria={aria} selected={chosen} onPick={pick} numbers={numbers} maxWidth={maxWidth} deepAlways={deepAlways} />
-      </Suspense>
+      <BodyFigure wait={<div aria-hidden style={{ width: '100%', maxWidth, aspectRatio: '1325 / 1262', alignSelf: 'center' }} />} uid={uid} view={view} tone={tone} max={max} aria={aria} selected={chosen} onPick={pick} numbers={numbers} maxWidth={maxWidth} deepAlways={deepAlways} />
       {view === 'both' && <div className="map-sides tiny muted" style={{ maxWidth }} aria-hidden><span>Frente</span><span>Espalda</span></div>}
       {zoom && (
         <div className="row wrap" role="group" aria-label="Vista del mapa" style={{ justifyContent: 'center', gap: 6 }}>

@@ -12,23 +12,23 @@ Estados: Pendiente · En desarrollo · Implementado · Verificado · Publicado �
 | 5 | Fichas técnicas | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
 | 6 | Búsqueda anatómica | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
 | 7 | Ampliación del catálogo | 1.18 | Publicado | Commit `ad88d7c`; pruebas en PRUEBAS.md |
-| 8 | Investigación pendiente | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
-| 9 | Motor de progresión cardiovascular | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
-| 10 | Programas de carrera | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
-| 11 | Otras modalidades de resistencia | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
-| 12 | Gestión conjunta de fuerza y cardio | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
-| 13 | Revisión semanal | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
-| 14 | Factibilidad de las plantillas | 1.19 | Publicado | Commit de la 1.19.0; pruebas en PRUEBAS.md |
-| 15 | Motor de personalización local | 1.20 | Pendiente | |
-| 16 | Duración personalizada | 1.20 | Pendiente | |
-| 17 | Preferencias de ejercicios | 1.20 | Pendiente | |
-| 18 | Estancamiento y progresión | 1.20 | Pendiente | |
-| 19 | Recuperación | 1.20 | Pendiente | |
-| 20 | Progreso anatómico y semanal | 1.20 | Pendiente | |
-| 21 | Panel de rendimiento | 1.20 | Pendiente | |
-| 22 | Reorganización semanal | 1.20 | Pendiente | |
-| 23 | Objetivos y logros | 1.20 | Pendiente | |
-| 24 | Módulos de Hoy | 1.20 | Pendiente | |
+| 8 | Investigación pendiente | 1.19 | Publicado | Commit `4638632`; pruebas en PRUEBAS.md |
+| 9 | Motor de progresión cardiovascular | 1.19 | Publicado | Commit `4638632`; pruebas en PRUEBAS.md |
+| 10 | Programas de carrera | 1.19 | Publicado | Commit `4638632`; pruebas en PRUEBAS.md |
+| 11 | Otras modalidades de resistencia | 1.19 | Publicado | Commit `4638632`; pruebas en PRUEBAS.md |
+| 12 | Gestión conjunta de fuerza y cardio | 1.19 | Publicado | Commit `4638632`; pruebas en PRUEBAS.md |
+| 13 | Revisión semanal | 1.19 | Publicado | Commit `4638632`; pruebas en PRUEBAS.md |
+| 14 | Factibilidad de las plantillas | 1.19 | Publicado | Commit `4638632`; pruebas en PRUEBAS.md |
+| 15 | Motor de personalización local | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
+| 16 | Duración personalizada | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
+| 17 | Preferencias de ejercicios | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
+| 18 | Estancamiento y progresión | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
+| 19 | Recuperación | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
+| 20 | Progreso anatómico y semanal | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
+| 21 | Panel de rendimiento | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
+| 22 | Reorganización semanal | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
+| 23 | Objetivos y logros | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
+| 24 | Módulos de Hoy | 1.20 | Publicado | Commit de la 1.20.0; pruebas en PRUEBAS.md |
 | 25 | Auditoría de experiencia | 1.21 | Pendiente | |
 | 26 | Rendimiento | 1.21 | Pendiente | |
 | 27 | Sin conexión | 1.21 | Pendiente | |

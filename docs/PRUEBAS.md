@@ -14,6 +14,27 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.20.0 (30/12/2026): personalización y adaptación individual
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 700/700 (37 nuevas: `personal120`) |
+| `npx tsc -b` y `npm run build` | ✅ |
+| E2E Chromium | Vuelta entera: 200 de 205; las 5 que fallaron se explican abajo. Corregidas, `personal120`, `brasaplus`, `contraste` y `pantallas19` pasan enteros. Con la compilación final se han repetido `piezas120`, `biblioteca118`, `plantillas` y `personal120`: 16/16 |
+| E2E WebKit para Linux (iPhone 13), en dos mitades | Primera: 90 pasan, 1 se omite, 1 falló. Segunda: 104 pasan, 2 se omiten, 1 falló (abajo). Tras el arreglo, `piezas120`, `biblioteca118` y `plantillas` cuatro veces seguidas: esos dos casos pasan siempre |
+| Actualización real con un entrenamiento abierto, y copia de la versión vieja en un móvil limpio | ✅ 1.5, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15.1, 1.16.0 y 1.17.0 → 1.20.0, en los dos motores (18 de 18), antes del último arreglo, que no toca datos |
+| iPhone físico | No se ha probado. WebKit para Linux no es Safari de iOS |
+| Rendimiento | No se ha medido en esta versión. Se mide en la 1.21 contra la 1.17.0 |
+
+**Incidencias**
+
+- **Pantalla en blanco sin conexión (venía de la 1.18)**: si el dibujo del cuerpo o el de una animación no llegaba a cargarse, se caía la pantalla entera. Es lo que hacía fallar a ratos el caso C18 en WebKit. Ahora se dice en su sitio, se puede reintentar y las dos piezas se traen por adelantado. Prueba nueva: `piezas120`.
+- **La página se movía al abrir una hoja** en WebKit: el foco pasaba a algo que aún entraba desde abajo. Se pide el foco sin mover la página. Había salido una vez en la 1.19 y otra en esta.
+- **Los avisos tapaban «Guardar»** en las pantallas con barra abajo. Ahora salen arriba.
+- **«Elegir» en Rendimiento** se cortaba con letra al 200 %. Lo vio `pantallas19`.
+- **Tres pruebas nuevas** buscaban un tipo de control equivocado o iban más deprisa que la protección contra dobles toques. Corregidas las pruebas.
+- **`brasaplus`** encontró que «En marcha» había dejado de ser una sección en Objetivos. Restaurada, con los grupos dentro.
+
 ## Versión 1.19.0 (30/12/2026): progresión del cardio y del plan combinado
 
 | Comprobación | Resultado |

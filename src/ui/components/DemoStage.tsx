@@ -1,11 +1,12 @@
 import { Maximize2, Pause, Play, Repeat, Rotate3d, X } from 'lucide-react'
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getExercise } from '../../domain/catalog'
 import { assetUrl, clipForExercise, positionsFor } from '../../domain/catalog/media'
 import { CYCLIC, hasMotion } from '../../domain/motion/ids'
 import { ExerciseClip, type StageHandle } from './ExerciseClip'
+import { piece } from '../piece'
 
-const MotionCanvas = lazy(() => import('./MotionCanvas'))
+export const MotionCanvas = piece(() => import('./MotionCanvas').then((m) => m.default), 'La animación')
 const RATES = [1, 0.75, 0.5]
 const rateText = (r: number) => `${String(r).replace('.', ',')}×`
 /** Vistas de la animación: la preparada para ese ejercicio y otras tres girando alrededor. */
@@ -41,7 +42,7 @@ export function DemoStage({ exerciseId, compact }: { exerciseId: string; compact
     if (!full || !el) return
     const top = typeof el.showPopover === 'function'
     if (top) { el.setAttribute('popover', 'manual'); el.showPopover() }
-    el.querySelector<HTMLElement>('.viewer-close')?.focus()
+    el.querySelector<HTMLElement>('.viewer-close')?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setFull(false) }
       if (e.key !== 'Tab') return
@@ -69,9 +70,7 @@ export function DemoStage({ exerciseId, compact }: { exerciseId: string; compact
   const stage = clip
     ? <ExerciseClip key={exerciseId} clip={clip} {...common} still={pos === undefined ? undefined : assetUrl(stills[pos])} />
     : motion ? (
-      <Suspense fallback={<div className="clip motion" aria-hidden />}>
-        <MotionCanvas key={exerciseId} exerciseId={exerciseId} {...common} phase={pos} turn={TURNS[turn].deg} wide={full} />
-      </Suspense>
+        <MotionCanvas wait={<div className="clip motion" aria-hidden />} key={exerciseId} exerciseId={exerciseId} {...common} phase={pos} turn={TURNS[turn].deg} wide={full} />
     ) : null
   if (!stage) return null
   if (compact) return stage

@@ -15,7 +15,7 @@ export function Sheet({ open, onClose, title, children, labelledBy }: { open: bo
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
     const sheet = ref.current
-    sheet?.focus()
+    sheet?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
