@@ -1,6 +1,7 @@
 import { allExercises, getExercise, hasEquipment } from '../catalog'
 import { LEVEL_RANK } from '../catalog/exercises'
 import { EXERCISES_18 } from '../catalog/exercises18'
+import { EXERCISES_22 } from '../catalog/exercises22'
 import type { EquipmentId, Exercise, Level, Pattern } from '../types'
 import { MUCH_HARDER, mainImplement, swapReason, variantTrait } from '../content/functions'
 import { COMMON } from '../search'
@@ -35,7 +36,7 @@ export interface Alternative {
 const STEPS = new Set(['dominadas_escapulares', 'dominadas_negativas'])
 
 /** Las variantes de la 1.18 se ofrecen después de las de siempre: quien ya conoce sus tres primeras las sigue viendo donde estaban. */
-const LATER = new Set(EXERCISES_18.map((e) => e.id))
+const LATER = new Set([...EXERCISES_18, ...EXERCISES_22].map((e) => e.id))
 
 /**
  * Alternativas para sustituir un ejercicio conservando patrón, músculo principal, material y nivel en lo posible.

@@ -36,7 +36,7 @@ export const EXPERIENCE_LABEL: Record<Experience, string> = { beginner: 'Princip
 export const EXPERIENCE_HELP: Record<Exclude<Experience, 'unconfirmed'>, string> = {
   beginner: 'Estoy aprendiendo los ejercicios.',
   intermediate: 'Conozco los ejercicios y ya he seguido una rutina.',
-  advanced: 'Llevo años entrenando y sé ajustar mi rutina.',
+  advanced: 'Llevo años entrenando y sé ajustar mi rutina. No suma series: abre más ajustes.',
 }
 export const CONTINUITY_LABEL: Record<Continuity, string> = { regular: 'Entreno con regularidad', returning: 'Vuelvo tras una pausa', not_started: 'Aún no he empezado', unconfirmed: 'Sin confirmar' }
 

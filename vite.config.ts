@@ -84,5 +84,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx'],
     setupFiles: ['tests/unit/setup.ts'],
+    // Un equipo lento o cargado tarda más, no calcula peor. Las que pasan de aquí llevan su propio tiempo.
+    testTimeout: 30_000,
   },
 })

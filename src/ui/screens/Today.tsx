@@ -19,6 +19,7 @@ import { WEEK_EXTRAS_META, cleanExtras, extrasOf, pendingByPlan, weekItems, type
 import { BASE_GYM } from '../../domain/places'
 import { setsText } from '../../domain/records'
 import { endClock, ownPace } from '../../domain/timeLeft'
+import { priorityRegionsOf } from '../../domain/engine/forProfile'
 import type { Gym, Prescription, Routine, RoutineDay, RoutineVersion, ScheduleOverride, Session } from '../../domain/types'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, daysBetween, formatDateLong, formatDateShort, minutesText, timeRangeLabel, toLocalDate, weekStart, weekdayMon0 } from '../../domain/util'
 import { Brand, Discs, RowLink, Sec } from '../components/brasa'
@@ -53,14 +54,15 @@ const RepeatSheet = later(() => import('../workout/RepeatSheet'), (m) => m.Repea
 /** ¿Hay una propuesta más nueva para esta rutina? Mira el catálogo de plantillas, que es grande: se hace después de pintar. */
 function useAdoptionPending(routine: Routine | undefined, version: RoutineVersion | undefined): boolean {
   const dismissed = useLiveQuery(async () => ((await db().meta.get('adoptionDismissed'))?.value as Record<string, number> | undefined) ?? {}, [])
+  const { profile } = useApp()
   const [yes, setYes] = useState(false)
   useEffect(() => {
     if (!routine || !version || !dismissed) return setYes(false)
     if (routine.kind !== 'template' && routine.kind !== 'generated') return setYes(false)
     let on = true
-    void import('./Adoption').then((m) => { if (on) setYes(m.pending(routine, version, dismissed)) }, () => undefined)
+    void import('./Adoption').then((m) => { if (on) setYes(m.pending(routine, version, dismissed, profile ? priorityRegionsOf(profile) : undefined)) }, () => undefined)
     return () => { on = false }
-  }, [routine, version, dismissed])
+  }, [routine, version, dismissed, profile])
   return yes
 }
 

@@ -189,6 +189,8 @@ const ROWS: Record<string, Row> = {
   prensa_unilateral: ['Cuádriceps y glúteo empujan con una sola pierna.', 'En el muslo y el glúteo de esa pierna.', 'Pie más alto, más glúteo; más bajo, más cuádriceps.'],
   extension_cuadriceps_unilateral: ['El cuádriceps estira una rodilla sin que la otra pierna ayude.', 'Delante del muslo.', 'Con el respaldo más atrás el recto femoral trabaja más estirado.'],
   peso_muerto_rumano_unilateral: ['Isquios y glúteo estiran una cadera; el lado del glúteo evita que te tuerzas.', 'Detrás del muslo y en el glúteo de apoyo.', 'Apoyar la mano libre permite pensar en la pierna y no en el equilibrio.'],
+  puente_talones_lejos: ['Los isquios sujetan la rodilla y suben la cadera a la vez.', 'Detrás del muslo.', 'Cuanto más lejos los talones, más difícil. A una pierna, bastante más.'],
+  curl_femoral_deslizante: ['Los isquios frenan los talones al alejarse y los traen de vuelta.', 'Detrás del muslo, sobre todo al estirar.', 'Empieza solo con la parte de estirar y apoya la cadera para volver.'],
   hip_thrust_unilateral: ['El glúteo de un lado sube toda la cadera.', 'En el glúteo de la pierna que apoya.', 'Pie más cerca, más cuádriceps; más lejos, más isquios.'],
   tibial_anterior: ['La espinilla sube la punta del pie.', 'Delante de la tibia.', 'Cuanto más lejos de la pared pones los pies, más cuesta.'],
   pallof: ['El abdomen y los oblicuos evitan que el cable te gire.', 'En los lados de la cintura.', 'Con los brazos estirados cuesta más que con las manos en el pecho.'],

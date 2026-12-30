@@ -1,5 +1,5 @@
 import { getExercise, hasEquipment } from './catalog'
-import { ACTIVITIES, activity, cardioDone, cardioPrescription, isRun, planSec, type CardioDone } from './cardio'
+import { ACTIVITIES, cardioDone, cardioPrescription, isRun, planSec, type CardioDone } from './cardio'
 import { cardioName, hasCardio, hasStrength, legLoad, resolve, shownConflicts, weekConflicts, type WeekConflict } from './hybrid'
 import { checkScope } from './engine/scope'
 import type { CardioKind, IntervalPlan, Prescription, Profile, RoutineDay, RoutineVersion, Session } from './types'
@@ -54,10 +54,31 @@ export const PROGRAMS: CardioProgram[] = [
 ]
 export const programOf = (id: string | undefined): CardioProgram | undefined => PROGRAMS.find((p) => p.id === id)
 
-/** Ritmo con el que se calcula cuánto va a durar una distancia: el tuyo en carreras suaves del último mes o, sin datos, 7:30 por km. */
-export function planPace(done: CardioDone[], exerciseId: string, today: string): { secPerKm: number; own: boolean } {
-  const mine = done.filter((d) => d.exerciseId === exerciseId && d.date >= addDays(today, -45) && d.meters && d.sec && d.meters >= 1000).map((d) => (d.sec * 1000) / d.meters!).sort((a, b) => a - b)
-  return mine.length >= 2 ? { secPerKm: mine[Math.floor(mine.length / 2)], own: true } : { secPerKm: activity(exerciseId)?.impact ? 450 : 660, own: false }
+/** Ritmo de partida cuando no consta el tuyo, en segundos por kilómetro. Son cifras tranquilas para calcular minutos, no una meta. */
+const START_PACE: Record<string, number> = { carrera_exterior: 450, cinta: 450, caminata: 660, caminata_inclinada: 720, bici: 180, bici_exterior: 180, eliptica: 420, remo_ergometro: 330, natacion: 1500 }
+/** Entre qué ritmos se cree un dato de esa actividad. En cinta, más de 10:00 por km es andar: no vale para calcular una carrera. */
+const BELIEVE: Record<string, [number, number]> = { carrera_exterior: [170, 600], cinta: [170, 600], caminata: [420, 1500], caminata_inclinada: [420, 1800], bici: [70, 400], bici_exterior: [70, 400], eliptica: [150, 900], remo_ergometro: [180, 600], natacion: [600, 3600] }
+export const PACE_RULES = { /** Las mismas semanas que mira la revisión del cardio. */ days: 42, /** Sesiones suaves necesarias para usar tu ritmo. */ min: 2, /** Por encima de este esfuerzo no es suave. */ effort: 5, /** Más corto que esto no enseña un ritmo. */ meters: 1000 } as const
+
+/**
+ * Ritmo con el que se calcula cuánto va a durar una distancia: la mediana de tus sesiones SUAVES de esa misma actividad en las últimas
+ * seis semanas. Se quedan fuera los intervalos, correr y andar, el ritmo moderado, lo que se apuntó por encima de 5 sobre 10 (una
+ * carrera o una prueba), lo que no consta como suave ni por el plan ni por el esfuerzo, lo que no lleva tiempo y distancia, y los
+ * ritmos imposibles para esa actividad. Con menos de dos, una cifra de partida tranquila.
+ */
+export function planPace(done: CardioDone[], exerciseId: string, today: string): { secPerKm: number; own: boolean; used: number } {
+  const [lo, hi] = BELIEVE[exerciseId] ?? [70, 3600]
+  const min = exerciseId === 'natacion' ? 200 : PACE_RULES.meters
+  const mine = done.filter((d) => d.exerciseId === exerciseId && d.date >= addDays(today, -PACE_RULES.days) && d.date <= today && isEasyDone(d) && !!d.meters && d.sec > 0 && d.meters >= min)
+    .map((d) => (d.sec * 1000) / d.meters!).filter((x) => x >= lo && x <= hi).sort((a, b) => a - b)
+  if (mine.length < PACE_RULES.min) return { secPerKm: START_PACE[exerciseId] ?? 450, own: false, used: mine.length }
+  const m = mine.length >> 1
+  return { secPerKm: Math.round(mine.length % 2 ? mine[m] : (mine[m - 1] + mine[m]) / 2), own: true, used: mine.length }
+}
+/** ¿Fue suave de verdad? Manda el esfuerzo apuntado; si no lo hay, lo que pedía el plan. Sin ninguno de los dos no se sabe, y no cuenta. */
+function isEasyDone(d: CardioDone): boolean {
+  if (d.set.cardio?.intervals || d.dose?.intervals || (d.dose && !['easy', 'long', 'recovery'].includes(d.dose.kind))) return false
+  return d.set.effort ? d.set.effort <= PACE_RULES.effort : !!d.dose
 }
 
 export function slotPrescription(p: CardioProgram, stage: number, slot: number, secPerKm = 450): Prescription {
@@ -67,7 +88,7 @@ export function slotPrescription(p: CardioProgram, stage: number, slot: number, 
   return { ...rx, cardio: { ...rx.cardio!, ...(s.meters ? { distanceM: s.meters } : {}), program: { id: p.id, stage, slot } } }
 }
 /** Minutos de una sesión del programa, por arriba. */
-export const slotMinutes = (p: CardioProgram, stage: number, slot: number, secPerKm = 450): number => { const s = p.stages[stage].slots[slot]; return s.plan ? Math.round(planSec(s.plan) / 60) : s.min ? s.min[1] : Math.round(((s.meters ?? 0) / 1000) * secPerKm / 60) }
+export const slotMinutes = (p: CardioProgram, stage: number, slot: number, secPerKm = 450): number => { const s = p.stages[stage].slots[slot]; return s.plan ? Math.round(planSec(s.plan) / 60) : s.min ? s.min[1] : Math.round(slotPrescription(p, stage, slot, secPerKm).timeMaxSec! / 60) }
 
 export interface ProgramFit { ok: boolean; why: string; /** Etapa en la que se propone empezar, según lo registrado. */ start: number; startWhy: string; /** Última etapa que cabe en los minutos que hay. */ lastFits: number }
 

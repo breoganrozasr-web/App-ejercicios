@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-29",
+ "generatedAt": "2026-12-30",
  "items": [
   {
    "id": "fj-dominadas_explosivas",
@@ -140,6 +140,46 @@
    "checkedAt": "2026-12-29",
    "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
    "bytes": 13990
+  },
+  {
+   "id": "fj-puente_talones_lejos",
+   "exerciseId": "puente_talones_lejos",
+   "kind": "frames",
+   "provider": "forja",
+   "frames": [
+    "media/fj/puente_talones_lejos-1.webp",
+    "media/fj/puente_talones_lejos-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "author": "Forja",
+   "license": "Propia del proyecto",
+   "licenseUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "attribution": "Dibujo propio de Forja, sacado de su animación.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-30",
+   "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
+   "bytes": 11284
+  },
+  {
+   "id": "fj-curl_femoral_deslizante",
+   "exerciseId": "curl_femoral_deslizante",
+   "kind": "frames",
+   "provider": "forja",
+   "frames": [
+    "media/fj/curl_femoral_deslizante-1.webp",
+    "media/fj/curl_femoral_deslizante-2.webp"
+   ],
+   "colored": true,
+   "sourceUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "author": "Forja",
+   "license": "Propia del proyecto",
+   "licenseUrl": "https://github.com/breoganrozasr-web/App-ejercicios",
+   "attribution": "Dibujo propio de Forja, sacado de su animación.",
+   "cachePolicy": "offline_permitido",
+   "checkedAt": "2026-12-30",
+   "verification": "Revisión visual propia: corresponden a este ejercicio. No las ha revisado un entrenador.",
+   "bytes": 12226
   }
  ]
 }

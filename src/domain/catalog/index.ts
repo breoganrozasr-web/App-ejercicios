@@ -5,11 +5,13 @@ let customExercises: Exercise[] = []
 /** Sin prototipo: un id raro venido de un archivo («__proto__») no existe, en vez de devolver otra cosa. */
 const table = (): Record<string, Exercise> => Object.assign(Object.create(null) as Record<string, Exercise>, EXERCISE_BY_ID)
 let merged = table()
+let byId: Exercise[] | null = null
 
 /** Registra los ejercicios propios guardados en la base de datos (contenido de la persona usuaria). */
 export function setCustomExercises(list: Exercise[]): void {
   customExercises = list.map((e) => ({ ...e, custom: true }))
   merged = table()
+  byId = null
   for (const e of customExercises) merged[e.id] = e
 }
 
@@ -20,6 +22,11 @@ export function getExercise(id: string): Exercise | undefined {
 export function allExercises(includeArchived = false): Exercise[] {
   const list = [...EXERCISES, ...customExercises]
   return includeArchived ? list : list.filter((e) => !e.archived)
+}
+
+/** Los que no están archivados, ordenados por identificador. Se guarda hecho: ordenarlos en cada consulta era casi todo el tiempo del generador. */
+export function exercisesById(): Exercise[] {
+  return (byId ??= allExercises().sort((a, b) => a.id.localeCompare(b.id)))
 }
 
 export const GYM_EQUIPMENT: EquipmentId[] = [

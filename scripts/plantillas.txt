@@ -278,33 +278,33 @@ A24 | Casa sin material · 3 días
 contexto: inicio/retorno
 objetivo: general; hipertrofia limitada por material
 material: suelo y espacio libre
-nota: Cobertura parcial: sin tirón cargado para espalda ni trabajo específico resistido de isquios. El puente no sustituye al curl o al RDL. Mostrar limitación y material que la resolvería, sin garantizar programa completo de hipertrofia.
-L | Sin material A | sentadilla_peso_corporal 3×10–20, flexiones 3×6–15, puente_gluteo 3×10–20, plancha_frontal 2×15–30 s, gemelos_peso_corporal 2×12–20
+nota: Cobertura parcial: sin tirón cargado para la espalda, y sin material no hay alternativa segura (una mesa o una puerta pueden ceder). Isquios con el puente de talones lejos: serie directa con poca carga, no equivale a un curl o a un rumano. Mostrar la limitación y el material que la resuelve.
+L | Sin material A | sentadilla_peso_corporal 3×10–20, flexiones 3×6–15, puente_talones_lejos 3×8–15, plancha_frontal 2×15–30 s, gemelos_peso_corporal 2×12–20
 X | Sin material B | zancada_atras_peso_corporal 3×8–15, flexiones 3×6–15, puente_gluteo 3×10–20, plancha_lateral 2×15–30 s, gemelos_peso_corporal 2×12–20
-V | Sin material C | sentadilla_peso_corporal 3×10–20, flexiones 3×6–15, puente_gluteo 3×10–20, elevacion_cadera_rodillas 2×10–20, gemelos_peso_corporal 2×12–20
-control: pecho 9/3 · espalda 0/0 · cuádriceps 9/3 · isquios 0/0 · glúteos 18/3
+V | Sin material C | sentadilla_peso_corporal 3×10–20, flexiones 3×6–15, puente_talones_lejos 3×8–15, elevacion_cadera_rodillas 2×10–20, gemelos_peso_corporal 2×12–20
+control: pecho 9/3 · espalda 0/0 · cuádriceps 9/3 · isquios 6/2 · glúteos 12/3
 series: 13, 13, 13
 
 A25 | Parque / calistenia · 2 días
 contexto: retorno/intermedio; inicio con variantes accesibles
 objetivo: general/músculo con peso corporal
 material: barra alta, barra baja y banco o escalón estable
-nota: Cobertura de isquios limitada; no contar el puente como curl. Elegir asistencia o sustitución si no se llega al rango, nunca forzar 6 dominadas. Las piernas pueden necesitar resistencia adicional.
-L | Parque A | dominadas 3×6–10, flexiones 3×6–15, zancada_atras_peso_corporal 3×8–15, remo_invertido 2×8–15, puente_gluteo 2×10–20, plancha_frontal 2×20–40 s
-J | Parque B | remo_invertido 3×8–15, flexiones_inclinadas 3×8–15, subida_escalon 3×8–15, dominadas 2×6–10, puente_gluteo 2×10–20, gemelos_peso_corporal 2×12–20
-control: pecho 6/2 · espalda 10/2 · cuádriceps 6/2 · isquios 0/0 · glúteos 10/2
-series: 15, 15
+nota: Isquios con el puente de talones lejos: directo, con poca carga. El puente de glúteo no cuenta como trabajo de isquios. Elegir asistencia o sustitución si no se llega al rango, nunca forzar 6 dominadas. Las piernas pueden necesitar resistencia adicional.
+L | Parque A | dominadas 3×6–10, flexiones 3×6–15, zancada_atras_peso_corporal 3×8–15, remo_invertido 2×8–15, puente_talones_lejos 3×8–15, plancha_frontal 2×20–40 s
+J | Parque B | remo_invertido 3×8–15, flexiones_inclinadas 3×8–15, subida_escalon 3×8–15, dominadas 2×6–10, puente_talones_lejos 3×8–15, gemelos_peso_corporal 2×12–20
+control: pecho 6/2 · espalda 10/2 · cuádriceps 6/2 · isquios 6/2 · glúteos 6/2
+series: 16, 16
 
 A26 | Parque / calistenia · 3 días
 contexto: retorno/intermedio; inicio con variantes accesibles
 objetivo: general/músculo con peso corporal
 material: barra alta, barra baja y banco o escalón estable
-nota: Mismas limitaciones de isquios y progresión de pierna que la versión de dos días.
-L | Parque A | dominadas 3×6–10, flexiones 3×6–15, zancada_atras_peso_corporal 3×8–15, remo_invertido 2×8–15, puente_gluteo 2×10–20, plancha_frontal 2×20–40 s
+nota: Mismas limitaciones de carga en isquios y pierna que la versión de dos días.
+L | Parque A | dominadas 3×6–10, flexiones 3×6–15, zancada_atras_peso_corporal 3×8–15, remo_invertido 2×8–15, puente_talones_lejos 3×8–15, plancha_frontal 2×20–40 s
 X | Parque B | remo_invertido 3×8–15, flexiones_inclinadas 3×8–15, subida_escalon 3×8–15, dominadas 2×6–10, puente_gluteo 2×10–20, gemelos_peso_corporal 2×12–20
-V | Parque C | dominadas 2×6–10, flexiones 3×6–15, sentadilla_peso_corporal 3×10–20, remo_invertido 2×8–15, puente_gluteo 2×10–20, plancha_lateral 2×15–30 s
-control: pecho 9/3 · espalda 14/3 · cuádriceps 9/3 · isquios 0/0 · glúteos 15/3
-series: 15, 15, 14
+V | Parque C | dominadas 2×6–10, flexiones 3×6–15, sentadilla_peso_corporal 3×10–20, remo_invertido 2×8–15, puente_talones_lejos 3×8–15, plancha_lateral 2×15–30 s
+control: pecho 9/3 · espalda 14/3 · cuádriceps 9/3 · isquios 6/2 · glúteos 11/3
+series: 16, 15, 15
 
 A27 | Cuerpo completo · 4 días
 contexto: retorno/intermedio
@@ -535,28 +535,28 @@ H06 | Powerbuilding híbrido · 4 días
 contexto: retorno/intermedio
 objetivo: mixto/básicos, músculo y base de cardio
 material: gimnasio completo
-nota: Tres días con básicos pesados y accesorios, y una carrera suave. El cardio que acompaña a las pesas es corto y sin impacto.
-L | Sentadilla y banca | sentadilla_barra 4×4–6, press_banca_barra 4×4–6, remo_pecho_apoyado 3×8–12, extension_cuadriceps 2×10–15, crunch_polea 2×10–15
+nota: Tres días con básicos pesados y accesorios, y una carrera suave. El cardio que acompaña a las pesas es corto y sin impacto. Versión 2: cuádriceps e isquios directos los dos días de pierna; antes, uno.
+L | Sentadilla y banca | sentadilla_barra 4×4–6, press_banca_barra 4×4–6, remo_pecho_apoyado 3×8–12, curl_femoral_sentado 3×10–15, crunch_polea 2×10–15
 M | Carrera suave | carrera_exterior @suave 25–35
-J | Peso muerto y press | peso_muerto_convencional 3×4–6, press_hombro_mancuernas 3×8–10, jalon_pecho 3×8–12, curl_femoral_sentado 3×10–15, elevaciones_laterales 3×12–20
+J | Peso muerto y press | peso_muerto_convencional 3×4–6, press_hombro_mancuernas 3×8–10, jalon_pecho 3×8–12, prensa 3×8–12, curl_femoral_tumbado 2×10–15, elevaciones_laterales 3×12–20
 S | Banca y brazos + bici suave | press_banca_barra 3×6–8, remo_polea_baja 3×8–12, extension_triceps_cuerda 3×10–15, curl_mancuernas 3×10–15, bici @suave 15–20
-control: pecho 7/2 · espalda 9/3 · cuádriceps 6/1 · isquios 3/1 · glúteos 7/2 · lateral 3/1 · bíceps 3/1 · tríceps 3/1
-series: 15, 0, 15, 12
-minutos: 55–65, 30–35, 50–60, 55–70
+control: pecho 7/2 · espalda 9/3 · cuádriceps 7/2 · isquios 5/2 · glúteos 10/2 · lateral 3/1 · bíceps 3/1 · tríceps 3/1
+series: 16, 0, 17, 12
+minutos: 55–70, 30–35, 60–70, 55–70
 
 H07 | Powerbuilding híbrido · 5 días
 contexto: intermedio
 objetivo: mixto/básicos, músculo y cardio
 material: gimnasio completo
-nota: Cuatro días de pesas con los tres básicos y uno de carrera. La bici exigente va al final del día de torso, con el domingo libre después.
+nota: Versión 2: curl femoral también el día de peso muerto, dominadas dos días y hombro lateral dos días en vez de press de hombro. Cuatro días de pesas con los tres básicos y uno de carrera. La bici exigente va al final del día de torso, con el domingo libre después.
 L | Sentadilla y tronco | sentadilla_barra 4×4–6, prensa 3×8–12, curl_femoral_sentado 3×10–15, gemelos_maquina_pie 3×10–15, crunch_polea 3×10–15
 M | Banca y torso | press_banca_barra 4×4–6, remo_pecho_apoyado 4×8–12, press_inclinado_mancuernas 3×8–12, elevaciones_laterales 3×12–20, extension_triceps_cuerda 3×10–15
 X | Carrera suave | carrera_exterior @suave 30–40
-J | Peso muerto y espalda | peso_muerto_convencional 3×4–6, jalon_pecho 4×8–12, extension_cuadriceps 3×10–15, curl_mancuernas 3×10–15
-S | Torso + bici con cambios de ritmo | press_banca_barra 3×6–8, remo_polea_baja 3×8–12, press_hombro_mancuernas 3×8–12, bici @intervalos 6x60/120+300+180
-control: pecho 10/2 · espalda 11/3 · cuádriceps 10/2 · isquios 3/1 · glúteos 10/2 · lateral 3/1 · bíceps 3/1 · tríceps 3/1
-series: 16, 17, 0, 13, 9
-minutos: 45–60, 55–70, 35–45, 40–50, 60–75
+J | Peso muerto y dominadas | peso_muerto_convencional 3×4–6, dominadas 4×5–8, curl_femoral_tumbado 3×10–15, extension_cuadriceps 3×10–15, curl_mancuernas 3×10–15
+S | Banca, dominadas y bici con cambios de ritmo | press_banca_barra 3×6–8, dominadas 3×6–10, elevaciones_laterales 3×12–20, bici @intervalos 6x60/120+300+180
+control: pecho 10/2 · espalda 11/3 · cuádriceps 10/2 · isquios 6/2 · glúteos 10/2 · lateral 6/2 · bíceps 3/1 · tríceps 3/1
+series: 16, 17, 0, 16, 9
+minutos: 45–60, 55–70, 35–45, 45–55, 55–65
 
 H08 | Fuerza, hipertrofia y carrera · 6 días
 contexto: intermedio

@@ -35,10 +35,11 @@ describe('Fuente y datos', () => {
       expect(lines.find((l) => l.startsWith('control: '))).toBe(`control: ${Object.entries(d.controls).map(([g, [n, days]]) => `${g} ${n}/${days}`).join(' · ')}`)
     })
   })
-  it('las 26 anteriores no han cambiado, salvo A19, que sube de versión con el mismo identificador', () => {
-    const before: Record<string, string> = { A01: '1yilef5', A02: '1pebnbd', A03: '1rwzce4', A04: 'g0lwig', A05: '96o6u9', A06: '1kb0orl', A07: '1tdflej', A08: '8b4tqc', A09: '1ja998i', A10: '1742qc0', A11: '133t05k', A12: '18fvm1n', A13: '1evzj8i', A14: 'ing8zy', A15: '1u5l86h', A16: 'n6nbuw', A17: 'jdgl4s', A18: 'r52iss', A20: 'wfrgj6', A21: '1o70a1j', A22: '1jmstcw', A23: '1lxzjtm', A24: 'fdc7l9', A25: '1xbqg38', A26: 'pzbe1n' }
+  it('las 26 anteriores no han cambiado, salvo A19 y las tres que suben en la 1.22, con el mismo identificador', () => {
+    const before: Record<string, string> = { A01: '1yilef5', A02: '1pebnbd', A03: '1rwzce4', A04: 'g0lwig', A05: '96o6u9', A06: '1kb0orl', A07: '1tdflej', A08: '8b4tqc', A09: '1ja998i', A10: '1742qc0', A11: '133t05k', A12: '18fvm1n', A13: '1evzj8i', A14: 'ing8zy', A15: '1u5l86h', A16: 'n6nbuw', A17: 'jdgl4s', A18: 'r52iss', A20: 'wfrgj6', A21: '1o70a1j', A22: '1jmstcw', A23: '1lxzjtm' }
     for (const d of RECIPE_DATA) if (before[d.code]) expect(stableHash(JSON.stringify([d.sessions, d.controls, d.perSession])), d.code).toBe(before[d.code])
     expect([R('A19').id, R('A19').version]).toEqual(['ul5_lower', 2])
+    expect(['A24', 'A25', 'A26'].map((x) => [R(x).id, R(x).version])).toEqual([['home_none', 3], ['park2', 2], ['park_calisthenics', 3]])
     const c = (code: string) => { const x = R(code).controls; return [x['cuádriceps'][0], x.isquios[0], x['glúteos'][0]] }
     // Frente a torso/pierna de cuatro días: más cuádriceps e isquios. No se promete más glúteo.
     expect(c('A06')).toEqual([10, 8, 13])

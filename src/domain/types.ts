@@ -349,7 +349,7 @@ export interface Profile {
   priorityRegions?: Region[]
   /** Grupos añadidos al objetivo de frecuencia (opción avanzada). Por defecto: pecho, espalda, cuádriceps, isquios y glúteos. */
   frequencyExtraRegions?: Region[]
-  /** Fuerza/mixto: hasta 3 ejercicios de referencia, en orden de prioridad. */
+  /** Fuerza/mixto: hasta 4 básicos (3 antes de la 1.22), en orden de prioridad. Vacío = los elige la app. */
   strengthRefs?: string[]
   /** Vuelta tras pausa: empezar con 4 sesiones de adaptación (por defecto sí). */
   returningAdaptation?: boolean
@@ -366,6 +366,27 @@ export interface Profile {
   /** 1.17: modalidad opcional y preferencias deportivas. Sin valor = como siempre. Nunca se activan solas. */
   modality?: Modality
   sport?: SportPrefs
+  /** 1.22: ajustes finos de quien tiene experiencia avanzada. */
+  tuning?: AdvancedTuning
+}
+
+/** Cuánto pide una práctica de un básico: pesada, moderada o de técnica (ligera y con mucho margen). */
+export type Exposure = 'heavy' | 'moderate' | 'technique'
+
+/**
+ * Ajustes de quien se declara avanzado (1.22). Todos son opcionales y sin ellos sale lo mismo que con nivel intermedio: decir que eres
+ * avanzado no añade series, peso ni días. Se guardan aunque se cambie el nivel, pero solo se usan con «avanzado».
+ */
+export interface AdvancedTuning {
+  /** Días por semana para un grupo grande concreto. */
+  regionDays?: Partial<Record<Region, 1 | 2 | 3>>
+  /** Repeticiones de los multiarticulares con peso que no son un básico pesado. */
+  compoundReps?: '6-10' | '8-12' | '10-15'
+  volume?: 'less' | 'usual' | 'more'
+  /** Días pesados a la semana por básico. El resto son moderados. */
+  heavyDays?: 1 | 2
+  /** Partir de las series que ya haces cada semana (por defecto, sí). */
+  useHistory?: boolean
 }
 
 /** Experiencia declarada. «unconfirmed» solo procede de migrar el antiguo «vuelvo tras una pausa». */
@@ -395,6 +416,8 @@ export interface Prescription {
   unit?: 'reps' | 'time' | 'distance'
   /** Ejercicio de referencia de fuerza (se practica primero). */
   reference?: boolean
+  /** 1.22: exigencia de esa práctica del básico. Sin valor (rutinas anteriores) = pesada. */
+  exposure?: Exposure
   /**
    * 1.5: objetivos por serie de trabajo («Personalizar series»). Grupos de series CONVENCIONALES con su rango, RIR y
    * descanso (p. ej. 1×4–6 principal + 2×6–8 complementarias). Sin valor = todas las series iguales (como antes).

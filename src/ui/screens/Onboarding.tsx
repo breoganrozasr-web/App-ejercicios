@@ -8,12 +8,13 @@ import { moveLocations } from '../../domain/material'
 import { MaterialPicker } from '../components/MaterialPicker'
 import { allExercises } from '../../domain/catalog'
 import { REGION_LABEL } from '../../domain/engine/contribution'
-import { priorityRegionsOf, referenceCandidates, targetRegionsFor } from '../../domain/engine/generator'
+import { priorityRegionsOf, targetRegionsFor } from '../../domain/engine/generator'
 import { checkScope } from '../../domain/engine/scope'
 import { MODALITIES, MODALITY } from '../../domain/hybridWeek'
 import { CONTINUITY_LABEL, EXPERIENCE_HELP, EXPERIENCE_LABEL, continuityOf, defaultProfile, effectiveLevel, experienceOf } from '../../domain/profile'
 import type { AgeBand, Continuity, Experience, FrequencyPref, Goal, Location, Profile, Region } from '../../domain/types'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, newId, toLocalDate } from '../../domain/util'
+import { BasicsPicker, TuningFields } from '../components/Basics'
 import { Chip, Choice, DecimalInput, Segmented, Toggle } from '../components/inputs'
 import { useConfirm, useToast } from '../components/overlay'
 import { RestoreOnWelcome } from '../components/RestoreBackup'
@@ -207,23 +208,8 @@ export function OnboardingScreen({ editing = false }: { editing?: boolean }) {
               )
             })}
           </div>
-          {(p.goal === 'strength' || p.goal === 'mixed') && (
-            <>
-              <span className="label">Ejercicios en los que quieres ganar fuerza (hasta 3)</span>
-              <div className="row wrap">
-                {referenceCandidates(p).map((e) => {
-                  const refs = p.strengthRefs ?? []
-                  const idx = refs.indexOf(e.id)
-                  return (
-                    <Chip key={e.id} on={idx >= 0} onClick={() => set('strengthRefs', idx >= 0 ? refs.filter((x) => x !== e.id) : refs.length >= 3 ? refs : [...refs, e.id])}>
-                      {idx >= 0 ? `${idx + 1}. ` : ''}{e.name}
-                    </Chip>
-                  )
-                })}
-              </div>
-              <p className="small muted">Van los primeros del día. Elige solo los que ya sabes hacer.</p>
-            </>
-          )}
+          {(p.goal === 'strength' || p.goal === 'mixed') && <BasicsPicker p={p} set={(refs) => set('strengthRefs', refs)} />}
+          {experienceOf(p) === 'advanced' && <TuningFields p={p} set={(t) => set('tuning', t)} />}
           {continuityOf(p) === 'returning' && (
             <Toggle checked={p.returningAdaptation !== false} onChange={(v) => set('returningAdaptation', v)} label="Volver poco a poco" desc="La mitad de las series los primeros 4 días válidos." />
           )}

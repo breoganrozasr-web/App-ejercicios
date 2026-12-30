@@ -1,8 +1,9 @@
 import { getExercise } from './catalog'
-import { INTENSITY, KIND_LABEL, cardioPrescription, distanceText, isHard, isRun, paceText, paceUnit, planText, secPerKm, workCount } from './cardio'
-import { hasStrength } from './hybridWeek'
+import { INTENSITY, KIND_LABEL, cardioDone, cardioPrescription, distanceText, isHard, isRun, paceText, paceUnit, planText, secPerKm, workCount } from './cardio'
+import { hasStrength, shownConflicts } from './hybridWeek'
 import { exerciseTrend } from './records'
 import { planPace, programOf, slotPrescription } from './runPrograms'
+import { dayDuration } from './engine/analysis'
 import type { IntervalPlan, Prescription, Profile, RoutineDay, RoutineVersion, Session, SetEntry } from './types'
 import { addDays, daysBetween, formatNumber, listText, timeRangeLabel, weekStart } from './util'
 
@@ -12,7 +13,8 @@ import { addDays, daysBetween, formatNumber, listText, timeRangeLabel, weekStart
  * las semanas, y lo que no se ha apuntado se dice: no vale como señal de que todo va bien. Los umbrales son reglas prudentes de la
  * app; lo que hay detrás y lo que no, en docs/EVIDENCIA-HIBRIDO.md.
  */
-export const CARDIO_REVIEW_VERSION = 'c1.0'
+/** c1.1 (app 1.22): lo que se propone es, tal cual, lo que se guarda; en un programa se calcula y se enseña la etapa entera. */
+export const CARDIO_REVIEW_VERSION = 'c1.1'
 export const CARDIO_RULES = {
   /** Sesiones iguales (misma actividad y misma dosis) para poder opinar, y días que tienen que abarcar. */
   minSessions: 3, minDays: 10,
@@ -52,7 +54,12 @@ export interface CardioItem {
   unsure: string
   /** Sube, baja o se queda. */
   way: 'up' | 'down' | 'same'
+  /** Cambio de etapa: cada sesión del programa, como queda. Es exactamente lo que se guarda al aceptar. */
+  stage?: StageChange[]
+  /** Lo que conviene saber antes de aceptar: minutos o semana. */
+  heads?: string[]
 }
+export interface StageChange { dayId: string; uid: string; dayName: string; exerciseId: string; before: Prescription; after: Prescription }
 export interface CardioReview {
   status: 'none' | 'waiting' | 'ready'
   items: CardioItem[]
@@ -137,7 +144,8 @@ const r1 = (n: number) => Math.round(n)
 
 export function doseLine(p: Prescription): string {
   const c = p.cardio!
-  return `${c.intervals ? planText(c.intervals) : c.distanceM ? distanceText(c.distanceM) : timeRangeLabel(p.timeMinSec ?? 0, p.timeMaxSec ?? 0)} · ${(c.intervals && c.kind === 'run_walk' ? KIND_LABEL.run_walk : INTENSITY[c.intensity].name).toLowerCase()}`
+  const mins = timeRangeLabel(p.timeMinSec ?? 0, p.timeMaxSec ?? 0)
+  return `${c.intervals ? planText(c.intervals) : c.distanceM ? `${distanceText(c.distanceM)}, unos ${mins}` : mins} · ${(c.intervals && c.kind === 'run_walk' ? KIND_LABEL.run_walk : INTENSITY[c.intensity].name).toLowerCase()}`
 }
 
 export interface CardioReviewInput { version: RoutineVersion; routineId: string; sessions: Session[]; profile: Profile; today: string }
@@ -151,6 +159,7 @@ export function reviewCardio({ version, routineId, sessions, profile, today }: C
   const strengthFirst = profile.sport?.focus !== 'endurance' && profile.modality !== 'endurance'
   const max = Math.max(20, profile.minutesPerSession)
   const seen = new Set<string>()
+  const done = cardioDone(sessions)
   const items: CardioItem[] = []
   const waits: number[] = []
   for (const { d, e } of slots) {
@@ -175,16 +184,33 @@ export function reviewCardio({ version, routineId, sessions, profile, today }: C
     const gaps = [...(sig.unrated ? ['falta el esfuerzo de algunas sesiones'] : []), ...(sig.answered < n ? ['no consta cómo te recuperaste de todas'] : [])]
     const unsure = `${gaps.length ? `${gaps.map((g, i) => (i ? g : g.charAt(0).toUpperCase() + g.slice(1))).join(' y ')}. ` : ''}Son reglas prudentes de Forja: nadie puede asegurar cómo te sentará a ti.`
     const base = { dayId: d.id, uid: e.uid, dayName: twins.length > 1 ? listText([...new Set(twins.map((t) => t.d.name))]) : d.name, exerciseId: e.exerciseId, before: rx, used, unsure }
-    const add = (action: CardioAction, way: CardioItem['way'], why: string, keeps: string, after?: Prescription) => items.push({ ...base, action, way, why, keeps, ...(after ? { after } : {}) })
+    const add = (action: CardioAction, way: CardioItem['way'], why: string, keeps: string, after?: Prescription, more: Partial<CardioItem> = {}) => items.push({ ...base, action, way, why, keeps, ...(after ? { after } : {}), ...more })
     const prog = programOf(c.program?.id), stage = c.program?.stage ?? 0
-    const pace = planPace(sessions.flatMap((s) => (counted(s) ? s.exercises.filter((x) => x.exerciseId === e.exerciseId).flatMap((x) => x.sets.filter((y) => y.completed && y.kind === 'work').map((set) => ({ sessionId: s.id, date: s.date, at: s.startedAt, exerciseId: x.exerciseId, set, sec: set.durationSec ?? 0, meters: set.distanceM }))) : [])), e.exerciseId, today).secPerKm
+    const own = planPace(done, e.exerciseId, today), pace = own.secPerKm
+    /** La etapa entera con el ritmo de ahora, y si cabe. Es la misma lista que se guarda. */
+    const move = (to: number): { list: StageChange[]; main: Prescription; over: string | null; heads: string[] } => {
+      const p = prog!
+      const list = slots.filter((x) => x.e.prescription.cardio?.program?.id === p.id).map((x): StageChange => {
+        const q = x.e.prescription.cardio!.program!
+        const sk = x.e.exerciseId === e.exerciseId ? pace : planPace(done, x.e.exerciseId, today).secPerKm
+        return { dayId: x.d.id, uid: x.e.uid, dayName: x.d.name, exerciseId: x.e.exerciseId, before: x.e.prescription, after: slotPrescription(p, to, Math.min(q.slot, p.stages[to].slots.length - 1), sk) }
+      })
+      const days = applyStage(version.days, list)
+      const minutesOf = (d: RoutineDay | undefined) => (d ? dayDuration(d).minutes : 0)
+      // En un día de solo cardio cuentan los minutos de la sesión y cinco de colocarse, como en el resto de la revisión; si además hay pesas, los del día entero.
+      const long = list.map((c) => { const d = days.find((x) => x.id === c.dayId)!, prev = version.days.find((x) => x.id === c.dayId); const m = hasStrength(d) ? minutesOf(d) : r1((c.after.timeMaxSec ?? 0) / 60) + 5; const was = hasStrength(d) ? minutesOf(prev) : r1((c.before.timeMaxSec ?? 0) / 60) + 5; return { c, m, was } }).filter((x) => x.m > max && x.m > x.was)
+      const known = new Set(shownConflicts(version).map((x) => x.text))
+      const fresh = shownConflicts({ days, schedule: version.schedule }).filter((x) => !known.has(x.text)).map((x) => x.text)
+      const heads = [...(list.some((c) => c.after.cardio?.distanceM) ? [own.own ? `Los minutos salen de tu ritmo suave de las últimas semanas: ${formatNumber(Math.floor(pace / 60))}:${String(Math.round(pace) % 60).padStart(2, '0')} por km, de ${own.used} sesiones.` : 'Los minutos son una estimación: aún no constan dos carreras suaves con tiempo y distancia.'] : []), ...fresh]
+      return { list, main: list.find((c) => c.uid === e.uid)!.after, over: long.length ? `«${long[0].c.dayName}» pasaría a unos ${long[0].m} minutos y tienes ${max}` : null, heads }
+    }
 
     // ── Primero, lo que pide aflojar ──
     const short = n - sig.full
     if (sig.pain >= 2 || (sig.hard >= 2 && short >= 1) || short >= 2) {
       const cause = sig.pain >= 2 ? 'Ha habido molestias en más de una sesión' : short >= 2 ? 'Más de una sesión se quedó a medias' : 'Se te hizo más dura de lo previsto y alguna se quedó a medias'
       const care = sig.pain >= 2 ? ' Si la molestia sigue, consúltalo antes de continuar.' : ''
-      if (prog && stage > 0) add('prev_stage', 'down', `${cause}: la etapa anterior ya te salía.${care}`, 'El programa y los días.', slotPrescription(prog, stage - 1, Math.min(c.program!.slot, prog.stages[stage - 1].slots.length - 1), pace))
+      if (prog && stage > 0) { const m = move(stage - 1); add('prev_stage', 'down', `${cause}: la etapa anterior ya te salía.${care}`, 'El programa y los días.', m.main, { stage: m.list, heads: m.heads }) }
       else if (c.kind === 'intervals') {
         if (sig.pain >= 2 || c.intervals!.recoverSec >= c.intervals!.workSec * 3) add('softer', 'down', `${cause}. Una temporada en suave mantiene la costumbre con menos castigo.${care}`, 'El día y más o menos el tiempo.', { ...cardioPrescription('easy', [Math.max(15, r1((rx.timeMinSec ?? 0) / 60) - 10), Math.max(20, r1((rx.timeMaxSec ?? 0) / 60) - 5)]) })
         else add('more_rest', 'down', `${cause}: con más descanso entre medias puedes acabar todos.`, 'Los intervalos, el ritmo y el día.', withPlan(rx, { ...c.intervals!, recoverSec: c.intervals!.recoverSec + 30 }))
@@ -207,8 +233,9 @@ export function reviewCardio({ version, routineId, sessions, profile, today }: C
     if (prog) {
       if (prog.flat) { add('keep', 'same', 'Este programa es para mantener: va bien así.', 'Todo.'); continue }
       if (stage >= prog.stages.length - 1) { add('keep', 'same', `Has completado «${prog.name}». Puedes mantenerlo o elegir otro programa cuando quieras.`, 'Todo.'); continue }
-      const next = slotPrescription(prog, stage + 1, Math.min(c.program!.slot, prog.stages[stage + 1].slots.length - 1), pace)
-      add('next_stage', 'up', `Las últimas te han salido enteras y con el esfuerzo previsto. Toca «${prog.stages[stage + 1].name}».`, 'Los días y la intensidad.', next)
+      const m = move(stage + 1)
+      if (m.over) { add('keep', 'same', `Te sale bien, pero la etapa siguiente no cabe: ${m.over}. Puedes repetir esta o cambiar tus minutos en el perfil.`, 'Todo.'); continue }
+      add('next_stage', 'up', `Las últimas te han salido enteras y con el esfuerzo previsto. Toca «${prog.stages[stage + 1].name}».`, 'Los días, la intensidad y las pesas.', m.main, { stage: m.list, heads: m.heads })
       continue
     }
     const hi = r1((rx.timeMaxSec ?? 0) / 60), lo = r1((rx.timeMinSec ?? 0) / 60)
@@ -245,7 +272,7 @@ export function reviewCardio({ version, routineId, sessions, profile, today }: C
   const stageUp = ups.filter((i) => i.action === 'next_stage')
   const rank = (i: CardioItem) => (i.before.cardio!.kind === 'long' ? 0 : isHard(i.before.cardio) ? 2 : 1)
   const chosen = stageUp.length ? stageUp : [...ups].sort((a, b) => rank(a) - rank(b)).slice(0, 1)
-  const out = items.map((i) => (i.way !== 'up' || (!anyDown && chosen.includes(i)) ? i : { ...i, action: 'keep' as const, way: 'same' as const, after: undefined, why: anyDown ? 'Va bien, pero otra sesión pide aflojar: ahora no se sube nada.' : 'Va bien. En cada revisión sube una sola sesión, y esta vez es otra.', keeps: 'Todo.' }))
+  const out = items.map((i) => (i.way !== 'up' || (!anyDown && chosen.includes(i)) ? i : { ...i, action: 'keep' as const, way: 'same' as const, after: undefined, stage: undefined, heads: undefined, why: anyDown ? 'Va bien, pero otra sesión pide aflojar: ahora no se sube nada.' : 'Va bien. En cada revisión sube una sola sesión, y esta vez es otra.', keeps: 'Todo.' }))
   return { status: 'ready', items: out, missed }
 }
 
@@ -256,17 +283,29 @@ export function reviewDue(r: CardioReview, state: { cardioReview?: { versionId: 
   return !s || s.versionId !== versionId || s.until <= today
 }
 
-/** El ritmo con el que se calculó la duración de una distancia, para no cambiarlo al pasar de etapa. */
-const secPerKmIn = (p: Prescription): number => (p.cardio?.distanceM && p.timeMaxSec ? p.timeMaxSec / 1.1 / (p.cardio.distanceM / 1000) : 450)
+/** Pone en su sitio, y solo ahí, las sesiones de la etapa. */
+function applyStage(days: RoutineDay[], list: StageChange[]): RoutineDay[] {
+  const by = new Map(list.map((c) => [`${c.dayId}|${c.uid}`, c.after]))
+  return days.map((d) => (d.exercises.some((e) => by.has(`${d.id}|${e.uid}`)) ? { ...d, exercises: d.exercises.map((e) => { const a = by.get(`${d.id}|${e.uid}`); return a ? { ...e, prescription: a } : e }) } : d))
+}
 
-/** Los días con lo aceptado. Las sesiones gemelas cambian a la vez. No toca ningún ejercicio de pesas. */
+/**
+ * Los días con lo aceptado, sin volver a calcular nada: se guarda la misma prescripción que se ha enseñado. En un cambio de etapa,
+ * cada sesión lleva la suya; si una se ha tocado a mano, esa manda en sus gemelas y el resto sigue con la etapa. Las sesiones iguales
+ * de fuera de un programa cambian a la vez. No toca ningún ejercicio de pesas ni un día ajeno.
+ */
 export function applyCardio(days: RoutineDay[], items: CardioItem[]): RoutineDay[] {
-  const map = new Map(items.filter((i) => i.after && !i.after.cardio?.program).map((i) => [`${i.exerciseId}|${doseKey(i.before)}`, i.after!]))
-  // Cambiar de etapa mueve el programa entero: cada sesión pasa a lo que le toca en la nueva.
-  const staged = items.find((i) => i.after?.cardio?.program)?.after?.cardio?.program
-  const prog = programOf(staged?.id)
-  if (staged && prog) days = days.map((d) => ({ ...d, exercises: d.exercises.map((e) => { const p = e.prescription.cardio?.program; return p?.id === prog.id ? { ...e, prescription: slotPrescription(prog, staged.stage, Math.min(p.slot, prog.stages[staged.stage].slots.length - 1), secPerKmIn(e.prescription)) } : e }) }))
-  return days.map((d) => ({ ...d, exercises: d.exercises.map((e) => { const a = e.prescription.cardio && map.get(`${e.exerciseId}|${doseKey(e.prescription)}`); return a ? { ...e, prescription: a } : e }) }))
+  const staged = items.find((i) => i.stage?.length && i.after)
+  if (staged) {
+    const byHand = !staged.after!.cardio?.program
+    const list = staged.stage!.map((c) => (byHand && c.exerciseId === staged.exerciseId && doseKey(c.before) === doseKey(staged.before) ? { ...c, after: staged.after! } : c))
+    days = applyStage(days, list)
+  }
+  const map = new Map(items.filter((i) => i.after && i !== staged).map((i) => [`${i.exerciseId}|${doseKey(i.before)}`, i.after!]))
+  if (!map.size) return days
+  // Lo que ya ha movido la etapa no se vuelve a mirar: su dosis nueva podría coincidir con la de otra revisión.
+  const moved = new Set(staged?.stage!.map((c) => `${c.dayId}|${c.uid}`) ?? [])
+  return days.map((d) => ({ ...d, exercises: d.exercises.map((e) => { const a = !moved.has(`${d.id}|${e.uid}`) && e.prescription.cardio && map.get(`${e.exerciseId}|${doseKey(e.prescription)}`); return a ? { ...e, prescription: a } : e }) }))
 }
 
 /** Sube o baja a mano lo propuesto antes de aceptarlo: minutos, intervalos o metros. */

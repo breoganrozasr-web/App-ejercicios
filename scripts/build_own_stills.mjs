@@ -5,7 +5,7 @@ import { build } from 'esbuild'
 import { createRequire } from 'node:module'
 const root = new URL('..', import.meta.url).pathname
 const { chromium } = createRequire(import.meta.url)(process.argv[2])
-export const IDS = ['dominadas_explosivas', 'remo_alto_maquina', 'curl_bayesian', 'extension_triceps_unilateral', 'sentadilla_pendular', 'tibial_anterior', 'giro_polea']
+export const IDS = ['dominadas_explosivas', 'remo_alto_maquina', 'curl_bayesian', 'extension_triceps_unilateral', 'sentadilla_pendular', 'tibial_anterior', 'giro_polea', 'puente_talones_lejos', 'curl_femoral_deslizante']
 const entry = `
 import { MOTIONS } from '${root}src/domain/motion/poses'
 import { paint, fitView } from '${root}src/domain/motion/paint'

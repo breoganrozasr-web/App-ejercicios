@@ -27,6 +27,8 @@ import { METHOD_LABEL, canUseMethod, pairKind, techniqueBeforeAfter } from '../.
 import type { Prescription, ProgramState, Region, SetGroup, Routine, RoutineDay, RoutineTechnique, RoutineVersion, ScheduleOverride, SetMethod } from '../../domain/types'
 import { PrepareReturn } from './Phase'
 import { useProgram, type ProgramData } from '../useProgram'
+import { BasicsCard, PriorityCard } from '../components/Basics'
+import { usualWeek } from '../../domain/engine/history'
 import { RepPreference } from '../components/RepPreference'
 import { experienceOf, wantsReturnAdaptation } from '../../domain/profile'
 import { WEEKDAY_NAME, WEEKDAY_SHORT, addDays, formatDateShort, listText, minutesText, newId, toLocalDate, upperFirst, weekStart, weekdayMon0 } from '../../domain/util'
@@ -163,10 +165,12 @@ export function GenerateScreen() {
   const [youthOk, setYouthOk] = useState(false)
   const toast = useToast()
   const store = useSave()
-  const { view: program } = useProgram()
+  const { view: program, sessions } = useProgram()
   // Fuera de Aprendizaje no se impone otra familiarización de rutina (la fase no retrocede al pedir otra propuesta).
   const learningDone = !!program && program.phase !== 'learning' && (program.validDays > 0 || program.phase === 'progression')
-  const options = useMemo(() => ({ ...options0, ...(learningDone ? { learningDone: true } : {}) }), [options0, learningDone])
+  // Solo el nivel avanzado parte de lo que ya hace; al resto no le cambia nada.
+  const history = useMemo(() => (profile && experienceOf(profile) === 'advanced' ? usualWeek(sessions, toLocalDate()) : undefined), [profile, sessions])
+  const options = useMemo(() => ({ ...options0, ...(learningDone ? { learningDone: true } : {}), ...(history ? { history } : {}) }), [options0, learningDone, history])
   const result = useMemo(() => (profile ? generateRoutine(profile, options) : null), [profile, options])
   // Para «pedir más trabajo»: la propuesta sin las series extra, para comparar antes/después.
   const baseResult = useMemo<GenerateResult | null>(() => (profile && options.extraSets ? generateRoutine(profile, { ...options, extraSets: undefined }) : null), [profile, options])
@@ -223,12 +227,13 @@ export function GenerateScreen() {
                 {Array.from({ length: most }, (_, i) => i + 1).map((k) => <Chip key={k} on={result.draft.days.length === k} onClick={() => setOptions({ ...options0, sessionsOverride: k })}>{k}</Chip>)}
               </div>
             )}
-            {(result.notices.length > 0 || result.draft.warnings.length > 0) && (
+            {(result.notices.some((n) => !result.basics?.missing.some((m) => m.text === n)) || result.draft.warnings.length > 0) && (
               <section className="card flat stack-sm" aria-label="Avisos de la propuesta">
                 {result.draft.warnings.map((w) => <span key={w} className="small"><TriangleAlert size={15} aria-hidden className="faint" /> {w}</span>)}
-                {result.notices.map((n) => <span key={n} className="small">{n}</span>)}
+                {result.notices.filter((n) => !result.basics?.missing.some((m) => m.text === n)).map((n) => <span key={n} className="small">{n}</span>)}
               </section>
             )}
+            {result.basics && <BasicsCard report={result.basics} onPick={(a) => { if (a.profileAction) go('perfil'); else if (a.options) setOptions(a.options) }} />}
             {result.timeAdjustments.length > 0 && (
               <section className="card stack">
                 <h3>Si no cabe en {profile.minutesPerSession} min</h3>
@@ -248,6 +253,7 @@ export function GenerateScreen() {
             )}
             <RoutineDaysView version={result.draft} onOpenExercise={(id) => go(`ejercicios/${id}`)} />
             <VolumePanel version={result.draft} targets={result.draft.plan.targetRegions} wanted={options.frequencyOverride ?? (profile.frequency === 'auto' ? null : profile.frequency)} />
+            {result.priority && <PriorityCard list={result.priority} />}
             {!result.draft.youth && priorities.some((r) => weeklyBudget(r, profile.level, profile.goal, true)) && (
               <details className="more card flat">
                 <summary><Plus size={18} aria-hidden /> Más trabajo para una prioridad</summary>

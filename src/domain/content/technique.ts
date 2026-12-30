@@ -188,6 +188,8 @@ const CHANGES: Record<string, Row> = {
   hip_thrust_barra: { p: 'Tibias verticales arriba: esa es la distancia de los pies.', r: 'Más recorrido que en el suelo, porque el banco te eleva.' },
   hip_thrust_maquina: { p: 'El rodillo en el pliegue de la cadera, no en la barriga.', r: 'Aguanta un instante arriba.' },
   hip_thrust_multipower: { p: 'Banco sujeto para que no se deslice.', r: 'La barra guiada evita que se vaya hacia un lado.' },
+  puente_talones_lejos: { r: 'Sube solo hasta alinear el cuerpo.', p: 'Rodillas casi estiradas: si las doblas, trabaja más el glúteo.' },
+  curl_femoral_deslizante: { r: 'Estira hasta donde la cadera no baje.', p: 'Hombros y brazos pegados al suelo.' },
   hip_thrust_unilateral: { r: 'Si la cadera se cae de un lado, vuelve a hacerlo con dos piernas.' },
   patada_gluteo_polea: { p: 'Un poco inclinado adelante deja más sitio para ir atrás.', r: 'Hasta que la cadera se estire; más allá se arquea la espalda.' },
   abductores_maquina: { a: 'Tronco inclinado adelante o recto: cambia qué fibras del glúteo trabajan más.', r: 'Abre lo que puedas sin rebotar.' },

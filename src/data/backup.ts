@@ -170,6 +170,7 @@ function validateRow(table: TableName, row: unknown): string | null {
   if (table === 'routineVersions' && (!Array.isArray(r.days) || !Array.isArray(r.schedule) || r.days.some(badDay) || r.schedule.some((x) => !isNum(asObj(x)?.weekday) || !isStr(asObj(x)?.dayId)))) return 'versión de rutina no válida'
   if (table === 'routines' && !isStr(r.currentVersionId)) return 'rutina sin versión'
   if (table === 'profile' && r.sport !== undefined && r.sport !== null && (!asObj(r.sport) || ['secondary', 'gymDays', 'cardioDays', 'activities'].some((k) => !optList(asObj(r.sport)?.[k])))) return 'preferencias deportivas no válidas'
+  if (table === 'profile' && !!r.tuning && (!asObj(r.tuning) || (!!asObj(r.tuning)?.regionDays && (!asObj(asObj(r.tuning)?.regionDays) || Object.values(asObj(asObj(r.tuning)?.regionDays) ?? {}).some((x) => !isNum(x)))))) return 'ajustes de avanzado no válidos'
   if (table === 'profile' && (r.id !== 'me' || !Array.isArray(r.days) || !Array.isArray(r.equipment) || ['locations', 'excludedExercises', 'priorityMuscles', 'priorityRegions', 'strengthRefs'].some((k) => !optList(r[k])))) return 'perfil no válido'
   if (table === 'customExercises' && (!isStr(r.name) || !Array.isArray(r.primary) || ['secondary', 'equipment', 'synonyms', 'instructions', 'errors', 'media'].some((k) => !optList(r[k])))) return 'ejercicio propio no válido'
   if (table === 'bodyweight' && typeof r.kg !== 'number') return 'peso corporal no válido'

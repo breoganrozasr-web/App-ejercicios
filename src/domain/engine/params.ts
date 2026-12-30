@@ -1,4 +1,4 @@
-import type { Exercise, Goal, Level, Region } from '../types'
+import type { Exercise, Exposure, Goal, Level, Region } from '../types'
 import { BUDGET_REGIONS } from './contribution'
 
 /**
@@ -7,6 +7,9 @@ import { BUDGET_REGIONS } from './contribution'
  */
 
 /**
+ * 2.7.0 (app 1.22): el generador. Los básicos se reparten mirando los días reales, con prácticas pesadas, moderadas y de técnica
+ * (basics.ts); una prioridad se nota en las series, en el orden o se explica por qué no; ajustes de avanzado. Sin prioridades y con
+ * objetivo de músculo o condición general, propone lo mismo que la 2.4.0. Las sugerencias de peso no cambian.
  * 2.6.1 (app 1.13.1): la molestia marcada hoy también deja sin peso lo que queda; por debajo del rango se dice igual con lastre, con
  * ayuda, sin kilos o con pesos distintos. El generador no cambia.
  * 2.6.0 (app 1.13): un rango sin hacer en 21 días no propone peso aunque el ejercicio sea reciente; la molestia cuenta también
@@ -22,12 +25,12 @@ import { BUDGET_REGIONS } from './contribution'
  * 2.2.0: 26 recetas editoriales con dosis propia, mapa muscular 2 (anexo B), contexto de prescripción y modelo de tiempo
  * con aproximaciones por básico (encargo del 15/11/2026). 2.1.0: días válidos, fases y técnicas registrables.
  */
-export const ENGINE_VERSION = '2.6.1'
+export const ENGINE_VERSION = '2.7.0'
 /**
  * Última versión en la que cambió lo que PROPONE el generador. La tarjeta «Hay una propuesta más nueva» mira esta: un cambio
  * en las sugerencias de peso no es motivo para revisar la rutina.
  */
-export const PROPOSAL_VERSION = '2.4.0'
+export const PROPOSAL_VERSION = '2.7.0'
 
 export type SlotRole = 'main' | 'secondary' | 'accessory'
 
@@ -47,12 +50,19 @@ export interface RxContext {
   role: SlotRole
   /** Ejercicio de referencia de fuerza (o pesado del día en mixto). */
   reference: boolean
+  /** Exigencia de esa práctica del básico (1.22). Sin valor = pesada. */
+  exposure?: Exposure
+  /** Rango elegido para los multiarticulares con peso que no son básicos (ajuste de avanzado). */
+  compoundReps?: [number, number]
 }
+
+/** Una dominada o un fondo elegidos como básico se cargan con lastre: llevan el rango de fuerza, no el de peso corporal. */
+export const isWeightedBasic = (ex: Exercise): boolean => ex.loadType === 'bodyweight' && (ex.pattern === 'pull_v' || ex.id === 'fondos_paralelas')
 
 /** Rango de repeticiones. Los rangos se solapan a propósito: el objetivo cambia el énfasis, no crea categorías excluyentes. */
 export function repRange(ex: Exercise, c: RxContext): [number, number] {
   if (isTimeEx(ex)) return [0, 0]
-  if (isBodyweightDynamic(ex)) {
+  if (isBodyweightDynamic(ex) && !(c.reference && isWeightedBasic(ex))) {
     // Calistenia dinámica: rango inicial 6–15; sentadillas y puentes sin carga 10–20; gemelos 12–20.
     if (ex.pattern === 'calves') return [12, 20]
     if (ex.pattern === 'squat' || ex.pattern === 'glute') return [10, 20]
@@ -61,8 +71,11 @@ export function repRange(ex: Exercise, c: RxContext): [number, number] {
     return [6, 15]
   }
   const iso = ex.category !== 'compound'
+  if (!iso && !c.reference && c.compoundReps && isLoadedDynamic(ex)) return c.compoundReps
   const highIso = ex.pattern === 'shoulder_lat' || ex.pattern === 'calves'
   if (c.reference && (c.goal === 'strength' || c.goal === 'mixed')) {
+    if (c.exposure === 'moderate') return c.goal === 'mixed' || c.level === 'returning' ? [8, 10] : c.level === 'intermediate' ? [6, 8] : [8, 12]
+    if (c.exposure === 'technique') return c.level === 'beginner' ? [6, 8] : [3, 5]
     if (c.goal === 'mixed') return [5, 8]
     return c.level === 'intermediate' ? [4, 6] : c.level === 'returning' ? [5, 8] : [6, 10]
   }
@@ -76,7 +89,7 @@ export function repRange(ex: Exercise, c: RxContext): [number, number] {
 /** RIR objetivo. Nunca fallo por defecto. Isométricos: sin RIR (se usa esfuerzo percibido opcional). */
 export function rirRange(ex: Exercise, c: RxContext): [number, number] | null {
   if (isTimeEx(ex)) return null
-  if (c.reference) return [2, 3]
+  if (c.reference) return c.exposure === 'technique' ? [4, 5] : [2, 3]
   if (c.goal === 'general') return [2, 3]
   const iso = ex.category !== 'compound'
   if (iso) return [1, 3]
@@ -86,7 +99,7 @@ export function rirRange(ex: Exercise, c: RxContext): [number, number] | null {
 /** Descanso inicial (editable; +30/+60 s durante la sesión). */
 export function restSeconds(ex: Exercise, c: RxContext): number {
   if (isTimeEx(ex)) return 60
-  if (c.reference && (c.goal === 'strength' || c.goal === 'mixed')) return 180
+  if (c.reference && (c.goal === 'strength' || c.goal === 'mixed')) return c.exposure === 'technique' ? 120 : c.exposure === 'moderate' ? 150 : 180
   if (isBodyweightDynamic(ex)) {
     if (ex.pattern === 'calves' || ex.category === 'core') return 60
     if (isPushUp(ex)) return 120
@@ -147,6 +160,8 @@ export function weeklyBudget(region: Region, level: Level, goal: Goal, priority:
 /** Series directas opcionales para hombro lateral/posterior y brazos (0–4 según prioridad y tiempo) y gemelos/tronco (2–4 si encajan). */
 export function optionalAim(region: Region, priority: boolean, goal: Goal): number {
   if (region === 'calves' || region === 'core' || region === 'core_iso') return priority ? 4 : 2
+  // Hasta la 1.22, marcar el hombro delantero no hacía nada.
+  if (region === 'delt_front') return priority ? 4 : 0
   if (region === 'delt_side' || region === 'delt_rear' || region === 'biceps' || region === 'triceps') return priority ? 4 : goal === 'strength' || goal === 'general' ? 0 : 2
   return 0
 }

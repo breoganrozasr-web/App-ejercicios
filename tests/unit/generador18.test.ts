@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { breathe } from './breathe'
 import { edge, matrix, type ProfileCase } from '../../scripts/perfiles'
 import { getExercise } from '../../src/domain/catalog'
 import { dayDuration, weeklyRegionVolume } from '../../src/domain/engine/analysis'
@@ -54,18 +55,19 @@ function check({ key, patch }: ProfileCase): { under60: boolean } {
 }
 
 describe('504 perfiles de gimnasio', () => {
-  it('todos los días tienen tres ejercicios, ningún grupo grande falta y todo cabe', () => {
+  it('todos los días tienen tres ejercicios, ningún grupo grande falta y todo cabe', async () => {
     const cases = matrix()
     expect(cases).toHaveLength(504)
-    const under60 = cases.filter((c) => check(c).under60).length
+    let under60 = 0
+    for (const [i, c] of cases.entries()) { await breathe(i, 25); if (check(c).under60) under60++ }
     // Antes de este cambio eran 178. Los que quedan son, sobre todo, principiantes con 75–90 min: no se rellena por rellenar.
     expect(under60).toBeLessThanOrEqual(90)
   })
 })
 
 describe('Perfiles difíciles', () => {
-  it('avanzado, vuelta, frecuencia pedida, fin de semana, 7 días, casa, parque, exclusiones y prioridades', () => {
-    for (const c of edge()) check(c)
+  it('avanzado, vuelta, frecuencia pedida, fin de semana, 7 días, casa, parque, exclusiones y prioridades', async () => {
+    for (const [i, c] of edge().entries()) { await breathe(i, 25); check(c) }
   })
   it('7 días marcados: queda al menos uno de descanso', () => {
     const r = ok(prof({ ...MID, days: [0, 1, 2, 3, 4, 5, 6] }))
@@ -97,9 +99,9 @@ describe('Perfiles difíciles', () => {
 })
 
 describe('Qué elige y qué no', () => {
-  it('no propone solo movimientos que piden mucha fuerza, práctica o un anclaje', () => {
+  it('no propone solo movimientos que piden mucha fuerza, práctica o un anclaje', async () => {
     const byHand = ['curl_nordico', 'buenos_dias', 'peso_muerto_convencional', 'peso_muerto_sumo', 'fondos_paralelas', 'fondos_entre_bancos', 'rueda_abdominal', 'rueda_abdominal_barra']
-    for (const c of edge()) for (const e of ok(prof(c.patch)).draft.days.flatMap((d) => d.exercises)) expect(byHand, c.key).not.toContain(e.exerciseId)
+    for (const [i, c] of edge().entries()) { await breathe(i, 25); for (const e of ok(prof(c.patch)).draft.days.flatMap((d) => d.exercises)) expect(byHand, c.key).not.toContain(e.exerciseId) }
   })
   it('con experiencia usa sentadillas completas antes que las de aprender a banco', () => {
     const r = ok(prof({ ...MID, days: [0, 1, 3, 4] }))

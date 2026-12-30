@@ -3,6 +3,7 @@ import { ex } from './def'
 import { EXERCISES_16 } from './exercises16'
 import { EXERCISES_17 } from './exercises17'
 import { EXERCISES_18 } from './exercises18'
+import { EXERCISES_22 } from './exercises22'
 
 /**
  * Catálogo inicial. Textos redactados para esta app (no copiados).
@@ -783,7 +784,7 @@ const BASE_EXERCISES: Exercise[] = [
   }),
 ]
 
-export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...EXERCISES_16, ...EXERCISES_17, ...EXERCISES_18]
+export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...EXERCISES_16, ...EXERCISES_17, ...EXERCISES_18, ...EXERCISES_22]
 
 /**
  * Tres claves de los ejercicios usados por las 26 plantillas (encargo del 15/11/2026, anexo D). Guías iniciales de Forja,

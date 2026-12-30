@@ -677,3 +677,7 @@ svg.lucide { flex-shrink: 0; }
 .sec:has(> .btn) { flex-wrap: wrap; gap: 0 12px; }
 /* Con una barra de guardar o una hoja abierta, el aviso va arriba: abajo taparía el botón. */
 body:has(.use-bar, .sheet) .toast-zone:not(.over) { top: calc(var(--safe-top) + 10px); bottom: auto; }
+
+/* Básicos de la propuesta (1.22) */
+.basics { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.basics li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; }

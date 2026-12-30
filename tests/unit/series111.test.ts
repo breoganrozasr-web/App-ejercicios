@@ -129,6 +129,10 @@ describe('La tarjeta «Hay una propuesta más nueva» solo sale si cambia lo que
     expect(adoptionCandidate(r, v('2.4.0'))).toBe(false)
     expect(adoptionCandidate(r, v('2.5.0'))).toBe(false)
     expect(adoptionCandidate(r, v('2.3.1'))).toBe(true)
-    expect(olderVersion('2.4.0', PROPOSAL_VERSION)).toBe(false)
+    // La 2.7 sí cambia lo que se propone, pero solo en fuerza, en fuerza con músculo o con una prioridad marcada.
+    expect(olderVersion('2.4.0', PROPOSAL_VERSION)).toBe(true)
+    const of = (goal: string) => ({ engineVersion: '2.6.1', plan: { ...g.draft.plan, goal, template: undefined } }) as never
+    expect(['strength', 'mixed', 'hypertrophy', 'general'].filter((x) => adoptionCandidate(r, of(x)))).toEqual(['strength', 'mixed'])
+    expect(adoptionCandidate(r, of('hypertrophy'), ['back'])).toBe(true)
   })
 })

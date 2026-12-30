@@ -27,6 +27,7 @@ export interface ExerciseContribution {
 }
 
 export type FamilyId =
+  | 'isquios_suelo'
   | 'press_pecho'
   | 'antebrazo'
   | 'elevacion_frontal'
@@ -118,6 +119,7 @@ export const FAMILIES: Record<FamilyId, FamilyDef> = {
     note: 'Erectores y agarre: estabilización, no se cuentan en este panel.',
   },
   curl_femoral: { label: 'Curl femoral', ids: ['curl_femoral_tumbado', 'curl_femoral_sentado', 'curl_nordico'], items: () => [P('hamstrings')] },
+  isquios_suelo: { label: 'Isquios en el suelo', ids: ['puente_talones_lejos', 'curl_femoral_deslizante'], items: () => [P('hamstrings'), S('glutes')], note: 'Con tu peso: cuenta como serie directa, pero la carga es pequeña y no equivale a un curl en máquina.' },
   puente: {
     label: 'Puente / hip thrust',
     ids: ['puente_gluteo', 'hip_thrust_barra', 'hip_thrust_maquina', 'hip_thrust_multipower', 'hip_thrust_unilateral'],

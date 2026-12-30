@@ -3,12 +3,12 @@ import { AIMS, FOCUS, cardioOf, cost, hasStrength, legLoad, shownConflicts, uidO
 import { ACTIVITIES, activity, cardioPrescription, intervalsFor, isHard, isRun, runWalkFor } from './cardio'
 import { dayDuration } from './engine/analysis'
 import { CURRENT_MUSCLE_MAP } from './engine/contribution'
-import { generateRoutine, type RoutineDraft } from './engine/generator'
+import { generateRoutine, priorityRegionsOf, type RoutineDraft } from './engine/generator'
 import { ENGINE_VERSION } from './engine/params'
 import { buildPrescription } from './engine/prescription'
 import { checkScope } from './engine/scope'
 import { continuityOf, experienceOf } from './profile'
-import type { CardioKind, Goal, HybridFocus, Level, Modality, Pattern, Prescription, Profile, RoutineDay, RoutineExercise, SecondaryAim } from './types'
+import type { CardioKind, Goal, HybridFocus, Level, Modality, Pattern, Prescription, Profile, Region, RoutineDay, RoutineExercise, SecondaryAim } from './types'
 import { listText } from './util'
 
 /**
@@ -16,7 +16,8 @@ import { listText } from './util'
  * cardio, la calistenia, la potencia y la movilidad. Reglas en docs/EVIDENCIA-HIBRIDO.md. Mismo perfil y misma versión = mismo
  * plan. No guarda nada.
  */
-export const HYBRID_VERSION = 'h1.0'
+/** h1.1 (app 1.22): los básicos se reparten por días reales y «prioridad estética» suma hombro lateral y brazos. */
+export const HYBRID_VERSION = 'h1.1'
 
 export * from './hybridWeek'
 
@@ -74,6 +75,7 @@ export function weekTarget(r: Resolved, days: number): WeekTarget {
 export interface HybridPlan { draft: RoutineDraft; conflicts: WeekConflict[]; notes: string[]; minutes: Record<string, { strength: number; cardio: number; total: number }>; resolved: Resolved }
 export type HybridResult = { status: 'ok'; plan: HybridPlan } | { status: 'out_of_scope'; message: string } | { status: 'conflict'; message: string }
 
+const LOOK: Region[] = ['delt_side', 'biceps', 'triceps']
 const uniq = (l: number[]) => [...new Set(l)].sort((a, b) => a - b)
 const maxDays = (r: Resolved) => (r.weights === 'beginner' ? 4 : r.adapting ? 5 : 6)
 const NO_IMPACT = ['bici', 'eliptica', 'remo_ergometro', 'caminata_inclinada', 'escaleras', 'bici_exterior', 'caminata']
@@ -197,12 +199,16 @@ export function generateHybrid(p: Profile, opts: { learningDone?: boolean } = {}
   const extra = (jumps ? 8 : 0) + (mobility ? 5 : 0)
 
   let best: { v: Week & { draft: RoutineDraft }; score: number; bouts: number; shared: number; intense: number; lost: number } | null = null
+  // «Prioridad estética» sin ningún músculo marcado: hombro lateral y brazos, como la plantilla H09. Lo que marque la persona manda.
+  const look = r.secondary.includes('aesthetic') && !priorityRegionsOf(p).length
+  if (look && S > 0) notes.push('Prioridad estética: el hombro lateral y los brazos llevan algo más de trabajo.')
   const strengthFor = new Map<string, RoutineDraft | null>()
   const buildStrength = (weekdays: number[], minutes: number): RoutineDraft | null => {
     const key = `${weekdays.join()}|${minutes}`
     if (!strengthFor.has(key)) {
-      const g = generateRoutine({ ...p, days: weekdays, goal: r.goal, frequency: 'auto', minutesPerSession: Math.max(20, minutes), priorityRegions: p.priorityRegions }, { learningDone: opts.learningDone, sessionsOverride: weekdays.length })
-      strengthFor.set(key, g.status === 'ok' ? g.draft : null)
+      const g = generateRoutine({ ...p, days: weekdays, goal: r.goal, frequency: 'auto', minutesPerSession: Math.max(20, minutes), priorityRegions: look ? LOOK : p.priorityRegions }, { learningDone: opts.learningDone, sessionsOverride: weekdays.length })
+      // Un básico que no entra se dice también aquí.
+      strengthFor.set(key, g.status === 'ok' ? { ...g.draft, warnings: [...g.draft.warnings, ...(g.basics?.missing.map((m) => m.text) ?? [])] } : null)
     }
     return strengthFor.get(key) ?? null
   }

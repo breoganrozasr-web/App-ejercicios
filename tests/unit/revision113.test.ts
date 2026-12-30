@@ -503,7 +503,8 @@ describe('Apartado 3 · un músculo con lo que has apuntado', () => {
     expect([way(help(15, 9), help(20, 9), 'assisted'), way(help(25, 9), help(20, 9), 'assisted')]).toEqual(['up', 'down'])
   })
   it('la revisión de fase ya no ofrece otra serie solo porque hayan pasado semanas', () => {
-    const p = prof({ priorityRegions: ['chest'], minutesPerSession: 90 })
+    // Con 90 minutos, la 1.22 ya pone cuatro series en cada press y no queda ninguna que ofrecer: se mira con 45.
+    const p = prof({ priorityRegions: ['chest'], minutesPerSession: 45 })
     const g = generateRoutine(p)
     if (g.status !== 'ok') throw new Error('sin propuesta')
     const yes = { control: true, tolerance: true, time: true }

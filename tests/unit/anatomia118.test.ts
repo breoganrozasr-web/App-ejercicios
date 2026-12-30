@@ -6,6 +6,7 @@ import { anatomyOf } from '../../src/domain/catalog/anatomy'
 import { FINE, FINE_IDS, actionsOf, fineOf, groupNames, jointsOf, partsOf } from '../../src/domain/catalog/anatomyFine'
 import { EXERCISES, LEVEL_RANK } from '../../src/domain/catalog/exercises'
 import { EXERCISES_18 } from '../../src/domain/catalog/exercises18'
+import { EXERCISES_22 } from '../../src/domain/catalog/exercises22'
 import { VIDEO_MANIFEST, clipForExercise, positionsFor } from '../../src/domain/catalog/media'
 import { CHANGES_IDS, changesOf, compareTwo, stepsOf } from '../../src/domain/content/technique'
 import { worksOf } from '../../src/domain/content/works'
@@ -21,15 +22,16 @@ const strength = EXERCISES.filter((x) => !['cardio', 'power', 'mobility'].includ
 describe('Catálogo 1.18', () => {
   it('40 variantes nuevas, sin repetir identificador, nombre ni sinónimo de otra ficha', () => {
     expect(EXERCISES_18).toHaveLength(40)
-    expect(EXERCISES).toHaveLength(199)
+    // 199 hasta la 1.21 y dos de isquios sin material en la 1.22.
+    expect(EXERCISES).toHaveLength(201)
     const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
     const ids = EXERCISES.map((x) => x.id), names = EXERCISES.map((x) => plain(x.name))
     expect(new Set(ids).size).toBe(ids.length)
     expect(new Set(names).size).toBe(names.length)
-    for (const x of EXERCISES_18) for (const y of EXERCISES) if (x !== y) expect(y.synonyms.map(plain), `${x.id} en ${y.id}`).not.toContain(plain(x.name))
+    for (const x of [...EXERCISES_18, ...EXERCISES_22]) for (const y of EXERCISES) if (x !== y) expect(y.synonyms.map(plain), `${x.id} en ${y.id}`).not.toContain(plain(x.name))
   })
   it('cada una con pasos, errores, claves, demostración en movimiento e imágenes que existen', () => {
-    for (const x of EXERCISES_18) {
+    for (const x of [...EXERCISES_18, ...EXERCISES_22]) {
       expect(x.instructions.length, x.id).toBeGreaterThanOrEqual(3)
       expect(x.errors.length, x.id).toBeGreaterThanOrEqual(3)
       expect(x.keys?.length, x.id).toBe(3)

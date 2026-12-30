@@ -184,7 +184,7 @@ describe('C08–C09 · tiempo', () => {
 })
 
 describe('C10 · material', () => {
-  it('sin banco ni anclaje no se proponen recetas que los requieren; casa sin material no anuncia espalda ni isquios cubiertos', () => {
+  it('sin banco ni anclaje no se proponen recetas que los requieren; casa sin material no anuncia la espalda cubierta y dice con qué se arregla', () => {
     const home = prof({ locations: ['home'], equipment: ['dumbbell', 'bands', 'pullup_bar'] })
     const fits = rankRecipes(home)
     for (const code of ['A20', 'A21', 'A22', 'A23']) {
@@ -194,8 +194,10 @@ describe('C10 · material', () => {
     }
     const none = buildFromRecipe(R('A24'), prof({ locations: ['home'], equipment: ['chair'] }))
     expect(none.volume.find((v) => v.region === 'back')!.direct).toBe(0)
-    expect(none.volume.find((v) => v.region === 'hamstrings')!.direct).toBe(0)
-    expect(none.draft.warnings.join(' ')).toMatch(/Sin tirón para la espalda ni trabajo específico de isquios/)
+    // Desde la versión 3, los isquios tienen dos días con poca carga, y se dice.
+    expect(none.volume.find((v) => v.region === 'hamstrings')).toMatchObject({ direct: 6, directDays: 2 })
+    expect(none.draft.warnings.join(' ')).toMatch(/Sin tirón para la espalda: en el suelo no hay con qué cargarla/)
+    expect(none.draft.warnings.join(' ')).toMatch(/Los isquios trabajan con poca carga/)
   })
 })
 

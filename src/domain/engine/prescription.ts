@@ -1,16 +1,18 @@
-import type { Exercise, Goal, Level, Prescription } from '../types'
+import type { Exercise, Exposure, Goal, Level, Prescription } from '../types'
 import { cardioPrescription, doseGuide, doseTag, isHard } from '../cardio'
 import { timeRangeLabel } from '../util'
-import { isLoadedDynamic, isPushUp, isTimeEx, repRange, restSeconds, rirRange, timeRange, warmupSets, type SlotRole } from './params'
+import { isLoadedDynamic, isPushUp, isWeightedBasic, isTimeEx, repRange, restSeconds, rirRange, timeRange, warmupSets, type SlotRole } from './params'
 
 export interface PrescriptionContext {
   level: Level
   goal: Goal
   youth?: boolean
+  /** Rango elegido para los multiarticulares con peso (ajuste de avanzado). */
+  compoundReps?: [number, number]
 }
 
 /** Prescripción por defecto (motor 2, tabla 3.2). Todo es editable después. */
-export function buildPrescription(ex: Exercise, role: SlotRole, ctx: PrescriptionContext, opts: { reference?: boolean; sets?: number } = {}): Prescription {
+export function buildPrescription(ex: Exercise, role: SlotRole, ctx: PrescriptionContext, opts: { reference?: boolean; sets?: number; exposure?: Exposure } = {}): Prescription {
   // Cardio: un bloque de 10–20 minutos, sin series ni descansos.
   if (ex.pattern === 'cardio') return { sets: 1, repMin: 0, repMax: 0, rirMin: 0, rirMax: 0, restSec: 0, warmupSets: 0, timeMinSec: 600, timeMaxSec: 1200, unit: 'time' }
   // Potencia: pocas repeticiones, rápidas, lejos del fallo y con descanso largo. Movilidad: una o dos veces por tiempo.
@@ -18,8 +20,8 @@ export function buildPrescription(ex: Exercise, role: SlotRole, ctx: Prescriptio
   if (ex.pattern === 'mobility') return { sets: 1, repMin: 0, repMax: 0, rirMin: 0, rirMax: 0, restSec: 15, warmupSets: 0, timeMinSec: 30, timeMaxSec: 60, unit: 'time' }
   if (ctx.youth) return youthPrescription(ex, role)
   const reference = !!opts.reference
-  const c = { goal: ctx.goal, level: ctx.level, role, reference }
-  const sets = opts.sets ?? defaultSetsFor(ex, ctx, role, reference)
+  const c = { goal: ctx.goal, level: ctx.level, role, reference, exposure: opts.exposure, compoundReps: ctx.compoundReps }
+  const sets = opts.sets ?? (opts.exposure === 'technique' ? 2 : defaultSetsFor(ex, ctx, role, reference))
   if (isTimeEx(ex)) {
     const [tMin, tMax] = timeRange(ex)
     return { sets, repMin: 0, repMax: 0, rirMin: 0, rirMax: 0, restSec: restSeconds(ex, c), warmupSets: 0, timeMinSec: tMin, timeMaxSec: tMax, unit: 'time' }
@@ -35,7 +37,8 @@ export function buildPrescription(ex: Exercise, role: SlotRole, ctx: Prescriptio
     restSec: restSeconds(ex, c),
     warmupSets: warmupSets(ctx.level, ex, role, reference),
     unit: 'reps',
-    ...(reference ? { reference: true } : {}),
+    ...(reference ? { reference: true, ...(opts.exposure ? { exposure: opts.exposure } : {}) } : {}),
+    ...(reference && isWeightedBasic(ex) ? { note: 'Con lastre cuando te sobren repeticiones. Si aún no llegas, usa ayuda.' } : {}),
   }
 }
 

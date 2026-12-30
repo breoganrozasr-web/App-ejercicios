@@ -233,7 +233,7 @@ describe('Datos: copias, compartir y perfiles', () => {
     await restoreBackup(parseBackupText(text), 'replace')
     expect((await getProfile())?.sport).toEqual({ focus: 'balanced', cardioLevel: 'intermediate', cardioSince: 'now', activities: ['carrera_exterior'] })
     expect((await db().sessions.toArray())[0].exercises[0].sets[0].cardio?.intervals?.done).toBe(5)
-    expect((await db().routineVersions.toArray())[0].plan?.hybrid?.version).toBe('h1.0')
+    expect((await db().routineVersions.toArray())[0].plan?.hybrid?.version).toBe('h1.1')
     expect(() => parseBackupText(text.replace('"kind":"intervals","intensity"', '"kind":"cohete","intensity"'))).toThrow()
     expect(() => parseBackupText(text.replace('"reps":6,"blocks":1', '"reps":"seis","blocks":1'))).toThrow()
     const csv = sessionsToCsv(await db().sessions.toArray()).split('\r\n')

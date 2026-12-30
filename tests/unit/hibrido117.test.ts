@@ -1,3 +1,4 @@
+import { breathe } from './breathe'
 import { describe, expect, it } from 'vitest'
 import { GYM_EQUIPMENT, HOME_BASIC_EQUIPMENT, HOME_NONE_EQUIPMENT, OUTDOOR_EQUIPMENT, getExercise, hasEquipment } from '../../src/domain/catalog'
 import { isHard, planSec } from '../../src/domain/cardio'
@@ -21,11 +22,12 @@ function dice(seed: number) {
 const WEEK = [0, 1, 2, 3, 4, 5, 6]
 
 describe('Generador de planes combinados', () => {
-  it('1500 perfiles inventados: nada imposible sin decirlo', () => {
+  it('1500 perfiles inventados: nada imposible sin decirlo', async () => {
     const d = dice(1170)
     let ok = 0, refused = 0, conflicted = 0
     const bad: string[] = []
     for (let i = 0; i < 1500; i++) {
+      await breathe(i)
       const exp = d.pick(['beginner', 'intermediate', 'advanced'] as const)
       const equipment = d.pick<EquipmentId[]>([GYM_EQUIPMENT, GYM_EQUIPMENT, HOME_BASIC_EQUIPMENT, OUTDOOR_EQUIPMENT, HOME_NONE_EQUIPMENT, ['dumbbell', 'bench', 'chair'], [...GYM_EQUIPMENT, 'plyo_box', 'med_ball', 'jump_rope', 'sled']])
       const days = d.some(WEEK, d.pick([0.3, 0.6, 1]))

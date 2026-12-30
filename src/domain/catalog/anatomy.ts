@@ -119,6 +119,8 @@ const BY_ID: Record<string, { roles: R; note?: string }> = {
   curl_inverso: { roles: { forearms: P, biceps: C }, note: 'Con la palma hacia abajo el bíceps ayuda menos.' },
   sentadilla_copa: { roles: { quads: P, glutes: P, adductors: C, abs: E, upper_back: E } },
   peso_muerto_rumano_unilateral: { roles: { hamstrings: P, glutes: P, adductors: C, abductors: E, lower_back: E, forearms: E } },
+  puente_talones_lejos: { roles: { hamstrings: P, glutes: C, calves: E, lower_back: E } },
+  curl_femoral_deslizante: { roles: { hamstrings: P, glutes: C, calves: C, lower_back: E } },
   hip_thrust_unilateral: { roles: { glutes: P, hamstrings: C, abductors: E } },
   tibial_anterior: { roles: { shins: P } },
   pallof: { roles: { obliques: P, abs: P } },

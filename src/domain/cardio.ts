@@ -240,7 +240,7 @@ export function powerText(p: PowerLog | undefined): string {
   return [p.loadKg ? `${formatNumber(p.loadKg)} kg` : '', p.heightCm ? `${formatNumber(p.heightCm)} cm` : '', p.distanceM ? `${formatNumber(p.distanceM)} m` : '', p.timeSec ? `${formatNumber(p.timeSec)} s` : '', p.quality ? `calidad ${QUALITY[p.quality]}` : ''].filter(Boolean).join(' · ')
 }
 
-export interface CardioDone { sessionId: string; date: string; at: number; exerciseId: string; set: SetEntry; sec: number; meters: number | null }
+export interface CardioDone { sessionId: string; date: string; at: number; exerciseId: string; set: SetEntry; sec: number; meters: number | null; /** Lo que pedía el plan ese día, si lo había. */ dose?: CardioDose | null }
 /** Todo el cardio hecho, del más antiguo al más nuevo. Los ejemplos no cuentan. */
 export function cardioDone(sessions: Session[]): CardioDone[] {
   const out: CardioDone[] = []
@@ -248,7 +248,7 @@ export function cardioDone(sessions: Session[]): CardioDone[] {
     if (s.isDemo || (s.status !== 'completed' && s.status !== 'partial')) continue
     for (const e of s.exercises) {
       if (getExercise(e.exerciseId)?.pattern !== 'cardio') continue
-      for (const x of e.sets) if (x.completed && x.kind === 'work' && ((x.durationSec ?? 0) > 0 || (x.distanceM ?? 0) > 0)) out.push({ sessionId: s.id, date: s.date, at: s.startedAt, exerciseId: e.exerciseId, set: x, sec: x.durationSec ?? 0, meters: x.distanceM ?? null })
+      for (const x of e.sets) if (x.completed && x.kind === 'work' && ((x.durationSec ?? 0) > 0 || (x.distanceM ?? 0) > 0)) out.push({ sessionId: s.id, date: s.date, at: s.startedAt, exerciseId: e.exerciseId, set: x, sec: x.durationSec ?? 0, meters: x.distanceM ?? null, dose: e.prescription?.cardio ?? null })
     }
   }
   return out.sort((a, b) => a.at - b.at)

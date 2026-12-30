@@ -9,6 +9,7 @@ import { useApp } from '../../App'
 import { useProgram } from '../useProgram'
 import { DEFAULT_TARGET_REGIONS, REGION_LABEL } from '../../domain/engine/contribution'
 import type { FrequencyRow } from '../../domain/engine/generator'
+import { EXPOSURE_LABEL } from '../../domain/engine/basics'
 import { shortDose } from '../../domain/engine/prescription'
 import type { Profile, Region, RoutineDay, RoutineExercise, RoutineVersion } from '../../domain/types'
 import { WEEKDAY_NAME, formatDuration, listText, upperFirst } from '../../domain/util'
@@ -52,6 +53,7 @@ export function DayView({ day, weekdays, onOpenExercise, onChange, familiarizati
                   <span style={{ fontWeight: 650 }}>
                     {ex?.name ?? re.exerciseId}
                     {re.superset && day.exercises.filter((x) => x.superset === re.superset).length === 2 && <span className="badge accent" style={{ marginLeft: 6 }}>Superserie</span>}
+                    {re.prescription.exposure && <span className="badge" style={{ marginLeft: 6 }}>{upperFirst(EXPOSURE_LABEL[re.prescription.exposure])}</span>}
                     {re.technique && <span className="badge suggest" style={{ marginLeft: 6 }}>{re.technique.method === 'drop' ? 'Descendente' : 'Rest-pause'}</span>}
                   </span>
                   <span className="small muted">

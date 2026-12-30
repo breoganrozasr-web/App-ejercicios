@@ -39,6 +39,10 @@ export interface BalanceInput<R extends Row, D extends Day<R>> {
   priority: Set<Region>
   /** Series semanales pedidas para un grupo (una prioridad o «más trabajo» pueden pasar del tope). */
   asked: Partial<Record<Region, number>>
+  /** Lo más que puede llegar a llevar una prioridad en esta propuesta. */
+  limit?: Partial<Record<Region, number>>
+  /** Tope semanal de un grupo cuando no es el de siempre (ajustes o historial de alguien avanzado). */
+  caps?: Partial<Record<Region, number>>
   /** Quitar series fue una petición expresa: entonces no se rellena. */
   fill: boolean
   minutesOf: (d: D) => number
@@ -53,6 +57,8 @@ export interface BalanceResult {
   missing: Region[]
   /** Queda algún día con menos de tres ejercicios. */
   tooShort: boolean
+  /** Tope de series por semana que se ha aplicado a cada prioridad. */
+  caps: Partial<Record<Region, number>>
 }
 
 const COVER: [Region, Pattern[]][] = [['quads', ['squat', 'lunge', 'knee_ext']], ['chest', ['push_h', 'chest_iso']], ['back', ['pull_h', 'pull_v']], ['hamstrings', ['knee_flex', 'hinge']]]
@@ -69,7 +75,7 @@ export function balanceWeek<R extends Row, D extends Day<R>>(i: BalanceInput<R, 
   const all = () => days.flatMap((d) => d.exercises)
   const has = (d: D, r: Region) => d.exercises.some((e) => reg(e).includes(r))
   const weekly = (r: Region) => all().reduce((a, e) => a + (reg(e).includes(r) ? e.prescription.sets : 0), 0)
-  const capOf = (r: Region) => (BUDGET_REGIONS.includes(r) ? Math.max(weeklyCap(level, i.goal), i.asked[r] ?? 0) : r === 'glutes' ? glutesCap(level) : i.priority.has(r) ? smallCap(level) + 2 : smallCap(level))
+  const capOf = (r: Region) => Math.min(i.limit?.[r] ?? 99, BUDGET_REGIONS.includes(r) ? Math.max(i.caps?.[r] ?? weeklyCap(level, i.goal), i.asked[r] ?? 0) : r === 'glutes' ? glutesCap(level) : i.priority.has(r) ? smallCap(level) + 2 : smallCap(level))
   const room = (ex: string, sets: number) => directRegions(ex).every((r) => weekly(r) + sets <= capOf(r))
   const time = (d: D) => i.minutesOf(d)
   const used = (id: string) => all().filter((e) => e.exerciseId === id).length
@@ -93,7 +99,9 @@ export function balanceWeek<R extends Row, D extends Day<R>>(i: BalanceInput<R, 
   }
 
   // 2 · Topes semanales: se quitan series de donde más hay, nunca el ejercicio.
-  const heaviest = (list: R[]) => [...list].reverse().sort((a, b) => b.prescription.sets - a.prescription.sets || Number(!!a.prescription.reference) - Number(!!b.prescription.reference))[0]
+  // De una prioridad se quita lo último.
+  const wants = (e: R) => Number(reg(e).some((r) => i.priority.has(r)))
+  const heaviest = (list: R[]) => [...list].reverse().sort((a, b) => wants(a) - wants(b) || b.prescription.sets - a.prescription.sets || Number(!!a.prescription.reference) - Number(!!b.prescription.reference))[0]
   for (const r of BUDGET_REGIONS) {
     while (weekly(r) > capOf(r)) {
       const top = heaviest(all().filter((e) => reg(e).includes(r) && e.prescription.sets > 1))
@@ -108,12 +116,14 @@ export function balanceWeek<R extends Row, D extends Day<R>>(i: BalanceInput<R, 
    */
   const fit = (d: D, floor = MIN_EXERCISES) => {
     const drop = (e: R | undefined) => { if (!e || d.exercises.length <= floor) return false; d.exercises.splice(d.exercises.indexOf(e), 1); return true }
-    const less = (min: number) => { const top = heaviest(d.exercises); if (!top || top.prescription.sets <= min) return false; top.prescription.sets--; trimmed = true; return true }
+    const less = (min: number, basicsToo = true) => { const top = heaviest(d.exercises.filter((e) => e.prescription.sets > min && (basicsToo || !e.prescription.reference))); if (!top) return false; top.prescription.sets--; trimmed = true; return true }
     const last = (ok: (e: R) => boolean) => [...d.exercises].reverse().find(ok)
     while (time(d) > minutes) {
       if (drop(last((e) => !!e.optional && !i.priority.has(reg(e)[0]) && big(e).every((r) => all().some((x) => x !== e && reg(x).includes(r)))))) continue
-      if (less(2)) continue
-      if (drop(last((e) => big(e).length > 0 && big(e).every((r) => d.exercises.some((x) => x !== e && reg(x).includes(r)))))) { trimmed = true; continue }
+      // Los básicos son lo último que se recorta, y nunca se quitan aquí.
+      if (less(2, false)) continue
+      if (drop(last((e) => !e.prescription.reference && big(e).length > 0 && big(e).every((r) => d.exercises.some((x) => x !== e && reg(x).includes(r)))))) { trimmed = true; continue }
+      if (less(2) || less(1, false)) continue
       if (!less(1)) return
     }
   }
@@ -164,10 +174,24 @@ export function balanceWeek<R extends Row, D extends Day<R>>(i: BalanceInput<R, 
       return d.exercises.filter((e) => big(e).length === 0 && e.prescription.sets < 3 && reg(e).length > 0 && reg(e).every(ok) && room(e.exerciseId, 1))
         .some((e) => { e.prescription.sets++; if (time(d) <= minutes) return true; e.prescription.sets--; return false })
     }
+    // Lo pequeño que se ha pedido, antes que el resto: si no, el tiempo se llena con lo de siempre y la prioridad no se nota.
+    const wanted = SMALL.filter((s) => i.priority.has(s.r))
+    const moreWanted = (d: D): boolean => {
+      const up = kind(d)
+      const fits = wanted.filter((s) => up === 'full' || (up === 'upper') === s.upper).sort((a, b) => weekly(a.r) - weekly(b.r))
+      if (d.exercises.length < MAX_EXERCISES && fits.some((s) => !has(d, s.r) && addOne(d, pick(s.p, s.r, d), 2, false))) return true
+      return d.exercises.filter((e) => big(e).length === 0 && e.prescription.sets < 3 && reg(e).some((r) => i.priority.has(r)) && room(e.exerciseId, 1))
+        .some((e) => { e.prescription.sets++; if (time(d) <= minutes) return true; e.prescription.sets--; return false })
+    }
+    // En fuerza, un día con un solo básico se completa con trabajo del grupo grande que menos lleva. La pierna, con máquina: el básico
+    // pesado del día siguiente no debe pagar el accesorio de hoy.
+    const HELP: [Region, Pattern[]][] = [['back', ['pull_h', 'pull_v']], ['chest', ['push_h']], ['hamstrings', ['knee_flex']], ['quads', ['knee_ext']]]
+    const moreHelp = (d: D): boolean => i.goal === 'strength' && level !== 'beginner' && d.exercises.length < 5
+      && HELP.filter(([r]) => !has(d, r)).sort((a, b) => weekly(a[0]) - weekly(b[0])).some(([r, ps]) => ps.some((p) => addOne(d, pick(p, r, d), 2, false)))
     const open = new Set(days)
     while (open.size) {
       const d = [...open].sort((a, b) => time(a) - time(b))[0]
-      if (time(d) >= minutes * FILL_TO || !(moreSets(d) || moreSmall(d))) open.delete(d)
+      if (time(d) >= minutes * FILL_TO || !((wanted.length > 0 && moreWanted(d)) || moreSets(d) || moreHelp(d) || moreSmall(d))) open.delete(d)
     }
   }
 
@@ -182,7 +206,7 @@ export function balanceWeek<R extends Row, D extends Day<R>>(i: BalanceInput<R, 
     const groups = [...new Set(free.map((x) => x.min))].sort((a, b) => b - a).map((min) => `unos ${min} min ${listText(free.filter((x) => x.min === min).map((x) => name(x.d)))}`)
     notices.push(free.length === days.length && days.length > 1 ? `Te sobran al menos ${Math.min(...free.map((x) => x.min))} min por sesión. ${i.goal === 'general' ? 'Puedes dejarlos libres o hacer cardio suave.' : 'No hace falta llenarlos.'}` : `Te sobran ${listText(groups)}.`)
   }
-  return { notices, missing, tooShort }
+  return { notices, missing, tooShort, caps: Object.fromEntries([...i.priority].map((r) => [r, capOf(r)])) }
 }
 
 const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
