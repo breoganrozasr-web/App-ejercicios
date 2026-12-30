@@ -14,6 +14,64 @@ PW_WEBKIT=1 npx playwright test --project=webkit-iphone-13       # WebKit (motor
 
 Sin esas variables, `upgrade150` y `pwa-real` se omiten (es lo que pasa en GitHub Actions, que solo ejecuta las unitarias).
 
+## Versión 1.21.0 (30/12/2026): auditoría final
+
+| Comprobación | Resultado |
+|---|---|
+| `npm test` | ✅ 707/707 (nuevas: `rapido121` y `copias121`) |
+| `npx tsc -b` y `npm run build` | ✅ |
+| E2E Chromium | Vuelta entera: 218 de 220; las 2 que fallaron se explican abajo. Corregidas, pasan 40 veces seguidas cada una. Con la compilación final se han repetido ocho archivos: 53/53. No se ha repetido la vuelta entera con esa compilación |
+| E2E WebKit para Linux (iPhone 13), entero y con la compilación final | ✅ 211 pasan y 3 se omiten (105 + 1 y 106 + 2) |
+| Actualización real con un entrenamiento abierto, y copia de la versión vieja en un móvil limpio | ✅ 1.5, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15.1, 1.16.0 y 1.17.0 → 1.21.0, en los dos motores (18 de 18), con la compilación final |
+| Trece usuarios de principio a fin (`usuarios121`) | ✅ En los dos motores: alta, propuesta, entreno a medias, hojas, resumen y 27 pantallas, sin errores, textos rotos ni controles sin nombre |
+| Con el servidor apagado (`pwa-real`) | ✅ Veinte pantallas se abren a la primera en los dos motores, y se entrena, se recarga y sigue |
+| iPhone físico | No se ha probado. WebKit para Linux no es Safari de iOS |
+
+Las tres omisiones de WebKit son de siempre: Playwright corta también el service worker al simular «sin conexión» en ese motor. Ese caso lo cubre `pwa-real`, apagando el servidor.
+
+**Rendimiento**: Chromium con el procesador frenado 4 veces, historial inventado, tres rondas alternando versiones. Mediana en milisegundos (mínimo–máximo).
+
+| Sesiones | Acción | 1.17.0 | 1.21.0 | Lectura |
+|---|---|---|---|---|
+| 100 | Abrir | 363 (340–363) | 348 (344–354) | Igual |
+| 100 | Progreso | 150 (133–162) | 140 (137–149) | Igual |
+| 100 | Ficha | 39 (32–40) | 35 (30–35) | Igual |
+| 100 | Empezar | 338 (337–357) | 243 (232–249) | Más rápido |
+| 100 | Marcar serie | 77 (52–78) | 50 (44–51) | Más rápido |
+| 1000 | Abrir | 530 (527–570) | 547 (539–609) | Igual o algo peor |
+| 1000 | Progreso | 187 (167–195) | 176 (173–198) | Igual |
+| 1000 | Ficha | 32 (31–35) | 32 (29–33) | Igual |
+| 1000 | Empezar | 1005 (983–1008) | 415 (378–430) | Más rápido |
+| 1000 | Marcar serie | 71 (65–86) | 59 (53–60) | Más rápido |
+| 3000 | Abrir | 1231 (1160–1238) | 1177 (1161–1223) | Igual |
+| 3000 | Progreso | 260 (223–380) | 261 (233–363) | Igual |
+| 3000 | Ficha | 31 (30–34) | 38 (34–39) | 7 ms más lenta |
+| 3000 | Empezar | 1393 (1375–1400) | 1084 (1077–1099) | Más rápido |
+| 3000 | Marcar serie | 108 (101–122) | 88 (84–93) | Más rápido |
+
+Marcar varía mucho entre toques, así que se midió aparte con doce toques seguidos por ronda (36 por versión). Mediana y mitad central:
+
+| Sesiones | 1.17.0 | 1.21.0 |
+|---|---|---|
+| 100 | 95 (68–105) | 62 (53–79) |
+| 1000 | 79 (66–97) | 66 (54–77) |
+
+- **Por qué marcaba lento**: un toque volvía a dibujar todos los ejercicios de la sesión. Ahora, solo el que cambia.
+- **Por qué empezaba lento**: se releía de la base todo el historial que ya estaba en pantalla.
+- **Abrir la app no ha mejorado**, aunque el archivo principal pasa de 1.696 KB (464 comprimido) en la 1.20 a 600 KB (136), más 222 KB (69) de React aparte. Lo que tarda es leer y dibujar Hoy.
+- Con 100 sesiones, la 1.17 marcaba aquí en 77 ms y no en los 124 del informe anterior: son medidas de otro día y otra carga de la máquina. Solo valen las comparaciones dentro de una misma tanda.
+- La batería no se ha medido. Memoria tras limpiar, con 1000 sesiones: 9,7 → 10,7 MB en Hoy y 17,6 → 18,7 MB entrenando. Sube alrededor de 1 MB.
+
+**Incidencias**
+
+- **Unir copias perdía datos**: favoritos, opiniones, indicadores, objetivos corporales y extras de la semana. Lo encontró la auditoría de datos. Prueba nueva: `copias121`.
+- **El entrenamiento seguía vivo, oculto, al ir a otra pantalla** mientras esta llegaba. Era de esta versión, no se llegó a publicar y lo vio `pulido116` en WebKit. Ahora se cierra y se guarda en el acto.
+- **WebKit recuerda una precarga fallida**, incluso tras recargar: el mapa no volvía. Se han quitado esas precargas.
+- **«Recargar la app» salía un instante** al pulsar «Reintentar». Lo vio `piezas120` en Chromium; arreglado.
+- **La página «se movía 65 px»** al abrir la demostración en mitad del entreno (`biblioteca118`): la prueba medía con la página aún en marcha tras escribir en una casilla. Se registró cada movimiento y ninguno venía de la hoja. Ahora la prueba espera a que esté quieta.
+- **`plantillas` C18 y `usuarios121`** en WebKit chocaban con el límite de Playwright de arriba. El caso real está ahora en `pwa-real`.
+- **Organizar la semana**: hueco bajo «Guardar» y «+» en otra línea a 320 px. Vistos en las capturas.
+
 ## Versión 1.20.0 (30/12/2026): personalización y adaptación individual
 
 | Comprobación | Resultado |
