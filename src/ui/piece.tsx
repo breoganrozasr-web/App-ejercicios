@@ -22,7 +22,7 @@ export function piece<P extends object>(load: () => Promise<ComponentType<P>>, w
       return () => { on = false; window.removeEventListener('online', again) }
     }, [C, n])
     if (C) return <C.c {...(props as unknown as P)} />
-    if (failed) return <div className="note info" role="status"><span className="small grow">{what} no se ha podido cargar. Lo demás funciona igual.</span>{/* Safari se queda con el fallo hasta que se recarga la página: si reintentar no basta, se ofrece eso. Lo apuntado ya está guardado. */}<button className="btn ghost small" onClick={() => (tried ? location.reload() : (setTried(true), setN(n + 1)))}>{tried ? 'Recargar la app' : 'Reintentar'}</button></div>
+    if (failed) return <div className="note info" role="status"><span className="small grow">{what} no se ha podido cargar. Lo demás funciona igual.</span>{/* Safari se queda con el fallo hasta que se recarga la página: si reintentar no basta, se ofrece eso. Lo apuntado ya está guardado. */}<button className="btn ghost small" onClick={() => (tried ? location.reload() : (setTried(true), setFailed(false), setN(n + 1)))}>{tried ? 'Recargar la app' : 'Reintentar'}</button></div>
     return <>{wait}</>
   }
   /** Traerla en un rato libre: después ya no depende de la red. */

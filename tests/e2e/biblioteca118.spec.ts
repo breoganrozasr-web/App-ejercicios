@@ -75,7 +75,8 @@ test('abrir la demostración a pantalla completa en mitad del entreno no toca se
   await kg.click(); await kg.fill('42,5')
   await page.evaluate(() => window.scrollTo(0, 160))
   await page.getByRole('button', { name: 'Ver cómo se hace' }).first().scrollIntoViewIfNeeded()
-  await page.waitForTimeout(300)
+  // Al escribir, la app lleva la casilla a la vista con un movimiento suave: se mide cuando la página ya está quieta.
+  await page.evaluate(() => new Promise<void>((ok) => { let last = -1, still = 0; const t = setInterval(() => { still = window.scrollY === last ? still + 1 : 0; last = window.scrollY; if (still >= 8) { clearInterval(t); ok() } }, 50) }))
   const y = await page.evaluate(() => window.scrollY), before = (await readAll<{ status: string; startedAt: number }>(page, 'sessions')).find((s) => s.status === 'active' || s.status === 'in_progress')
   await page.getByRole('button', { name: 'Ver cómo se hace' }).first().click()
   await page.getByRole('button', { name: 'Pantalla completa' }).click()
